@@ -2,8 +2,8 @@
 // canonical Links, Rulesets and playback semantics remain untouched.
 //
 // Structural Links use a dense stream of tiny moving samples. Event-driven
-// travel is deliberately a different visual primitive: one bright head with a
-// short tail and an outline, so an Event cannot be confused with baseline flow.
+// travel is deliberately a different visual primitive owned by the causal
+// scheduler: one bright head with a short tail and an outline.
 
 const structureFlowMaterial = {
   phases: new Map(),
@@ -33,16 +33,6 @@ function structuralParticleCount(start, end) {
   return Math.max(8, Math.min(26, Math.ceil(length / spacing)));
 }
 
-function eventTravelProgress(propertyId) {
-  const window = linkProjection.activationWindows.get(propertyId);
-  if (!window || !linkPlayback().state.startedAt) return null;
-  const elapsed = linkPlayback().elapsed();
-  const travel = Math.max(1, linkPlayback().timingMs().travel);
-  const arrival = window.start + travel;
-  if (elapsed < window.start || elapsed > arrival) return null;
-  return Math.max(0, Math.min(1, (elapsed - window.start) / travel));
-}
-
 function drawStructuralFlowSamples(start, end, property, time, radius) {
   const phase = structuralFlowPhase(property, time);
   const count = structuralParticleCount(start, end);
@@ -55,29 +45,6 @@ function drawStructuralFlowSamples(start, end, property, time, radius) {
   }
 }
 
-function drawGenericEventHead(start, end, property, progress, radius) {
-  const delta = V.sub(end, start);
-  const color = brightenedLinkRgb(property);
-  const white = [1, 1, 1];
-  const point = V.add(start, V.mul(delta, progress));
-
-  // A bright head plus a larger wire outline reads as a transient impulse even
-  // when the underlying structural stream is dense.
-  drawBox(point, [radius, radius, radius], color);
-  const outlineRadius = radius * 1.48;
-  drawBox(point, [outlineRadius, outlineRadius, outlineRadius], white, true);
-
-  // Short deterministic tail: same route, same Event, no extra semantic state.
-  for (let index = 1; index <= 3; index++) {
-    const tailProgress = Math.max(0, progress - index * .045);
-    if (tailProgress === progress) continue;
-    const tailPoint = V.add(start, V.mul(delta, tailProgress));
-    const tailRadius = radius * (1 - index * .19);
-    const tailColor = color.map(value => value * (1 - index * .16));
-    drawBox(tailPoint, [tailRadius, tailRadius, tailRadius], tailColor);
-  }
-}
-
 function drawGenericLinksMaterial3D(time) {
   if (!ws) return;
   const slots = linkSlots();
@@ -86,22 +53,13 @@ function drawGenericLinksMaterial3D(time) {
 
   const size = nodeMasterSize();
   const structuralRadius = Math.max(.006, width * .032) * size;
-  const eventRadius = Math.max(.045, width * .20) * size;
 
   for (const { property } of activeLinkProperties()) {
     const start = slots.get(`${property.id}:out`);
     const end = slots.get(`${property.id}:in`);
     if (!start || !end) continue;
-
-    const amount = activationAmount(property.id);
-    const lineColor = amount > 0
-      ? mixedLinkRgb(property, Math.min(1, amount * .82))
-      : linkProjectionRgb(property, 'base');
-    drawLine(start, end, lineColor);
+    drawLine(start, end, linkProjectionRgb(property, 'base'));
     drawStructuralFlowSamples(start, end, property, time, structuralRadius);
-
-    const eventProgress = eventTravelProgress(property.id);
-    if (eventProgress !== null) drawGenericEventHead(start, end, property, eventProgress, eventRadius);
   }
 
   const portRadius = .055 * size;
@@ -112,12 +70,12 @@ function drawGenericLinksMaterial3D(time) {
   }
 }
 
-// Keep the existing Link geometry/activation authority and replace only its
-// visual material policy.
+// Replace only the material used by generic structural Links. No Event state is
+// consulted here: dependency/containment/etc. never become causal routes.
 drawGenericLinks3D = drawGenericLinksMaterial3D;
 
-// Event routes already have their own canonical scheduler. Only enlarge and
-// differentiate the transient head; baseline causal-route flow stays subtle.
+// Event routes already have their own canonical scheduler. Enlarge and
+// differentiate only the transient causal head; scheduling/order stays there.
 drawTransientTraceRoute = function drawTransientTraceRouteEmphasized(route, trace, edges, globalElapsed, pulseRadius) {
   const localElapsed = globalElapsed - trace.startedAt;
   const alpha = traceAlpha(trace, globalElapsed);
@@ -158,5 +116,4 @@ window.StructureFlowMaterial = Object.freeze({
   state: structureFlowMaterial,
   structuralParticleCount,
   structuralFlowPhase,
-  eventTravelProgress,
 });
