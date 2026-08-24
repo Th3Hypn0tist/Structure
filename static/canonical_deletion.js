@@ -120,6 +120,7 @@ function deleteSelectedEntitiesCanonical() {
 window.StructureCanonicalDeletion = Object.freeze({
   linkClosure: deletionLinkClosure,
   blockers: deletionBlockers,
+  blocked: deletionBlocked,
   removeLinks: removeCanonicalLinks,
   resetProjection: resetDeletionRuntimeProjection,
   deleteLink: deleteCanonicalLink,
