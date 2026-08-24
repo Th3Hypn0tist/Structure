@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cw_oracle import data_property, entity_record, event_property, type_property, workspace_fixture
+from cw_oracle import data_property, entity_record, event_property, workspace_fixture
 from server.workspace import DEFAULT_WORKSPACE, WORKSPACE_VERSION, WorkspaceStore
 
 
@@ -26,7 +26,7 @@ class WorkspaceTests(unittest.TestCase):
 
     def test_workspace_round_trip_is_source_preserving(self):
         workspace = workspace_fixture()
-        workspace["entities"] = [entity_record("A", properties=[type_property(), data_property(), event_property()])]
+        workspace["entities"] = [entity_record("A", entity_type_ref="component", properties=[data_property(), event_property()])]
         original = copy.deepcopy(workspace)
         with tempfile.TemporaryDirectory() as directory:
             store = WorkspaceStore(str(Path(directory) / "workspace.json"))
@@ -41,18 +41,43 @@ class WorkspaceTests(unittest.TestCase):
         original = copy.deepcopy(workspace)
         validated = self.validate(workspace)
         self.assertEqual(validated, original)
+        self.assertIsNone(validated["entities"][0]["entity_type_ref"])
         self.assertEqual(validated["entities"][0]["properties"], [])
 
-    def test_legacy_entity_type_field_fails_loudly(self):
+    def test_entity_type_ref_is_canonical_and_null_is_untyped(self):
         workspace = workspace_fixture()
-        workspace["entities"] = [entity_record("A")]
-        workspace["entities"][0]["entity_type_ref"] = "service"
-        with self.assertRaisesRegex(ValueError, "removed legacy field entity_type_ref"):
+        workspace["entities"] = [entity_record("A"), entity_record("B", entity_type_ref="component")]
+        validated = self.validate(workspace)
+        self.assertIsNone(validated["entities"][0]["entity_type_ref"])
+        self.assertEqual(validated["entities"][1]["entity_type_ref"], "component")
+
+    def test_missing_entity_type_ref_is_structurally_invalid(self):
+        workspace = workspace_fixture()
+        entity = entity_record("A")
+        del entity["entity_type_ref"]
+        workspace["entities"] = [entity]
+        with self.assertRaisesRegex(ValueError, "requires entity_type_ref"):
+            self.validate(workspace)
+
+    def test_unresolved_explicit_nodetype_is_preserved_as_unready_not_invalid(self):
+        workspace = workspace_fixture()
+        workspace["entities"] = [entity_record("A", entity_type_ref="not_yet_registered")]
+        validated = self.validate(workspace)
+        self.assertEqual(validated["entities"][0]["entity_type_ref"], "not_yet_registered")
+
+    def test_node_types_registry_is_required_and_duplicate_ids_are_invalid(self):
+        workspace = workspace_fixture()
+        del workspace["node_types"]
+        with self.assertRaisesRegex(ValueError, "workspace.node_types"):
+            self.validate(workspace)
+        workspace = workspace_fixture()
+        workspace["node_types"].append(copy.deepcopy(workspace["node_types"][0]))
+        with self.assertRaisesRegex(ValueError, "duplicate NodeType id"):
             self.validate(workspace)
 
     def test_old_workspace_version_is_not_silently_migrated(self):
         workspace = workspace_fixture()
-        workspace["version"] = "0.2.0"
+        workspace["version"] = "0.3.0"
         with self.assertRaisesRegex(ValueError, f"exactly {WORKSPACE_VERSION}"):
             self.validate(workspace)
 
