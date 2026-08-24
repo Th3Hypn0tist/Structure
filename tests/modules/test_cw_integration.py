@@ -55,19 +55,24 @@ class CWIntegrationTests(unittest.TestCase):
             for prop in entity["properties"]
             if prop["property_type_ref"] == "link"
         }
-        self.assertEqual(link_types, {"containment", "dependency", "event_effect", "effect_target"})
+        self.assertEqual(link_types, {"containment", "dependency", "event_read", "event_effect", "effect_target"})
         self.assertTrue({"containment", "dependency"} <= CW_GENERIC_LINK_TYPES)
-        self.assertTrue({"event_effect", "effect_target"} <= CW_CAUSAL_LINK_TYPES)
+        self.assertTrue({"event_read", "event_effect", "effect_target"} <= CW_CAUSAL_LINK_TYPES)
 
-    def test_starting_scene_has_one_clear_open_page_causal_route(self):
+    def test_starting_scene_renderer_reads_inputs_before_page_render(self):
         index = canonical_index(starting_entities())
         event = index["EVENT_OPEN_PAGE"][2]
         effect = index["EFFECT_RENDER_PAGE"][2]
+        json_read = index["LINK_JSON_TO_OPEN_PAGE"][2]["value"]
+        css_read = index["LINK_CSS_TO_OPEN_PAGE"][2]["value"]
         event_effect = index["LINK_OPEN_PAGE_TO_RENDER_PAGE"][2]["value"]
         effect_target = index["LINK_RENDER_PAGE_TO_HTML_OUTPUT"][2]["value"]
 
+        self.assertEqual(index["EVENT_OPEN_PAGE"][1], "RENDERER")
         self.assertEqual(event["value"]["event_type_ref"], "open_page")
         self.assertEqual(effect["value"]["effect_type_ref"], "render_page")
+        self.assertEqual((json_read["parent_ref"], json_read["child_ref"]), ("JSON_SOURCE", "EVENT_OPEN_PAGE"))
+        self.assertEqual((css_read["parent_ref"], css_read["child_ref"]), ("CSS_TEMPLATE", "EVENT_OPEN_PAGE"))
         self.assertEqual((event_effect["parent_ref"], event_effect["child_ref"]), ("EVENT_OPEN_PAGE", "EFFECT_RENDER_PAGE"))
         self.assertEqual((effect_target["parent_ref"], effect_target["child_ref"]), ("EFFECT_RENDER_PAGE", "HTML_OUTPUT"))
 
