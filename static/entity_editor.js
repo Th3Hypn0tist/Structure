@@ -22,7 +22,7 @@ function propertyDisplayName(property, owner = null) {
   let ref = String(property.id);
   const ownerPrefix = owner ? `${owner.id}_` : '';
   if (ownerPrefix && ref.startsWith(ownerPrefix)) ref = ref.slice(ownerPrefix.length);
-  for (const prefix of ['EVENT_', 'EFFECT_', 'DATA_', 'FUNCTION_', 'TYPE_', 'MOUNT_']) {
+  for (const prefix of ['EVENT_', 'EFFECT_', 'DATA_', 'FUNCTION_', 'MOUNT_']) {
     if (ref.startsWith(prefix)) { ref = ref.slice(prefix.length); break; }
   }
   return humanizeCanonicalName(ref);
@@ -64,26 +64,8 @@ function bindInfoSectionToggle(button) {
 }
 for (const button of document.querySelectorAll('[data-info-section-toggle]')) bindInfoSectionToggle(button);
 
-function entityTypeProperty(entity) {
-  const matches = entity.properties.filter(property => property.property_type_ref === 'type');
-  if (matches.length > 1) throw new Error(`Entity ${entity.id} has multiple Type Properties`);
-  return matches[0] ?? null;
-}
 function setEntityType(entity, typeRef) {
-  const existing = entityTypeProperty(entity);
-  const value = typeRef.trim();
-  if (!value) {
-    if (existing) entity.properties = entity.properties.filter(property => property.id !== existing.id);
-    return;
-  }
-  if (existing) { existing.value.type_ref = value; return; }
-  entity.properties.push({
-    id: nextId('TYPE'),
-    property_type_ref: 'type',
-    ruleset_ref: 'RULESET_TYPE',
-    status: 'unlocked',
-    value: { type_ref: value, properties: {} },
-  });
+  entity.entity_type_ref = typeRef || null;
 }
 
 function propertyRulesetForAuthoring(propertyTypeRef) {
@@ -338,7 +320,7 @@ function renderEntityEditor() {
   entityEditor.entityId = entity.id;
   $('#entityId').textContent = entity.id;
   $('#entityName').value = entity.name;
-  $('#entityType').value = entityTypeProperty(entity)?.value.type_ref ?? '';
+  $('#entityType').value = entity.entity_type_ref ?? '';
   $('#entityDescription').value = entity.description ?? '';
   $('#entityHumanContract').value = entity.contract?.human ?? '';
   $('#machineContractStatus').textContent = machineContractStatus(entity);
@@ -358,7 +340,7 @@ $('#entityType').addEventListener('change', event => {
   if (!entity) return;
   setEntityType(entity, event.target.value);
   renderEntityEditor();
-  status(event.target.value.trim() ? `type declared: ${event.target.value.trim()}` : 'type unresolved');
+  status(event.target.value ? `type declared: ${event.target.value}` : 'type unresolved');
 });
 $('#entityDescription').addEventListener('input', event => {
   const entity = selectedEntityForEditor();
