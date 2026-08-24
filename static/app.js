@@ -8,6 +8,7 @@ const $ = selector => {
   return element;
 };
 const status = text => { $('#status').textContent = text; };
+const appUi = () => window.SDOM;
 
 const V = {
   add: (a, b) => a.map((value, index) => value + b[index]),
@@ -55,9 +56,7 @@ function lookAt(position, target) {
   const y = V.cross(z, x);
   return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -V.dot(x, position), -V.dot(y, position), -V.dot(z, position), 1];
 }
-function model(position, scale) {
-  return [scale[0], 0, 0, 0, 0, scale[1], 0, 0, 0, 0, scale[2], 0, position[0], position[1], position[2], 1];
-}
+function model(position, scale) { return [scale[0], 0, 0, 0, 0, scale[1], 0, 0, 0, 0, scale[2], 0, position[0], position[1], position[2], 1]; }
 function project(point, matrix) {
   const [x, y, z] = point;
   const clipX = matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12];
@@ -89,16 +88,9 @@ gl.useProgram(program);
 const loc = { position: gl.getAttribLocation(program, 'p'), mvp: gl.getUniformLocation(program, 'mvp'), color: gl.getUniformLocation(program, 'color') };
 
 const cubeVertices = new Float32Array([-1,-1,-1, 1,-1,-1, 1,1,-1, -1,1,-1, -1,-1,1, 1,-1,1, 1,1,1, -1,1,1]);
-const cubeFaces = new Uint16Array([
-  0,2,1, 0,3,2, 4,5,6, 4,6,7,
-  0,4,7, 0,7,3, 1,2,6, 1,6,5,
-  0,1,5, 0,5,4, 3,7,6, 3,6,2,
-]);
+const cubeFaces = new Uint16Array([0,2,1, 0,3,2, 4,5,6, 4,6,7, 0,4,7, 0,7,3, 1,2,6, 1,6,5, 0,1,5, 0,5,4, 3,7,6, 3,6,2]);
 const cubeEdges = new Uint16Array([0,1,1,2,2,3,3,0,4,5,5,6,6,7,7,4,0,4,1,5,2,6,3,7]);
-const vertexBuffer = gl.createBuffer();
-const faceBuffer = gl.createBuffer();
-const edgeBuffer = gl.createBuffer();
-const lineBuffer = gl.createBuffer();
+const vertexBuffer = gl.createBuffer(), faceBuffer = gl.createBuffer(), edgeBuffer = gl.createBuffer(), lineBuffer = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
 gl.bufferData(gl.ARRAY_BUFFER, cubeVertices, gl.STATIC_DRAW);
 gl.enableVertexAttribArray(loc.position);
@@ -184,12 +176,8 @@ function viewProjection() {
   return m4(perspective(camera.fov, canvas.width / canvas.height, requiredNumber(settings, 'near_clip', 'settings.camera_defaults'), requiredNumber(settings, 'far_clip', 'settings.camera_defaults')), lookAt(camera.position, cameraReference()));
 }
 function worldPixelsAt(point) {
-  const vp = viewProjection();
-  const density = devicePixelRatio || 1;
-  const origin = project(point, vp);
-  const right = project(V.add(point, cameraRight()), vp);
-  if (!origin || !right) return 0;
-  return Math.hypot(right[0] - origin[0], right[1] - origin[1]) / density;
+  const vp = viewProjection(), density = devicePixelRatio || 1, origin = project(point, vp), right = project(V.add(point, cameraRight()), vp);
+  return origin && right ? Math.hypot(right[0] - origin[0], right[1] - origin[1]) / density : 0;
 }
 
 function bindCube() { gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer); gl.vertexAttribPointer(loc.position, 3, gl.FLOAT, false, 0, 0); }
@@ -222,8 +210,7 @@ function drawGizmo() {
   const center = selectionCentroid();
   for (const id of ['gizmoX','gizmoY','gizmoZ']) $(`#${id}`).style.display = 'none';
   if (!center) return;
-  const length = 1.45 * Math.max(.75, nodeMasterSize());
-  const thickness = .055 * Math.max(.8, nodeMasterSize());
+  const length = 1.45 * Math.max(.75, nodeMasterSize()), thickness = .055 * Math.max(.8, nodeMasterSize());
   drawBox([center[0] + length/2, center[1], center[2]], [length/2, thickness, thickness], [1,.15,.15]);
   drawBox([center[0], center[1] + length/2, center[2]], [thickness, length/2, thickness], [.15,1,.15]);
   drawBox([center[0], center[1], center[2] + length/2], [thickness, thickness, length/2], [.15,.4,1]);
@@ -231,25 +218,29 @@ function drawGizmo() {
     const screen = project(point, viewProjection());
     if (!screen) continue;
     const label = $(`#gizmo${axis.toUpperCase()}`);
-    label.style.display = 'block'; label.style.left = `${screen[0]/(devicePixelRatio||1)-14}px`; label.style.top = `${screen[1]/(devicePixelRatio||1)-7}px`;
+    label.style.display = 'block';
+    label.style.left = `${screen[0]/(devicePixelRatio||1)-14}px`;
+    label.style.top = `${screen[1]/(devicePixelRatio||1)-7}px`;
   }
 }
 function drawGrid() {
   if (!viewSettings().grid_visible) return;
-  const spacing = gridSize();
-  const half = 30;
+  const spacing = gridSize(), half = 30;
   for (let i = -Math.floor(half/spacing); i <= Math.floor(half/spacing); i++) {
-    const v = i * spacing; const color = i % 5 === 0 ? [.16,.19,.24] : [.09,.11,.14];
-    drawLine([-half,0,v],[half,0,v],color); drawLine([v,0,-half],[v,0,half],color);
+    const value = i * spacing, color = i % 5 === 0 ? [.16,.19,.24] : [.09,.11,.14];
+    drawLine([-half,0,value],[half,0,value],color);
+    drawLine([value,0,-half],[value,0,half],color);
   }
 }
-// One-shot core renderer. StructureRenderPipeline owns frame scheduling.
 function render() {
   resize();
-  gl.viewport(0,0,canvas.width,canvas.height); gl.clearColor(.035,.045,.065,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clearColor(.035,.045,.065,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
   drawGrid();
-  const visible = visibleEntityIds();
-  const half = nodeHalfSize();
+  const visible = visibleEntityIds(), half = nodeHalfSize();
   for (const entity of assertWorkspace().entities) {
     if (!visible.has(entity.id)) continue;
     let color = [.22,.27,.35];
@@ -263,58 +254,37 @@ function render() {
   drawGizmo();
 }
 function resize() {
-  const density = devicePixelRatio || 1;
-  const width = Math.floor(canvas.clientWidth*density), height = Math.floor(canvas.clientHeight*density);
+  const density = devicePixelRatio || 1, width = Math.floor(canvas.clientWidth*density), height = Math.floor(canvas.clientHeight*density);
   if (canvas.width !== width || canvas.height !== height) { canvas.width=width; canvas.height=height; }
 }
 function fitWorkspaceToView() {
   const entities = assertWorkspace().entities;
-  if (!entities.length) throw new Error('fit to view requires at least one Entity');
+  if (!entities.length) return;
   resize();
   if (canvas.width <= 0 || canvas.height <= 0) throw new Error('fit to view requires a non-zero viewport');
-
-  const half = nodeHalfSize();
-  const min = [Infinity, Infinity, Infinity];
-  const max = [-Infinity, -Infinity, -Infinity];
-  for (const entity of entities) {
-    for (let axis = 0; axis < 3; axis++) {
-      min[axis] = Math.min(min[axis], entity.position[axis] - half);
-      max[axis] = Math.max(max[axis], entity.position[axis] + half);
-    }
+  const half = nodeHalfSize(), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const entity of entities) for (let axis = 0; axis < 3; axis++) {
+    min[axis] = Math.min(min[axis], entity.position[axis] - half);
+    max[axis] = Math.max(max[axis], entity.position[axis] + half);
   }
-  const center = [0, 1, 2].map(axis => (min[axis] + max[axis]) / 2);
-  const camera = assertWorkspace().camera;
-  const backward = V.norm(V.sub(camera.position, camera.reference));
-  const forward = V.mul(backward, -1);
+  const center = [0, 1, 2].map(axis => (min[axis] + max[axis]) / 2), camera = assertWorkspace().camera;
+  const backward = V.norm(V.sub(camera.position, camera.reference)), forward = V.mul(backward, -1);
   let right = V.cross(forward, [0, 1, 0]);
-  if (V.length(right) <= 1e-6) right = [1, 0, 0];
-  else right = V.norm(right);
+  right = V.length(right) <= 1e-6 ? [1, 0, 0] : V.norm(right);
   const up = V.norm(V.cross(right, forward));
-  const verticalHalfFov = camera.fov * Math.PI / 360;
-  const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * (canvas.width / canvas.height));
-  const tanVertical = Math.tan(verticalHalfFov);
-  const tanHorizontal = Math.tan(horizontalHalfFov);
+  const verticalHalfFov = camera.fov * Math.PI / 360, horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * (canvas.width / canvas.height));
+  const tanVertical = Math.tan(verticalHalfFov), tanHorizontal = Math.tan(horizontalHalfFov);
   if (tanVertical <= 0 || tanHorizontal <= 0) throw new Error('fit to view requires a valid camera FOV');
-
-  let distance = 0;
-  let nearestOffset = -Infinity;
-  let farthestOffset = Infinity;
+  let distance = 0, nearestOffset = -Infinity, farthestOffset = Infinity;
   for (const x of [min[0], max[0]]) for (const y of [min[1], max[1]]) for (const z of [min[2], max[2]]) {
-    const offset = V.sub([x, y, z], center);
-    const lateral = Math.abs(V.dot(offset, right));
-    const vertical = Math.abs(V.dot(offset, up));
-    const towardCamera = V.dot(offset, backward);
+    const offset = V.sub([x, y, z], center), lateral = Math.abs(V.dot(offset, right)), vertical = Math.abs(V.dot(offset, up)), towardCamera = V.dot(offset, backward);
     distance = Math.max(distance, towardCamera + lateral / tanHorizontal, towardCamera + vertical / tanVertical);
     nearestOffset = Math.max(nearestOffset, towardCamera);
     farthestOffset = Math.min(farthestOffset, towardCamera);
   }
-
-  const padding = 1.18;
-  const nearClip = requiredNumber(cameraSettings(), 'near_clip', 'settings.camera_defaults');
-  const farClip = requiredNumber(cameraSettings(), 'far_clip', 'settings.camera_defaults');
-  distance = Math.max(distance * padding, nearestOffset + nearClip * 2);
+  const nearClip = requiredNumber(cameraSettings(), 'near_clip', 'settings.camera_defaults'), farClip = requiredNumber(cameraSettings(), 'far_clip', 'settings.camera_defaults');
+  distance = Math.max(distance * 1.18, nearestOffset + nearClip * 2);
   if (distance - farthestOffset >= farClip) throw new Error('fit to view exceeds camera far_clip');
-
   lookAtEntityId = null;
   camera.reference = center;
   camera.position = V.add(center, V.mul(backward, distance));
@@ -322,98 +292,208 @@ function fitWorkspaceToView() {
 }
 function entityScreenBounds(entity, vp) {
   const scale=nodeHalfSize(), points=[];
-  for (const x of [-scale,scale]) for (const y of [-scale,scale]) for (const z of [-scale,scale]) { const p=project([entity.position[0]+x,entity.position[1]+y,entity.position[2]+z],vp); if(p) points.push(p); }
+  for (const x of [-scale,scale]) for (const y of [-scale,scale]) for (const z of [-scale,scale]) {
+    const point=project([entity.position[0]+x,entity.position[1]+y,entity.position[2]+z],vp);
+    if(point) points.push(point);
+  }
   if(!points.length) return null;
-  return {minX:Math.min(...points.map(p=>p[0])),maxX:Math.max(...points.map(p=>p[0])),minY:Math.min(...points.map(p=>p[1])),maxY:Math.max(...points.map(p=>p[1])),depth:Math.min(...points.map(p=>p[2]))};
+  return {minX:Math.min(...points.map(point=>point[0])),maxX:Math.max(...points.map(point=>point[0])),minY:Math.min(...points.map(point=>point[1])),maxY:Math.max(...points.map(point=>point[1])),depth:Math.min(...points.map(point=>point[2]))};
 }
 function pickEntity(clientX, clientY) {
   const density=devicePixelRatio||1, x=clientX*density, y=clientY*density, vp=viewProjection(), visible=visibleEntityIds();
   let winner=null,best=Infinity;
-  for(const entity of assertWorkspace().entities){ if(!visible.has(entity.id))continue; const b=entityScreenBounds(entity,vp); if(b&&x>=b.minX-4*density&&x<=b.maxX+4*density&&y>=b.minY-4*density&&y<=b.maxY+4*density&&b.depth<best){winner=entity;best=b.depth;} }
+  for(const entity of assertWorkspace().entities){
+    if(!visible.has(entity.id)) continue;
+    const bounds=entityScreenBounds(entity,vp);
+    if(bounds&&x>=bounds.minX-4*density&&x<=bounds.maxX+4*density&&y>=bounds.minY-4*density&&y<=bounds.maxY+4*density&&bounds.depth<best){winner=entity;best=bounds.depth;}
+  }
   return winner;
 }
 function gizmoAxisHit(clientX, clientY) {
   const center=selectionCentroid(); if(!center)return null;
   const density=devicePixelRatio||1,x=clientX*density,y=clientY*density,origin=project(center,viewProjection()); if(!origin)return null;
   let winner=null,best=22*density;
-  for(const [axis,point] of Object.entries(gizmoTips(center))){const screen=project(point,viewProjection());if(!screen)continue;const vx=screen[0]-origin[0],vy=screen[1]-origin[1],wx=x-origin[0],wy=y-origin[1],den=vx*vx+vy*vy;if(den<1e-8)continue;const t=Math.max(0,Math.min(1,(wx*vx+wy*vy)/den)),d=Math.hypot(x-(origin[0]+vx*t),y-(origin[1]+vy*t));if(d<best){best=d;winner=axis;}}
+  for(const [axis,point] of Object.entries(gizmoTips(center))){
+    const screen=project(point,viewProjection()); if(!screen)continue;
+    const vx=screen[0]-origin[0],vy=screen[1]-origin[1],wx=x-origin[0],wy=y-origin[1],den=vx*vx+vy*vy;
+    if(den<1e-8)continue;
+    const t=Math.max(0,Math.min(1,(wx*vx+wy*vy)/den)),distance=Math.hypot(x-(origin[0]+vx*t),y-(origin[1]+vy*t));
+    if(distance<best){best=distance;winner=axis;}
+  }
   return winner;
 }
 
 function setActiveEntity(id){activeEntityId=id&&selected.has(id)?id:null;}
 function normalizeActiveSelection(){if(activeEntityId&&selected.has(activeEntityId))return;const remaining=[...selected];activeEntityId=remaining.length?remaining.at(-1):null;}
 function toggleSelection(ids){
-  const refs=Array.isArray(ids)?ids:[ids];
-  for(const id of refs){if(selected.has(id))selected.delete(id);else{selected.add(id);activeEntityId=id;}}
+  for(const id of Array.isArray(ids)?ids:[ids]){if(selected.has(id))selected.delete(id);else{selected.add(id);activeEntityId=id;}}
   normalizeActiveSelection();inspect();updateButtons();
 }
-function selectionBoxElement(){
-  let element=document.querySelector('#selectionBox');
-  if(element)return element;
-  element=document.createElement('div');element.id='selectionBox';
-  Object.assign(element.style,{position:'fixed',display:'none',pointerEvents:'none',zIndex:'9999',border:'1px solid rgba(120,190,255,.9)',background:'rgba(80,150,220,.12)'});
-  document.body.appendChild(element);return element;
+function selectionBoxElement(){ return $('#selectionBox'); }
+function updateSelectionBoxOverlay(box){
+  const element=selectionBoxElement(),left=Math.min(box.startX,box.currentX),top=Math.min(box.startY,box.currentY),width=Math.abs(box.currentX-box.startX),height=Math.abs(box.currentY-box.startY);
+  element.hidden=false;element.style.display='block';element.style.left=`${left}px`;element.style.top=`${top}px`;element.style.width=`${width}px`;element.style.height=`${height}px`;
 }
-function updateSelectionBoxOverlay(box){const element=selectionBoxElement(),left=Math.min(box.startX,box.currentX),top=Math.min(box.startY,box.currentY),width=Math.abs(box.currentX-box.startX),height=Math.abs(box.currentY-box.startY);element.style.display='block';element.style.left=`${left}px`;element.style.top=`${top}px`;element.style.width=`${width}px`;element.style.height=`${height}px`;}
-function clearSelectionBoxOverlay(){const element=document.querySelector('#selectionBox');if(element)element.style.display='none';}
+function clearSelectionBoxOverlay(){const element=selectionBoxElement();element.hidden=true;element.style.display='none';}
 function entitiesInSelectionBox(box){
   const density=devicePixelRatio||1,left=Math.min(box.startX,box.currentX)*density,right=Math.max(box.startX,box.currentX)*density,top=Math.min(box.startY,box.currentY)*density,bottom=Math.max(box.startY,box.currentY)*density,vp=viewProjection(),visible=visibleEntityIds();
   return assertWorkspace().entities.filter(entity=>{if(!visible.has(entity.id))return false;const center=project(entity.position,vp);return center&&center[0]>=left&&center[0]<=right&&center[1]>=top&&center[1]<=bottom;});
 }
 function inspect(){
-  const entities=assertWorkspace().entities.filter(entity=>selected.has(entity.id));
-  if(!entities.length) $('#selection').innerHTML='No selection';
+  const ui=appUi(), root=$('#selection'), entities=assertWorkspace().entities.filter(entity=>selected.has(entity.id));
+  if(!entities.length) ui.replace(root,'No selection');
   else {
-    let html=`<div class="selection-count">${entities.length} selected</div><div class="selected-list">${entities.map(entity=>`<code>${entity.id===activeEntityId?'● ':''}${entity.id}</code>`).join('')}</div>`;
-    if(entities.length===1){const entity=entities[0];for(const {property} of linkProperties().filter(({property})=>entityForCanonicalRef(property.value.parent_ref)?.id===entity.id||entityForCanonicalRef(property.value.child_ref)?.id===entity.id)){const ruleset=rulesetMap().get(property.ruleset_ref);if(!ruleset)throw new Error(`Ruleset unresolved: ${property.ruleset_ref}`);html+=`<div class="link-row"><span></span><span>${ruleset.name}: <code>${property.value.parent_ref} → ${property.value.child_ref}</code></span></div>`;}}
-    $('#selection').innerHTML=html;
+    const nodes=[ui.h('div',{className:'selection-count',text:`${entities.length} selected`}),ui.h('div',{className:'selected-list'},entities.map(entity=>ui.h('code',{text:`${entity.id===activeEntityId?'● ':''}${entity.id}`})))];
+    if(entities.length===1){
+      const entity=entities[0];
+      for(const {property} of linkProperties().filter(({property})=>entityForCanonicalRef(property.value.parent_ref)?.id===entity.id||entityForCanonicalRef(property.value.child_ref)?.id===entity.id)){
+        const ruleset=rulesetMap().get(property.ruleset_ref);
+        if(!ruleset)throw new Error(`Ruleset unresolved: ${property.ruleset_ref}`);
+        nodes.push(ui.h('div',{className:'link-row'},[ui.h('span'),ui.h('span',{},[`${ruleset.name}: `,ui.h('code',{text:`${property.value.parent_ref} → ${property.value.child_ref}`})])]));
+      }
+    }
+    ui.replace(root,nodes);
   }
-  renderEntityEditor(); renderEventRuleSection();
+  renderEntityEditor();
+  renderEventRuleSection();
+  window.StructureLinkAuthoring.renderPanel();
 }
-function updateButtons(){ $('#addLink').disabled=selected.size!==1; $('#addEvent').disabled=selected.size!==1; $('#deleteEntity').disabled=selected.size===0; }
-function nextId(prefix){const used=new Set([...assertWorkspace().entities.map(e=>e.id),...assertWorkspace().entities.flatMap(e=>e.properties.map(p=>p.id))]);let i=1,id;do{id=`${prefix}_${String(i++).padStart(4,'0')}`;}while(used.has(id));return id;}
-
-function openLinkTypePopup(){ $('#linkEndpoints').textContent=`${linkSource} → ${linkTarget}`; const rulesets=assertWorkspace().rulesets.filter(r=>r.property_type_ref==='link'); $('#linkTypeButtons').innerHTML=rulesets.map(r=>`<button data-ruleset="${r.id}">${r.name}</button>`).join(''); $('#linkTypePopup').hidden=false; $('#linkTypeButtons').querySelectorAll('button').forEach(button=>button.onclick=()=>createLink(button.dataset.ruleset)); }
-function clearLink(){linkSource=null;linkTarget=null;$('#linkTypePopup').hidden=true;status('ready');}
-function createLink(rulesetRef){const ruleset=rulesetMap().get(rulesetRef);if(!ruleset)throw new Error(`Ruleset unresolved: ${rulesetRef}`);const source=assertWorkspace().entities.find(e=>e.id===linkSource);if(!source)throw new Error(`Link source unresolved: ${linkSource}`);if(!linkTarget)throw new Error('Link target is required');source.properties.push({id:nextId('LINK'),property_type_ref:'link',ruleset_ref:ruleset.id,status:'unlocked',value:{link_type_ref:ruleset.link_type_ref,parent_ref:linkTarget,child_ref:linkSource,properties:{}}});status(`created ${ruleset.name}: ${linkSource} → ${linkTarget}`);clearLink();inspect();}
+function updateButtons(){
+  $('#addLink').disabled=selected.size===0;
+  $('#addEvent').disabled=selected.size!==1;
+  $('#deleteEntity').disabled=selected.size===0;
+}
+function nextId(prefix){const used=new Set([...assertWorkspace().entities.map(entity=>entity.id),...assertWorkspace().entities.flatMap(entity=>entity.properties.map(property=>property.id))]);let index=1,id;do{id=`${prefix}_${String(index++).padStart(4,'0')}`;}while(used.has(id));return id;}
+function clearLink(){
+  linkSource=null;
+  linkTarget=null;
+  window.StructureLinkAuthoring.resetCreation();
+  $('#linkTypePopup').hidden=true;
+  status('ready');
+}
 
 function beginOrbit(clientX,clientY){const target=cameraReference(),offset=V.sub(assertWorkspace().camera.position,target),radius=V.length(offset);if(radius<.25)throw new Error('camera orbit radius is too small');orbit={radius,azimuth:Math.atan2(offset[0],offset[2]),elevation:Math.asin(Math.max(-1,Math.min(1,offset[1]/radius)))};last=[clientX,clientY];}
 function updateOrbit(clientX,clientY){const sensitivity=requiredNumber(cameraSettings(),'mouse_sensitivity','settings.camera_defaults'),dx=clientX-last[0],dy=clientY-last[1];last=[clientX,clientY];const target=cameraReference();orbit.azimuth-=dx*sensitivity;orbit.elevation=Math.max(-1.52,Math.min(1.52,orbit.elevation+dy*sensitivity));const horizontal=Math.cos(orbit.elevation)*orbit.radius;assertWorkspace().camera.position=[target[0]+Math.sin(orbit.azimuth)*horizontal,target[1]+Math.sin(orbit.elevation)*orbit.radius,target[2]+Math.cos(orbit.azimuth)*horizontal];syncCameraAnglesToActive();}
-function beginAxisDrag(axis,clientX,clientY){const center=selectionCentroid();if(!center)throw new Error('axis drag requires selection');const vector=axis==='x'?[1,0,0]:axis==='y'?[0,1,0]:[0,0,1],origin=project(center,viewProjection()),tip=project(V.add(center,vector),viewProjection());if(!origin||!tip)throw new Error(`axis ${axis} cannot be projected`);const density=devicePixelRatio||1,dx=(tip[0]-origin[0])/density,dy=(tip[1]-origin[1])/density,pixels=Math.hypot(dx,dy);if(pixels<2){status(`axis ${axis.toUpperCase()} is nearly point-on; rotate camera to drag`);return;}dragAxis={axisIndex:{x:0,y:1,z:2}[axis],total:0,screenDirection:[dx/pixels,dy/pixels],worldPerPixel:1/pixels,startPositions:new Map(assertWorkspace().entities.filter(e=>selected.has(e.id)).map(e=>[e.id,[...e.position]]))};last=[clientX,clientY];}
+function beginAxisDrag(axis,clientX,clientY){
+  const center=selectionCentroid();if(!center)throw new Error('axis drag requires selection');
+  const vector=axis==='x'?[1,0,0]:axis==='y'?[0,1,0]:[0,0,1],origin=project(center,viewProjection()),tip=project(V.add(center,vector),viewProjection());if(!origin||!tip)throw new Error(`axis ${axis} cannot be projected`);
+  const density=devicePixelRatio||1,dx=(tip[0]-origin[0])/density,dy=(tip[1]-origin[1])/density,pixels=Math.hypot(dx,dy);if(pixels<2){status(`axis ${axis.toUpperCase()} is nearly point-on; rotate camera to drag`);return;}
+  dragAxis={axisIndex:{x:0,y:1,z:2}[axis],total:0,screenDirection:[dx/pixels,dy/pixels],worldPerPixel:1/pixels,startPositions:new Map(assertWorkspace().entities.filter(entity=>selected.has(entity.id)).map(entity=>[entity.id,[...entity.position]]))};last=[clientX,clientY];
+}
 
 canvas.oncontextmenu=event=>event.preventDefault();
-canvas.ondblclick=event=>{if(ws===null)return;if(event.button!==0)return;const entity=pickEntity(event.clientX,event.clientY);if(!entity)return;lookAtEntityId=entity.id;assertWorkspace().camera.reference=[...entity.position];syncCameraAnglesToActive();status(`lookAt: ${entity.id}`);};
+canvas.ondblclick=event=>{if(ws===null||event.button!==0)return;const entity=pickEntity(event.clientX,event.clientY);if(!entity)return;lookAtEntityId=entity.id;assertWorkspace().camera.reference=[...entity.position];syncCameraAnglesToActive();status(`lookAt: ${entity.id}`);};
 canvas.onwheel=event=>{if(ws===null)return;event.preventDefault();const step=Math.sign(event.deltaY)*requiredNumber(cameraSettings(),'wheel_zoom_speed','settings.camera_defaults'),target=cameraReference(),offset=V.sub(assertWorkspace().camera.position,target),distance=V.length(offset);if(distance<=1e-6)throw new Error('camera cannot zoom from its reference point');assertWorkspace().camera.position=V.add(target,V.mul(V.norm(offset),Math.max(.25,distance+step)));syncCameraAnglesToActive();};
-canvas.onmousedown=event=>{if(ws===null)return;if(event.button===2){beginOrbit(event.clientX,event.clientY);return;}if(event.button!==0)return;const axis=gizmoAxisHit(event.clientX,event.clientY);if(axis&&selected.size){if(lookAtEntityId&&selected.has(lookAtEntityId))detachLookAtReference();beginAxisDrag(axis,event.clientX,event.clientY);return;}const entity=pickEntity(event.clientX,event.clientY);if(linkSource){if(entity&&entity.id!==linkSource){linkTarget=entity.id;openLinkTypePopup();return;}if(!entity){pan={x:event.clientX,y:event.clientY,moved:false};last=[event.clientX,event.clientY];}return;}if(!entity){if(event.ctrlKey){event.preventDefault();boxSelection={startX:event.clientX,startY:event.clientY,currentX:event.clientX,currentY:event.clientY};updateSelectionBoxOverlay(boxSelection);return;}pan={x:event.clientX,y:event.clientY,moved:false};last=[event.clientX,event.clientY];return;}if(event.ctrlKey||event.shiftKey){toggleSelection(entity.id);}else{selected=new Set([entity.id]);setActiveEntity(entity.id);inspect();updateButtons();}};
-window.onmouseup=event=>{orbit=null;dragAxis=null;if(boxSelection){const box=boxSelection;boxSelection=null;clearSelectionBoxOverlay();if(event.button===0){const ids=entitiesInSelectionBox(box).map(entity=>entity.id);if(ids.length)toggleSelection(ids);status(`box toggled ${ids.length} nodes`);}return;}if(pan){const click=!pan.moved;pan=null;if(click&&event.button===0&&!event.ctrlKey&&!event.shiftKey&&!linkSource){selected.clear();activeEntityId=null;inspect();updateButtons();}}};
-window.onmousemove=event=>{if(ws===null)return;if(orbit){updateOrbit(event.clientX,event.clientY);hovered=null;return;}if(boxSelection){boxSelection.currentX=event.clientX;boxSelection.currentY=event.clientY;updateSelectionBoxOverlay(boxSelection);hovered=null;return;}if(pan){const dx=event.clientX-last[0],dy=event.clientY-last[1],total=Math.abs(event.clientX-pan.x)+Math.abs(event.clientY-pan.y);if(!pan.moved&&total>2){pan.moved=true;detachLookAtReference();}if(pan.moved){const speed=requiredNumber(cameraSettings(),'drag_pan_speed','settings.camera_defaults'),delta=V.add(V.mul(cameraRight(),-dx*speed),V.mul(cameraUp(),dy*speed));assertWorkspace().camera.reference=V.add(cameraReference(),delta);assertWorkspace().camera.position=V.add(assertWorkspace().camera.position,delta);syncCameraAnglesToActive();}last=[event.clientX,event.clientY];hovered=null;return;}if(dragAxis&&selected.size){const dx=event.clientX-last[0],dy=event.clientY-last[1],screenDelta=dx*dragAxis.screenDirection[0]+dy*dragAxis.screenDirection[1];dragAxis.total+=screenDelta*dragAxis.worldPerPixel;const spacing=gridSize();for(const entity of assertWorkspace().entities){const start=dragAxis.startPositions.get(entity.id);if(!start)continue;const raw=start[dragAxis.axisIndex]+dragAxis.total;entity.position[dragAxis.axisIndex]=viewSettings().snap_to_grid?Math.round(raw/spacing)*spacing:raw;}last=[event.clientX,event.clientY];inspect();return;}hovered=pickEntity(event.clientX,event.clientY)?.id??null;};
-window.onkeydown=event=>keys.add(event.key.toLowerCase()); window.onkeyup=event=>keys.delete(event.key.toLowerCase());
+canvas.onmousedown=event=>{
+  if(ws===null)return;
+  if(event.button===2){beginOrbit(event.clientX,event.clientY);return;}
+  if(event.button!==0)return;
+  const axis=gizmoAxisHit(event.clientX,event.clientY);
+  if(axis&&selected.size){if(lookAtEntityId&&selected.has(lookAtEntityId))detachLookAtReference();beginAxisDrag(axis,event.clientX,event.clientY);return;}
+  const entity=pickEntity(event.clientX,event.clientY);
+  if(linkSource){
+    if(entity){linkTarget=entity.id;window.StructureLinkAuthoring.openTypePopup();return;}
+    pan={x:event.clientX,y:event.clientY,moved:false};last=[event.clientX,event.clientY];return;
+  }
+  if(!entity){
+    if(event.ctrlKey){event.preventDefault();boxSelection={startX:event.clientX,startY:event.clientY,currentX:event.clientX,currentY:event.clientY};updateSelectionBoxOverlay(boxSelection);return;}
+    pan={x:event.clientX,y:event.clientY,moved:false};last=[event.clientX,event.clientY];return;
+  }
+  if(event.ctrlKey||event.shiftKey)toggleSelection(entity.id);else{selected=new Set([entity.id]);setActiveEntity(entity.id);inspect();updateButtons();}
+};
+window.onmouseup=event=>{
+  orbit=null;dragAxis=null;
+  if(boxSelection){const box=boxSelection;boxSelection=null;clearSelectionBoxOverlay();if(event.button===0){const ids=entitiesInSelectionBox(box).map(entity=>entity.id);if(ids.length)toggleSelection(ids);status(`box toggled ${ids.length} nodes`);}return;}
+  if(pan){const click=!pan.moved;pan=null;if(click&&event.button===0&&!event.ctrlKey&&!event.shiftKey&&!linkSource){selected.clear();activeEntityId=null;inspect();updateButtons();}}
+};
+window.onmousemove=event=>{
+  if(ws===null)return;
+  if(orbit){updateOrbit(event.clientX,event.clientY);hovered=null;return;}
+  if(boxSelection){boxSelection.currentX=event.clientX;boxSelection.currentY=event.clientY;updateSelectionBoxOverlay(boxSelection);hovered=null;return;}
+  if(pan){
+    const dx=event.clientX-last[0],dy=event.clientY-last[1],total=Math.abs(event.clientX-pan.x)+Math.abs(event.clientY-pan.y);
+    if(!pan.moved&&total>2){pan.moved=true;detachLookAtReference();}
+    if(pan.moved){const speed=requiredNumber(cameraSettings(),'drag_pan_speed','settings.camera_defaults'),delta=V.add(V.mul(cameraRight(),-dx*speed),V.mul(cameraUp(),dy*speed));assertWorkspace().camera.reference=V.add(cameraReference(),delta);assertWorkspace().camera.position=V.add(assertWorkspace().camera.position,delta);syncCameraAnglesToActive();}
+    last=[event.clientX,event.clientY];hovered=null;return;
+  }
+  if(dragAxis&&selected.size){
+    const dx=event.clientX-last[0],dy=event.clientY-last[1],screenDelta=dx*dragAxis.screenDirection[0]+dy*dragAxis.screenDirection[1];dragAxis.total+=screenDelta*dragAxis.worldPerPixel;const spacing=gridSize();
+    for(const entity of assertWorkspace().entities){const start=dragAxis.startPositions.get(entity.id);if(!start)continue;const raw=start[dragAxis.axisIndex]+dragAxis.total;entity.position[dragAxis.axisIndex]=viewSettings().snap_to_grid?Math.round(raw/spacing)*spacing:raw;}
+    last=[event.clientX,event.clientY];inspect();return;
+  }
+  hovered=pickEntity(event.clientX,event.clientY)?.id??null;
+};
+window.onkeydown=event=>keys.add(event.key.toLowerCase());
+window.onkeyup=event=>keys.delete(event.key.toLowerCase());
 let previousFrame=performance.now();
-function tick(time){const dt=Math.min(.05,(time-previousFrame)/1000);previousFrame=time;if(ws){const speed=requiredNumber(cameraSettings(),'movement_speed','settings.camera_defaults')*dt,forward=viewForward(),right=cameraRight();let moved=false;if(keys.has('w')){assertWorkspace().camera.position=V.add(assertWorkspace().camera.position,V.mul(forward,speed));moved=true;}if(keys.has('s')){assertWorkspace().camera.position=V.sub(assertWorkspace().camera.position,V.mul(forward,speed));moved=true;}if(keys.has('a')){assertWorkspace().camera.position=V.sub(assertWorkspace().camera.position,V.mul(right,speed));moved=true;}if(keys.has('d')){assertWorkspace().camera.position=V.add(assertWorkspace().camera.position,V.mul(right,speed));moved=true;}if(keys.has('q')){assertWorkspace().camera.position[1]-=speed;moved=true;}if(keys.has('e')){assertWorkspace().camera.position[1]+=speed;moved=true;}if(moved)syncCameraAnglesToActive();}requestAnimationFrame(tick);}
+function tick(time){
+  const dt=Math.min(.05,(time-previousFrame)/1000);previousFrame=time;
+  if(ws){
+    const speed=requiredNumber(cameraSettings(),'movement_speed','settings.camera_defaults')*dt,forward=viewForward(),right=cameraRight();let moved=false;
+    if(keys.has('w')){assertWorkspace().camera.position=V.add(assertWorkspace().camera.position,V.mul(forward,speed));moved=true;}
+    if(keys.has('s')){assertWorkspace().camera.position=V.sub(assertWorkspace().camera.position,V.mul(forward,speed));moved=true;}
+    if(keys.has('a')){assertWorkspace().camera.position=V.sub(assertWorkspace().camera.position,V.mul(right,speed));moved=true;}
+    if(keys.has('d')){assertWorkspace().camera.position=V.add(assertWorkspace().camera.position,V.mul(right,speed));moved=true;}
+    if(keys.has('q')){assertWorkspace().camera.position[1]-=speed;moved=true;}
+    if(keys.has('e')){assertWorkspace().camera.position[1]+=speed;moved=true;}
+    if(moved)syncCameraAnglesToActive();
+  }
+  requestAnimationFrame(tick);
+}
 
 function openEntityCreatePopup(){$('#newEntityName').value='';$('#newEntityType').value='';$('#newEntityDescription').value='';$('#entityCreatePopup').hidden=false;$('#newEntityName').focus();}
-function createEntityFromPopup(){const name=$('#newEntityName').value.trim();if(!name){status('Entity name is required');return;}const entityTypeRef=$('#newEntityType').value||null,description=$('#newEntityDescription').value;let i=1,id;const used=new Set(assertWorkspace().entities.map(e=>e.id));do{id=`ENTITY_${String(i++).padStart(3,'0')}`;}while(used.has(id));const position=V.add(assertWorkspace().camera.position,V.mul(viewForward(),5));if(viewSettings().snap_to_grid)for(let axis=0;axis<3;axis++)position[axis]=Math.round(position[axis]/gridSize())*gridSize();assertWorkspace().entities.push({id,name,entity_type_ref:entityTypeRef,description,status:'unlocked',position,properties:[]});$('#entityCreatePopup').hidden=true;selected=new Set([id]);setActiveEntity(id);inspect();updateButtons();status(`created ${name}`);}
-function deleteSelectedEntities(){const removed=new Set(selected),canonical=new Set();for(const entity of assertWorkspace().entities){if(!removed.has(entity.id))continue;canonical.add(entity.id);for(const property of entity.properties)canonical.add(property.id);}if(lookAtEntityId&&removed.has(lookAtEntityId))detachLookAtReference();assertWorkspace().entities=assertWorkspace().entities.filter(e=>!removed.has(e.id));for(const entity of assertWorkspace().entities)entity.properties=entity.properties.filter(property=>property.property_type_ref!=='link'||(!canonical.has(property.value.parent_ref)&&!canonical.has(property.value.child_ref)));selected.clear();activeEntityId=null;inspect();updateButtons();status(`deleted ${removed.size} entities`);}
-
-function syncCatalog(){const rulesets=assertWorkspace().rulesets.filter(r=>r.property_type_ref==='link');$('#rulesetView').innerHTML=['<option value="ALL">All Link Rulesets</option>',...rulesets.map(r=>`<option value="${r.id}">${r.name}</option>`)].join('');$('#rulesetView').value=viewSettings().ruleset_ref;const types=['<option value="">None</option>',...assertWorkspace().node_types.map(type=>`<option value="${type.id}">${type.name}</option>`)].join('');$('#newEntityType').innerHTML=types;$('#entityType').innerHTML=types;}
-function syncSettings(){const camera=cameraSettings(),links=linkSettings(),events=eventSettings(),view=viewSettings();$('#fov').value=assertWorkspace().camera.fov;$('#fovValue').value=`${Math.round(assertWorkspace().camera.fov)}°`;$('#moveSpeed').value=camera.movement_speed;$('#mouseSensitivity').value=camera.mouse_sensitivity;$('#wheelZoomSpeed').value=camera.wheel_zoom_speed;$('#dragPanSpeed').value=camera.drag_pan_speed;$('#anchorSpacing').value=links.anchor_spacing;$('#anchorOffset').value=links.anchor_offset;$('#baseLinkSpeed').value=links.base_flow_speed;$('#activeLinkSpeed').value=events.active_link_speed;$('#effectTravel').value=events.effect_travel_duration;$('#nodeMasterSize').value=view.node_master_size;$('#nodeMasterSizeValue').textContent=`${Number(view.node_master_size).toFixed(2)}×`;$('#gridToggle').checked=view.grid_visible;$('#snapToggle').checked=view.snap_to_grid;for(const id of ['gridToggle','snapToggle'])$(`#${id}`).closest('.view-toggle').classList.toggle('active',$(`#${id}`).checked);}
+function createEntityFromPopup(){
+  const name=$('#newEntityName').value.trim();if(!name){status('Entity name is required');return;}
+  const entityTypeRef=$('#newEntityType').value||null,description=$('#newEntityDescription').value;let index=1,id;const used=new Set(assertWorkspace().entities.map(entity=>entity.id));
+  do{id=`ENTITY_${String(index++).padStart(3,'0')}`;}while(used.has(id));
+  const position=V.add(assertWorkspace().camera.position,V.mul(viewForward(),5));
+  if(viewSettings().snap_to_grid)for(let axis=0;axis<3;axis++)position[axis]=Math.round(position[axis]/gridSize())*gridSize();
+  assertWorkspace().entities.push({id,name,entity_type_ref:entityTypeRef,description,status:'unlocked',position,properties:[]});
+  $('#entityCreatePopup').hidden=true;selected=new Set([id]);setActiveEntity(id);inspect();updateButtons();status(`created ${name}`);
+}
+function deleteSelectedEntities(){
+  const removed=new Set(selected),canonical=new Set();
+  for(const entity of assertWorkspace().entities){if(!removed.has(entity.id))continue;canonical.add(entity.id);for(const property of entity.properties)canonical.add(property.id);}
+  if(lookAtEntityId&&removed.has(lookAtEntityId))detachLookAtReference();
+  assertWorkspace().entities=assertWorkspace().entities.filter(entity=>!removed.has(entity.id));
+  for(const entity of assertWorkspace().entities)entity.properties=entity.properties.filter(property=>property.property_type_ref!=='link'||(!canonical.has(property.value.parent_ref)&&!canonical.has(property.value.child_ref)));
+  selected.clear();activeEntityId=null;inspect();updateButtons();status(`deleted ${removed.size} entities`);
+}
+function syncCatalog(){
+  const ui=appUi(),rulesets=assertWorkspace().rulesets.filter(ruleset=>ruleset.property_type_ref==='link');
+  ui.replace($('#rulesetView'),[ui.option('ALL','All Link Rulesets'),...rulesets.map(ruleset=>ui.option(ruleset.id,ruleset.name))]);
+  $('#rulesetView').value=viewSettings().ruleset_ref;
+  const types=[ui.option('','None'),...assertWorkspace().node_types.map(type=>ui.option(type.id,type.name))];
+  ui.replace($('#newEntityType'),types.map(option=>option.cloneNode(true)));
+  ui.replace($('#entityType'),types);
+}
+function syncSettings(){
+  const camera=cameraSettings(),links=linkSettings(),events=eventSettings(),view=viewSettings();
+  $('#fov').value=assertWorkspace().camera.fov;$('#fovValue').value=`${Math.round(assertWorkspace().camera.fov)}°`;
+  $('#moveSpeed').value=camera.movement_speed;$('#mouseSensitivity').value=camera.mouse_sensitivity;$('#wheelZoomSpeed').value=camera.wheel_zoom_speed;$('#dragPanSpeed').value=camera.drag_pan_speed;
+  $('#anchorSpacing').value=links.anchor_spacing;$('#anchorOffset').value=links.anchor_offset;$('#baseLinkSpeed').value=links.base_flow_speed;$('#activeLinkSpeed').value=events.active_link_speed;$('#effectTravel').value=events.effect_travel_duration;
+  $('#nodeMasterSize').value=view.node_master_size;$('#nodeMasterSizeValue').textContent=`${Number(view.node_master_size).toFixed(2)}×`;$('#gridToggle').checked=view.grid_visible;$('#snapToggle').checked=view.snap_to_grid;
+  for(const id of ['gridToggle','snapToggle'])$(`#${id}`).closest('.view-toggle').classList.toggle('active',$(`#${id}`).checked);
+}
 async function fetchJson(url,options){const response=await fetch(url,options);const payload=await response.json();if(!payload.ok)throw new Error(payload.error);return payload;}
 async function loadStartingScene(){ws=(await fetchJson('/api/starting-scene')).workspace;assertWorkspace();selected.clear();activeEntityId=null;lookAtEntityId=null;clearLink();fitWorkspaceToView();syncCatalog();syncSettings();renderProjectionControls();syncEventRouteVisibility();inspect();updateButtons();status('starter scene loaded · fit to view');}
 async function saveWorkspace(){ws=(await fetchJson('/api/workspace',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(assertWorkspace())})).workspace;assertWorkspace();syncCatalog();syncSettings();inspect();status('saved');}
 async function loadWorkspace(){ws=(await fetchJson('/api/workspace')).workspace;assertWorkspace();lookAtEntityId=null;selected.clear();activeEntityId=null;clearLink();syncCatalog();syncSettings();renderProjectionControls();syncEventRouteVisibility();inspect();updateButtons();status('loaded');}
 function reportUiError(error){window.reportStructureError(error,{type:'ui_action_error'});status(`error: ${error.message}`);}
-
 function bindUi(){
-  $('#addEntity').onclick=openEntityCreatePopup; $('#createEntity').onclick=createEntityFromPopup; $('#cancelEntityCreate').onclick=()=>{$('#entityCreatePopup').hidden=true;}; $('#deleteEntity').onclick=deleteSelectedEntities;
+  $('#addEntity').onclick=openEntityCreatePopup;$('#createEntity').onclick=createEntityFromPopup;$('#cancelEntityCreate').onclick=()=>{$('#entityCreatePopup').hidden=true;};$('#deleteEntity').onclick=deleteSelectedEntities;
   $('#entityCreatePopup').addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target!==$('#newEntityDescription')){event.preventDefault();createEntityFromPopup();}});
-  $('#addLink').onclick=()=>{if(selected.size===1){linkSource=[...selected][0];linkTarget=null;status(`select link target for ${linkSource}`);}}; $('#cancelLink').onclick=clearLink;
-  $('#addEvent').onclick=()=>{if(selected.size===1){$('#eventType').value='event';$('#eventPopup').hidden=false;}}; $('#cancelEvent').onclick=()=>{$('#eventPopup').hidden=true;}; $('#createEvent').onclick=()=>{if(selected.size!==1)return;const entity=assertWorkspace().entities.find(item=>selected.has(item.id)),type=$('#eventType').value.trim();if(!entity||!type){status('Event type is required');return;}entity.properties.push({id:nextId('EVENT'),property_type_ref:'event',ruleset_ref:'RULESET_EVENT',status:'unlocked',value:{event_type_ref:type,properties:{}}});$('#eventPopup').hidden=true;status(`created Event on ${entity.id}`);inspect();};
+  $('#addEvent').onclick=()=>{if(selected.size===1){$('#eventType').value='event';$('#eventPopup').hidden=false;}};
+  $('#cancelEvent').onclick=()=>{$('#eventPopup').hidden=true;};
+  $('#createEvent').onclick=()=>{if(selected.size!==1)return;const entity=assertWorkspace().entities.find(item=>selected.has(item.id)),type=$('#eventType').value.trim();if(!entity||!type){status('Event type is required');return;}entity.properties.push({id:nextId('EVENT'),property_type_ref:'event',ruleset_ref:'RULESET_EVENT',status:'unlocked',value:{event_type_ref:type,properties:{}}});$('#eventPopup').hidden=true;status(`created Event on ${entity.id}`);inspect();};
   $('#rulesetView').onchange=event=>{viewSettings().ruleset_ref=event.target.value;selected.clear();activeEntityId=null;clearLink();inspect();updateButtons();renderProjectionControls();};
-  $('#save').onclick=()=>saveWorkspace().catch(reportUiError); $('#load').onclick=()=>loadWorkspace().catch(reportUiError); $('#settingsButton').onclick=()=>{$('#settings').hidden=!$('#settings').hidden;};
-  $('#publishAbstraction').onclick=openPublishAbstraction; $('#mountAbstraction').onclick=()=>openMountAbstraction().catch(reportUiError);
-  $('#fov').oninput=event=>{assertWorkspace().camera.fov=Number(event.target.value);$('#fovValue').value=`${event.target.value}°`;}; $('#moveSpeed').onchange=event=>{cameraSettings().movement_speed=Number(event.target.value);}; $('#mouseSensitivity').onchange=event=>{cameraSettings().mouse_sensitivity=Number(event.target.value);}; $('#wheelZoomSpeed').onchange=event=>{cameraSettings().wheel_zoom_speed=Number(event.target.value);}; $('#dragPanSpeed').onchange=event=>{cameraSettings().drag_pan_speed=Number(event.target.value);};
-  $('#anchorSpacing').onchange=event=>{linkSettings().anchor_spacing=Number(event.target.value);}; $('#anchorOffset').onchange=event=>{linkSettings().anchor_offset=Number(event.target.value);}; $('#baseLinkSpeed').onchange=event=>{linkSettings().base_flow_speed=Number(event.target.value);}; $('#activeLinkSpeed').onchange=event=>{eventSettings().active_link_speed=Number(event.target.value);}; $('#effectTravel').onchange=event=>{eventSettings().effect_travel_duration=Number(event.target.value);}; $('#nodeMasterSize').oninput=event=>{viewSettings().node_master_size=Number(event.target.value);$('#nodeMasterSizeValue').textContent=`${Number(event.target.value).toFixed(2)}×`;}; $('#gridToggle').onchange=event=>{viewSettings().grid_visible=event.target.checked;syncSettings();}; $('#snapToggle').onchange=event=>{viewSettings().snap_to_grid=event.target.checked;syncSettings();};
-  $('#setCameraDefault').onclick=()=>{const camera=cameraSettings();camera.position=[...assertWorkspace().camera.position];camera.reference=[...cameraReference()];camera.yaw=assertWorkspace().camera.yaw;camera.pitch=assertWorkspace().camera.pitch;camera.fov=assertWorkspace().camera.fov;status('camera default set');}; $('#resetCamera').onclick=()=>{const camera=cameraSettings();lookAtEntityId=null;assertWorkspace().camera={position:[...camera.position],reference:[...camera.reference],yaw:camera.yaw,pitch:camera.pitch,fov:camera.fov};syncCameraAnglesToActive();syncSettings();status('camera reset');};
+  $('#save').onclick=()=>saveWorkspace().catch(reportUiError);$('#load').onclick=()=>loadWorkspace().catch(reportUiError);$('#settingsButton').onclick=()=>{$('#settings').hidden=!$('#settings').hidden;};
+  $('#publishAbstraction').onclick=openPublishAbstraction;$('#mountAbstraction').onclick=()=>openMountAbstraction().catch(reportUiError);
+  $('#fov').oninput=event=>{assertWorkspace().camera.fov=Number(event.target.value);$('#fovValue').value=`${event.target.value}°`;};$('#moveSpeed').onchange=event=>{cameraSettings().movement_speed=Number(event.target.value);};$('#mouseSensitivity').onchange=event=>{cameraSettings().mouse_sensitivity=Number(event.target.value);};$('#wheelZoomSpeed').onchange=event=>{cameraSettings().wheel_zoom_speed=Number(event.target.value);};$('#dragPanSpeed').onchange=event=>{cameraSettings().drag_pan_speed=Number(event.target.value);};
+  $('#anchorSpacing').onchange=event=>{linkSettings().anchor_spacing=Number(event.target.value);};$('#anchorOffset').onchange=event=>{linkSettings().anchor_offset=Number(event.target.value);};$('#baseLinkSpeed').onchange=event=>{linkSettings().base_flow_speed=Number(event.target.value);};$('#activeLinkSpeed').onchange=event=>{eventSettings().active_link_speed=Number(event.target.value);};$('#effectTravel').onchange=event=>{eventSettings().effect_travel_duration=Number(event.target.value);};
+  $('#nodeMasterSize').oninput=event=>{viewSettings().node_master_size=Number(event.target.value);$('#nodeMasterSizeValue').textContent=`${Number(event.target.value).toFixed(2)}×`;};$('#gridToggle').onchange=event=>{viewSettings().grid_visible=event.target.checked;syncSettings();};$('#snapToggle').onchange=event=>{viewSettings().snap_to_grid=event.target.checked;syncSettings();};
+  $('#setCameraDefault').onclick=()=>{const camera=cameraSettings();camera.position=[...assertWorkspace().camera.position];camera.reference=[...cameraReference()];camera.yaw=assertWorkspace().camera.yaw;camera.pitch=assertWorkspace().camera.pitch;camera.fov=assertWorkspace().camera.fov;status('camera default set');};
+  $('#resetCamera').onclick=()=>{const camera=cameraSettings();lookAtEntityId=null;assertWorkspace().camera={position:[...camera.position],reference:[...camera.reference],yaw:camera.yaw,pitch:camera.pitch,fov:camera.fov};syncCameraAnglesToActive();syncSettings();status('camera reset');};
 }
 
 window.addEventListener('load',async()=>{try{bindUi();await loadStartingScene();requestAnimationFrame(tick);}catch(error){reportUiError(error);}});
