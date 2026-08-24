@@ -11,17 +11,15 @@ unit tests cannot silently invent incompatible assumptions.
 import copy
 from typing import Any
 
+from server.nodetypes import DEFAULT_NODE_TYPES
 from server.semantics import DEFAULT_COLOR_SPACES, DEFAULT_RULESETS
 from server.workspace import DEFAULT_WORKSPACE
 
-# Every requirement registered here must be named by at least one test in the
-# coverage manifest. Adding a locked CW rule without adding executable coverage
-# therefore fails the startup conformance gate.
 CW_REQUIREMENTS = {
     "CW-001": "Entity and Property identities share one canonical namespace.",
     "CW-002": "Missing meaning is unresolved/incomplete, never guessed from names or shape.",
     "CW-003": "Every declared Property has an explicit Property type and matching Ruleset.",
-    "CW-004": "CW supports Type, Mount, Link, Event, Effect, Data and Function Properties.",
+    "CW-004": "CW supports Mount, Link, Event, Effect, Data and Function Properties.",
     "CW-005": "Every canonical reference used by a contract resolves to a canonical identity.",
     "CW-006": "Directed semantics have one authority: Link Properties, not embedded duplicate references.",
     "CW-007": "Link semantic roles and direction are defined by Rulesets.",
@@ -47,12 +45,13 @@ CW_REQUIREMENTS = {
     "CW-027": "All browser modules referenced by Structure are served by the application.",
     "CW-028": "Normal CW authoring has explicit UI paths for every supported CW Property primitive.",
     "CW-029": "Canonical Event editing writes canonical Event/Effect/Link Properties, never a parallel Event model.",
-    "CW-030": "Canonical semantic source is Entity + Properties + Rulesets; visual state never becomes semantic authority.",
+    "CW-030": "Canonical semantic source is Entity + Properties + NodeTypes + Rulesets; visual state never becomes semantic authority.",
     "CW-031": "Entity positions may reference recursively nested Entity coordinate spaces; explicit spatial refs resolve and remain acyclic.",
     "CW-032": "Canonical deletion never leaves dangling references; destructive edits preflight surviving refs and cascade only explicit incident Links.",
+    "CW-033": "Entity type is entity_type_ref resolved through NodeTypes; null is an explicit untyped Entity state.",
 }
 
-CW_PROPERTY_TYPES = frozenset({"type", "mount", "link", "event", "effect", "data", "function"})
+CW_PROPERTY_TYPES = frozenset({"mount", "link", "event", "effect", "data", "function"})
 CW_CAUSAL_LINK_TYPES = frozenset({"event_read", "event_input", "event_output", "event_effect", "event_cause", "event_condition", "effect_target"})
 CW_GENERIC_LINK_TYPES = frozenset({"dependency", "ownership", "authority", "containment", "architecture_parent", "relation"})
 CW_LINK_TYPES = CW_CAUSAL_LINK_TYPES | CW_GENERIC_LINK_TYPES
@@ -74,7 +73,6 @@ CW_LINK_ROLES = {
 }
 
 CW_VALUE_TYPE_FIELDS = {
-    "type": "type_ref",
     "mount": "abstraction_ref",
     "event": "event_type_ref",
     "effect": "effect_type_ref",
@@ -84,13 +82,14 @@ CW_VALUE_TYPE_FIELDS = {
 CW_EVENT_FORBIDDEN_DIRECTED_FIELDS = frozenset({"reads", "inputs", "outputs", "effects", "causes", "conditions", "targets"})
 CW_EFFECT_FORBIDDEN_DIRECTED_FIELDS = frozenset({"target_ref", "targets"})
 CW_LINK_FORBIDDEN_DUPLICATE_FIELDS = frozenset({"target_ref", "dependency_type"})
-CW_SEMANTIC_EXPORT_KEYS = frozenset({"version", "entities", "rulesets", "color_spaces"})
+CW_SEMANTIC_EXPORT_KEYS = frozenset({"version", "entities", "node_types", "rulesets", "color_spaces"})
 CW_VIEW_RUNTIME_KEYS = frozenset({"camera", "settings", "view", "runtime", "projection", "playback"})
-CW_SCENE_PROPERTY_TYPES = frozenset({"effect", "data", "function", "type", "mount"})
+CW_SCENE_PROPERTY_TYPES = frozenset({"effect", "data", "function", "mount"})
 CW_EVENT_IO_POINT_SCALE = 0.10
 
 
 def workspace_fixture() -> dict[str, Any]: return copy.deepcopy(DEFAULT_WORKSPACE)
+def node_type_fixture() -> list[dict[str, Any]]: return copy.deepcopy(DEFAULT_NODE_TYPES)
 def ruleset_fixture() -> list[dict[str, Any]]: return copy.deepcopy(DEFAULT_RULESETS)
 def color_space_fixture() -> list[dict[str, Any]]: return copy.deepcopy(DEFAULT_COLOR_SPACES)
 
@@ -99,12 +98,12 @@ def property_record(prop_id: str, property_type_ref: str, ruleset_ref: str, valu
     return {"id": prop_id, "property_type_ref": property_type_ref, "ruleset_ref": ruleset_ref, "status": status, "value": copy.deepcopy(value)}
 
 
-def entity_record(entity_id: str, name: str | None = None, *, position: list[float] | None = None, properties: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    return {"id": entity_id, "name": name or entity_id, "position": list(position or [0.0, 0.0, 0.0]), "properties": copy.deepcopy(properties or [])}
+def entity_record(entity_id: str, name: str | None = None, *, entity_type_ref: str | None = None, position: list[float] | None = None, properties: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    return {"id": entity_id, "name": name or entity_id, "entity_type_ref": entity_type_ref, "position": list(position or [0.0, 0.0, 0.0]), "properties": copy.deepcopy(properties or [])}
 
 
-def type_property(prop_id: str = "TYPE_A", type_ref: str = "service") -> dict[str, Any]: return property_record(prop_id, "type", "RULESET_TYPE", {"type_ref": type_ref, "properties": {}})
 def data_property(prop_id: str = "DATA_A", data_type_ref: str = "string") -> dict[str, Any]: return property_record(prop_id, "data", "RULESET_DATA", {"data_type_ref": data_type_ref, "properties": {}})
+
 
 def function_property(prop_id: str = "FUNCTION_A", function_type_ref: str = "command", *, input_refs: list[str] | None = None, output_refs: list[str] | None = None) -> dict[str, Any]:
     value: dict[str, Any] = {"function_type_ref": function_type_ref, "properties": {}}
