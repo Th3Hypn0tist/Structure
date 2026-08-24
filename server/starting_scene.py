@@ -30,6 +30,14 @@ def _type(prop_id: str, type_ref: str) -> dict[str, Any]:
     return _property(prop_id, "type", "RULESET_TYPE", {"type_ref": type_ref, "properties": {}})
 
 
+def _event(prop_id: str, event_type_ref: str) -> dict[str, Any]:
+    return _property(prop_id, "event", "RULESET_EVENT", {"event_type_ref": event_type_ref, "properties": {}})
+
+
+def _effect(prop_id: str, effect_type_ref: str) -> dict[str, Any]:
+    return _property(prop_id, "effect", "RULESET_EFFECT", {"effect_type_ref": effect_type_ref, "properties": {}})
+
+
 def _link(
     prop_id: str,
     ruleset_ref: str,
@@ -75,6 +83,9 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
         "Ultralight CMS",
         "system",
         [0.0, 4.0, 0.0],
+        [
+            _event("EVENT_OPEN_PAGE", "open_page"),
+        ],
     ),
     _entity(
         "JSON_SOURCE",
@@ -97,6 +108,7 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
         "component",
         [2.0, 0.0, 0.0],
         [
+            _effect("EFFECT_RENDER_PAGE", "render_page"),
             _link(
                 "LINK_CMS_RENDERER",
                 "RULESET_LINK_CONTAINMENT",
@@ -110,6 +122,20 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
                 "dependency",
                 "JSON_SOURCE",
                 "RENDERER",
+            ),
+            _link(
+                "LINK_OPEN_PAGE_TO_RENDER_PAGE",
+                "RULESET_LINK_EVENT_EFFECT",
+                "event_effect",
+                "EVENT_OPEN_PAGE",
+                "EFFECT_RENDER_PAGE",
+            ),
+            _link(
+                "LINK_RENDER_PAGE_TO_HTML_OUTPUT",
+                "RULESET_LINK_EFFECT_TARGET",
+                "effect_target",
+                "EFFECT_RENDER_PAGE",
+                "HTML_OUTPUT",
             ),
         ],
     ),
