@@ -1,0 +1,30 @@
+{
+  "document_type": "structure_spec",
+  "spec_version": "2.0.0",
+  "title": "Abstraction and Composition",
+  "aligned_to": {"abstraction_version": "1.1.0"},
+  "code_refs": ["server/abstractions.py", "static/abstraction_library.js", "tests/modules/test_abstractions.py", "tests/modules/test_cw_conformance.py"],
+  "abstraction_shape": {
+    "required": ["version", "id", "name", "entities", "node_types", "rulesets", "color_spaces"],
+    "allowed_only": true,
+    "semantic_source": ["entities", "node_types", "rulesets", "color_spaces"],
+    "excluded_runtime_view": ["camera", "settings", "view", "runtime", "projection", "playback"]
+  },
+  "mount": {
+    "property_type_ref": "mount",
+    "ruleset_ref": "RULESET_MOUNT",
+    "value_required": ["abstraction_ref", "properties"],
+    "composition": "reference",
+    "copy_authoritative_source": false
+  },
+  "publishing": {
+    "id_pattern": "^[A-Z][A-Z0-9_]{0,127}$",
+    "write_mode": "new immutable library identity; duplicate id publish is rejected",
+    "round_trip": "validated semantic source is preserved exactly"
+  },
+  "invariants": [
+    "Rulesets and ColorSpaces are part of the current Abstraction semantic source.",
+    "Mount references an Abstraction identity instead of embedding a copied source graph.",
+    "View/runtime state is rejected at the Abstraction boundary."
+  ]
+}

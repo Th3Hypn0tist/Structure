@@ -1,0 +1,29 @@
+{
+  "document_type": "structure_spec",
+  "spec_version": "2.0.0",
+  "title": "NodeTypes and Rulesets",
+  "code_refs": ["server/nodetypes.py", "server/semantics.py"],
+  "node_types": {
+    "authority": "Entity.entity_type_ref",
+    "untyped": null,
+    "registry_fields": ["id", "name", "required_property_types", "owned_property_types"],
+    "default_ids": ["generic", "system", "component", "static_file", "database", "api", "stream_source", "derived_output"],
+    "rule": "NodeTypes declare Entity-local Property expectations; they do not create a second type Property."
+  },
+  "rulesets": {
+    "property_types": ["mount", "link", "event", "effect", "data", "function"],
+    "non_link_rulesets": ["RULESET_MOUNT", "RULESET_EVENT", "RULESET_EFFECT", "RULESET_DATA", "RULESET_FUNCTION"],
+    "link_contract": {
+      "required_fields": ["id", "name", "property_type_ref", "link_type_ref", "semantic_roles", "property_owner", "color_space_ref"],
+      "property_owner": "ruleset_defined",
+      "semantic_roles": "parent_ref and child_ref roles define direction and interpretation"
+    },
+    "link_types": ["dependency", "ownership", "authority", "containment", "architecture_parent", "relation", "event_read", "event_input", "event_output", "event_effect", "event_cause", "event_condition", "effect_target"]
+  },
+  "invariants": [
+    "Every declared Property resolves exactly one matching Ruleset through ruleset_ref.",
+    "Entity type and Property type are separate authorities.",
+    "A Link value.link_type_ref must match its Ruleset link_type_ref.",
+    "Ruleset semantic roles are interpretation metadata, not duplicated endpoint storage."
+  ]
+}

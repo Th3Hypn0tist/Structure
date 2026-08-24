@@ -1,0 +1,27 @@
+{
+  "document_type": "structure_spec",
+  "spec_version": "2.0.0",
+  "title": "Spatial Semantics",
+  "code_refs": ["server/spatial.py", "server/workspace.py", "tests/modules/test_cw_integration.py"],
+  "entity_spatial_fields": {
+    "position": "required canonical [x,y,z] vector",
+    "coordinate_space_ref": "optional ref to another Entity"
+  },
+  "coordinate_spaces": {
+    "parallel_catalog": false,
+    "identity_namespace": "ordinary Entity identity namespace",
+    "nesting": "recursive",
+    "resolution": "Entity only",
+    "self_reference": false,
+    "cycles": false
+  },
+  "projection_boundary": {
+    "canonical": ["position", "coordinate_space_ref"],
+    "derived": ["screen coordinates", "camera transform", "projected label position", "render scale"]
+  },
+  "invariants": [
+    "Coordinate-space chains may be arbitrarily deep but must resolve and remain acyclic.",
+    "A Property identity cannot act as coordinate_space_ref.",
+    "Spatial canonical data does not imply domain semantics."
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "document_type": "structure_spec",
+  "spec_version": "2.0.0",
+  "title": "Projection Boundary",
+  "code_refs": ["static/projection_visibility.js", "static/link_projection.js", "static/causal_projection.js", "static/scene_ui_3d.js", "tests/modules/test_architecture.py"],
+  "boundary": {
+    "canonical_semantic_source": ["entities", "node_types", "rulesets", "color_spaces"],
+    "projection_state": "derived only",
+    "world_space": "Entity/Event/Property scene representation is 3D projection, not DOM application state",
+    "dom_role": "application/editor chrome only"
+  },
+  "projection_rules": [
+    "Projection may filter by Ruleset or hidden link type without mutating canonical Properties.",
+    "Generic visual aggregation key retains parent Entity, child Entity and link type.",
+    "Multiple canonical Links may share one visual aggregate while canonical Link identities remain distinct.",
+    "Event and Props representations derive from canonical property_type_ref.",
+    "Event IO is one tiny shared point pair per Entity layout, independent of Event count.",
+    "Transient causal traces derive only from canonical causal Links."
+  ],
+  "non_semantic_runtime_state": [
+    "camera",
+    "settings.view_defaults",
+    "selection",
+    "collapsed editor sections",
+    "hidden link types",
+    "playback traces",
+    "animation progress"
+  ],
+  "spatial_note": "Entity.position and optional coordinate_space_ref are canonical spatial data. Screen coordinates, camera state and projection layout are not canonical semantic authority."
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Structure Ruleset Catalog",
+  "version": "2.0.0",
+  "source_of_truth": "server/semantics.py",
+  "property_rulesets": [
+    {"id": "RULESET_MOUNT", "name": "Mounted Abstraction", "property_type_ref": "mount"},
+    {"id": "RULESET_EVENT", "name": "Event", "property_type_ref": "event"},
+    {"id": "RULESET_EFFECT", "name": "Effect", "property_type_ref": "effect"},
+    {"id": "RULESET_DATA", "name": "Data", "property_type_ref": "data"},
+    {"id": "RULESET_FUNCTION", "name": "Function", "property_type_ref": "function"}
+  ],
+  "link_rulesets": [
+    {"id": "RULESET_LINK_DEPENDENCY", "name": "Dependency", "property_type_ref": "link", "link_type_ref": "dependency", "semantic_roles": {"parent_ref": "dependency_target", "child_ref": "dependent"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_DEPENDENCY"},
+    {"id": "RULESET_LINK_OWNERSHIP", "name": "Ownership", "property_type_ref": "link", "link_type_ref": "ownership", "semantic_roles": {"parent_ref": "owner", "child_ref": "owned"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_OWNERSHIP"},
+    {"id": "RULESET_LINK_AUTHORITY", "name": "Authority", "property_type_ref": "link", "link_type_ref": "authority", "semantic_roles": {"parent_ref": "authority", "child_ref": "governed"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_AUTHORITY"},
+    {"id": "RULESET_LINK_CONTAINMENT", "name": "Containment", "property_type_ref": "link", "link_type_ref": "containment", "semantic_roles": {"parent_ref": "container", "child_ref": "contained"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_CONTAINMENT"},
+    {"id": "RULESET_LINK_ARCHITECTURE_PARENT", "name": "Architecture Parent", "property_type_ref": "link", "link_type_ref": "architecture_parent", "semantic_roles": {"parent_ref": "architecture_parent", "child_ref": "architecture_child"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_ARCHITECTURE"},
+    {"id": "RULESET_LINK_RELATION", "name": "Relation", "property_type_ref": "link", "link_type_ref": "relation", "semantic_roles": {"parent_ref": "relation_parent", "child_ref": "relation_child"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_RELATION"},
+    {"id": "RULESET_LINK_EVENT_READ", "name": "Event Read", "property_type_ref": "link", "link_type_ref": "event_read", "semantic_roles": {"parent_ref": "observed_source", "child_ref": "event"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_CAUSAL"},
+    {"id": "RULESET_LINK_EVENT_INPUT", "name": "Event Input", "property_type_ref": "link", "link_type_ref": "event_input", "semantic_roles": {"parent_ref": "input_source", "child_ref": "event"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_CAUSAL"},
+    {"id": "RULESET_LINK_EVENT_OUTPUT", "name": "Event Output", "property_type_ref": "link", "link_type_ref": "event_output", "semantic_roles": {"parent_ref": "event", "child_ref": "output_target"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_CAUSAL"},
+    {"id": "RULESET_LINK_EVENT_EFFECT", "name": "Event Effect", "property_type_ref": "link", "link_type_ref": "event_effect", "semantic_roles": {"parent_ref": "event", "child_ref": "effect"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_CAUSAL"},
+    {"id": "RULESET_LINK_EVENT_CAUSE", "name": "Event Cause", "property_type_ref": "link", "link_type_ref": "event_cause", "semantic_roles": {"parent_ref": "cause_source", "child_ref": "event"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_CAUSAL"},
+    {"id": "RULESET_LINK_EVENT_CONDITION", "name": "Event Condition", "property_type_ref": "link", "link_type_ref": "event_condition", "semantic_roles": {"parent_ref": "condition_source", "child_ref": "event"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_CAUSAL"},
+    {"id": "RULESET_LINK_EFFECT_TARGET", "name": "Effect Target", "property_type_ref": "link", "link_type_ref": "effect_target", "semantic_roles": {"parent_ref": "effect", "child_ref": "effect_target"}, "property_owner": "ruleset_defined", "color_space_ref": "COLORSPACE_CAUSAL"}
+  ]
+}
