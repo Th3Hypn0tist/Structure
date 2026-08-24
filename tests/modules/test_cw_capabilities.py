@@ -37,9 +37,10 @@ class CWCapabilityTests(unittest.TestCase):
 
     def test_entity_type_authoring_uses_nodetypes_registry(self):
         html = text("structure.html")
+        dialog = text("entity_create_dialog.js")
         app = text("app.js")
         entity = text("entity_editor.js")
-        self.assertIn('id="newEntityType"', html)
+        self.assertIn("id: 'newEntityType'", dialog)
         self.assertIn('id="entityType"', html)
         self.assertIn("assertWorkspace().node_types", app)
         self.assertIn("<option value=\"\">None</option>", app)
@@ -48,11 +49,28 @@ class CWCapabilityTests(unittest.TestCase):
         self.assertNotIn("RULESET_TYPE", entity)
 
     def test_add_entity_dialog_is_minimal_and_description_is_optional(self):
+        dialog = text("entity_create_dialog.js")
+        for token in [
+            "id: 'newEntityName'",
+            "id: 'newEntityType'",
+            "id: 'newEntityDescription'",
+            "id: 'createEntity'",
+        ]:
+            self.assertIn(token, dialog)
+        self.assertLess(dialog.index("ui.row([cancel, add]"), dialog.index("ui.field('Description'"))
+        self.assertNotIn("property", dialog.lower())
+        self.assertNotIn("ruleset", dialog.lower())
+
+    def test_entity_dialog_uses_shared_dom_primitives(self):
         html = text("structure.html")
-        block = html.split('id="entityCreatePopup"', 1)[1].split('id="linkTypePopup"', 1)[0]
-        for token in ('id="newEntityName"', 'id="newEntityType"', 'id="newEntityDescription"', 'id="createEntity"'):
-            self.assertIn(token, block)
-        self.assertLess(block.index('id="createEntity"'), block.index('id="newEntityDescription"'))
+        dialog = text("entity_create_dialog.js")
+        dom = text("dom.js")
+        self.assertIn('<script src="/static/dom.js"></script>', html)
+        self.assertIn('<script src="/static/entity_create_dialog.js"></script>', html)
+        self.assertIn("window.StructureDOM", dom)
+        for primitive in ["ui.input", "ui.select", "ui.button", "ui.textarea", "ui.field", "ui.row", "ui.dialog", "ui.mount"]:
+            self.assertIn(primitive, dialog)
+        self.assertNotIn("document.createElement", dialog)
 
     def test_data_and_function_authoring_is_create_edit_delete_not_create_only(self):
         entity = text("entity_editor.js")
