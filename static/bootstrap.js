@@ -2,11 +2,11 @@
 // Native module entry owns dependency order. Remaining classic Structure files
 // are loaded through one explicit transitional boundary while they are migrated.
 import './sdom.js';
+import './ui_shell.js';
+import './entity_create_dialog.js';
 import './3d/index.js';
 
 const CLASSIC_MODULES = Object.freeze([
-  './ui_shell.js',
-  './entity_create_dialog.js',
   './app.js',
   './render_pipeline.js',
   './scene_ui_3d.js',
