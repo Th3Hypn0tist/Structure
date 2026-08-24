@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = (ROOT / "static" / "link_authoring.js").read_text(encoding="utf-8")
+APP_JS = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
 HTML = (ROOT / "static" / "structure.html").read_text(encoding="utf-8")
 APP = (ROOT / "app.py").read_text(encoding="utf-8")
 
@@ -17,13 +18,12 @@ class LinkAuthoringTests(unittest.TestCase):
         self.assertNotIn('"selectedLinks"', APP)
 
     def test_add_link_is_enabled_for_any_nonempty_entity_selection(self):
-        override = SOURCE.split("updateButtons = function updateButtonsWithBatchLinks()", 1)[1]
-        self.assertIn("$('#addLink').disabled = selected.size === 0", override)
+        self.assertIn("$('#addLink').disabled=selected.size===0", APP_JS)
         self.assertIn("beginBatchLinkCreation", SOURCE)
         self.assertIn("linkAuthoring.sourceRefs = [...selected]", SOURCE)
 
     def test_batch_creation_preflights_all_links_before_mutation(self):
-        block = SOURCE.split("function createBatchLinks(rulesetRef)", 1)[1].split("function createCanonicalOption", 1)[0]
+        block = SOURCE.split("function createBatchLinks(rulesetRef)", 1)[1].split("function populateCanonicalSelect", 1)[0]
         self.assertIn("preflightLinkDrafts(drafts)", block)
         self.assertLess(block.index("preflightLinkDrafts(drafts)"), block.index("owner.properties.push(draft)"))
 
@@ -41,6 +41,13 @@ class LinkAuthoringTests(unittest.TestCase):
         self.assertIn("commonSelectedValue", SOURCE)
         self.assertIn("mixed / keep current", SOURCE)
         self.assertIn("dataset.dirty", SOURCE)
+
+    def test_link_authoring_has_one_explicit_integration_contract(self):
+        self.assertIn("window.StructureLinkAuthoring = Object.freeze", SOURCE)
+        self.assertIn("window.StructureLinkAuthoring.openTypePopup()", APP_JS)
+        self.assertIn("window.StructureLinkAuthoring.resetCreation()", APP_JS)
+        for legacy in ("openLinkTypePopup =", "createLink =", "updateButtons = function", "inspect = function", "clearLink = function"):
+            self.assertNotIn(legacy, SOURCE)
 
     def test_link_authoring_module_is_loaded_and_served(self):
         self.assertIn('<script src="/static/link_authoring.js"></script>', HTML)
