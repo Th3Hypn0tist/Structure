@@ -1,7 +1,7 @@
 // Add Entity UI only. Data semantics and creation logic remain in app.js.
 (() => {
-  const ui = window.StructureDOM;
-  if (!ui) throw new Error('StructureDOM must load before entity create dialog');
+  const ui = window.SDOM;
+  if (!ui) throw new Error('SDOM must load before entity create dialog');
 
   const name = ui.input({ id: 'newEntityName', type: 'text', autocomplete: 'off' });
   const type = ui.select({ id: 'newEntityType' });
