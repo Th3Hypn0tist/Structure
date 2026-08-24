@@ -42,7 +42,7 @@ class CWIntegrationTests(unittest.TestCase):
             for prop in entity["properties"]
         }
         self.assertTrue(actual <= CW_PROPERTY_TYPES)
-        self.assertEqual(actual, {"type", "link"})
+        self.assertEqual(actual, {"type", "link", "event", "effect"})
 
     def test_starting_scene_is_ultralight_cms_fixture(self):
         entities = starting_entities()
@@ -55,9 +55,18 @@ class CWIntegrationTests(unittest.TestCase):
             for prop in entity["properties"]
             if prop["property_type_ref"] == "link"
         }
-        self.assertEqual(link_types, {"containment", "dependency"})
-        self.assertTrue(link_types <= CW_GENERIC_LINK_TYPES)
-        self.assertFalse(link_types & CW_CAUSAL_LINK_TYPES)
+        self.assertEqual(link_types, {"containment", "dependency", "event_effect", "effect_target"})
+        self.assertTrue({"containment", "dependency"} <= CW_GENERIC_LINK_TYPES)
+        self.assertTrue({"event_effect", "effect_target"} <= CW_CAUSAL_LINK_TYPES)
+
+    def test_starting_scene_has_one_clear_open_page_causal_route(self):
+        index = canonical_index(starting_entities())
+        self.assertEqual(index["EVENT_OPEN_PAGE"]["object"]["value"]["event_type_ref"], "open_page")
+        self.assertEqual(index["EFFECT_RENDER_PAGE"]["object"]["value"]["effect_type_ref"], "render_page")
+        event_effect = index["LINK_OPEN_PAGE_TO_RENDER_PAGE"]["object"]["value"]
+        effect_target = index["LINK_RENDER_PAGE_TO_HTML_OUTPUT"]["object"]["value"]
+        self.assertEqual((event_effect["parent_ref"], event_effect["child_ref"]), ("EVENT_OPEN_PAGE", "EFFECT_RENDER_PAGE"))
+        self.assertEqual((effect_target["parent_ref"], effect_target["child_ref"]), ("EFFECT_RENDER_PAGE", "HTML_OUTPUT"))
 
     def test_validating_starting_scene_does_not_mutate_semantic_source(self):
         workspace = starting_workspace()
