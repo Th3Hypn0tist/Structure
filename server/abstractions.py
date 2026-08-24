@@ -6,9 +6,10 @@ import re
 import tempfile
 from typing import Any
 
+from server.nodetypes import validate_node_types
 from server.semantics import validate_color_spaces, validate_properties, validate_rulesets
 
-ABSTRACTION_VERSION = "1.0.0"
+ABSTRACTION_VERSION = "1.1.0"
 _ID = re.compile(r"^[A-Z][A-Z0-9_]{0,127}$")
 
 
@@ -68,19 +69,23 @@ class AbstractionLibrary:
         name = abstraction.get("name")
         if not isinstance(name, str) or not name.strip():
             raise ValueError(f"abstraction {abstraction_id} requires non-empty name")
-        allowed = {"version", "id", "name", "entities", "rulesets", "color_spaces"}
+        allowed = {"version", "id", "name", "entities", "node_types", "rulesets", "color_spaces"}
         extra = set(abstraction) - allowed
         if extra:
             raise ValueError(f"abstraction {abstraction_id} has unsupported fields: {sorted(extra)}")
 
         entities = abstraction.get("entities")
+        node_types = abstraction.get("node_types")
         rulesets = abstraction.get("rulesets")
         color_spaces = abstraction.get("color_spaces")
         if not isinstance(entities, list):
             raise ValueError(f"abstraction {abstraction_id}.entities must be an array")
+        if not isinstance(node_types, list):
+            raise ValueError(f"abstraction {abstraction_id}.node_types must be an array")
         if not isinstance(rulesets, list) or not isinstance(color_spaces, list):
             raise ValueError(f"abstraction {abstraction_id} requires rulesets and color_spaces arrays")
 
+        validate_node_types(node_types)
         entity_ids: set[str] = set()
         for entity in entities:
             if not isinstance(entity, dict):
@@ -91,11 +96,14 @@ class AbstractionLibrary:
             if entity_id in entity_ids:
                 raise ValueError(f"duplicate entity id: {entity_id}")
             entity_ids.add(entity_id)
-            if "entity_type_ref" in entity:
-                raise ValueError(f"entity {entity_id} uses removed legacy field entity_type_ref; declare TYPE as a Property")
             entity_name = entity.get("name")
             if not isinstance(entity_name, str) or not entity_name.strip():
                 raise ValueError(f"entity {entity_id} requires non-empty name")
+            if "entity_type_ref" not in entity:
+                raise ValueError(f"entity {entity_id} requires entity_type_ref")
+            entity_type_ref = entity["entity_type_ref"]
+            if entity_type_ref is not None and (not isinstance(entity_type_ref, str) or not entity_type_ref.strip()):
+                raise ValueError(f"entity {entity_id}.entity_type_ref must be null or non-empty string")
             position = entity.get("position")
             if not (isinstance(position, list) and len(position) == 3 and all(isinstance(value, (int, float)) for value in position)):
                 raise ValueError(f"entity {entity_id} position must be [x,y,z]")
