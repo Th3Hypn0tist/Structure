@@ -1,6 +1,11 @@
 // Link authoring runtime. Selection is UI state; mutations commit canonical Links.
 const linkAuthoring = { selectedLinks: new Set(), sourceRefs: [] };
 const linkUi = () => window.SDOM;
+const deletionApi = () => {
+  const api = window.StructureCanonicalDeletion;
+  if (!api) throw new Error('StructureCanonicalDeletion service missing');
+  return api;
+};
 
 function linkAuthoringRecords() { return linkProperties(); }
 function linkAuthoringRecord(ref) { return linkAuthoringRecords().find(({ property }) => property.id === ref) ?? null; }
@@ -115,7 +120,7 @@ function applyLinkBatchEdit() {
   if (!Object.keys(changes).length) { status('no Link batch changes to apply'); return false; }
   const drafts = preflightLinkDrafts(records.map(record => linkDraft(record, changes)));
   drafts.forEach((draft, index) => commitLinkDraft(records[index], draft));
-  resetDeletionRuntimeProjection();
+  deletionApi().resetProjection();
   inspect();
   status(`updated ${drafts.length} Link${drafts.length === 1 ? '' : 's'}`);
   return true;
@@ -124,11 +129,12 @@ function deleteSelectedLinksBatch() {
   const records = selectedLinkRecords();
   if (!records.length) return false;
   const linkIds = new Set(records.map(({ property }) => property.id));
-  const blockers = deletionBlockers(linkIds, new Set(), linkIds, linkIds);
-  if (deletionBlocked(`${linkIds.size} selected Links`, blockers)) return false;
-  const removed = removeCanonicalLinks(linkIds);
+  const deletion = deletionApi();
+  const blockers = deletion.blockers(linkIds, new Set(), linkIds, linkIds);
+  if (deletion.blocked(`${linkIds.size} selected Links`, blockers)) return false;
+  const removed = deletion.removeLinks(linkIds);
   linkAuthoring.selectedLinks.clear();
-  resetDeletionRuntimeProjection();
+  deletion.resetProjection();
   inspect();
   status(`deleted ${removed} selected Link${removed === 1 ? '' : 's'}`);
   return true;
