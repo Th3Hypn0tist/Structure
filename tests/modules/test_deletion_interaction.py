@@ -8,18 +8,19 @@ DELETION = (ROOT / "static" / "canonical_deletion.js").read_text(encoding="utf-8
 APP_JS = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
 EVENT_EDITOR = (ROOT / "static" / "event_rule_editor.js").read_text(encoding="utf-8")
 LINKS = (ROOT / "static" / "link_authoring.js").read_text(encoding="utf-8")
-HTML = (ROOT / "static" / "structure.html").read_text(encoding="utf-8")
+BOOTSTRAP = (ROOT / "static" / "bootstrap.js").read_text(encoding="utf-8")
 APP = (ROOT / "app.py").read_text(encoding="utf-8")
 
 
 class CanonicalDeletionInteractionTests(unittest.TestCase):
     def test_deletion_module_is_loaded_after_event_editor_and_served(self):
-        event_index = HTML.index('/static/event_rule_editor.js')
-        deletion_index = HTML.index('/static/canonical_deletion.js')
-        link_index = HTML.index('/static/link_authoring.js')
+        event_index = BOOTSTRAP.index("'./event_rule_editor.js'")
+        deletion_index = BOOTSTRAP.index("'./canonical_deletion.js'")
+        link_index = BOOTSTRAP.index("'./link_authoring.js'")
         self.assertLess(event_index, deletion_index)
         self.assertLess(deletion_index, link_index)
-        self.assertIn('"/static/canonical_deletion.js"', APP)
+        self.assertIn('path.startswith("/static/")', APP)
+        self.assertTrue((ROOT / 'static' / 'canonical_deletion.js').is_file())
 
     def test_entity_deletion_preflights_before_mutating_entities(self):
         body = DELETION.split('function deleteSelectedEntitiesCanonical()', 1)[1].split('window.StructureCanonicalDeletion', 1)[0]
