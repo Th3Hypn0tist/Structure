@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cw_oracle import data_property, entity_record, mount_property, type_property, workspace_fixture
+from cw_oracle import data_property, entity_record, mount_property, workspace_fixture
 from server.abstractions import ABSTRACTION_VERSION, AbstractionLibrary
 
 
@@ -16,7 +16,8 @@ class AbstractionLibraryTests(unittest.TestCase):
             "version": ABSTRACTION_VERSION,
             "id": "AUTHENTICATION",
             "name": "Authentication",
-            "entities": [entity_record("AUTH", properties=[type_property(), data_property()])],
+            "entities": [entity_record("AUTH", entity_type_ref="component", properties=[data_property()])],
+            "node_types": copy.deepcopy(workspace["node_types"]),
             "rulesets": copy.deepcopy(workspace["rulesets"]),
             "color_spaces": copy.deepcopy(workspace["color_spaces"]),
         }
@@ -30,10 +31,18 @@ class AbstractionLibraryTests(unittest.TestCase):
 
     def test_publish_rejects_invalid_canonical_semantics(self):
         abstraction = self.abstraction()
-        abstraction["entities"][0]["properties"][1]["ruleset_ref"] = "RULESET_EVENT"
+        abstraction["entities"][0]["properties"][0]["ruleset_ref"] = "RULESET_EVENT"
         with tempfile.TemporaryDirectory() as directory:
             library = AbstractionLibrary(str(Path(directory) / "abstractions"))
             with self.assertRaisesRegex(ValueError, "does not match ruleset"):
+                library.publish(abstraction)
+
+    def test_publish_requires_nodetypes_registry(self):
+        abstraction = self.abstraction()
+        del abstraction["node_types"]
+        with tempfile.TemporaryDirectory() as directory:
+            library = AbstractionLibrary(str(Path(directory) / "abstractions"))
+            with self.assertRaisesRegex(ValueError, "node_types"):
                 library.publish(abstraction)
 
     def test_publish_rejects_view_runtime_authority(self):
@@ -59,7 +68,7 @@ class AbstractionLibraryTests(unittest.TestCase):
 
     def test_library_does_not_silently_migrate_versions(self):
         abstraction = self.abstraction()
-        abstraction["version"] = "0.9.0"
+        abstraction["version"] = "1.0.0"
         with tempfile.TemporaryDirectory() as directory:
             library = AbstractionLibrary(str(Path(directory) / "abstractions"))
             with self.assertRaisesRegex(ValueError, "exactly"):
