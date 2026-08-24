@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Structure</title>
+  <link rel="stylesheet" href="/static/ui.css">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -47,7 +48,6 @@
 
   <aside id="settings" hidden><h3>Camera Defaults</h3><label>FOV <input id="fov" type="range" min="15" max="170" value="60"><output id="fovValue">60°</output></label><label>Move speed <input id="moveSpeed" type="number" min="0.1" step="0.1" value="6"></label><label>Mouse sensitivity <input id="mouseSensitivity" type="number" min="0.0001" step="0.0001" value="0.0025"></label><label>Wheel zoom speed <input id="wheelZoomSpeed" type="number" min="0.01" step="0.01" value="0.15"></label><label>Drag reference speed <input id="dragPanSpeed" type="number" min="0.001" step="0.001" value="0.01"></label><button id="setCameraDefault">Set current camera as default</button><button id="resetCamera">Reset to default camera</button><hr><h3>Links</h3><label>Type spacing <input id="anchorSpacing" type="number" min="0.05" step="0.01" value="0.28"></label><label>Row offset <input id="anchorOffset" type="number" min="0.1" step="0.01" value="0.58"></label><label>Flow speed <input id="baseLinkSpeed" type="number" step="0.05" value="0.15"></label><hr><h3>Event Playback</h3><label>Active link speed <input id="activeLinkSpeed" type="number" step="0.1" value="2"></label><label>Effect travel (s) <input id="effectTravel" type="number" step="0.1" value="1.2"></label></aside>
 
-  <div id="entityCreatePopup" class="popup" hidden><div class="popup-card entity-create-card"><h3>Add Entity</h3><label>Name <input id="newEntityName" type="text" autocomplete="off"></label><label>Type <select id="newEntityType"></select></label><div class="entity-create-actions"><button id="cancelEntityCreate">Cancel</button><button id="createEntity">Add</button></div><label class="entity-create-description">Description <textarea id="newEntityDescription" rows="4"></textarea></label></div></div>
   <div id="linkTypePopup" class="popup" hidden><div class="popup-card"><h3>Link Type</h3><div id="linkEndpoints" class="muted"></div><div id="linkTypeButtons" class="popup-buttons"></div><button id="cancelLink">Cancel</button></div></div>
   <div id="eventPopup" class="popup" hidden><div class="popup-card"><h3>Add Event Property</h3><label>Event type <input id="eventType" type="text" value="event"></label><div class="popup-buttons"><button id="createEvent">Create Event</button><button id="cancelEvent">Cancel</button></div></div></div>
   <div id="publishAbstractionPopup" class="popup" hidden><div class="popup-card"><h3>Publish Abstraction</h3><label>ID <input id="abstractionId" type="text" placeholder="MY_ABSTRACTION"></label><label>Name <input id="abstractionName" type="text"></label><small class="muted">Publishes canonical semantic source only. Camera and view state are not part of the Abstraction.</small><div class="popup-buttons"><button id="confirmPublishAbstraction">Publish</button><button id="cancelPublishAbstraction">Cancel</button></div></div></div>
@@ -71,6 +71,8 @@
   <script src="/static/3d/objects/events.js"></script>
   <script src="/static/3d/objects/pulse.js"></script>
   <script src="/static/3d/objects/highlight.js"></script>
+  <script src="/static/dom.js"></script>
+  <script src="/static/entity_create_dialog.js"></script>
   <script src="/static/app.js"></script>
   <script src="/static/render_pipeline.js"></script>
   <script src="/static/scene_ui_3d.js"></script>
