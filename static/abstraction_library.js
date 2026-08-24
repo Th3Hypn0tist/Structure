@@ -1,13 +1,13 @@
 // Abstraction Library and canonical semantic export.
-// Publish and Export CW share exactly the same semantic source boundary:
-// Entities + Rulesets + ColorSpaces. Camera and view/runtime state are excluded.
+// Camera and view/runtime state are excluded.
 
-const ABSTRACTION_VERSION = '1.0.0';
+const ABSTRACTION_VERSION = '1.1.0';
 
 function canonicalSemanticPayload() {
   const source = assertWorkspace();
   return {
     entities: structuredClone(source.entities),
+    node_types: structuredClone(source.node_types),
     rulesets: structuredClone(source.rulesets),
     color_spaces: structuredClone(source.color_spaces),
   };
@@ -108,6 +108,7 @@ function mountPublishedAbstraction(abstractionRef, abstractionName) {
   assertWorkspace().entities.push({
     id: entityId,
     name: abstractionName,
+    entity_type_ref: null,
     status: 'unlocked',
     position,
     properties: [{
