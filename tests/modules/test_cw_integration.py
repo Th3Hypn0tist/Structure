@@ -42,18 +42,22 @@ class CWIntegrationTests(unittest.TestCase):
             for prop in entity["properties"]
         }
         self.assertTrue(actual <= CW_PROPERTY_TYPES)
-        self.assertTrue({"type", "link", "event", "effect", "data", "function"} <= actual)
+        self.assertEqual(actual, {"type", "link"})
 
-    def test_starting_scene_links_partition_into_known_cw_semantics(self):
+    def test_starting_scene_is_ultralight_cms_fixture(self):
+        entities = starting_entities()
+        ids = {entity["id"] for entity in entities}
+        self.assertEqual(ids, {"CMS_ROOT", "JSON_SOURCE", "RENDERER", "CSS_TEMPLATE", "HTML_OUTPUT"})
+
         link_types = {
             prop["value"]["link_type_ref"]
-            for entity in starting_entities()
+            for entity in entities
             for prop in entity["properties"]
             if prop["property_type_ref"] == "link"
         }
-        self.assertTrue(link_types <= CW_CAUSAL_LINK_TYPES | CW_GENERIC_LINK_TYPES)
-        self.assertTrue(link_types & CW_CAUSAL_LINK_TYPES)
-        self.assertTrue(link_types & CW_GENERIC_LINK_TYPES)
+        self.assertEqual(link_types, {"containment", "dependency"})
+        self.assertTrue(link_types <= CW_GENERIC_LINK_TYPES)
+        self.assertFalse(link_types & CW_CAUSAL_LINK_TYPES)
 
     def test_validating_starting_scene_does_not_mutate_semantic_source(self):
         workspace = starting_workspace()
