@@ -1,28 +1,14 @@
-// Generic Link projection. All represented Link geometry, ports and event
-// feedback live in world-space WebGL. DOM/SVG is not used for scene content.
-// Links always retain slow baseline direction flow. Event playback only boosts
-// the same existing Link transiently and it fades back to baseline afterwards.
+// Generic Link projection. All represented Link geometry and ports live in
+// world-space WebGL. DOM/SVG is not used for scene content.
+//
+// Generic Links are structural projection only. Event playback must never
+// propagate through dependency/containment/etc. unless a canonical causal Link
+// explicitly says so; causal animation is owned by causal_projection.js.
 
 const linkProjection = {
   ports: new Map(),
   flowPhases: new Map(),
-  activationWindows: new Map(),
-  causalRunKey: null,
-  causalTouchedLinks: new Set(),
-  genericReachedAt: new Map(),
-  flashes: new Map(),
 };
-
-function causalRuntime() {
-  const runtime = window.StructureCausalProjection;
-  if (!runtime || !runtime.state) throw new Error('StructureCausalProjection runtime contract missing');
-  return runtime;
-}
-function linkPlayback() {
-  const runtime = window.StructurePlayback;
-  if (!runtime) throw new Error('StructurePlayback runtime contract missing');
-  return runtime;
-}
 
 function linkProjectionRgb(property, variant) {
   const ruleset = rulesetMap().get(property.ruleset_ref);
@@ -41,15 +27,6 @@ function linkTypeRgb(linkType, variant = 'flow') {
   const rgb = colorSpace.colors[variant];
   if (!Array.isArray(rgb) || rgb.length !== 3) throw new Error(`ColorSpace ${colorSpace.id}.${variant} must be [r,g,b]`);
   return rgb.map(Number);
-}
-function brightenedLinkRgb(property) {
-  return linkProjectionRgb(property, 'flow').map(value => value + (1 - value) * .58);
-}
-function mixedLinkRgb(property, amount) {
-  const base = linkProjectionRgb(property, 'base');
-  const active = brightenedLinkRgb(property);
-  const t = Math.max(0, Math.min(1, amount));
-  return base.map((value, index) => value + (active[index] - value) * t);
 }
 function linkTypeOrder(types) {
   const order = new Map();
@@ -123,15 +100,6 @@ function linkSlots() {
   return slots;
 }
 
-function activationAmount(propertyId) {
-  const window = linkProjection.activationWindows.get(propertyId);
-  if (!window || !linkPlayback().state.startedAt) return 0;
-  const elapsed = linkPlayback().elapsed();
-  if (elapsed < window.start) return 0;
-  if (elapsed < window.activeEnd) return 1;
-  if (elapsed >= window.fadeEnd || window.fadeEnd <= window.activeEnd) return 0;
-  return 1 - (elapsed - window.activeEnd) / (window.fadeEnd - window.activeEnd);
-}
 function flowProgress(property, time) {
   let state = linkProjection.flowPhases.get(property.id);
   if (!state) {
@@ -139,97 +107,11 @@ function flowProgress(property, time) {
     linkProjection.flowPhases.set(property.id, state);
   }
   const dt = Math.max(0, (time - state.time) / 1000);
-  const active = activationAmount(property.id) > 0;
-  const speed = active ? requiredNumber(eventSettings(), 'active_link_speed', 'settings.event_playback') : requiredNumber(linkSettings(), 'base_flow_speed', 'settings.link_visualization');
+  const speed = requiredNumber(linkSettings(), 'base_flow_speed', 'settings.link_visualization');
   if (!Number.isFinite(speed) || speed < 0) throw new Error('Link flow speed must be a non-negative number');
   state.phase = (state.phase + dt * speed) % 1;
   state.time = time;
   return state.phase;
-}
-
-function activateGenericLinkFromEvent(property, sourceReachedAt) {
-  const target = entityForCanonicalRef(property.value.parent_ref);
-  if (!target) throw new Error(`Generic Link target unresolved during Event playback: ${property.id}`);
-  const timing = linkPlayback().timingMs();
-  const start = sourceReachedAt;
-  const arrivalAt = start + timing.travel;
-  const activeEnd = arrivalAt + timing.target;
-  const fadeEnd = activeEnd + timing.fade;
-  linkProjection.activationWindows.set(property.id, { start, activeEnd, fadeEnd });
-  linkProjection.flashes.set(target.id, { startedAt: arrivalAt, activeEnd, fadeEnd, color: brightenedLinkRgb(property) });
-  return { target, arrivalAt };
-}
-function resetGenericEventFeedback() {
-  linkProjection.causalRunKey = null;
-  linkProjection.causalTouchedLinks.clear();
-  linkProjection.genericReachedAt.clear();
-  linkProjection.activationWindows.clear();
-  linkProjection.flashes.clear();
-}
-function registerGenericReach(entityId, reachedAt) {
-  const current = linkProjection.genericReachedAt.get(entityId);
-  if (current === undefined || reachedAt < current) {
-    linkProjection.genericReachedAt.set(entityId, reachedAt);
-    return true;
-  }
-  return false;
-}
-function syncGenericLinksFromCausalPlayback() {
-  const state = causalRuntime().state;
-  const playback = linkPlayback();
-  if (!ws || !state.graph || !playback.state.startedAt) {
-    resetGenericEventFeedback();
-    return;
-  }
-  const runKey = `${state.rootEventRef}\u0000${playback.state.startedAt}`;
-  if (linkProjection.causalRunKey !== runKey) {
-    resetGenericEventFeedback();
-    linkProjection.causalRunKey = runKey;
-  }
-
-  const schedules = causalEdgeSchedules(state.graph);
-  const reached = causalNodeReachedTimes(state.graph, schedules);
-  const elapsed = playback.elapsed();
-  for (const [ref, reachedAt] of reached) {
-    if (elapsed < reachedAt) continue;
-    const item = state.graph.index.get(ref);
-    if (!item) throw new Error(`Causal node unresolved during generic Link feedback: ${ref}`);
-    registerGenericReach(item.owner.id, reachedAt);
-  }
-
-  let propagated = true;
-  while (propagated) {
-    propagated = false;
-    for (const { property } of activeLinkProperties()) {
-      if (linkProjection.causalTouchedLinks.has(property.id)) continue;
-      const source = entityForCanonicalRef(property.value.child_ref);
-      if (!source) throw new Error(`Generic Link source unresolved during Event playback: ${property.id}`);
-      const sourceReachedAt = linkProjection.genericReachedAt.get(source.id);
-      if (sourceReachedAt === undefined || elapsed < sourceReachedAt) continue;
-      linkProjection.causalTouchedLinks.add(property.id);
-      const { target, arrivalAt } = activateGenericLinkFromEvent(property, sourceReachedAt);
-      registerGenericReach(target.id, arrivalAt);
-      propagated = true;
-    }
-  }
-}
-
-function drawNodeEventFlashes3D() {
-  const elapsed = linkPlayback().elapsed();
-  for (const [entityId, flash] of [...linkProjection.flashes]) {
-    if (elapsed < flash.startedAt) continue;
-    if (elapsed >= flash.fadeEnd) {
-      linkProjection.flashes.delete(entityId);
-      continue;
-    }
-    const entity = assertWorkspace().entities.find(item => item.id === entityId);
-    if (!entity) throw new Error(`Event flash Entity unresolved: ${entityId}`);
-    let amount = 1;
-    if (elapsed > flash.activeEnd && flash.fadeEnd > flash.activeEnd) amount = 1 - (elapsed - flash.activeEnd) / (flash.fadeEnd - flash.activeEnd);
-    const half = nodeHalfSize() + (.025 + .035 * amount) * nodeMasterSize();
-    const color = flash.color.map(value => Math.min(1, value * (.65 + .35 * amount)));
-    drawBox(entity.position, [half, half, half], color, true);
-  }
 }
 
 function drawGenericLinks3D(time) {
@@ -243,13 +125,10 @@ function drawGenericLinks3D(time) {
     const start = slots.get(`${property.id}:out`);
     const end = slots.get(`${property.id}:in`);
     if (!start || !end) continue;
-    const amount = activationAmount(property.id);
-    const baseColor = mixedLinkRgb(property, amount);
-    const flowColor = amount > 0 ? brightenedLinkRgb(property) : linkProjectionRgb(property, 'flow');
-    drawLine(start, end, baseColor);
+    drawLine(start, end, linkProjectionRgb(property, 'base'));
     const progress = flowProgress(property, time);
     const pulse = V.add(start, V.mul(V.sub(end, start), progress));
-    drawBox(pulse, [pulseRadius, pulseRadius, pulseRadius], flowColor);
+    drawBox(pulse, [pulseRadius, pulseRadius, pulseRadius], linkProjectionRgb(property, 'flow'));
   }
 
   const portRadius = .055 * nodeMasterSize();
@@ -261,9 +140,7 @@ function drawGenericLinks3D(time) {
 }
 
 function drawLinkProjection3D(time) {
-  syncGenericLinksFromCausalPlayback();
   drawGenericLinks3D(time);
-  if (linkPlayback().state.startedAt) drawNodeEventFlashes3D();
 }
 
 if (!window.StructureRenderPipeline) throw new Error('Structure render pipeline must load before link projection');
