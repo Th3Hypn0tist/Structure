@@ -1,4 +1,4 @@
-/* Structure DOM layout. Brand/theme values may override the --ui-* tokens. */
+/* SDOM primitive layout. Host applications may override the --ui-* theme tokens. */
 [data-ui="dialog"]{position:fixed;inset:0;display:grid;place-items:center;z-index:30;background:var(--ui-dialog-overlay,#05070bb0)}
 [data-ui="dialog"][hidden]{display:none}
 [data-ui="dialog-card"]{box-sizing:border-box;min-width:320px;max-width:460px;padding:16px;background:var(--ui-panel-bg,#111722);border:1px solid var(--ui-border,#33425c);border-radius:var(--ui-radius,10px);box-shadow:var(--ui-dialog-shadow,0 18px 60px #0008)}
