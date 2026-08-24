@@ -38,7 +38,8 @@ STATIC = {
     "/static/3d/objects/events.js": ("3d/objects/events.js", "application/javascript; charset=utf-8"),
     "/static/3d/objects/pulse.js": ("3d/objects/pulse.js", "application/javascript; charset=utf-8"),
     "/static/3d/objects/highlight.js": ("3d/objects/highlight.js", "application/javascript; charset=utf-8"),
-    "/static/dom.js": ("dom.js", "application/javascript; charset=utf-8"),
+    "/static/sdom.js": ("sdom.js", "application/javascript; charset=utf-8"),
+    "/static/ui_shell.js": ("ui_shell.js", "application/javascript; charset=utf-8"),
     "/static/entity_create_dialog.js": ("entity_create_dialog.js", "application/javascript; charset=utf-8"),
     "/static/ui.css": ("ui.css", "text/css; charset=utf-8"),
     "/static/render_pipeline.js": ("render_pipeline.js", "application/javascript; charset=utf-8"),
@@ -62,6 +63,7 @@ STATIC = {
     "/static/abstraction_library.js": ("abstraction_library.js", "application/javascript; charset=utf-8"),
     "/static/link_projection.js": ("link_projection.js", "application/javascript; charset=utf-8"),
     "/static/flow_material.js": ("flow_material.js", "application/javascript; charset=utf-8"),
+    "/static/workspace_actions.js": ("workspace_actions.js", "application/javascript; charset=utf-8"),
     "/static/style.css": ("style.css", "text/css; charset=utf-8"),
 }
 IMAGES = {
