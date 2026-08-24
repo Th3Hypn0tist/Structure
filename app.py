@@ -57,6 +57,7 @@ STATIC = {
     "/static/link_authoring.js": ("link_authoring.js", "application/javascript; charset=utf-8"),
     "/static/abstraction_library.js": ("abstraction_library.js", "application/javascript; charset=utf-8"),
     "/static/link_projection.js": ("link_projection.js", "application/javascript; charset=utf-8"),
+    "/static/flow_material.js": ("flow_material.js", "application/javascript; charset=utf-8"),
     "/static/style.css": ("style.css", "text/css; charset=utf-8"),
 }
 IMAGES = {
