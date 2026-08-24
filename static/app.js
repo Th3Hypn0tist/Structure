@@ -349,7 +349,8 @@ function inspect(){
       for(const {property} of linkProperties().filter(({property})=>entityForCanonicalRef(property.value.parent_ref)?.id===entity.id||entityForCanonicalRef(property.value.child_ref)?.id===entity.id)){
         const ruleset=rulesetMap().get(property.ruleset_ref);
         if(!ruleset)throw new Error(`Ruleset unresolved: ${property.ruleset_ref}`);
-        nodes.push(ui.h('div',{className:'link-row'},[ui.h('span'),ui.h('span',{},[`${ruleset.name}: `,ui.h('code',{text:`${property.value.parent_ref} → ${property.value.child_ref}`})])]));
+        const remove=ui.button('×',{className:'canonical-link-delete',title:`Delete ${property.id}`,on:{click:event=>{event.preventDefault();event.stopPropagation();window.StructureCanonicalDeletion.deleteLink(property.id);}}});
+        nodes.push(ui.h('div',{className:'link-row canonical-delete-ready'},[ui.h('span'),ui.h('span',{},[`${ruleset.name}: `,ui.h('code',{text:`${property.value.parent_ref} → ${property.value.child_ref}`})]),remove]));
       }
     }
     ui.replace(root,nodes);
@@ -451,14 +452,7 @@ function createEntityFromPopup(){
   assertWorkspace().entities.push({id,name,entity_type_ref:entityTypeRef,description,status:'unlocked',position,properties:[]});
   $('#entityCreatePopup').hidden=true;selected=new Set([id]);setActiveEntity(id);inspect();updateButtons();status(`created ${name}`);
 }
-function deleteSelectedEntities(){
-  const removed=new Set(selected),canonical=new Set();
-  for(const entity of assertWorkspace().entities){if(!removed.has(entity.id))continue;canonical.add(entity.id);for(const property of entity.properties)canonical.add(property.id);}
-  if(lookAtEntityId&&removed.has(lookAtEntityId))detachLookAtReference();
-  assertWorkspace().entities=assertWorkspace().entities.filter(entity=>!removed.has(entity.id));
-  for(const entity of assertWorkspace().entities)entity.properties=entity.properties.filter(property=>property.property_type_ref!=='link'||(!canonical.has(property.value.parent_ref)&&!canonical.has(property.value.child_ref)));
-  selected.clear();activeEntityId=null;inspect();updateButtons();status(`deleted ${removed.size} entities`);
-}
+function deleteSelectedEntities(){ return window.StructureCanonicalDeletion.deleteSelectedEntities(); }
 function syncCatalog(){
   const ui=appUi(),rulesets=assertWorkspace().rulesets.filter(ruleset=>ruleset.property_type_ref==='link');
   ui.replace($('#rulesetView'),[ui.option('ALL','All Link Rulesets'),...rulesets.map(ruleset=>ui.option(ruleset.id,ruleset.name))]);
