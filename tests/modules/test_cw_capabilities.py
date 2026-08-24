@@ -14,13 +14,6 @@ def text(name: str) -> str:
 
 
 class CWCapabilityTests(unittest.TestCase):
-    """Hard UI capability gate for CW primitives.
-
-    CW conformance is not only parser acceptance. Normal Structure use must have
-    an explicit authoring path for every CW Property primitive; raw JSON is not
-    an acceptable missing editor.
-    """
-
     def authoring_evidence(self) -> dict[str, bool]:
         html = text("structure.html")
         app = text("app.js")
@@ -28,7 +21,6 @@ class CWCapabilityTests(unittest.TestCase):
         event = text("event_rule_editor.js")
         abstractions = text("abstraction_library.js")
         return {
-            "type": "setEntityType" in entity and "id=\"entityType\"" in html,
             "mount": "mountPublishedAbstraction" in abstractions and "property_type_ref: 'mount'" in abstractions,
             "link": "id=\"addLink\"" in html and "createLink" in app and "property_type_ref:'link'" in app.replace(" ", ""),
             "event": "id=\"addEvent\"" in html and "property_type_ref:'event'" in app.replace(" ", ""),
@@ -41,22 +33,31 @@ class CWCapabilityTests(unittest.TestCase):
         evidence = self.authoring_evidence()
         self.assertEqual(set(evidence), CW_PROPERTY_TYPES)
         missing = sorted(property_type for property_type, available in evidence.items() if not available)
-        self.assertFalse(
-            missing,
-            "CW authoring capability missing for: " + ", ".join(missing) + ". Raw JSON does not satisfy CW authoring.",
-        )
+        self.assertFalse(missing, "CW authoring capability missing for: " + ", ".join(missing))
+
+    def test_entity_type_authoring_uses_nodetypes_registry(self):
+        html = text("structure.html")
+        app = text("app.js")
+        entity = text("entity_editor.js")
+        self.assertIn('id="newEntityType"', html)
+        self.assertIn('id="entityType"', html)
+        self.assertIn("assertWorkspace().node_types", app)
+        self.assertIn("<option value=\"\">None</option>", app)
+        self.assertIn("entity_type_ref:entityTypeRef", app)
+        self.assertIn("entity.entity_type_ref = typeRef || null", entity)
+        self.assertNotIn("RULESET_TYPE", entity)
+
+    def test_add_entity_dialog_is_minimal_and_description_is_optional(self):
+        html = text("structure.html")
+        block = html.split('id="entityCreatePopup"', 1)[1].split('id="linkTypePopup"', 1)[0]
+        for token in ('id="newEntityName"', 'id="newEntityType"', 'id="newEntityDescription"', 'id="createEntity"'):
+            self.assertIn(token, block)
+        self.assertLess(block.index('id="createEntity"'), block.index('id="newEntityDescription"'))
 
     def test_data_and_function_authoring_is_create_edit_delete_not_create_only(self):
         entity = text("entity_editor.js")
-        for token in [
-            "createDataProperty",
-            "createFunctionProperty",
-            "renderAuthoredPropertyRow",
-            "deleteCanonicalProperty",
-            "normalizeCanonicalRefList",
-        ]:
-            with self.subTest(token=token):
-                self.assertIn(token, entity)
+        for token in ["createDataProperty", "createFunctionProperty", "renderAuthoredPropertyRow", "deleteCanonicalProperty", "normalizeCanonicalRefList"]:
+            self.assertIn(token, entity)
         self.assertIn("property.value.data_type_ref = value", entity)
         self.assertIn("property.value.function_type_ref = value", entity)
         self.assertIn("property.value[field] = values", entity)
@@ -101,16 +102,8 @@ class CWCapabilityTests(unittest.TestCase):
         self.assertNotIn("entities:", mount_body)
         self.assertNotIn("rulesets:", mount_body)
 
-    def test_type_can_be_explicitly_removed_back_to_unresolved(self):
-        entity = text("entity_editor.js")
-        set_type = entity.split("function setEntityType", 1)[1].split("function propertyRulesetForAuthoring", 1)[0]
-        self.assertIn("if (!value)", set_type)
-        self.assertIn("entity.properties = entity.properties.filter", set_type)
-
     def test_no_authoring_feature_requires_raw_json_as_only_semantic_editor(self):
         html = text("structure.html")
-        # JSON parameter editing may exist for Link parameters, but the core CW
-        # primitive creation surface itself must be explicit controls.
         self.assertNotIn("Edit workspace JSON", html)
         self.assertNotIn("Raw canonical JSON", html)
 
