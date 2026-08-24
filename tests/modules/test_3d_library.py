@@ -11,25 +11,12 @@ LIB = STATIC / "3d"
 class ThreeDLibraryTests(unittest.TestCase):
     def test_generic_object_library_exists(self):
         expected = (
-            "core.js",
-            "math.js",
-            "renderer.js",
-            "render_store.js",
-            "webgl_batch_renderer.js",
-            "persistent_gpu.js",
-            "benchmark.js",
-            "benchmark_webgl.js",
-            "benchmark_panel.js",
-            "objects/object.js",
-            "objects/primitives.js",
-            "objects/anchors.js",
-            "objects/links.js",
-            "objects/props.js",
-            "objects/props_item.js",
-            "objects/events.js",
-            "objects/event_item.js",
-            "objects/pulse.js",
-            "objects/highlight.js",
+            "core.js", "math.js", "index.js", "renderer.js", "render_store.js",
+            "webgl_batch_renderer.js", "persistent_gpu.js", "benchmark.js",
+            "benchmark_webgl.js", "benchmark_panel.js", "objects/object.js",
+            "objects/primitives.js", "objects/anchors.js", "objects/links.js",
+            "objects/props.js", "objects/props_item.js", "objects/events.js",
+            "objects/event_item.js", "objects/pulse.js", "objects/highlight.js",
         )
         for name in expected:
             with self.subTest(name=name):
@@ -39,26 +26,35 @@ class ThreeDLibraryTests(unittest.TestCase):
         semantic_library_files = [path for path in LIB.rglob("*.js") if path.name != "benchmark_panel.js"]
         source = "\n".join(path.read_text(encoding="utf-8") for path in semantic_library_files)
         forbidden = (
-            "property_type_ref",
-            "ruleset_ref",
-            "link_type_ref",
-            "canonicalIndex",
-            "assertWorkspace",
-            "StructurePlayback",
-            "StructureCausalProjection",
+            "property_type_ref", "ruleset_ref", "link_type_ref", "canonicalIndex",
+            "assertWorkspace", "StructurePlayback", "StructureCausalProjection",
         )
         for token in forbidden:
             with self.subTest(token=token):
                 self.assertNotIn(token, source)
+
+    def test_s3d_core_and_object_graph_use_explicit_es_module_dependencies(self):
+        core = (LIB / "core.js").read_text(encoding="utf-8")
+        index = (LIB / "index.js").read_text(encoding="utf-8")
+        math = (LIB / "math.js").read_text(encoding="utf-8")
+        objects = (LIB / "objects" / "object.js").read_text(encoding="utf-8")
+        self.assertIn("export { S3D, Scene, Selection, Playback", core)
+        self.assertIn("globalThis.S3D = S3D", core)
+        self.assertIn("import { S3D } from './core.js'", math)
+        self.assertIn("import { S3D } from '../core.js'", objects)
+        self.assertIn("export { S3D, Scene, Selection, Playback", index)
+        self.assertNotIn("must load before math", math)
+        self.assertNotIn("must load before objects/object", objects)
 
     def test_anchor_and_link_are_generic_object_mechanics(self):
         anchors = (LIB / "objects" / "anchors.js").read_text(encoding="utf-8")
         links = (LIB / "objects" / "links.js").read_text(encoding="utf-8")
         self.assertIn("class Anchor", anchors)
         self.assertIn("worldPosition()", anchors)
-        self.assertIn("class Link", links)
-        self.assertIn("from instanceof S3D.Anchor", links)
-        self.assertIn("to instanceof S3D.Anchor", links)
+        self.assertIn("import { Anchor } from './anchors.js'", links)
+        self.assertIn("class Link extends SceneObject", links)
+        self.assertIn("from instanceof Anchor", links)
+        self.assertIn("to instanceof Anchor", links)
         self.assertIn("pointAt", links)
         self.assertIn("renderer.flow", links)
 
@@ -67,8 +63,10 @@ class ThreeDLibraryTests(unittest.TestCase):
         props_item = (LIB / "objects" / "props_item.js").read_text(encoding="utf-8")
         events = (LIB / "objects" / "events.js").read_text(encoding="utf-8")
         event_item = (LIB / "objects" / "event_item.js").read_text(encoding="utf-8")
-        self.assertIn("class Props extends S3D.Group", props)
-        self.assertIn("class Events extends S3D.Group", events)
+        self.assertIn("class Props extends Group", props)
+        self.assertIn("class Events extends Group", events)
+        self.assertIn("import { PropsItem } from './props_item.js'", props)
+        self.assertIn("import { EventItem } from './event_item.js'", events)
         self.assertIn("addItem", props)
         self.assertIn("addItem", events)
         self.assertIn("renderer?.box", props_item)
@@ -84,14 +82,9 @@ class ThreeDLibraryTests(unittest.TestCase):
     def test_structure_adapter_instantiates_events_props_anchors_and_links(self):
         adapter = (STATIC / "structure_s3d_adapter.js").read_text(encoding="utf-8")
         for token in (
-            "new S3D.SceneObject",
-            "new S3D.Events",
-            "new S3D.EventItem",
-            "new S3D.Props",
-            "new S3D.PropsItem",
-            "new S3D.Anchor",
-            "new S3D.Link",
-            "new S3D.Pulse",
+            "new S3D.SceneObject", "new S3D.Events", "new S3D.EventItem",
+            "new S3D.Props", "new S3D.PropsItem", "new S3D.Anchor",
+            "new S3D.Link", "new S3D.Pulse",
         ):
             with self.subTest(token=token):
                 self.assertIn(token, adapter)
@@ -159,12 +152,8 @@ class ThreeDLibraryTests(unittest.TestCase):
     def test_structure_frame_cache_memoizes_expensive_projection_work_once_per_frame(self):
         source = (STATIC / "structure_frame_cache.js").read_text(encoding="utf-8")
         for token in (
-            "canonicalIndexCached",
-            "linkPropertiesCached",
-            "activeLinkPropertiesCached",
-            "visibleEntityIdsCached",
-            "buildSceneLayoutsCached",
-            "linkSlotsCached",
+            "canonicalIndexCached", "linkPropertiesCached", "activeLinkPropertiesCached",
+            "visibleEntityIdsCached", "buildSceneLayoutsCached", "linkSlotsCached",
             "allEventRoutesCached",
         ):
             with self.subTest(token=token):
@@ -181,21 +170,13 @@ class ThreeDLibraryTests(unittest.TestCase):
         cache = (STATIC / "structure_frame_cache.js").read_text(encoding="utf-8")
         batch = (STATIC / "structure_render_batch.js").read_text(encoding="utf-8")
         fps = (STATIC / "frame_rate_limit.js").read_text(encoding="utf-8")
-
         self.assertIn("render = renderDispatcher", pipeline)
         self.assertIn("addPass('causal-projection'", causal)
         self.assertIn("addPass('link-projection'", links)
         self.assertIn("addBeforeFrame('frame-cache-reset'", cache)
         self.assertIn("setBackend('s3d-batch'", batch)
         self.assertIn("StructureRenderPipeline.setFpsLimit", fps)
-
-        for name, source in {
-            "causal": causal,
-            "links": links,
-            "cache": cache,
-            "batch": batch,
-            "fps": fps,
-        }.items():
+        for name, source in {"causal": causal, "links": links, "cache": cache, "batch": batch, "fps": fps}.items():
             with self.subTest(name=name):
                 self.assertNotIn("render = function", source)
                 self.assertNotIn("renderBefore", source)
@@ -205,25 +186,24 @@ class ThreeDLibraryTests(unittest.TestCase):
         app = (ROOT / "app.py").read_text(encoding="utf-8")
         playback = (STATIC / "playback_runtime.js").read_text(encoding="utf-8")
         html = (STATIC / "structure.html").read_text(encoding="utf-8")
+        bootstrap = (STATIC / "bootstrap.js").read_text(encoding="utf-8")
         dynamic_paths = (
-            "/static/3d/renderer.js",
-            "/static/structure_s3d_adapter.js",
-            "/static/structure_frame_cache.js",
-            "/static/3d/render_store.js",
-            "/static/3d/webgl_batch_renderer.js",
-            "/static/3d/persistent_gpu.js",
-            "/static/structure_render_batch.js",
-            "/static/3d/benchmark.js",
-            "/static/structure_benchmark.js",
-            "/static/3d/benchmark_panel.js",
+            "/static/3d/renderer.js", "/static/structure_s3d_adapter.js",
+            "/static/structure_frame_cache.js", "/static/3d/render_store.js",
+            "/static/3d/webgl_batch_renderer.js", "/static/3d/persistent_gpu.js",
+            "/static/structure_render_batch.js", "/static/3d/benchmark.js",
+            "/static/structure_benchmark.js", "/static/3d/benchmark_panel.js",
         )
+        self.assertIn('path.startswith("/static/")', app)
         for path in dynamic_paths:
-            self.assertIn(path, app)
+            relative = path.removeprefix('/static/')
+            self.assertTrue((STATIC / relative).is_file(), path)
             self.assertIn(path, playback)
-        self.assertIn('/static/render_pipeline.js', app)
-        self.assertIn('<script src="/static/render_pipeline.js"></script>', html)
-        self.assertLess(html.index('/static/app.js'), html.index('/static/render_pipeline.js'))
-        self.assertLess(html.index('/static/render_pipeline.js'), html.index('/static/causal_projection.js'))
+        self.assertIn('<script type="module" src="/static/bootstrap.js"></script>', html)
+        self.assertIn("import './3d/index.js'", bootstrap)
+        self.assertIn("'./render_pipeline.js'", bootstrap)
+        self.assertLess(bootstrap.index("'./app.js'"), bootstrap.index("'./render_pipeline.js'"))
+        self.assertLess(bootstrap.index("'./render_pipeline.js'"), bootstrap.index("'./causal_projection.js'"))
         self.assertLess(playback.index("/static/structure_s3d_adapter.js"), playback.index("/static/structure_frame_cache.js"))
         self.assertLess(playback.index("/static/structure_frame_cache.js"), playback.index("/static/3d/persistent_gpu.js"))
         self.assertLess(playback.index("/static/3d/persistent_gpu.js"), playback.index("/static/structure_render_batch.js"))
