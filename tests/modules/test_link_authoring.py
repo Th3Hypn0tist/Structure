@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = (ROOT / "static" / "link_authoring.js").read_text(encoding="utf-8")
 APP_JS = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
-HTML = (ROOT / "static" / "structure.html").read_text(encoding="utf-8")
+BOOTSTRAP = (ROOT / "static" / "bootstrap.js").read_text(encoding="utf-8")
 APP = (ROOT / "app.py").read_text(encoding="utf-8")
 
 
@@ -50,8 +50,9 @@ class LinkAuthoringTests(unittest.TestCase):
             self.assertNotIn(legacy, SOURCE)
 
     def test_link_authoring_module_is_loaded_and_served(self):
-        self.assertIn('<script src="/static/link_authoring.js"></script>', HTML)
-        self.assertIn('"/static/link_authoring.js": ("link_authoring.js", "application/javascript; charset=utf-8")', APP)
+        self.assertIn("'./link_authoring.js'", BOOTSTRAP)
+        self.assertIn('path.startswith("/static/")', APP)
+        self.assertTrue((ROOT / 'static' / 'link_authoring.js').is_file())
 
 
 if __name__ == "__main__":
