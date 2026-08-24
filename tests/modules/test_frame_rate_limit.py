@@ -11,7 +11,8 @@ class FrameRateLimitTests(unittest.TestCase):
     def test_frame_rate_limit_is_served_and_bootstrapped(self):
         app = (ROOT / "app.py").read_text(encoding="utf-8")
         playback = (STATIC / "playback_runtime.js").read_text(encoding="utf-8")
-        self.assertIn('"/static/frame_rate_limit.js"', app)
+        self.assertIn('path.startswith("/static/")', app)
+        self.assertTrue((STATIC / 'frame_rate_limit.js').is_file())
         self.assertIn("loadStructureScript('/static/frame_rate_limit.js')", playback)
 
     def test_default_is_25_with_requested_settings_options(self):
