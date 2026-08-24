@@ -31,7 +31,6 @@ class ArchitectureTests(unittest.TestCase):
         self.assertIn("function canonicalIndex()", app)
         self.assertIn("for (const entity of assertWorkspace().entities)", app)
         self.assertIn("for (const property of entity.properties)", app)
-        self.assertNotIn("entity_type_ref", app)
         self.assertNotIn("canonicalEntities", app)
         self.assertNotIn("semanticGraph", app)
 
@@ -45,17 +44,21 @@ class ArchitectureTests(unittest.TestCase):
         for pattern in forbidden_parallel_models:
             self.assertNotIn(pattern, event_editor)
 
-    def test_type_editor_writes_explicit_type_property(self):
+    def test_type_editor_writes_entity_type_ref_from_nodetypes(self):
         editor = source("entity_editor.js")
-        self.assertIn("function setEntityType", editor)
-        self.assertIn("property_type_ref: 'type'", editor)
-        self.assertIn("ruleset_ref: 'RULESET_TYPE'", editor)
-        self.assertNotIn("entity.entity_type_ref", editor)
+        app = source("app.js")
+        html = source("structure.html")
+        self.assertIn("entity.entity_type_ref = typeRef || null", editor)
+        self.assertIn("assertWorkspace().node_types", app)
+        self.assertIn('id="entityType"', html)
+        self.assertNotIn("property_type_ref: 'type'", editor)
+        self.assertNotIn("RULESET_TYPE", editor)
 
-    def test_semantic_export_boundary_is_entities_rulesets_colors_only(self):
+    def test_semantic_export_boundary_includes_nodetypes_and_excludes_view_runtime(self):
         export = source("abstraction_library.js")
         semantic_body = export.split("function canonicalSemanticPayload()", 1)[1].split("function cwExportDocument()", 1)[0]
         self.assertIn("entities: structuredClone(source.entities)", semantic_body)
+        self.assertIn("node_types: structuredClone(source.node_types)", semantic_body)
         self.assertIn("rulesets: structuredClone(source.rulesets)", semantic_body)
         self.assertIn("color_spaces: structuredClone(source.color_spaces)", semantic_body)
         for forbidden in ("camera", "settings", "runtime", "projection", "playback"):
@@ -173,7 +176,7 @@ class ArchitectureTests(unittest.TestCase):
         server_sources = "\n".join((SERVER / name).read_text(encoding="utf-8") for name in ("workspace.py", "semantics.py", "abstractions.py"))
         self.assertNotIn(".setdefault(", server_sources)
         client_sources = "\n".join(source(name) for name in ("app.js", "entity_editor.js", "event_rule_editor.js"))
-        for legacy in ("entity_type_ref", "ensureWorkspace", "DEFAULT_RULESETS", "DEFAULT_COLOR_SPACES"):
+        for legacy in ("ensureWorkspace", "DEFAULT_RULESETS", "DEFAULT_COLOR_SPACES", "RULESET_TYPE", "property_type_ref: 'type'"):
             self.assertNotIn(legacy, client_sources)
 
 
