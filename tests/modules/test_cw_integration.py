@@ -36,25 +36,24 @@ class CWIntegrationTests(unittest.TestCase):
                                 self.assertIn(ref, index)
 
     def test_starting_scene_uses_only_cw_property_primitives(self):
-        actual = {
-            prop["property_type_ref"]
-            for entity in starting_entities()
-            for prop in entity["properties"]
-        }
+        actual = {prop["property_type_ref"] for entity in starting_entities() for prop in entity["properties"]}
         self.assertTrue(actual <= CW_PROPERTY_TYPES)
-        self.assertEqual(actual, {"type", "link", "event", "effect"})
+        self.assertEqual(actual, {"link", "event", "effect"})
+
+    def test_starting_scene_uses_nodetypes_for_entity_type(self):
+        by_id = {entity["id"]: entity for entity in starting_entities()}
+        self.assertEqual(by_id["CMS_ROOT"]["entity_type_ref"], "system")
+        self.assertEqual(by_id["JSON_SOURCE"]["entity_type_ref"], "static_file")
+        self.assertEqual(by_id["CSS_TEMPLATE"]["entity_type_ref"], "static_file")
+        self.assertEqual(by_id["RENDERER"]["entity_type_ref"], "component")
+        self.assertEqual(by_id["HTML_OUTPUT"]["entity_type_ref"], "derived_output")
+        self.assertFalse(any(prop.get("property_type_ref") == "type" for entity in by_id.values() for prop in entity["properties"]))
 
     def test_starting_scene_is_ultralight_cms_fixture(self):
         entities = starting_entities()
         ids = {entity["id"] for entity in entities}
         self.assertEqual(ids, {"CMS_ROOT", "JSON_SOURCE", "RENDERER", "CSS_TEMPLATE", "HTML_OUTPUT"})
-
-        link_types = {
-            prop["value"]["link_type_ref"]
-            for entity in entities
-            for prop in entity["properties"]
-            if prop["property_type_ref"] == "link"
-        }
+        link_types = {prop["value"]["link_type_ref"] for entity in entities for prop in entity["properties"] if prop["property_type_ref"] == "link"}
         self.assertEqual(link_types, {"containment", "dependency", "event_read", "event_effect", "event_cause", "effect_target"})
         self.assertTrue({"containment", "dependency"} <= CW_GENERIC_LINK_TYPES)
         self.assertTrue({"event_read", "event_effect", "event_cause", "effect_target"} <= CW_CAUSAL_LINK_TYPES)
@@ -84,6 +83,7 @@ class CWIntegrationTests(unittest.TestCase):
         source = copy.deepcopy(workspace)
         WorkspaceStore("unused")._validate(workspace)
         self.assertEqual(workspace["entities"], source["entities"])
+        self.assertEqual(workspace["node_types"], source["node_types"])
         self.assertEqual(workspace["rulesets"], source["rulesets"])
         self.assertEqual(workspace["color_spaces"], source["color_spaces"])
 
