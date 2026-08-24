@@ -83,9 +83,6 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
         "Ultralight CMS",
         "system",
         [0.0, 4.0, 0.0],
-        [
-            _event("EVENT_OPEN_PAGE", "open_page"),
-        ],
     ),
     _entity(
         "JSON_SOURCE",
@@ -108,6 +105,7 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
         "component",
         [2.0, 0.0, 0.0],
         [
+            _event("EVENT_OPEN_PAGE", "open_page"),
             _effect("EFFECT_RENDER_PAGE", "render_page"),
             _link(
                 "LINK_CMS_RENDERER",
@@ -122,6 +120,20 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
                 "dependency",
                 "JSON_SOURCE",
                 "RENDERER",
+            ),
+            _link(
+                "LINK_JSON_TO_OPEN_PAGE",
+                "RULESET_LINK_EVENT_READ",
+                "event_read",
+                "JSON_SOURCE",
+                "EVENT_OPEN_PAGE",
+            ),
+            _link(
+                "LINK_CSS_TO_OPEN_PAGE",
+                "RULESET_LINK_EVENT_READ",
+                "event_read",
+                "CSS_TEMPLATE",
+                "EVENT_OPEN_PAGE",
             ),
             _link(
                 "LINK_OPEN_PAGE_TO_RENDER_PAGE",
