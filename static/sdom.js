@@ -19,7 +19,7 @@
     return node;
   }
 
-  const button = (text, props = {}) => h('button', { type: 'button', ...props, text, dataset: { ui: 'button', ...(props.dataset ?? {}) } });
+  const button = (text, props = {}, children = []) => h('button', { type: 'button', ...props, dataset: { ui: 'button', ...(props.dataset ?? {}) } }, children.length ? children : text);
   const input = (props = {}) => h('input', { ...props, dataset: { ui: 'input', ...(props.dataset ?? {}) } });
   const select = (props = {}) => h('select', { ...props, dataset: { ui: 'select', ...(props.dataset ?? {}) } });
   const option = (value, text, props = {}) => h('option', { ...props, value, text });
