@@ -198,6 +198,22 @@
     return schedules;
   };
 
+  // A pure event_cause route is a visible causal relation but not a moving
+  // transport. Keep its baseline marker fixed; routes carrying reads/effects
+  // retain normal directional motion.
+  const baseEventRouteFlowProgress = eventRouteFlowProgress;
+  eventRouteFlowProgress = function eventRouteFlowProgressWithStaticCauses(routeKey, now) {
+    const index = canonicalIndex();
+    const routeLinks = canonicalLinks().filter(({ value }) => {
+      if (!CAUSAL_LINK_TYPES.has(value.link_type_ref)) return false;
+      const sourceOwner = ownerForRef(value.parent_ref, index);
+      const targetOwner = ownerForRef(value.child_ref, index);
+      return sourceOwner && targetOwner && sourceOwner.id !== targetOwner.id && eventRouteKey(sourceOwner, targetOwner) === routeKey;
+    });
+    if (routeLinks.length && routeLinks.every(({ value }) => value.link_type_ref === 'event_cause')) return 0;
+    return baseEventRouteFlowProgress(routeKey, now);
+  };
+
   window.StructureCausalReadSemantics = Object.freeze({
     buildGraph: buildCausalGraph,
     schedule: causalEdgeSchedules,
