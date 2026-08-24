@@ -40,6 +40,7 @@ STATIC = {
     "/static/3d/objects/highlight.js": ("3d/objects/highlight.js", "application/javascript; charset=utf-8"),
     "/static/render_pipeline.js": ("render_pipeline.js", "application/javascript; charset=utf-8"),
     "/static/causal_perf.js": ("causal_perf.js", "application/javascript; charset=utf-8"),
+    "/static/causal_read_semantics.js": ("causal_read_semantics.js", "application/javascript; charset=utf-8"),
     "/static/structure_s3d_adapter.js": ("structure_s3d_adapter.js", "application/javascript; charset=utf-8"),
     "/static/structure_frame_cache.js": ("structure_frame_cache.js", "application/javascript; charset=utf-8"),
     "/static/structure_render_batch.js": ("structure_render_batch.js", "application/javascript; charset=utf-8"),
