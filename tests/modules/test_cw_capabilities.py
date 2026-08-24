@@ -15,15 +15,16 @@ def text(name: str) -> str:
 
 class CWCapabilityTests(unittest.TestCase):
     def authoring_evidence(self) -> dict[str, bool]:
-        html = text("structure.html")
+        shell = text("ui_shell.js")
         app = text("app.js")
+        links = text("link_authoring.js")
         entity = text("entity_editor.js")
         event = text("event_rule_editor.js")
         abstractions = text("abstraction_library.js")
         return {
             "mount": "mountPublishedAbstraction" in abstractions and "property_type_ref: 'mount'" in abstractions,
-            "link": "id=\"addLink\"" in html and "createLink" in app and "property_type_ref:'link'" in app.replace(" ", ""),
-            "event": "id=\"addEvent\"" in html and "property_type_ref:'event'" in app.replace(" ", ""),
+            "link": "id: 'addLink'" in shell and "createBatchLinks" in links and "property_type_ref: 'link'" in links,
+            "event": "id: 'addEvent'" in shell and "property_type_ref:'event'" in app.replace(" ", ""),
             "effect": "createEventRuleEffect" in event and "property_type_ref: 'effect'" in event,
             "data": all(token in entity for token in ["createDataProperty", "property_type_ref: 'data'", "data_type_ref"]),
             "function": all(token in entity for token in ["createFunctionProperty", "property_type_ref: 'function'", "function_type_ref", "input_refs", "output_refs"]),
@@ -36,38 +37,33 @@ class CWCapabilityTests(unittest.TestCase):
         self.assertFalse(missing, "CW authoring capability missing for: " + ", ".join(missing))
 
     def test_entity_type_authoring_uses_nodetypes_registry(self):
-        html = text("structure.html")
+        shell = text("ui_shell.js")
         dialog = text("entity_create_dialog.js")
         app = text("app.js")
         entity = text("entity_editor.js")
         self.assertIn("id: 'newEntityType'", dialog)
-        self.assertIn('id="entityType"', html)
+        self.assertIn("id: 'entityType'", shell)
         self.assertIn("assertWorkspace().node_types", app)
-        self.assertIn("<option value=\"\">None</option>", app)
+        self.assertIn("ui.option('','None')", app)
         self.assertIn("entity_type_ref:entityTypeRef", app)
         self.assertIn("entity.entity_type_ref = typeRef || null", entity)
         self.assertNotIn("RULESET_TYPE", entity)
 
     def test_add_entity_dialog_is_minimal_and_description_is_optional(self):
         dialog = text("entity_create_dialog.js")
-        for token in [
-            "id: 'newEntityName'",
-            "id: 'newEntityType'",
-            "id: 'newEntityDescription'",
-            "id: 'createEntity'",
-        ]:
+        for token in ["id: 'newEntityName'", "id: 'newEntityType'", "id: 'newEntityDescription'", "id: 'createEntity'"]:
             self.assertIn(token, dialog)
         self.assertLess(dialog.index("ui.row([cancel, add]"), dialog.index("ui.field('Description'"))
         self.assertNotIn("property", dialog.lower())
         self.assertNotIn("ruleset", dialog.lower())
 
-    def test_entity_dialog_uses_shared_dom_primitives(self):
+    def test_entity_dialog_uses_shared_sdom_primitives(self):
         html = text("structure.html")
         dialog = text("entity_create_dialog.js")
-        dom = text("dom.js")
-        self.assertIn('<script src="/static/dom.js"></script>', html)
+        sdom = text("sdom.js")
+        self.assertIn('<script src="/static/sdom.js"></script>', html)
         self.assertIn('<script src="/static/entity_create_dialog.js"></script>', html)
-        self.assertIn("window.StructureDOM", dom)
+        self.assertIn("window.SDOM", sdom)
         for primitive in ["ui.input", "ui.select", "ui.button", "ui.textarea", "ui.field", "ui.row", "ui.dialog", "ui.mount"]:
             self.assertIn(primitive, dialog)
         self.assertNotIn("document.createElement", dialog)
