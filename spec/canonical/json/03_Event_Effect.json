@@ -1,0 +1,37 @@
+{
+  "document_type": "structure_spec",
+  "spec_version": "2.0.0",
+  "title": "Event and Effect Semantics",
+  "code_refs": ["server/semantics.py", "static/event_rule_editor.js", "static/causal_read_semantics.js", "static/causal_projection.js"],
+  "property_types": {
+    "event": {"required_value_fields": ["event_type_ref", "properties"]},
+    "effect": {"required_value_fields": ["effect_type_ref", "properties"]}
+  },
+  "causal_link_types": {
+    "event_read": {"parent_role": "observed_source", "child_role": "event", "semantics": "prerequisite read into Event; not itself a trigger"},
+    "event_input": {"parent_role": "input_source", "child_role": "event"},
+    "event_output": {"parent_role": "event", "child_role": "output_target"},
+    "event_effect": {"parent_role": "event", "child_role": "effect"},
+    "event_cause": {"parent_role": "cause_source", "child_role": "event"},
+    "event_condition": {"parent_role": "condition_source", "child_role": "event"},
+    "effect_target": {"parent_role": "effect", "child_role": "effect_target"}
+  },
+  "endpoint_constraints": [
+    "event_effect requires Event -> Effect",
+    "effect_target requires Effect as parent_ref",
+    "event_read/event_input/event_cause/event_condition require Event as child_ref",
+    "event_output requires Event as parent_ref"
+  ],
+  "directed_authority": "All causal direction is represented by Link Properties. Event and Effect values may not embed duplicate directed refs.",
+  "playback": {
+    "authority": "transient runtime only",
+    "event_read_barrier": "All event_read prerequisites for an Event start together; forward Event effects wait for the slowest read arrival.",
+    "event_cause_projection": "A pure event_cause route is visible but uses a static baseline marker rather than transport motion.",
+    "scheduler": "predecessor-ready timing; not semantic graph depth"
+  },
+  "invariants": [
+    "Animation follows canonical causal Links only.",
+    "No reverse causal Link is implied.",
+    "Playback state never writes canonical semantics."
+  ]
+}

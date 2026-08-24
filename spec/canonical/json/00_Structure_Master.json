@@ -1,0 +1,55 @@
+{
+  "document_type": "structure_spec",
+  "spec_version": "2.0.0",
+  "title": "Structure Canonical Model",
+  "aligned_to": {
+    "main_commit": "d9f2b802f8f3a0b302637efe8767fd3480fc041d",
+    "workspace_version": "0.4.0",
+    "abstraction_version": "1.1.0",
+    "code_refs": [
+      "server/workspace.py",
+      "server/semantics.py",
+      "server/nodetypes.py",
+      "server/spatial.py",
+      "server/abstractions.py",
+      "tests/modules/cw_oracle.py"
+    ]
+  },
+  "canonical_model": {
+    "semantic_source": ["entities", "node_types", "rulesets", "color_spaces"],
+    "entity": {
+      "required": ["id", "name", "entity_type_ref", "position", "properties"],
+      "optional": ["coordinate_space_ref", "description", "contract", "status"],
+      "entity_type_ref": "null or non-empty NodeType ref; null is explicitly untyped",
+      "position": "canonical [x,y,z] world-space vector",
+      "coordinate_space_ref": "optional Entity ref; recursive chains must resolve and remain acyclic in Workspace validation"
+    },
+    "property": {
+      "required": ["id", "property_type_ref", "ruleset_ref", "value"],
+      "supported_types": ["mount", "link", "event", "effect", "data", "function"],
+      "identity": "Property ids share the canonical identity namespace with Entity ids"
+    },
+    "references": "Canonical refs resolve to Entity or Property identities unless a narrower contract requires a specific kind."
+  },
+  "responsibility_boundaries": {
+    "ccf": "Canonical Entity + Property data shape and canonical references.",
+    "node_types": "Entity-local Property ownership and required-Property declarations; no Type Property dual authority.",
+    "rulesets": "Property interpretation and Link direction/semantic roles.",
+    "projection": "Derived representation only; it may filter or aggregate display without mutating canonical source.",
+    "runtime_view": "camera and settings are Workspace runtime/view state and are excluded from semantic export."
+  },
+  "invariants": [
+    "Missing meaning is never guessed from names, layout or visual proximity.",
+    "Malformed declared semantics are invalid; optional semantics may remain absent or unresolved.",
+    "Directed semantic authority is expressed by canonical Link Properties rather than duplicated endpoint fields.",
+    "Save/load and semantic export do not silently migrate, enrich or infer canonical semantics.",
+    "Projection and playback never become canonical authority."
+  ],
+  "removed_legacy_claims": [
+    "structure_semantics pseudo-Property",
+    "hard_gates / hard_fail evaluation model",
+    "RULESET_MINDMAP and RULESET_CW runtime catalogs",
+    "Rulesets external to Abstraction semantic source",
+    "position treated as presentation-only state"
+  ]
+}

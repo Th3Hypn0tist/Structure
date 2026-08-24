@@ -1,0 +1,38 @@
+{
+  "document_type": "structure_spec",
+  "spec_version": "2.0.0",
+  "title": "Ruleset Evaluation and Validation",
+  "code_refs": ["server/semantics.py", "server/workspace.py", "tests/modules/test_cw_conformance.py", "tests/modules/cw_oracle.py"],
+  "model": {
+    "runtime_validation": "Declared canonical semantics are validated directly against current Workspace, NodeType, Ruleset, ColorSpace, Property and spatial contracts.",
+    "unresolved": "Absence of optional semantics is permitted; malformed or contradictory declared semantics are rejected.",
+    "no_status_catalog": true,
+    "no_candidate_evidence_runtime_model": true,
+    "no_silent_migration": true
+  },
+  "validation_order": [
+    "workspace shape and exact version",
+    "NodeTypes",
+    "Entity shape and identity",
+    "spatial references",
+    "ColorSpaces",
+    "Rulesets",
+    "Properties and canonical references",
+    "camera and runtime/view settings"
+  ],
+  "invalid_examples": [
+    "unresolved ruleset_ref",
+    "Ruleset/property type mismatch",
+    "unresolved Link endpoint",
+    "duplicate canonical identity",
+    "duplicate directed semantics embedded in Event/Effect/Link values",
+    "invalid causal endpoint kind",
+    "coordinate-space cycle",
+    "legacy workspace version"
+  ],
+  "invariants": [
+    "UNRESOLVED does not mean guessed.",
+    "Validation never enriches canonical source to make it pass.",
+    "Compatibility migration is not part of the validation path."
+  ]
+}

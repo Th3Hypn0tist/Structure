@@ -1,0 +1,26 @@
+{
+  "document_type": "structure_spec",
+  "spec_version": "2.0.0",
+  "title": "Dependency and Generic Links",
+  "code_refs": ["server/semantics.py", "static/link_authoring.js", "static/projection_visibility.js", "tests/modules/cw_oracle.py"],
+  "generic_link_types": ["dependency", "ownership", "authority", "containment", "architecture_parent", "relation"],
+  "dependency": {
+    "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+    "link_type_ref": "dependency",
+    "parent_ref_role": "dependency_target",
+    "child_ref_role": "dependent",
+    "allowed_endpoint_identity": "any resolvable canonical Entity or Property identity unless a narrower contract applies",
+    "duplicate_fields_forbidden": ["target_ref", "dependency_type"]
+  },
+  "generic_rules": [
+    "Link endpoint identity is canonical authority.",
+    "Ruleset defines semantic direction and roles.",
+    "Multiple canonical Links remain distinct even when projected as one visual aggregate.",
+    "Identical canonical records are not multiplied by projection."
+  ],
+  "authoring": {
+    "multi_select": "Link selection is runtime UI state only.",
+    "batch_edit": ["ruleset_ref", "parent_ref", "child_ref"],
+    "preflight": "All draft Links validate before any batch mutation is committed."
+  }
+}
