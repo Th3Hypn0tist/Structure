@@ -42,6 +42,7 @@ STATIC = {
     "/static/ui_shell.js": ("ui_shell.js", "application/javascript; charset=utf-8"),
     "/static/entity_create_dialog.js": ("entity_create_dialog.js", "application/javascript; charset=utf-8"),
     "/static/ui.css": ("ui.css", "text/css; charset=utf-8"),
+    "/static/components.css": ("components.css", "text/css; charset=utf-8"),
     "/static/render_pipeline.js": ("render_pipeline.js", "application/javascript; charset=utf-8"),
     "/static/causal_perf.js": ("causal_perf.js", "application/javascript; charset=utf-8"),
     "/static/causal_read_semantics.js": ("causal_read_semantics.js", "application/javascript; charset=utf-8"),
