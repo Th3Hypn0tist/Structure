@@ -83,6 +83,9 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
         "Ultralight CMS",
         "system",
         [0.0, 4.0, 0.0],
+        [
+            _event("EVENT_CMS_GET_PAGE", "get_page"),
+        ],
     ),
     _entity(
         "JSON_SOURCE",
@@ -105,7 +108,7 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
         "component",
         [2.0, 0.0, 0.0],
         [
-            _event("EVENT_OPEN_PAGE", "open_page"),
+            _event("EVENT_RENDERER_GET_PAGE", "get_page"),
             _effect("EFFECT_RENDER_PAGE", "render_page"),
             _link(
                 "LINK_CMS_RENDERER",
@@ -122,24 +125,31 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
                 "RENDERER",
             ),
             _link(
-                "LINK_JSON_TO_OPEN_PAGE",
+                "LINK_CMS_GET_PAGE_TO_RENDERER_GET_PAGE",
+                "RULESET_LINK_EVENT_CAUSE",
+                "event_cause",
+                "EVENT_CMS_GET_PAGE",
+                "EVENT_RENDERER_GET_PAGE",
+            ),
+            _link(
+                "LINK_JSON_TO_RENDERER_GET_PAGE",
                 "RULESET_LINK_EVENT_READ",
                 "event_read",
                 "JSON_SOURCE",
-                "EVENT_OPEN_PAGE",
+                "EVENT_RENDERER_GET_PAGE",
             ),
             _link(
-                "LINK_CSS_TO_OPEN_PAGE",
+                "LINK_CSS_TO_RENDERER_GET_PAGE",
                 "RULESET_LINK_EVENT_READ",
                 "event_read",
                 "CSS_TEMPLATE",
-                "EVENT_OPEN_PAGE",
+                "EVENT_RENDERER_GET_PAGE",
             ),
             _link(
-                "LINK_OPEN_PAGE_TO_RENDER_PAGE",
+                "LINK_RENDERER_GET_PAGE_TO_RENDER_PAGE",
                 "RULESET_LINK_EVENT_EFFECT",
                 "event_effect",
-                "EVENT_OPEN_PAGE",
+                "EVENT_RENDERER_GET_PAGE",
                 "EFFECT_RENDER_PAGE",
             ),
             _link(
