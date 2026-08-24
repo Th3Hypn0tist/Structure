@@ -450,9 +450,8 @@ drawGenericLinks3D = function drawGenericLinksViaS3D(time) {
   for (const { property } of activeLinkProperties()) {
     const link = structureS3D.links.get(property.id);
     if (!link) throw new Error(`S3D Link instance unresolved: ${property.id}`);
-    const amount = activationAmount(property.id);
-    assignVec3(link, 'color', mixedLinkRgb(property, amount));
-    assignVec3(link, 'flowColor', amount > 0 ? brightenedLinkRgb(property) : linkProjectionRgb(property, 'flow'));
+    assignVec3(link, 'color', linkProjectionRgb(property, 'base'));
+    assignVec3(link, 'flowColor', linkProjectionRgb(property, 'flow'));
     link.phase = flowProgress(property, time);
     assignVec3(link, 'pulseScale', [pulseRadius, pulseRadius, pulseRadius]);
     link.draw(structureS3DRenderer, { now: time });

@@ -10,7 +10,6 @@ from cw_oracle import (
     entity_record,
     event_property,
     function_property,
-    type_property,
 )
 from server.semantics import (
     DEFAULT_COLOR_SPACES,
@@ -72,10 +71,10 @@ class SemanticsTests(unittest.TestCase):
         validate_properties([entity], self._rulesets())
         self.assertIsNone(declared_type(entity))
 
-    def test_multiple_type_properties_are_invalid(self):
-        entity = entity_record("THING", properties=[type_property("TYPE_1", "a"), type_property("TYPE_2", "b")])
-        with self.assertRaisesRegex(ValueError, "multiple Type Properties"):
-            validate_properties([entity], self._rulesets())
+    def test_entity_type_ref_is_the_only_type_authority(self):
+        entity = entity_record("THING", entity_type_ref="component")
+        self.assertEqual(declared_type(entity), "component")
+        self.assertFalse(any(prop.get("property_type_ref") == "type" for prop in entity["properties"]))
 
     def test_declared_property_requires_matching_ruleset(self):
         prop = data_property()
@@ -101,9 +100,7 @@ class SemanticsTests(unittest.TestCase):
             validate_properties([entity_record("OWNER", properties=[prop])], self._rulesets())
 
     def test_existing_property_may_be_incomplete_only_by_absence_not_by_malformed_claim(self):
-        # No Data Property at all is unresolved/incomplete and valid.
         validate_properties([entity_record("OWNER")], self._rulesets())
-        # Once Data is explicitly declared it must carry its discriminator.
         prop = data_property()
         del prop["value"]["data_type_ref"]
         with self.assertRaisesRegex(ValueError, "requires data_type_ref"):

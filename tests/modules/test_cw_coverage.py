@@ -9,9 +9,6 @@ from cw_oracle import CW_REQUIREMENTS
 ROOT = Path(__file__).resolve().parents[2]
 TEST_ROOT = ROOT / "tests" / "modules"
 
-# Requirement -> one or more executable test method names. The meta-test below
-# verifies both complete requirement coverage and that every referenced test
-# method actually exists in the suite.
 CW_TEST_COVERAGE = {
     "CW-001": {"test_canonical_identity_namespace_is_shared_by_entities_and_properties", "test_property_identity_must_be_globally_unique"},
     "CW-002": {"test_unresolved_type_is_incomplete_not_invalid_and_is_never_inferred", "test_save_validation_does_not_infer_or_enrich_semantics"},
@@ -26,7 +23,7 @@ CW_TEST_COVERAGE = {
     "CW-011": {"test_ruleset_color_spaces_are_resolvable_and_bounded", "test_color_space_requires_complete_bounded_rgb_triplets", "test_link_ruleset_requires_explicit_semantic_roles"},
     "CW-012": {"test_existing_property_may_be_incomplete_only_by_absence_not_by_malformed_claim", "test_name_only_entity_is_valid_incomplete_structure"},
     "CW-013": {"test_workspace_round_trip_preserves_canonical_semantics_exactly", "test_workspace_round_trip_is_source_preserving"},
-    "CW-014": {"test_semantic_export_boundary_excludes_view_and_runtime_authority", "test_semantic_export_boundary_is_entities_rulesets_colors_only"},
+    "CW-014": {"test_semantic_export_boundary_excludes_view_and_runtime_authority", "test_semantic_export_boundary_includes_nodetypes_and_excludes_view_runtime"},
     "CW-015": {"test_abstraction_round_trip_preserves_semantic_source_exactly", "test_publish_rejects_view_runtime_authority"},
     "CW-016": {"test_event_and_props_projection_are_derived_from_property_types_only", "test_projection_visibility_filters_view_without_rewriting_canonical_properties"},
     "CW-017": {"test_projection_can_aggregate_visual_links_without_collapsing_canonical_contracts", "test_generic_visual_aggregation_key_retains_link_type"},
@@ -38,13 +35,14 @@ CW_TEST_COVERAGE = {
     "CW-023": {"test_event_trace_is_derived_only_from_canonical_links"},
     "CW-024": {"test_switching_projection_ruleset_does_not_change_canonical_entities", "test_projection_visibility_filters_view_without_rewriting_canonical_properties"},
     "CW-025": {"test_human_machine_contract_sync_requires_same_human_revision", "test_synchronized_machine_contract_may_match_current_human_revision"},
-    "CW-026": {"test_legacy_entity_type_field_fails_loudly", "test_old_workspace_version_is_not_silently_migrated", "test_no_silent_client_or_server_semantic_compatibility_layer"},
+    "CW-026": {"test_old_workspace_version_is_not_silently_migrated", "test_no_silent_client_or_server_semantic_compatibility_layer"},
     "CW-027": {"test_every_local_static_dependency_loaded_by_html_is_served"},
     "CW-028": {"test_every_cw_property_primitive_has_explicit_normal_authoring_path", "test_no_authoring_feature_requires_raw_json_as_only_semantic_editor"},
     "CW-029": {"test_event_editor_writes_canonical_properties_and_links", "test_event_effect_authoring_uses_ruleset_roles_not_hardcoded_endpoint_guessing"},
-    "CW-030": {"test_client_canonical_index_reads_entities_and_properties_without_parallel_model", "test_semantic_export_boundary_is_entities_rulesets_colors_only"},
+    "CW-030": {"test_client_canonical_index_reads_entities_and_properties_without_parallel_model", "test_semantic_export_boundary_includes_nodetypes_and_excludes_view_runtime"},
     "CW-031": {"test_coordinate_space_ref_resolves_to_entity_and_preserves_xyz", "test_coordinate_space_ref_must_resolve_to_entity_not_property", "test_coordinate_space_ref_rejects_self_reference_and_cycles", "test_recursive_coordinate_spaces_support_nested_site_building_abstraction", "test_workspace_validation_enforces_spatial_contract"},
-    "CW-032": {"test_entity_deletion_preflights_before_mutating_entities", "test_surviving_function_and_coordinate_space_refs_block_deletion", "test_event_deletion_removes_incident_links_only_after_preflight", "test_direct_link_delete_does_not_rewrite_other_canonical_semantics", "test_left_panel_exposes_link_and_event_delete_actions"},
+    "CW-032": {"test_entity_deletion_preflights_before_mutating_entities", "test_surviving_function_and_coordinate_space_refs_block_deletion", "test_event_deletion_removes_incident_links_only_after_preflight", "test_direct_link_delete_does_not_rewrite_other_canonical_semantics", "test_ui_delete_actions_call_the_single_canonical_service"},
+    "CW-033": {"test_entity_type_ref_is_canonical_and_null_is_untyped", "test_entity_type_authoring_uses_nodetypes_registry", "test_entity_type_ref_is_the_only_type_authority"},
 }
 
 

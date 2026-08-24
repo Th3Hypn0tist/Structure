@@ -1,13 +1,13 @@
 // Abstraction Library and canonical semantic export.
-// Publish and Export CW share exactly the same semantic source boundary:
-// Entities + Rulesets + ColorSpaces. Camera and view/runtime state are excluded.
+// Camera and view/runtime state are excluded.
 
-const ABSTRACTION_VERSION = '1.0.0';
+const ABSTRACTION_VERSION = '1.1.0';
 
 function canonicalSemanticPayload() {
   const source = assertWorkspace();
   return {
     entities: structuredClone(source.entities),
+    node_types: structuredClone(source.node_types),
     rulesets: structuredClone(source.rulesets),
     color_spaces: structuredClone(source.color_spaces),
   };
@@ -30,11 +30,8 @@ function downloadJson(filename, value) {
   const blob = new Blob([`${JSON.stringify(value, null, 2)}\n`], { type: 'application/json;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   try {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.style.display = 'none';
-    document.body.appendChild(link);
+    const link = window.SDOM.h('a', { className: 'ui-download-anchor', href: url, download: filename });
+    window.SDOM.mount(document.body, link);
     link.click();
     link.remove();
   } finally {
@@ -76,23 +73,23 @@ async function publishCurrentAbstraction() {
   status(`published Abstraction ${id}`);
 }
 
+function abstractionListItem(abstraction) {
+  const ui = window.SDOM;
+  return ui.button('', {
+    className: 'abstraction-list-item',
+    dataset: { abstractionRef: abstraction.id, abstractionName: abstraction.name },
+  }).appendChild(ui.h('span', {}, [
+    ui.h('strong', { text: abstraction.name }),
+    ui.h('code', { text: abstraction.id }),
+    ui.h('small', { text: abstraction.version }),
+  ])).parentNode;
+}
+
 async function openMountAbstraction() {
   const abstractions = (await fetchJson('/api/abstractions')).abstractions;
   const list = $('#mountAbstractionList');
-  list.replaceChildren();
-  if (!abstractions.length) {
-    list.textContent = 'No published Abstractions';
-  } else {
-    for (const abstraction of abstractions) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'abstraction-list-item';
-      button.dataset.abstractionRef = abstraction.id;
-      button.dataset.abstractionName = abstraction.name;
-      button.innerHTML = `<strong>${abstraction.name}</strong><code>${abstraction.id}</code><small>${abstraction.version}</small>`;
-      list.appendChild(button);
-    }
-  }
+  const ui = window.SDOM;
+  ui.replace(list, abstractions.length ? abstractions.map(abstractionListItem) : ui.h('div', { text: 'No published Abstractions' }));
   $('#mountAbstractionPopup').hidden = false;
 }
 function closeMountAbstraction() { $('#mountAbstractionPopup').hidden = true; }
@@ -108,6 +105,7 @@ function mountPublishedAbstraction(abstractionRef, abstractionName) {
   assertWorkspace().entities.push({
     id: entityId,
     name: abstractionName,
+    entity_type_ref: null,
     status: 'unlocked',
     position,
     properties: [{

@@ -59,16 +59,6 @@ function resetEventProjection() {
 function bindResetEventsControl() {
   $('#resetEvents').addEventListener('click', resetEventProjection);
 }
-function exposeErrorReportControl() {
-  const toolbar = $('#toolbar');
-  const button = $('#errorReportButton');
-  button.title = 'Copy all captured runtime, resource, promise and reported errors to clipboard';
-  button.style.position = 'static';
-  button.style.right = '';
-  button.style.bottom = '';
-  button.style.zIndex = '';
-  toolbar.appendChild(button);
-}
 
 function genericLinkTypes() {
   const types = new Map();
@@ -81,19 +71,10 @@ function genericLinkTypes() {
   return [...types.entries()];
 }
 function projectionToggle(label, checked, swatch, onChange) {
-  const row = document.createElement('label');
-  row.className = 'projection-toggle';
-  const input = document.createElement('input');
-  input.type = 'checkbox';
-  input.checked = checked;
-  const marker = document.createElement('span');
-  marker.className = 'projection-toggle-marker';
-  marker.style.background = swatch;
-  const text = document.createElement('span');
-  text.textContent = label;
-  input.addEventListener('change', () => onChange(input.checked));
-  row.append(input, marker, text);
-  return row;
+  const ui = window.SDOM;
+  const checkbox = ui.input({ type: 'checkbox', checked, on: { change: () => onChange(checkbox.checked) } });
+  const marker = ui.vars(ui.h('span', { className: 'projection-toggle-marker' }), { 'projection-color': swatch });
+  return ui.h('label', { className: 'projection-toggle' }, [checkbox, marker, ui.h('span', { text: label })]);
 }
 function cssColor(rgb) {
   if (!Array.isArray(rgb) || rgb.length !== 3) throw new Error('color must be [r,g,b]');
@@ -106,11 +87,11 @@ function renderProjectionControls() {
   const settings = projectionVisibilitySettings();
   const rulesets = rulesetMap();
   const colorSpaces = colorSpaceMap();
-  root.replaceChildren();
+  const controls = [];
   for (const [linkType, ruleset] of genericLinkTypes()) {
     const colorSpace = colorSpaces.get(ruleset.color_space_ref);
     if (!colorSpace) throw new Error(`ColorSpace unresolved: ${ruleset.color_space_ref}`);
-    root.appendChild(projectionToggle(
+    controls.push(projectionToggle(
       ruleset.name,
       isLinkTypeVisible(linkType),
       cssColor(colorSpace.colors.flow),
@@ -121,7 +102,7 @@ function renderProjectionControls() {
   if (!causalRuleset) throw new Error('RULESET_LINK_EVENT_EFFECT missing');
   const causalSpace = colorSpaces.get(causalRuleset.color_space_ref);
   if (!causalSpace) throw new Error(`ColorSpace unresolved: ${causalRuleset.color_space_ref}`);
-  root.appendChild(projectionToggle(
+  controls.push(projectionToggle(
     'Event routes',
     settings.event_routes_visible,
     cssColor(causalSpace.colors.flow),
@@ -130,6 +111,7 @@ function renderProjectionControls() {
       syncEventRouteVisibility();
     },
   ));
+  window.SDOM.replace(root, controls);
 }
 function syncEventRouteVisibility() {
   if (!ws) return;
@@ -138,7 +120,4 @@ function syncEventRouteVisibility() {
   runtime.surface.style.display = projectionVisibilitySettings().event_routes_visible ? '' : 'none';
 }
 
-window.addEventListener('load', () => {
-  bindResetEventsControl();
-  exposeErrorReportControl();
-});
+window.addEventListener('load', bindResetEventsControl);

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import unittest
 from pathlib import Path
 
@@ -9,6 +10,9 @@ WORKSPACE_SOURCE = (ROOT / "server" / "workspace.py").read_text(encoding="utf-8"
 
 
 class SelectionInteractionTests(unittest.TestCase):
+    def mouse_down_source(self) -> str:
+        return APP_SOURCE.split("canvas.onmousedown=event=>", 1)[1].split("window.onmouseup=event=>", 1)[0]
+
     def test_selection_is_runtime_state_with_one_toggle_operation(self):
         self.assertIn("let selected = new Set();", APP_SOURCE)
         self.assertIn("function toggleSelection(ids)", APP_SOURCE)
@@ -19,11 +23,18 @@ class SelectionInteractionTests(unittest.TestCase):
         self.assertNotIn("assertWorkspace().selected", toggle)
 
     def test_ctrl_node_binding_uses_toggle_selection(self):
-        self.assertIn("if(event.ctrlKey||event.shiftKey){toggleSelection(entity.id);}", APP_SOURCE)
+        mouse_down = self.mouse_down_source()
+        self.assertRegex(
+            mouse_down,
+            re.compile(r"if\s*\(\s*event\.ctrlKey\s*\|\|\s*event\.shiftKey\s*\)\s*(?:\{\s*)?toggleSelection\(entity\.id\);", re.S),
+        )
 
     def test_ctrl_empty_space_starts_box_selection_instead_of_pan(self):
-        self.assertIn("if(!entity){if(event.ctrlKey)", APP_SOURCE)
-        self.assertIn("boxSelection={startX:event.clientX,startY:event.clientY,currentX:event.clientX,currentY:event.clientY}", APP_SOURCE)
+        mouse_down = self.mouse_down_source()
+        empty_branch = mouse_down.split("if(!entity)", 1)[1].split("if(event.ctrlKey||event.shiftKey)", 1)[0]
+        self.assertRegex(empty_branch, re.compile(r"if\s*\(\s*event\.ctrlKey\s*\)", re.S))
+        self.assertIn("boxSelection={startX:event.clientX,startY:event.clientY,currentX:event.clientX,currentY:event.clientY}", empty_branch)
+        self.assertLess(empty_branch.index("boxSelection="), empty_branch.index("pan="))
 
     def test_box_result_uses_same_toggle_operation_and_never_replaces_selection(self):
         mouseup = APP_SOURCE.split("window.onmouseup=event=>", 1)[1].split("window.onmousemove=event=>", 1)[0]

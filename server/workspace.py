@@ -6,15 +6,17 @@ import os
 import tempfile
 from typing import Any
 
+from server.nodetypes import DEFAULT_NODE_TYPES, validate_node_types
 from server.semantics import DEFAULT_COLOR_SPACES, DEFAULT_RULESETS, validate_color_spaces, validate_properties, validate_rulesets
 from server.spatial import validate_spatial_entities
 from server.starting_scene import starting_entities
 
-WORKSPACE_VERSION = "0.3.0"
+WORKSPACE_VERSION = "0.4.0"
 
 DEFAULT_WORKSPACE: dict[str, Any] = {
     "version": WORKSPACE_VERSION,
     "entities": [],
+    "node_types": copy.deepcopy(DEFAULT_NODE_TYPES),
     "rulesets": copy.deepcopy(DEFAULT_RULESETS),
     "color_spaces": copy.deepcopy(DEFAULT_COLOR_SPACES),
     "camera": {
@@ -103,11 +105,14 @@ def _validate_entity(entity: dict[str, Any]) -> None:
     entity_id = entity.get("id")
     if not isinstance(entity_id, str) or not entity_id:
         raise ValueError("each entity requires non-empty id")
-    if "entity_type_ref" in entity:
-        raise ValueError(f"entity {entity_id} uses removed legacy field entity_type_ref; declare TYPE as a Property")
     name = entity.get("name")
     if not isinstance(name, str) or not name.strip():
         raise ValueError(f"entity {entity_id} requires non-empty name")
+    if "entity_type_ref" not in entity:
+        raise ValueError(f"entity {entity_id} requires entity_type_ref; use null for an untyped Entity")
+    entity_type_ref = entity["entity_type_ref"]
+    if entity_type_ref is not None and (not isinstance(entity_type_ref, str) or not entity_type_ref.strip()):
+        raise ValueError(f"entity {entity_id}.entity_type_ref must be null or a non-empty NodeType ref")
     entity["position"] = _require_vector(entity, "position", f"entity {entity_id}")
     coordinate_space = entity.get("coordinate_space_ref")
     if coordinate_space is not None and (not isinstance(coordinate_space, str) or not coordinate_space.strip()):
@@ -203,6 +208,7 @@ class WorkspaceStore:
             raise ValueError(f"workspace.version must be exactly {WORKSPACE_VERSION}; no legacy migration is performed")
 
         entities = _require_array(data, "entities", "workspace")
+        node_types = _require_array(data, "node_types", "workspace")
         rulesets = _require_array(data, "rulesets", "workspace")
         color_spaces = _require_array(data, "color_spaces", "workspace")
         camera = _require_object(data, "camera", "workspace")
@@ -210,6 +216,7 @@ class WorkspaceStore:
         if "view" in data:
             raise ValueError("workspace.view is removed; active projection belongs to settings.view_defaults.ruleset_ref")
 
+        validate_node_types(node_types)
         seen: set[str] = set()
         for entity in entities:
             if not isinstance(entity, dict):

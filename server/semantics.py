@@ -41,7 +41,6 @@ DEFAULT_RULESETS: list[dict[str, Any]] = [
     _link_ruleset("RULESET_LINK_EVENT_CAUSE", "Event Cause", "event_cause", "cause_source", "event", "COLORSPACE_CAUSAL"),
     _link_ruleset("RULESET_LINK_EVENT_CONDITION", "Event Condition", "event_condition", "condition_source", "event", "COLORSPACE_CAUSAL"),
     _link_ruleset("RULESET_LINK_EFFECT_TARGET", "Effect Target", "effect_target", "effect", "effect_target", "COLORSPACE_CAUSAL"),
-    {"id": "RULESET_TYPE", "name": "Type", "property_type_ref": "type"},
     {"id": "RULESET_MOUNT", "name": "Mounted Abstraction", "property_type_ref": "mount"},
     {"id": "RULESET_EVENT", "name": "Event", "property_type_ref": "event"},
     {"id": "RULESET_EFFECT", "name": "Effect", "property_type_ref": "effect"},
@@ -81,7 +80,7 @@ def validate_color_spaces(color_spaces: list[dict[str, Any]]) -> dict[str, dict[
 
 def validate_rulesets(rulesets: list[dict[str, Any]], color_spaces: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
     index = index_by_id(rulesets, "ruleset")
-    supported = {"type", "mount", "event", "effect", "data", "function"}
+    supported = {"mount", "event", "effect", "data", "function"}
     for ruleset in rulesets:
         property_type_ref = ruleset.get("property_type_ref")
         if property_type_ref == "link":
@@ -104,15 +103,7 @@ def _property_type(ref: str, property_index: dict[str, tuple[str, dict[str, Any]
 
 
 def declared_type(entity: dict[str, Any]) -> str | None:
-    matches = [prop for prop in entity.get("properties", []) if prop.get("property_type_ref") == "type"]
-    if not matches:
-        return None
-    if len(matches) > 1:
-        raise ValueError(f"entity {entity.get('id')} has multiple Type Properties")
-    value = matches[0].get("value")
-    if not isinstance(value, dict):
-        raise ValueError(f"type property {matches[0].get('id')} value must be an object")
-    type_ref = value.get("type_ref")
+    type_ref = entity.get("entity_type_ref")
     return type_ref if isinstance(type_ref, str) and type_ref else None
 
 
@@ -121,7 +112,6 @@ def validate_properties(entities: list[dict[str, Any]], rulesets: dict[str, dict
     property_index: dict[str, tuple[str, dict[str, Any]]] = {}
 
     for entity in entities:
-        type_count = 0
         for prop in entity["properties"]:
             if not isinstance(prop, dict):
                 raise ValueError(f"entity {entity['id']} property must be an object")
@@ -130,11 +120,7 @@ def validate_properties(entities: list[dict[str, Any]], rulesets: dict[str, dict
                 raise ValueError(f"entity {entity['id']} property requires non-empty id")
             if prop_id in entity_ids or prop_id in property_index:
                 raise ValueError(f"Entity/Property canonical identity collision: {prop_id}")
-            if prop.get("property_type_ref") == "type":
-                type_count += 1
             property_index[prop_id] = (entity["id"], prop)
-        if type_count > 1:
-            raise ValueError(f"entity {entity['id']} has multiple Type Properties")
 
     canonical_ids = entity_ids | set(property_index)
     for owner_id, prop in property_index.values():
@@ -152,14 +138,7 @@ def validate_properties(entities: list[dict[str, Any]], rulesets: dict[str, dict
         if not isinstance(value, dict):
             raise ValueError(f"property {prop_id} value must be an object")
 
-        if property_type_ref == "type":
-            type_ref = value.get("type_ref")
-            if not isinstance(type_ref, str) or not type_ref:
-                raise ValueError(f"type property {prop_id} requires type_ref")
-            if not isinstance(value.get("properties"), dict):
-                raise ValueError(f"type property {prop_id} value.properties must be an object")
-
-        elif property_type_ref == "mount":
+        if property_type_ref == "mount":
             abstraction_ref = value.get("abstraction_ref")
             if not isinstance(abstraction_ref, str) or not abstraction_ref:
                 raise ValueError(f"mount property {prop_id} requires abstraction_ref")

@@ -14,24 +14,17 @@ def text(name: str) -> str:
 
 
 class CWCapabilityTests(unittest.TestCase):
-    """Hard UI capability gate for CW primitives.
-
-    CW conformance is not only parser acceptance. Normal Structure use must have
-    an explicit authoring path for every CW Property primitive; raw JSON is not
-    an acceptable missing editor.
-    """
-
     def authoring_evidence(self) -> dict[str, bool]:
-        html = text("structure.html")
+        shell = text("ui_shell.js")
         app = text("app.js")
+        links = text("link_authoring.js")
         entity = text("entity_editor.js")
         event = text("event_rule_editor.js")
         abstractions = text("abstraction_library.js")
         return {
-            "type": "setEntityType" in entity and "id=\"entityType\"" in html,
             "mount": "mountPublishedAbstraction" in abstractions and "property_type_ref: 'mount'" in abstractions,
-            "link": "id=\"addLink\"" in html and "createLink" in app and "property_type_ref:'link'" in app.replace(" ", ""),
-            "event": "id=\"addEvent\"" in html and "property_type_ref:'event'" in app.replace(" ", ""),
+            "link": "id: 'addLink'" in shell and "createBatchLinks" in links and "property_type_ref: 'link'" in links,
+            "event": "id: 'addEvent'" in shell and "property_type_ref:'event'" in app.replace(" ", ""),
             "effect": "createEventRuleEffect" in event and "property_type_ref: 'effect'" in event,
             "data": all(token in entity for token in ["createDataProperty", "property_type_ref: 'data'", "data_type_ref"]),
             "function": all(token in entity for token in ["createFunctionProperty", "property_type_ref: 'function'", "function_type_ref", "input_refs", "output_refs"]),
@@ -41,22 +34,44 @@ class CWCapabilityTests(unittest.TestCase):
         evidence = self.authoring_evidence()
         self.assertEqual(set(evidence), CW_PROPERTY_TYPES)
         missing = sorted(property_type for property_type, available in evidence.items() if not available)
-        self.assertFalse(
-            missing,
-            "CW authoring capability missing for: " + ", ".join(missing) + ". Raw JSON does not satisfy CW authoring.",
-        )
+        self.assertFalse(missing, "CW authoring capability missing for: " + ", ".join(missing))
+
+    def test_entity_type_authoring_uses_nodetypes_registry(self):
+        shell = text("ui_shell.js")
+        dialog = text("entity_create_dialog.js")
+        app = text("app.js")
+        entity = text("entity_editor.js")
+        self.assertIn("id: 'newEntityType'", dialog)
+        self.assertIn("id: 'entityType'", shell)
+        self.assertIn("assertWorkspace().node_types", app)
+        self.assertIn("ui.option('','None')", app)
+        self.assertIn("entity_type_ref:entityTypeRef", app)
+        self.assertIn("entity.entity_type_ref = typeRef || null", entity)
+        self.assertNotIn("RULESET_TYPE", entity)
+
+    def test_add_entity_dialog_is_minimal_and_description_is_optional(self):
+        dialog = text("entity_create_dialog.js")
+        for token in ["id: 'newEntityName'", "id: 'newEntityType'", "id: 'newEntityDescription'", "id: 'createEntity'"]:
+            self.assertIn(token, dialog)
+        self.assertLess(dialog.index("ui.row([cancel, add]"), dialog.index("ui.field('Description'"))
+        self.assertNotIn("property", dialog.lower())
+        self.assertNotIn("ruleset", dialog.lower())
+
+    def test_entity_dialog_uses_shared_sdom_primitives(self):
+        html = text("structure.html")
+        dialog = text("entity_create_dialog.js")
+        sdom = text("sdom.js")
+        self.assertIn('<script src="/static/sdom.js"></script>', html)
+        self.assertIn('<script src="/static/entity_create_dialog.js"></script>', html)
+        self.assertIn("window.SDOM", sdom)
+        for primitive in ["ui.input", "ui.select", "ui.button", "ui.textarea", "ui.field", "ui.row", "ui.dialog", "ui.mount"]:
+            self.assertIn(primitive, dialog)
+        self.assertNotIn("document.createElement", dialog)
 
     def test_data_and_function_authoring_is_create_edit_delete_not_create_only(self):
         entity = text("entity_editor.js")
-        for token in [
-            "createDataProperty",
-            "createFunctionProperty",
-            "renderAuthoredPropertyRow",
-            "deleteCanonicalProperty",
-            "normalizeCanonicalRefList",
-        ]:
-            with self.subTest(token=token):
-                self.assertIn(token, entity)
+        for token in ["createDataProperty", "createFunctionProperty", "renderAuthoredPropertyRow", "deleteCanonicalProperty", "normalizeCanonicalRefList"]:
+            self.assertIn(token, entity)
         self.assertIn("property.value.data_type_ref = value", entity)
         self.assertIn("property.value.function_type_ref = value", entity)
         self.assertIn("property.value[field] = values", entity)
@@ -101,16 +116,8 @@ class CWCapabilityTests(unittest.TestCase):
         self.assertNotIn("entities:", mount_body)
         self.assertNotIn("rulesets:", mount_body)
 
-    def test_type_can_be_explicitly_removed_back_to_unresolved(self):
-        entity = text("entity_editor.js")
-        set_type = entity.split("function setEntityType", 1)[1].split("function propertyRulesetForAuthoring", 1)[0]
-        self.assertIn("if (!value)", set_type)
-        self.assertIn("entity.properties = entity.properties.filter", set_type)
-
     def test_no_authoring_feature_requires_raw_json_as_only_semantic_editor(self):
         html = text("structure.html")
-        # JSON parameter editing may exist for Link parameters, but the core CW
-        # primitive creation surface itself must be explicit controls.
         self.assertNotIn("Edit workspace JSON", html)
         self.assertNotIn("Raw canonical JSON", html)
 

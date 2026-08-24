@@ -26,12 +26,62 @@ class ArchitectureTests(unittest.TestCase):
                 self.assertIn(f'"{path}"', app)
                 self.assertTrue((STATIC / path.removeprefix("/static/")).exists())
 
+    def test_html_is_bootstrap_only_and_application_dom_is_sdom_owned(self):
+        html = source("structure.html")
+        shell = source("ui_shell.js")
+        sdom = source("sdom.js")
+        self.assertIn('<script src="/static/sdom.js"></script>', html)
+        self.assertIn('<script src="/static/ui_shell.js"></script>', html)
+        for tag in ("<button", "<input", "<select", "<textarea", "<aside", "<header", "<canvas"):
+            self.assertNotIn(tag, html)
+        self.assertIn("window.SDOM", sdom)
+        self.assertIn("const ui = window.SDOM", shell)
+        self.assertNotIn("S3D", sdom)
+
+    def test_structure_ui_features_do_not_create_parallel_dom(self):
+        files = (
+            "ui_shell.js", "entity_create_dialog.js", "app.js", "entity_editor.js",
+            "event_rule_editor.js", "canonical_deletion.js", "link_authoring.js",
+            "abstraction_library.js", "projection_visibility.js", "progress.js",
+        )
+        for name in files:
+            text = source(name)
+            with self.subTest(name=name):
+                self.assertNotIn("document.createElement(", text)
+                self.assertNotIn(".innerHTML", text)
+                self.assertNotIn("document.createElement('style')", text)
+                self.assertNotIn('document.createElement("style")', text)
+
+    def test_legacy_popup_and_dom_scene_projection_css_is_gone(self):
+        style = source("style.css")
+        ui = source("ui.css")
+        components = source("components.css")
+        for legacy in (".popup{", ".popup-card", ".entity-create-card", ".entity-create-actions", ".entity-create-description", ".event-button", "#causalLines", "#causalNodes", ".property-panel", ".property-row"):
+            self.assertNotIn(legacy, style)
+        self.assertIn('[data-ui="dialog"]', ui)
+        self.assertIn('.popup-buttons', components)
+        self.assertIn('.canonical-link-delete', components)
+        self.assertIn('#structureProgress', components)
+
+    def test_s3d_has_no_sdom_dependency(self):
+        for path in (STATIC / "3d").rglob("*.js"):
+            with self.subTest(path=path.relative_to(STATIC)):
+                self.assertNotIn("SDOM", path.read_text(encoding="utf-8"))
+
+    def test_link_authoring_does_not_monkey_patch_other_modules(self):
+        links = source("link_authoring.js")
+        for token in (
+            "updateButtons = function", "inspect = function", "clearLink = function",
+            "openLinkTypePopup =", "createLink =", "UpdateButtonsBase", "InspectBase", "ClearLinkBase",
+        ):
+            self.assertNotIn(token, links)
+        self.assertIn("window.StructureLinkAuthoring", links)
+
     def test_client_canonical_index_reads_entities_and_properties_without_parallel_model(self):
         app = source("app.js")
         self.assertIn("function canonicalIndex()", app)
         self.assertIn("for (const entity of assertWorkspace().entities)", app)
         self.assertIn("for (const property of entity.properties)", app)
-        self.assertNotIn("entity_type_ref", app)
         self.assertNotIn("canonicalEntities", app)
         self.assertNotIn("semanticGraph", app)
 
@@ -41,21 +91,24 @@ class ArchitectureTests(unittest.TestCase):
         self.assertIn("property_type_ref: 'link'", event_editor)
         self.assertIn("property_type_ref: 'effect'", event_editor)
         self.assertIn("ruleset.semantic_roles", event_editor)
-        forbidden_parallel_models = ["eventRules =", "eventEffects =", "eventGraph =", "eventModel ="]
-        for pattern in forbidden_parallel_models:
+        for pattern in ("eventRules =", "eventEffects =", "eventGraph =", "eventModel ="):
             self.assertNotIn(pattern, event_editor)
 
-    def test_type_editor_writes_explicit_type_property(self):
+    def test_type_editor_writes_entity_type_ref_from_nodetypes(self):
         editor = source("entity_editor.js")
-        self.assertIn("function setEntityType", editor)
-        self.assertIn("property_type_ref: 'type'", editor)
-        self.assertIn("ruleset_ref: 'RULESET_TYPE'", editor)
-        self.assertNotIn("entity.entity_type_ref", editor)
+        app = source("app.js")
+        shell = source("ui_shell.js")
+        self.assertIn("entity.entity_type_ref = typeRef || null", editor)
+        self.assertIn("assertWorkspace().node_types", app)
+        self.assertIn("id: 'entityType'", shell)
+        self.assertNotIn("property_type_ref: 'type'", editor)
+        self.assertNotIn("RULESET_TYPE", editor)
 
-    def test_semantic_export_boundary_is_entities_rulesets_colors_only(self):
+    def test_semantic_export_boundary_includes_nodetypes_and_excludes_view_runtime(self):
         export = source("abstraction_library.js")
         semantic_body = export.split("function canonicalSemanticPayload()", 1)[1].split("function cwExportDocument()", 1)[0]
         self.assertIn("entities: structuredClone(source.entities)", semantic_body)
+        self.assertIn("node_types: structuredClone(source.node_types)", semantic_body)
         self.assertIn("rulesets: structuredClone(source.rulesets)", semantic_body)
         self.assertIn("color_spaces: structuredClone(source.color_spaces)", semantic_body)
         for forbidden in ("camera", "settings", "runtime", "projection", "playback"):
@@ -74,7 +127,7 @@ class ArchitectureTests(unittest.TestCase):
         for semantic_source in (causal, links):
             self.assertNotIn("createElementNS", semantic_source)
             self.assertNotIn("document.createElement('button')", semantic_source)
-            self.assertNotIn("document.createElement(\"button\")", semantic_source)
+            self.assertNotIn('document.createElement("button")', semantic_source)
 
     def test_projection_derives_props_and_events_from_canonical_property_type(self):
         causal = source("causal_projection.js")
@@ -141,14 +194,8 @@ class ArchitectureTests(unittest.TestCase):
         playback = source("playback_runtime.js")
         semantics = (SERVER / "semantics.py").read_text(encoding="utf-8")
         timing_fields = (
-            "event_activation_duration",
-            "effect_travel_duration",
-            "target_effect_duration",
-            "next_event_delay",
-            "branch_delay",
-            "completion_hold",
-            "fade_out_duration",
-            "playback_speed",
+            "event_activation_duration", "effect_travel_duration", "target_effect_duration",
+            "next_event_delay", "branch_delay", "completion_hold", "fade_out_duration", "playback_speed",
         )
         for field in timing_fields:
             self.assertIn(field, playback)
@@ -173,7 +220,7 @@ class ArchitectureTests(unittest.TestCase):
         server_sources = "\n".join((SERVER / name).read_text(encoding="utf-8") for name in ("workspace.py", "semantics.py", "abstractions.py"))
         self.assertNotIn(".setdefault(", server_sources)
         client_sources = "\n".join(source(name) for name in ("app.js", "entity_editor.js", "event_rule_editor.js"))
-        for legacy in ("entity_type_ref", "ensureWorkspace", "DEFAULT_RULESETS", "DEFAULT_COLOR_SPACES"):
+        for legacy in ("ensureWorkspace", "DEFAULT_RULESETS", "DEFAULT_COLOR_SPACES", "RULESET_TYPE", "property_type_ref: 'type'"):
             self.assertNotIn(legacy, client_sources)
 
 
