@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cw_oracle import entity_record, type_property
+from cw_oracle import data_property, entity_record
 from server.spatial import canonical_spatial_position, validate_spatial_entities
 from server.workspace import WorkspaceStore, starting_workspace
 
@@ -18,16 +18,13 @@ class SpatialContractTests(unittest.TestCase):
         validate_spatial_entities([space, node])
         self.assertEqual(
             canonical_spatial_position(node),
-            {
-                "position": {"x": 12.5, "y": -3.0, "z": 8.25},
-                "coordinate_space_ref": "SPACE_SITE",
-            },
+            {"position": {"x": 12.5, "y": -3.0, "z": 8.25}, "coordinate_space_ref": "SPACE_SITE"},
         )
 
     def test_coordinate_space_ref_must_resolve_to_entity_not_property(self):
-        space = entity_record("SPACE_SITE", "Site space", properties=[type_property("TYPE_SPACE")])
+        space = entity_record("SPACE_SITE", "Site space", properties=[data_property("SPACE_DATA")])
         node = entity_record("NODE_A", "Node A")
-        node["coordinate_space_ref"] = "TYPE_SPACE"
+        node["coordinate_space_ref"] = "SPACE_DATA"
         with self.assertRaisesRegex(ValueError, "does not resolve to Entity"):
             validate_spatial_entities([space, node])
 
