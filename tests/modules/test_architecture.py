@@ -16,25 +16,31 @@ def source(name: str) -> str:
 
 
 class ArchitectureTests(unittest.TestCase):
-    def test_every_local_static_dependency_loaded_by_html_is_served(self):
+    def test_static_assets_are_served_from_one_safe_root(self):
         html = source("structure.html")
         app = (ROOT / "app.py").read_text(encoding="utf-8")
-        paths = set(re.findall(r'(?:src|href)="(/static/[^"]+)"', html))
-        self.assertTrue(paths)
-        for path in sorted(paths):
-            with self.subTest(path=path):
-                self.assertIn(f'"{path}"', app)
-                self.assertTrue((STATIC / path.removeprefix("/static/")).exists())
+        self.assertIn('/static/bootstrap.js', html)
+        self.assertTrue((STATIC / "bootstrap.js").is_file())
+        self.assertIn('path.startswith("/static/")', app)
+        self.assertIn('safe_asset_path(STATIC_DIR', app)
+        self.assertIn('os.path.commonpath([root, candidate]) != root', app)
+        self.assertNotIn('STATIC = {', app)
 
-    def test_html_is_bootstrap_only_and_application_dom_is_sdom_owned(self):
+    def test_html_has_one_native_module_entry_and_application_dom_is_sdom_owned(self):
         html = source("structure.html")
+        bootstrap = source("bootstrap.js")
         shell = source("ui_shell.js")
         sdom = source("sdom.js")
-        self.assertIn('<script src="/static/sdom.js"></script>', html)
-        self.assertIn('<script src="/static/ui_shell.js"></script>', html)
+        scripts = re.findall(r'<script[^>]+>', html)
+        self.assertEqual(len(scripts), 1)
+        self.assertIn('type="module"', scripts[0])
+        self.assertIn('src="/static/bootstrap.js"', scripts[0])
+        self.assertIn("import './sdom.js';", bootstrap)
+        self.assertIn("'./ui_shell.js'", bootstrap)
         for tag in ("<button", "<input", "<select", "<textarea", "<aside", "<header", "<canvas"):
             self.assertNotIn(tag, html)
-        self.assertIn("window.SDOM", sdom)
+        self.assertIn("export const SDOM", sdom)
+        self.assertIn("globalThis.SDOM = SDOM", sdom)
         self.assertIn("const ui = window.SDOM", shell)
         self.assertNotIn("S3D", sdom)
 
