@@ -41,8 +41,8 @@ class ArchitectureTests(unittest.TestCase):
     def test_structure_ui_features_do_not_create_parallel_dom(self):
         files = (
             "ui_shell.js", "entity_create_dialog.js", "app.js", "entity_editor.js",
-            "event_rule_editor.js", "link_authoring.js", "abstraction_library.js",
-            "projection_visibility.js", "progress.js",
+            "event_rule_editor.js", "canonical_deletion.js", "link_authoring.js",
+            "abstraction_library.js", "projection_visibility.js", "progress.js",
         )
         for name in files:
             text = source(name)
@@ -51,6 +51,17 @@ class ArchitectureTests(unittest.TestCase):
                 self.assertNotIn(".innerHTML", text)
                 self.assertNotIn("document.createElement('style')", text)
                 self.assertNotIn('document.createElement("style")', text)
+
+    def test_legacy_popup_and_dom_scene_projection_css_is_gone(self):
+        style = source("style.css")
+        ui = source("ui.css")
+        components = source("components.css")
+        for legacy in (".popup{", ".popup-card", ".entity-create-card", ".entity-create-actions", ".entity-create-description", ".event-button", "#causalLines", "#causalNodes", ".property-panel", ".property-row"):
+            self.assertNotIn(legacy, style)
+        self.assertIn('[data-ui="dialog"]', ui)
+        self.assertIn('.popup-buttons', components)
+        self.assertIn('.canonical-link-delete', components)
+        self.assertIn('#structureProgress', components)
 
     def test_s3d_has_no_sdom_dependency(self):
         for path in (STATIC / "3d").rglob("*.js"):
