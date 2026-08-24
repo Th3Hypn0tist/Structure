@@ -1,4 +1,4 @@
-// SDOM: minimal Structure-independent DOM primitives.
+// SDOM: minimal host-independent DOM primitives.
 (() => {
   const flat = values => values.flat(Infinity).filter(value => value != null && value !== false);
   const child = value => value instanceof Node ? value : document.createTextNode(String(value));
@@ -28,7 +28,7 @@
   const row = (children, props = {}) => h('div', { ...props, dataset: { ui: 'row', ...(props.dataset ?? {}) } }, children);
   const stack = (children, props = {}) => h('div', { ...props, dataset: { ui: 'stack', ...(props.dataset ?? {}) } }, children);
   const replace = (parent, children = []) => (parent.replaceChildren(...flat([children]).map(child)), parent);
-  const mount = (parent, node) => (parent.appendChild(node), node);
+  const mount = (parent, children) => (parent.append(...flat([children]).map(child)), children);
   const vars = (node, values) => {
     for (const [name, value] of Object.entries(values)) node.style.setProperty(`--${name}`, value);
     return node;
