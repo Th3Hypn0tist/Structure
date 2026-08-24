@@ -19,6 +19,13 @@ function linkProjectionRgb(property, variant) {
   if (!Array.isArray(rgb) || rgb.length !== 3) throw new Error(`ColorSpace ${colorSpace.id}.${variant} must be [r,g,b]`);
   return rgb.map(Number);
 }
+
+// Compatibility hooks for the S3D adapter. Generic Links no longer have Event
+// activation state, so these intentionally resolve to baseline-only visuals.
+function activationAmount(_propertyId) { return 0; }
+function mixedLinkRgb(property, _amount = 0) { return linkProjectionRgb(property, 'base'); }
+function brightenedLinkRgb(property) { return linkProjectionRgb(property, 'flow'); }
+
 function linkTypeRgb(linkType, variant = 'flow') {
   const matches = assertWorkspace().rulesets.filter(ruleset => ruleset.property_type_ref === 'link' && ruleset.link_type_ref === linkType);
   if (matches.length !== 1) throw new Error(`Link type ${linkType} must resolve to exactly one Ruleset, found ${matches.length}`);
