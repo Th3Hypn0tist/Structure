@@ -5,7 +5,7 @@
 // prerequisites travel in parallel; Event effects may start only after every
 // read has arrived. No domain-specific behavior lives here.
 (() => {
-  const EVENT_FORWARD_TYPES = new Set(['event_effect', 'event_output']);
+  const EVENT_FORWARD_TYPES = new Set(['event_effect', 'event_output', 'event_cause']);
   const EFFECT_FORWARD_TYPES = new Set(['effect_target']);
   const ENTITY_FORWARD_TYPES = new Set(['event_condition', 'event_input', 'event_cause']);
 
