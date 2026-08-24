@@ -59,11 +59,13 @@ class CWCapabilityTests(unittest.TestCase):
 
     def test_entity_dialog_uses_shared_sdom_primitives(self):
         html = text("structure.html")
+        bootstrap = text("bootstrap.js")
         dialog = text("entity_create_dialog.js")
         sdom = text("sdom.js")
-        self.assertIn('<script src="/static/sdom.js"></script>', html)
-        self.assertIn('<script src="/static/entity_create_dialog.js"></script>', html)
-        self.assertIn("window.SDOM", sdom)
+        self.assertIn('<script type="module" src="/static/bootstrap.js"></script>', html)
+        self.assertIn("import './sdom.js';", bootstrap)
+        self.assertIn("'./entity_create_dialog.js'", bootstrap)
+        self.assertIn("globalThis.SDOM = SDOM", sdom)
         for primitive in ["ui.input", "ui.select", "ui.button", "ui.textarea", "ui.field", "ui.row", "ui.dialog", "ui.mount"]:
             self.assertIn(primitive, dialog)
         self.assertNotIn("document.createElement", dialog)
