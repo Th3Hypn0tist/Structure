@@ -83,6 +83,7 @@
   <script src="/static/link_authoring.js"></script>
   <script src="/static/abstraction_library.js"></script>
   <script src="/static/link_projection.js"></script>
+  <script src="/static/flow_material.js"></script>
   <script>
     async function createBlankWorkspace(){const blank=(await fetchJson('/api/starting-scene')).workspace;blank.entities=[];ws=blank;assertWorkspace();selected.clear();activeEntityId=null;lookAtEntityId=null;hovered=null;clearLink();if(window.StructureSceneProjection?.reset)window.StructureSceneProjection.reset();syncCatalog();syncSettings();renderProjectionControls();syncEventRouteVisibility();inspect();updateButtons();status('new blank workspace · unsaved');}
     $('#newWorkspace').onclick=()=>createBlankWorkspace().catch(reportUiError);
