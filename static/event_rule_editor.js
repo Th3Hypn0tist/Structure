@@ -154,6 +154,21 @@ function ensureEventRuleSection() {
   relations.before(section);
   bindInfoSectionToggle(heading);
 }
+function eventRuleListEntry(entity, property) {
+  const ui = eventUi();
+  const summary = eventRuleSummary(property.id);
+  const open = ui.button('', { className: 'event-rule-list-button', on: { click: () => openEventRuleEditor(property.id) } }, [
+    ui.h('span', {}, [ui.h('strong', { text: propertyDisplayName(property, entity) }), ui.h('code', { text: property.id })]),
+    ui.h('small', { text: `${summary.incoming} in · ${summary.effects} effects · ${summary.outgoing} out` }),
+    ui.h('b', { text: 'EDIT' }),
+  ]);
+  const remove = ui.button('×', {
+    className: 'canonical-event-delete',
+    title: `Delete ${property.id}`,
+    on: { click: event => { event.preventDefault(); event.stopPropagation(); window.StructureCanonicalDeletion.deleteEvent(property.id); } },
+  });
+  return ui.h('div', { className: 'canonical-event-list-entry' }, [open, remove]);
+}
 function renderEventRuleSection() {
   const section = document.querySelector('#eventRuleSection');
   const list = document.querySelector('#eventRuleList');
@@ -165,14 +180,7 @@ function renderEventRuleSection() {
   section.classList.toggle('collapsed', collapsed);
   section.querySelector('.entity-info-heading').setAttribute('aria-expanded', collapsed ? 'false' : 'true');
   const events = entity.properties.filter(property => property.property_type_ref === 'event');
-  ui.replace(list, events.length ? events.map(property => {
-    const summary = eventRuleSummary(property.id);
-    return ui.button('', { className: 'event-rule-list-button', on: { click: () => openEventRuleEditor(property.id) } }, [
-      ui.h('span', {}, [ui.h('strong', { text: propertyDisplayName(property, entity) }), ui.h('code', { text: property.id })]),
-      ui.h('small', { text: `${summary.incoming} in · ${summary.effects} effects · ${summary.outgoing} out` }),
-      ui.h('b', { text: 'EDIT' }),
-    ]);
-  }) : ui.h('div', { className: 'event-rule-empty', text: 'No Event Properties' }));
+  ui.replace(list, events.length ? events.map(property => eventRuleListEntry(entity, property)) : ui.h('div', { className: 'event-rule-empty', text: 'No Event Properties' }));
 }
 function ensureEventRuleModal() {
   if (document.querySelector('#eventRuleEditor')) return;
