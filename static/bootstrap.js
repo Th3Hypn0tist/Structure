@@ -24,8 +24,7 @@ const CLASSIC_MODULES = Object.freeze([
   './causal_read_semantics.js',
   './projection_visibility.js',
   './event_rule_editor.js',
-  // Native dependency boundary: './canonical_deletion.js' loads here.
-  './link_authoring.js',
+  // Native dependency boundary: canonical deletion + Link Authoring load here.
   './abstraction_library.js',
   './link_projection.js',
   './flow_material.js',
@@ -46,7 +45,10 @@ await loadClassic(CLASSIC_MODULES[0]);
 await import('./render_pipeline.js');
 for (const path of CLASSIC_MODULES.slice(1)) {
   await loadClassic(path);
-  if (path === './event_rule_editor.js') await import('./canonical_deletion.js');
+  if (path === './event_rule_editor.js') {
+    await import('./canonical_deletion.js');
+    await import('./link_authoring.js');
+  }
 }
 await import('./frame_rate_limit.js');
 await import('./workspace_actions.js');
