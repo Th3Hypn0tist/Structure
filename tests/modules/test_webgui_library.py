@@ -12,11 +12,14 @@ def source(path: str) -> str:
 
 
 class WebGuiLibraryTests(unittest.TestCase):
-    def test_public_surface_exports_both_independent_libraries(self):
+    def test_public_surface_exports_independent_entry_points(self):
         webgui = source("webgui/index.js")
-        self.assertIn("export { SDOM } from '../sdom.js';", webgui)
-        self.assertIn("S3D,", webgui)
-        self.assertIn("from '../3d/index.js';", webgui)
+        sdom_entry = source("webgui/sdom.js")
+        s3d_entry = source("webgui/s3d.js")
+        self.assertIn("export { SDOM } from './sdom.js';", webgui)
+        self.assertIn("export * from './s3d.js';", webgui)
+        self.assertIn("export { SDOM } from '../sdom.js';", sdom_entry)
+        self.assertIn("export * from '../3d/index.js';", s3d_entry)
 
     def test_sdom_has_no_host_semantics_or_global_registration(self):
         sdom = source("sdom.js")
