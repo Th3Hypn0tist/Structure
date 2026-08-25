@@ -1,5 +1,4 @@
 // Generic event/list item. The library does not interpret event semantics.
-import { S3D } from '../core.js';
 import { SceneObject } from './object.js';
 
 class EventItem extends SceneObject {
@@ -13,5 +12,4 @@ class EventItem extends SceneObject {
   }
 }
 
-S3D.EventItem = EventItem;
 export { EventItem };
