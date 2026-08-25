@@ -15,6 +15,8 @@ const PLAYBACK_DEFAULTS = Object.freeze({
 
 if (!window.S3D?.Playback) throw new Error('S3D Playback library must load before Structure playback adapter');
 if (!window.S3D?.Renderer) throw new Error('S3D Renderer module must load before Structure playback adapter');
+if (!window.SDOM) throw new Error('SDOM must load before Structure playback adapter');
+const playbackUi = () => window.SDOM;
 
 function playbackNumber(field) {
   if (!ws) return PLAYBACK_DEFAULTS[field];
@@ -71,32 +73,20 @@ function installPlaybackControls() {
   const right = document.querySelector('#rightControls');
   if (!right || document.querySelector('#playbackPause')) return;
 
+  const ui = playbackUi();
   const reset = document.querySelector('#resetEvents');
-  const group = document.createElement('details');
-  group.className = 'right-control-group';
-  group.open = true;
-
-  const summary = document.createElement('summary');
-  summary.textContent = 'PLAYBACK';
-
-  const body = document.createElement('div');
-  body.className = 'right-control-body';
-
-  const speed = document.createElement('label');
-  speed.className = 'node-size-control playback-speed-control';
-  const speedLabel = document.createElement('span');
-  speedLabel.textContent = 'SPEED';
-  const speedInput = document.createElement('input');
-  speedInput.id = 'playbackSpeed';
-  speedInput.type = 'range';
-  speedInput.min = '0.10';
-  speedInput.max = '4.00';
-  speedInput.step = '0.05';
-  speedInput.value = String(PLAYBACK_DEFAULTS.playback_speed);
-  const speedValue = document.createElement('output');
-  speedValue.id = 'playbackSpeedValue';
-  speedValue.textContent = '1.00×';
-  speed.append(speedLabel, speedInput, speedValue);
+  const speedInput = ui.input({
+    id: 'playbackSpeed', type: 'range', min: '0.10', max: '4.00', step: '0.05',
+    value: String(PLAYBACK_DEFAULTS.playback_speed),
+  });
+  const speedValue = ui.h('output', { id: 'playbackSpeedValue', value: '1.00×', text: '1.00×' });
+  const speed = ui.h('label', { className: 'node-size-control playback-speed-control' }, [
+    ui.h('span', { text: 'SPEED' }), speedInput, speedValue,
+  ]);
+  const pause = ui.button('PAUSE', { id: 'playbackPause' });
+  const step = ui.button('STEP', { id: 'playbackStep' });
+  const body = ui.h('div', { className: 'right-control-body' }, [speed, pause, step]);
+  const group = ui.h('details', { className: 'right-control-group', open: true }, [ui.h('summary', { text: 'PLAYBACK' }), body]);
 
   speedInput.addEventListener('input', () => {
     if (!ws) return;
@@ -109,19 +99,6 @@ function installPlaybackControls() {
     speedValue.value = `${value.toFixed(2)}×`;
     speedValue.textContent = `${value.toFixed(2)}×`;
   });
-
-  const pause = document.createElement('button');
-  pause.id = 'playbackPause';
-  pause.type = 'button';
-  pause.textContent = 'PAUSE';
-
-  const step = document.createElement('button');
-  step.id = 'playbackStep';
-  step.type = 'button';
-  step.textContent = 'STEP';
-
-  body.append(speed, pause, step);
-  group.append(summary, body);
 
   if (reset) {
     right.insertBefore(group, reset);
@@ -147,6 +124,7 @@ function syncPlaybackButtons() {
 function installPlaybackTimingControls() {
   const settingsPanel = document.querySelector('#settings');
   if (!settingsPanel || document.querySelector('#eventActivationDuration')) return;
+  const ui = playbackUi();
   const fields = [
     ['event_activation_duration', 'eventActivationDuration', 'Event activation (s)'],
     ['target_effect_duration', 'targetEffectDuration', 'Target effect (s)'],
@@ -156,14 +134,7 @@ function installPlaybackTimingControls() {
     ['fade_out_duration', 'fadeOutDuration', 'Fade out (s)'],
   ];
   for (const [field, id, label] of fields) {
-    const wrapper = document.createElement('label');
-    wrapper.textContent = `${label} `;
-    const input = document.createElement('input');
-    input.id = id;
-    input.type = 'number';
-    input.min = '0';
-    input.step = '0.05';
-    input.value = String(PLAYBACK_DEFAULTS[field]);
+    const input = ui.input({ id, type: 'number', min: '0', step: '0.05', value: String(PLAYBACK_DEFAULTS[field]) });
     input.addEventListener('change', () => {
       if (!ws) return;
       const value = Number(input.value);
@@ -173,8 +144,7 @@ function installPlaybackTimingControls() {
       }
       eventSettings()[field] = value;
     });
-    wrapper.appendChild(input);
-    settingsPanel.appendChild(wrapper);
+    settingsPanel.appendChild(ui.h('label', {}, [`${label} `, input]));
   }
   const existingActive = document.querySelector('#activeLinkSpeed');
   if (existingActive) existingActive.closest('label').firstChild.textContent = 'Active flow speed ';
