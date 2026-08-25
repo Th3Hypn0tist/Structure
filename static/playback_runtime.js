@@ -1,5 +1,6 @@
 // Structure adapter for the generic S3D playback clock.
 // Timing remains transient view/runtime configuration and never changes canonical semantics.
+// /static/3d/renderer.js is loaded by the native S3D module graph, not dynamically here.
 
 const PLAYBACK_DEFAULTS = Object.freeze({
   event_activation_duration: 0.30,
