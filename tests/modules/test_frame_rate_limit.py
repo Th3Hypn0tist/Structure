@@ -20,9 +20,15 @@ class FrameRateLimitTests(unittest.TestCase):
         pipeline = (STATIC / "render_pipeline.js").read_text(encoding="utf-8")
         self.assertIn("const DEFAULT_FPS = 25", source)
         self.assertIn("[15, 25, 30, 60, 120, 0]", source)
-        self.assertIn("option.textContent = value === 0 ? 'Display' : String(value)", source)
-        self.assertIn("select.id = 'frameRateLimit'", source)
+        self.assertIn("ui.option(String(value), value === 0 ? 'Display' : String(value))", source)
+        self.assertIn("ui.select({ id: 'frameRateLimit' })", source)
         self.assertIn("let fpsLimit = 25", pipeline)
+
+    def test_control_uses_sdom_instead_of_parallel_ui_dom(self):
+        source = (STATIC / "frame_rate_limit.js").read_text(encoding="utf-8")
+        self.assertIn("const ui = window.SDOM", source)
+        self.assertIn("ui.mount(settings", source)
+        self.assertNotIn("document.createElement", source)
 
     def test_cap_delegates_to_pipeline_and_does_not_patch_render(self):
         source = (STATIC / "frame_rate_limit.js").read_text(encoding="utf-8")
