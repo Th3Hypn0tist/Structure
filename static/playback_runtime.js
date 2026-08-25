@@ -13,6 +13,7 @@ const PLAYBACK_DEFAULTS = Object.freeze({
 });
 
 if (!window.S3D?.Playback) throw new Error('S3D Playback library must load before Structure playback adapter');
+if (!window.S3D?.Renderer) throw new Error('S3D Renderer module must load before Structure playback adapter');
 
 function playbackNumber(field) {
   if (!ws) return PLAYBACK_DEFAULTS[field];
@@ -228,7 +229,6 @@ function loadStructureScript(src) {
 }
 async function bootstrapStructureS3DProjection() {
   if (!window.StructureS3D) {
-    await loadStructureScript('/static/3d/renderer.js');
     await loadStructureScript('/static/structure_s3d_adapter.js');
   }
   if (!window.StructureCausalPerf) {
