@@ -29,6 +29,8 @@ host application → SDOM / S3D
 
 Neither library registers browser globals. Applications import the public surface. Transitional globals required by legacy code belong to the host bootstrap/adapter, never to the libraries.
 
+S3D internals use named ES-module exports only. `../3d/index.js` is the sole namespace assembly point and exposes an immutable convenience `S3D` object. Internal modules never mutate that namespace. A host that still needs a mutable legacy namespace must create its own copy; Structure currently does this only in `bootstrap.js` while classic modules are being removed.
+
 ## Styling
 
 `../ui.css` contains SDOM primitive layout only. `theme-default.css` provides replaceable default `--ui-*` visual tokens. A host may replace the theme without changing SDOM JavaScript or layout primitives.
