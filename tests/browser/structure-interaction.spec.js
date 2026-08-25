@@ -76,8 +76,13 @@ async function emptySelectionRect(page, entityIds) {
         [{ x: maxX + margin, y: maxY + margin }, { x: minX - margin, y: minY - margin }],
       ];
       for (const [start, end] of corners) {
+        start.x = Math.round(start.x);
+        start.y = Math.round(start.y);
+        end.x = Math.round(end.x);
+        end.y = Math.round(end.y);
         const inside = point => point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
-        if (inside(start) && inside(end) && document.elementFromPoint(start.x, start.y) === canvas && !pickEntity(start.x, start.y)) {
+        const clearance = [-8, 0, 8].every(dx => [-8, 0, 8].every(dy => !pickEntity(start.x + dx, start.y + dy)));
+        if (inside(start) && inside(end) && document.elementFromPoint(start.x, start.y) === canvas && clearance) {
           return { start, end };
         }
       }
