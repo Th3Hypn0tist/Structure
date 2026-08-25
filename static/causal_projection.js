@@ -6,8 +6,8 @@ import {
 } from './structure_runtime.js';
 import {
   canvas, drawBox, drawLine, drawSceneText3D, sceneWorldBoxScreenBounds,
-  inspect, updateButtons,
-} from './app.js';
+} from './scene_view.js';
+import { inspect, updateButtons } from './ui_controller.js';
 import { nodeMasterSize, nodeHalfSize } from './structure_runtime.js';
 import { propertyDisplayName } from './entity_editor.js';
 import { ProjectionVisibility } from './projection_visibility.js';

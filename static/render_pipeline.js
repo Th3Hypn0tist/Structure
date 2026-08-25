@@ -1,6 +1,6 @@
 // Explicit Structure render pipeline.
 // One scheduler owns frame execution. Projections register passes and backends.
-import { renderBase } from './app.js';
+import { renderBase } from './scene_view.js';
 import { state } from './structure_runtime.js';
 import { reportStructureError } from './ui_shell.js';
 

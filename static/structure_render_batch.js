@@ -3,7 +3,7 @@
 import { WebGLBatchRenderer } from './webgui/s3d.js';
 import { Drawing } from './drawing.js';
 import { state, viewSettings, linkSettings, service, registerService } from './structure_runtime.js';
-import { directRenderer, directDrawingBackend, viewProjection, cameraRight, cameraUp } from './app.js';
+import { directRenderer, directDrawingBackend, viewProjection, cameraRight, cameraUp } from './scene_view.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 
 const gl = directRenderer.gl;

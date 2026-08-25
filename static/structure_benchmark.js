@@ -4,7 +4,8 @@ import { Benchmark } from './webgui/s3d.js';
 import {
   state, status, assertWorkspace, registerService, setSelection, clearSelection,
 } from './structure_runtime.js';
-import { fitWorkspaceToView, syncCatalog, syncSettings, syncProjectionUi, inspect, updateButtons } from './app.js';
+import { fitWorkspaceToView } from './scene_view.js';
+import { syncCatalog, syncSettings, syncProjectionUi, inspect, updateButtons } from './ui_controller.js';
 import { StructureCausalProjection, triggerCausalProjection, clearCausalProjection } from './causal_projection.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';

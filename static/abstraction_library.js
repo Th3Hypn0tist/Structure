@@ -1,6 +1,7 @@
 // Abstraction Library and canonical semantic export.
 import { SDOM, Vec3 as V, state, $, status, assertWorkspace, viewSettings, gridSize, nextId, fetchJson, registerService, setSelection } from './structure_runtime.js';
-import { viewForward, inspect, updateButtons, reportUiError } from './app.js';
+import { viewForward } from './scene_view.js';
+import { inspect, updateButtons, reportUiError } from './ui_controller.js';
 
 const ABSTRACTION_VERSION = '1.1.0';
 function canonicalSemanticPayload() {

@@ -1,6 +1,6 @@
 // Structure workspace actions. UI objects are owned by ui_shell.js.
 import { state, $, status, fetchJson, assertWorkspace, clearSelection, maybeService } from './structure_runtime.js';
-import { clearLink, syncCatalog, syncSettings, syncProjectionUi, inspect, updateButtons, reportUiError } from './app.js';
+import { clearLink, syncCatalog, syncSettings, syncProjectionUi, inspect, updateButtons, reportUiError } from './ui_controller.js';
 
 export async function createBlankWorkspace() {
   const blank = (await fetchJson('/api/starting-scene')).workspace;

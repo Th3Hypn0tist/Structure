@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DELETION = (ROOT / "static" / "canonical_deletion.js").read_text(encoding="utf-8")
-APP_JS = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+UI_CONTROLLER = (ROOT / "static" / "ui_controller.js").read_text(encoding="utf-8")
 EVENT_EDITOR = (ROOT / "static" / "event_rule_editor.js").read_text(encoding="utf-8")
 LINKS = (ROOT / "static" / "link_authoring.js").read_text(encoding="utf-8")
 BOOTSTRAP = (ROOT / "static" / "bootstrap.js").read_text(encoding="utf-8")
@@ -61,8 +61,8 @@ class CanonicalDeletionInteractionTests(unittest.TestCase):
         self.assertNotIn('renderEventRuleSection = function', DELETION)
 
     def test_ui_delete_actions_call_the_single_canonical_service(self):
-        self.assertIn("maybeService('deletion', 'deleteSelectedEntities')", APP_JS)
-        self.assertIn("maybeService('deletion', 'deleteLink', property.id)", APP_JS)
+        self.assertIn("maybeService('deletion', 'deleteSelectedEntities')", UI_CONTROLLER)
+        self.assertIn("maybeService('deletion', 'deleteLink', property.id)", UI_CONTROLLER)
         self.assertIn('StructureCanonicalDeletion.deleteEvent(property.id)', EVENT_EDITOR)
         self.assertIn("import { StructureCanonicalDeletion } from './canonical_deletion.js'", LINKS)
         self.assertIn('StructureCanonicalDeletion.blockers(', LINKS)

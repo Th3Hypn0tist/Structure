@@ -3,7 +3,7 @@ import {
   Vec3 as V, state, assertWorkspace, rulesetMap, colorSpaceMap, entityForCanonicalRef,
   linkSettings, nodeMasterSize, nodeHalfSize,
 } from './structure_runtime.js';
-import { drawLine, drawBox } from './app.js';
+import { drawLine, drawBox } from './scene_view.js';
 import { ProjectionVisibility } from './projection_visibility.js';
 import { propertyGroups, propsListLayout } from './causal_projection.js';
 import { canonicalIndex } from './structure_runtime.js';
