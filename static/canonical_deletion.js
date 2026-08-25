@@ -1,5 +1,10 @@
 // Canonical deletion service. Destructive edits are preflighted against
 // surviving canonical references before any mutation is applied.
+import {
+  state, status, assertWorkspace, canonicalIndex, registerService, maybeService, clearSelection,
+} from './structure_runtime.js';
+import { inspect, updateButtons, detachLookAtReference } from './app.js';
+
 function deletionLinkRecords() {
   return assertWorkspace().entities.flatMap(owner => owner.properties
     .filter(property => property.property_type_ref === 'link')
@@ -12,7 +17,8 @@ function deletionPropertyRecord(ref, expectedType = null) {
   return { owner: item.owner, property: item.object };
 }
 function deletionLinkClosure(seedRefs) {
-  const deletedRefs = new Set(seedRefs), linkIds = new Set();
+  const deletedRefs = new Set(seedRefs);
+  const linkIds = new Set();
   let changed = true;
   while (changed) {
     changed = false;
@@ -62,12 +68,12 @@ function removeCanonicalLinks(linkIds) {
   }
   return removed;
 }
-function resetDeletionRuntimeProjection() { resetEventProjection(); }
-
+function resetDeletionRuntimeProjection() { maybeService('causal', 'clear'); }
 function deleteCanonicalLink(linkRef) {
   const record = deletionPropertyRecord(linkRef, 'link');
   if (!record) throw new Error(`Link unresolved: ${linkRef}`);
-  const deletedRefs = new Set([linkRef]), removedPropertyIds = new Set([linkRef]);
+  const deletedRefs = new Set([linkRef]);
+  const removedPropertyIds = new Set([linkRef]);
   const blockers = deletionBlockers(deletedRefs, new Set(), removedPropertyIds, new Set());
   if (deletionBlocked(linkRef, blockers)) return false;
   record.owner.properties = record.owner.properties.filter(property => property.id !== linkRef);
@@ -85,16 +91,18 @@ function deleteCanonicalEvent(eventRef) {
   if (deletionBlocked(eventRef, blockers)) return false;
   record.owner.properties = record.owner.properties.filter(property => property.id !== eventRef);
   const removedLinks = removeCanonicalLinks(linkIds);
-  if (eventRuleEditor.eventRef === eventRef) closeEventRuleEditor();
+  const editor = maybeService('eventEditor', 'state');
+  if (editor?.eventRef === eventRef) maybeService('eventEditor', 'close');
   resetDeletionRuntimeProjection();
   inspect();
   status(`deleted Event ${eventRef}${removedLinks ? ` + ${removedLinks} incident Links` : ''}`);
   return true;
 }
 function deleteSelectedEntitiesCanonical() {
-  const removedEntityIds = new Set(selected);
+  const removedEntityIds = new Set(state.selected);
   if (!removedEntityIds.size) return false;
-  const removedPropertyIds = new Set(), rootRefs = new Set(removedEntityIds);
+  const removedPropertyIds = new Set();
+  const rootRefs = new Set(removedEntityIds);
   for (const entity of assertWorkspace().entities) {
     if (!removedEntityIds.has(entity.id)) continue;
     for (const property of entity.properties) {
@@ -105,11 +113,10 @@ function deleteSelectedEntitiesCanonical() {
   const { deletedRefs, linkIds } = deletionLinkClosure(rootRefs);
   const blockers = deletionBlockers(deletedRefs, removedEntityIds, removedPropertyIds, linkIds);
   if (deletionBlocked(`${removedEntityIds.size} selected Entities`, blockers)) return false;
-  if (lookAtEntityId && removedEntityIds.has(lookAtEntityId)) detachLookAtReference();
+  if (state.lookAtEntityId && removedEntityIds.has(state.lookAtEntityId)) detachLookAtReference();
   assertWorkspace().entities = assertWorkspace().entities.filter(entity => !removedEntityIds.has(entity.id));
   const removedLinks = removeCanonicalLinks(linkIds);
-  selected.clear();
-  activeEntityId = null;
+  clearSelection();
   resetDeletionRuntimeProjection();
   inspect();
   updateButtons();
@@ -127,4 +134,4 @@ export const StructureCanonicalDeletion = Object.freeze({
   deleteEvent: deleteCanonicalEvent,
   deleteSelectedEntities: deleteSelectedEntitiesCanonical,
 });
-window.StructureCanonicalDeletion = StructureCanonicalDeletion;
+registerService('deletion', StructureCanonicalDeletion);
