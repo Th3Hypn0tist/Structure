@@ -3,7 +3,8 @@
 import {
   state, status, assertWorkspace, canonicalIndex, registerService, maybeService, clearSelection,
 } from './structure_runtime.js';
-import { inspect, updateButtons, detachLookAtReference } from './app.js';
+import { detachLookAtReference } from './scene_view.js';
+import { inspect, updateButtons } from './ui_controller.js';
 
 function deletionLinkRecords() {
   return assertWorkspace().entities.flatMap(owner => owner.properties

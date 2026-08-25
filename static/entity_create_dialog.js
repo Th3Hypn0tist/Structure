@@ -1,4 +1,4 @@
-// Add Entity UI only. Data semantics and creation logic remain in app.js.
+// Add Entity UI only. Data semantics and creation logic remain in ui_controller.js.
 import { SDOM } from './webgui/sdom.js';
 
 const ui = SDOM;

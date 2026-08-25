@@ -66,15 +66,18 @@ layout(location=2) in vec2 size;
 layout(location=3) in vec4 uvRect;
 layout(location=4) in vec3 inputColor;
 layout(location=5) in float baselineOffset;
+layout(location=6) in float billboard;
 uniform mat4 vp;
 uniform vec3 cameraRight;
 uniform vec3 cameraUp;
 out vec2 uv;
 out vec3 color;
 void main(){
+  vec3 textRight=mix(vec3(1.0,0.0,0.0),cameraRight,billboard);
+  vec3 textUp=mix(vec3(0.0,1.0,0.0),cameraUp,billboard);
   vec3 world=center
-    + cameraRight*(baselineOffset + corner.x*size.x)
-    + cameraUp*(corner.y*size.y);
+    + textRight*(baselineOffset + corner.x*size.x)
+    + textUp*(corner.y*size.y);
   uv=mix(uvRect.xy,uvRect.zw,corner*.5+.5);
   color=inputColor;
   gl_Position=vp*vec4(world,1.0);
@@ -232,8 +235,8 @@ class WebGLBatchRenderer {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.textInstanceBuffer);
-    const stride = 13 * 4;
-    const spec = [[1,3,0],[2,2,3],[3,4,5],[4,3,9],[5,1,12]];
+    const stride = 14 * 4;
+    const spec = [[1,3,0],[2,2,3],[3,4,5],[4,3,9],[5,1,12],[6,1,13]];
     for (const [attr, size, offset] of spec) {
       gl.enableVertexAttribArray(attr);
       gl.vertexAttribPointer(attr, size, gl.FLOAT, false, stride, offset * 4);
@@ -252,6 +255,12 @@ class WebGLBatchRenderer {
   line(start, end, color) { this.store.line(start, end, color); }
   flow(start, end, scale, color, phase = 0, speed = 0) { this.store.flow(start, end, scale, color, phase, speed); }
   text(text, center, width, height, color) {
+    this.queueText(text, center, width, height, color, false);
+  }
+  billboardText(text, center, width, height, color) {
+    this.queueText(text, center, width, height, color, true);
+  }
+  queueText(text, center, width, height, color, billboard) {
     const value = String(text ?? '');
     if (!value.length || width <= 0 || height <= 0) return;
     const clipped = value.length > 36 ? `${value.slice(0, 33)}...` : value;
@@ -259,7 +268,7 @@ class WebGLBatchRenderer {
     const start = -(clipped.length - 1) * charWidth * .5;
     for (let index = 0; index < clipped.length; index++) {
       const uv = this.atlas.uv(clipped[index]);
-      this.store.glyph(center, [charWidth * .52, height * .5], uv, color, start + index * charWidth);
+      this.store.glyph(center, [charWidth * .52, height * .5], uv, color, start + index * charWidth, billboard);
     }
   }
 

@@ -1,7 +1,7 @@
 import { SDOM, state, $, status, assertWorkspace, rulesetMap, colorSpaceMap, canonicalIndex, linkProperties, registerService } from './structure_runtime.js';
 import { propertyDisplayName } from './entity_editor.js';
 import { StructureCanonicalDeletion } from './canonical_deletion.js';
-import { inspect, clearLink, reportUiError } from './app.js';
+import { inspect, clearLink, reportUiError } from './ui_controller.js';
 
 const linkAuthoring = { selectedLinks: new Set(), sourceRefs: [] };
 

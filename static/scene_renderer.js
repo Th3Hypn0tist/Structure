@@ -43,13 +43,16 @@ const TEXT_QUAD = new Float32Array([
 ]);
 
 class DirectSceneRenderer {
-  constructor(canvas, viewProjection) {
+  constructor(canvas, viewProjection, cameraRight, cameraUp) {
     if (!(canvas instanceof HTMLCanvasElement)) throw new Error('DirectSceneRenderer requires a canvas');
     if (typeof viewProjection !== 'function') throw new Error('DirectSceneRenderer requires a viewProjection provider');
+    if (typeof cameraRight !== 'function' || typeof cameraUp !== 'function') throw new Error('DirectSceneRenderer requires camera basis providers');
     this.canvas = canvas;
     this.gl = canvas.getContext('webgl2', { antialias: true });
     if (!this.gl) throw new Error('WebGL2 required');
     this.viewProjection = viewProjection;
+    this.cameraRight = cameraRight;
+    this.cameraUp = cameraUp;
     this.textCache = new Map();
     this.initColor();
     this.initText();
@@ -168,6 +171,14 @@ class DirectSceneRenderer {
   }
 
   text(text, center, width, height, tint = [.93,.96,1]) {
+    return this.drawText(text, center, width, height, tint, false);
+  }
+
+  billboardText(text, center, width, height, tint = [.93,.96,1]) {
+    return this.drawText(text, center, width, height, tint, true);
+  }
+
+  drawText(text, center, width, height, tint, billboard) {
     const gl = this.gl;
     const texture = this.textTexture(text);
     gl.useProgram(this.textProgram);
@@ -177,7 +188,18 @@ class DirectSceneRenderer {
     gl.vertexAttribPointer(this.textLoc.position, 3, gl.FLOAT, false, stride, 0);
     gl.enableVertexAttribArray(this.textLoc.uv);
     gl.vertexAttribPointer(this.textLoc.uv, 2, gl.FLOAT, false, stride, 3 * 4);
-    gl.uniformMatrix4fv(this.textLoc.mvp, false, new Float32Array(Mat4.multiply(this.viewProjection(), Mat4.model(center, [width / 2, height / 2, 1]))));
+    let model = Mat4.model(center, [width / 2, height / 2, 1]);
+    if (billboard) {
+      const right = this.cameraRight();
+      const up = this.cameraUp();
+      model = [
+        right[0] * width / 2, right[1] * width / 2, right[2] * width / 2, 0,
+        up[0] * height / 2, up[1] * height / 2, up[2] * height / 2, 0,
+        0, 0, 1, 0,
+        center[0], center[1], center[2], 1,
+      ];
+    }
+    gl.uniformMatrix4fv(this.textLoc.mvp, false, new Float32Array(Mat4.multiply(this.viewProjection(), model)));
     gl.uniform3fv(this.textLoc.tint, tint);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, texture);

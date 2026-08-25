@@ -110,7 +110,8 @@ class ThreeDLibraryTests(unittest.TestCase):
         self.assertIn("export { FloatStore, RenderStore }", source)
         self.assertNotIn("globalThis", source)
         self.assertNotIn("S3D.", source)
-        self.assertIn("glyph(center, size, uvRect, color, baselineOffset = 0)", source)
+        self.assertIn("glyph(center, size, uvRect, color, baselineOffset = 0, billboard = false)", source)
+        self.assertIn("billboard ? 1 : 0", source)
         self.assertIn("flow(start, end, scale, color", source)
 
     def test_webgl_production_renderer_is_native_instanced_and_batched(self):
@@ -123,10 +124,15 @@ class ThreeDLibraryTests(unittest.TestCase):
         self.assertIn("gl.vertexAttribDivisor", source)
         self.assertIn("gl.drawElementsInstanced", source)
         self.assertIn("gl.drawArrays(gl.LINES", source)
+        self.assertIn("billboardText(text, center, width, height, color)", source)
+        self.assertIn("this.queueText(text, center, width, height, color, false)", source)
+        self.assertIn("this.queueText(text, center, width, height, color, true)", source)
+        self.assertIn("textRight=mix(vec3(1.0,0.0,0.0),cameraRight,billboard)", source)
+        self.assertIn("textUp=mix(vec3(0.0,1.0,0.0),cameraUp,billboard)", source)
         self.assertIn("class GlyphAtlas", source)
         self.assertIn("gl.drawArraysInstanced(gl.TRIANGLE_STRIP", source)
         self.assertIn("drawFlow(data, count, vp, nowSeconds)", source)
-        self.assertIn("+ cameraRight*(baselineOffset + corner.x*size.x)", source)
+        self.assertIn("+ textRight*(baselineOffset + corner.x*size.x)", source)
         self.assertNotIn("property_type_ref", source)
         self.assertNotIn("ruleset_ref", source)
 

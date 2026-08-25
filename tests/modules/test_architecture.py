@@ -44,7 +44,8 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_structure_ui_features_do_not_create_parallel_dom(self):
         files = (
-            "ui_shell.js", "entity_create_dialog.js", "app.js", "entity_editor.js",
+            "ui_shell.js", "entity_create_dialog.js", "app.js", "ui_controller.js",
+            "scene_view.js", "scene_interaction.js", "entity_editor.js",
             "event_rule_editor.js", "canonical_deletion.js", "link_authoring.js",
             "abstraction_library.js", "projection_visibility.js", "progress.js",
         )
@@ -94,9 +95,9 @@ class ArchitectureTests(unittest.TestCase):
             self.assertNotIn(pattern, event_editor)
 
     def test_type_editor_writes_entity_type_ref_from_nodetypes(self):
-        editor, app, shell = map(source, ("entity_editor.js", "app.js", "ui_shell.js"))
+        editor, ui, shell = map(source, ("entity_editor.js", "ui_controller.js", "ui_shell.js"))
         self.assertIn("entity.entity_type_ref = typeRef || null", editor)
-        self.assertIn("assertWorkspace().node_types", app)
+        self.assertIn("assertWorkspace().node_types", ui)
         self.assertIn("id: 'entityType'", shell)
         self.assertNotIn("property_type_ref: 'type'", editor)
         self.assertNotIn("RULESET_TYPE", editor)
@@ -119,6 +120,22 @@ class ArchitectureTests(unittest.TestCase):
         for semantic_source in (causal, links):
             self.assertNotIn("createElementNS", semantic_source)
             self.assertNotIn("document.createElement('button')", semantic_source)
+
+    def test_only_entity_names_are_camera_facing_text(self):
+        causal = source("causal_projection.js")
+        projection = causal.split("function drawSceneProjection3D()", 1)[1].split("function triggerCausalProjection", 1)[0]
+        self.assertIn("drawBillboardText3D(entity.name", projection)
+        self.assertNotIn("drawSceneText3D(entity.name", projection)
+        self.assertIn("drawSceneText3D(propertyDisplayName(row.property, entity)", projection)
+        self.assertIn("drawSceneText3D(`${row.item.propertyType.toUpperCase()}", projection)
+        self.assertEqual(projection.count("drawBillboardText3D("), 1)
+
+    def test_drawing_boundary_distinguishes_surface_and_billboard_text(self):
+        drawing, direct, batch = map(source, ("drawing.js", "scene_renderer.js", "structure_render_batch.js"))
+        self.assertIn("text: (...args) => assertBackend().text(...args)", drawing)
+        self.assertIn("billboardText: (...args) => assertBackend().billboardText(...args)", drawing)
+        self.assertIn("billboardText(text, center, width, height", direct)
+        self.assertIn("billboardText: (...args) => renderer.billboardText(...args)", batch)
 
     def test_projection_derives_props_and_events_from_canonical_property_type(self):
         causal = source("causal_projection.js")
@@ -188,10 +205,29 @@ class ArchitectureTests(unittest.TestCase):
     def test_generic_visual_aggregation_key_retains_link_type(self):
         self.assertIn("${parentEntity.id}\\u0000${childEntity.id}\\u0000${linkType}", source("projection_visibility.js"))
 
+    def test_dependency_projection_flows_from_dependency_top_to_dependent_bottom(self):
+        links = source("link_projection.js")
+        direction = links.split("function structuralLinkDirection(property)", 1)[1].split("function linkProjectionRgb", 1)[0]
+        self.assertIn("value.link_type_ref === 'dependency'", direction)
+        self.assertIn("sourceRef: value.parent_ref", direction)
+        self.assertIn("targetRef: value.child_ref", direction)
+        self.assertIn("sourceSide: 'top'", direction)
+        self.assertIn("targetSide: 'bottom'", direction)
+        self.assertIn("sourceRef: value.child_ref", direction)
+        self.assertIn("targetRef: value.parent_ref", direction)
+
+    def test_app_is_thin_bootstrap_and_features_import_their_owners(self):
+        app = source("app.js")
+        self.assertLessEqual(len(app.splitlines()), 20)
+        self.assertIn("from './ui_controller.js'", app)
+        self.assertIn("from './scene_interaction.js'", app)
+        feature_sources = "\n".join(path.read_text(encoding="utf-8") for path in STATIC.glob("*.js") if path.name != "bootstrap.js")
+        self.assertNotIn("from './app.js'", feature_sources)
+
     def test_no_silent_client_or_server_semantic_compatibility_layer(self):
         server_sources = "\n".join((SERVER / name).read_text(encoding="utf-8") for name in ("workspace.py", "semantics.py", "abstractions.py"))
         self.assertNotIn(".setdefault(", server_sources)
-        client_sources = "\n".join(source(name) for name in ("app.js", "entity_editor.js", "event_rule_editor.js"))
+        client_sources = "\n".join(source(name) for name in ("app.js", "ui_controller.js", "entity_editor.js", "event_rule_editor.js"))
         for legacy in ("ensureWorkspace", "DEFAULT_RULESETS", "DEFAULT_COLOR_SPACES", "RULESET_TYPE", "property_type_ref: 'type'"):
             self.assertNotIn(legacy, client_sources)
 

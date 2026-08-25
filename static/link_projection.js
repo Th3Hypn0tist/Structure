@@ -3,13 +3,21 @@ import {
   Vec3 as V, state, assertWorkspace, rulesetMap, colorSpaceMap, entityForCanonicalRef,
   linkSettings, nodeMasterSize, nodeHalfSize,
 } from './structure_runtime.js';
-import { drawLine, drawBox } from './app.js';
+import { drawLine, drawBox } from './scene_view.js';
 import { ProjectionVisibility } from './projection_visibility.js';
 import { propertyGroups, propsListLayout } from './causal_projection.js';
 import { canonicalIndex } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 
 const linkProjection = { ports: new Map(), phases: new Map() };
+
+function structuralLinkDirection(property) {
+  const value = property.value;
+  if (value.link_type_ref === 'dependency') {
+    return { sourceRef: value.parent_ref, targetRef: value.child_ref, sourceSide: 'top', targetSide: 'bottom' };
+  }
+  return { sourceRef: value.child_ref, targetRef: value.parent_ref, sourceSide: 'top', targetSide: 'bottom' };
+}
 
 function linkProjectionRgb(property, variant) {
   const ruleset = rulesetMap().get(property.ruleset_ref);
@@ -52,37 +60,47 @@ function linkSlots() {
   const links = ProjectionVisibility.activeLinkProperties();
   const byEntity = new Map();
   const groups = entityId => {
-    if (!byEntity.has(entityId)) byEntity.set(entityId, { out: new Set(), in: new Set() });
+    if (!byEntity.has(entityId)) byEntity.set(entityId, { top: new Set(), bottom: new Set() });
     return byEntity.get(entityId);
   };
   for (const { property } of links) {
     const linkType = property.value.link_type_ref;
-    const source = entityForCanonicalRef(property.value.child_ref);
-    const target = entityForCanonicalRef(property.value.parent_ref);
+    const direction = structuralLinkDirection(property);
+    const source = entityForCanonicalRef(direction.sourceRef);
+    const target = entityForCanonicalRef(direction.targetRef);
     if (!source || !target) throw new Error(`visual endpoint unresolved for ${property.id}`);
-    groups(source.id).out.add(linkType);
-    groups(target.id).in.add(linkType);
+    groups(source.id)[direction.sourceSide].add(`out\u0000${linkType}`);
+    groups(target.id)[direction.targetSide].add(`in\u0000${linkType}`);
   }
   const spacing = linkSettings().anchor_spacing * nodeMasterSize();
   const gap = linkSettings().anchor_offset * nodeMasterSize();
   if (spacing <= 0 || gap <= 0) throw new Error('Link anchor spacing and offset must be positive');
   const ports = new Map();
-  const placeRow = (entity, direction, types, y) => {
-    const ordered = linkTypeOrder(types);
+  const placeRow = (entity, entries, y) => {
+    const orderedTypes = linkTypeOrder(new Set([...entries].map(entry => entry.split('\u0000')[1])));
+    const ordered = [...entries].sort((left, right) => {
+      const [leftDirection, leftType] = left.split('\u0000');
+      const [rightDirection, rightType] = right.split('\u0000');
+      return orderedTypes.indexOf(leftType) - orderedTypes.indexOf(rightType) || leftDirection.localeCompare(rightDirection);
+    });
     const firstX = entity.position[0] - (ordered.length - 1) * spacing / 2;
-    ordered.forEach((linkType, index) => ports.set(`${entity.id}\u0000${direction}\u0000${linkType}`, [firstX + index * spacing, y, entity.position[2]]));
+    ordered.forEach((entry, index) => {
+      const [direction, linkType] = entry.split('\u0000');
+      ports.set(`${entity.id}\u0000${direction}\u0000${linkType}`, [firstX + index * spacing, y, entity.position[2]]);
+    });
   };
   for (const entity of assertWorkspace().entities) {
     const typed = byEntity.get(entity.id);
     if (!typed) continue;
-    placeRow(entity, 'out', typed.out, entity.position[1] + nodeHalfSize() + gap);
-    placeRow(entity, 'in', typed.in, propertyBoxBottom(entity) - gap);
+    placeRow(entity, typed.top, entity.position[1] + nodeHalfSize() + gap);
+    placeRow(entity, typed.bottom, propertyBoxBottom(entity) - gap);
   }
   const slots = new Map();
   for (const { property } of links) {
     const linkType = property.value.link_type_ref;
-    const source = entityForCanonicalRef(property.value.child_ref);
-    const target = entityForCanonicalRef(property.value.parent_ref);
+    const direction = structuralLinkDirection(property);
+    const source = entityForCanonicalRef(direction.sourceRef);
+    const target = entityForCanonicalRef(direction.targetRef);
     const out = ports.get(`${source.id}\u0000out\u0000${linkType}`);
     const incoming = ports.get(`${target.id}\u0000in\u0000${linkType}`);
     if (!out || !incoming) throw new Error(`typed Link ports unresolved for ${property.id}`);
@@ -152,5 +170,6 @@ export const StructureLinkProjection = Object.freeze({
   typeRgb: linkTypeRgb,
   particleCount: structuralParticleCount,
   flowPhase: structuralFlowPhase,
+  direction: structuralLinkDirection,
 });
-export { linkProjection, linkProjectionRgb, linkTypeRgb, linkSlots, drawGenericLinks3D, structuralParticleCount, structuralFlowPhase };
+export { linkProjection, linkProjectionRgb, linkTypeRgb, structuralLinkDirection, linkSlots, drawGenericLinks3D, structuralParticleCount, structuralFlowPhase };

@@ -5,9 +5,9 @@ import {
   canonicalIndex, linkProperties, registerService, setSelection,
 } from './structure_runtime.js';
 import {
-  canvas, drawBox, drawLine, drawSceneText3D, sceneWorldBoxScreenBounds,
-  inspect, updateButtons,
-} from './app.js';
+  canvas, drawBox, drawLine, drawSceneText3D, drawBillboardText3D, sceneWorldBoxScreenBounds,
+} from './scene_view.js';
+import { inspect, updateButtons } from './ui_controller.js';
 import { nodeMasterSize, nodeHalfSize } from './structure_runtime.js';
 import { propertyDisplayName } from './entity_editor.js';
 import { ProjectionVisibility } from './projection_visibility.js';
@@ -414,7 +414,7 @@ function drawSceneProjection3D() {
       drawBox(entity.position, [overlayHalf, overlayHalf, overlayHalf], fadedColor(entityTrace.trace.color, entityTrace.alpha, .28), true);
     }
     const labelCenter = [entity.position[0], entity.position[1] + nodeHalfSize() + .28 * nodeMasterSize(), entity.position[2] + .012];
-    drawSceneText3D(entity.name, labelCenter, 1.75 * nodeMasterSize(), .32 * nodeMasterSize(), state.selected.has(entity.id) ? [.62,.82,1] : [.94,.97,1]);
+    drawBillboardText3D(entity.name, labelCenter, 1.75 * nodeMasterSize(), .32 * nodeMasterSize(), state.selected.has(entity.id) ? [.62,.82,1] : [.94,.97,1]);
     for (const row of local.eventLayout.rows) {
       const active = activeTraceForRef(row.ref, globalElapsed);
       const color = active ? fadedColor(active.trace.color, active.alpha, .24) : SCENE_COLORS.event;

@@ -4,7 +4,7 @@ import { SDOM, state, $, status, assertWorkspace, rulesetMap, nextId, registerSe
 import { propertyDisplayName, selectedEntityForEditor, infoSectionCollapsed, bindInfoSectionToggle } from './entity_editor.js';
 import { StructureCanonicalDeletion } from './canonical_deletion.js';
 import { triggerCausalProjection } from './causal_projection.js';
-import { inspect } from './app.js';
+import { inspect } from './ui_controller.js';
 
 const eventRuleEditor = { eventRef: null };
 

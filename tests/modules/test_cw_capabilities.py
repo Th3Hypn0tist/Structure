@@ -16,7 +16,7 @@ def text(name: str) -> str:
 class CWCapabilityTests(unittest.TestCase):
     def authoring_evidence(self) -> dict[str, bool]:
         shell = text("ui_shell.js")
-        app = text("app.js")
+        ui = text("ui_controller.js")
         links = text("link_authoring.js")
         entity = text("entity_editor.js")
         event = text("event_rule_editor.js")
@@ -24,7 +24,7 @@ class CWCapabilityTests(unittest.TestCase):
         return {
             "mount": "mountPublishedAbstraction" in abstractions and "property_type_ref: 'mount'" in abstractions,
             "link": "id: 'addLink'" in shell and "createBatchLinks" in links and "property_type_ref: 'link'" in links,
-            "event": "id: 'addEvent'" in shell and "property_type_ref:'event'" in app.replace(" ", ""),
+            "event": "id: 'addEvent'" in shell and "property_type_ref:'event'" in ui.replace(" ", ""),
             "effect": "createEventRuleEffect" in event and "property_type_ref: 'effect'" in event,
             "data": all(token in entity for token in ["createDataProperty", "property_type_ref: 'data'", "data_type_ref"]),
             "function": all(token in entity for token in ["createFunctionProperty", "property_type_ref: 'function'", "function_type_ref", "input_refs", "output_refs"]),
@@ -39,13 +39,13 @@ class CWCapabilityTests(unittest.TestCase):
     def test_entity_type_authoring_uses_nodetypes_registry(self):
         shell = text("ui_shell.js")
         dialog = text("entity_create_dialog.js")
-        app = text("app.js")
+        ui = text("ui_controller.js")
         entity = text("entity_editor.js")
         self.assertIn("id: 'newEntityType'", dialog)
         self.assertIn("id: 'entityType'", shell)
-        self.assertIn("assertWorkspace().node_types", app)
-        self.assertIn("SDOM.option('', 'None')", app)
-        self.assertRegex(app, r"entity_type_ref:\s*entityTypeRef")
+        self.assertIn("assertWorkspace().node_types", ui)
+        self.assertIn("SDOM.option('', 'None')", ui)
+        self.assertRegex(ui, r"entity_type_ref:\s*entityTypeRef")
         self.assertIn("entity.entity_type_ref = typeRef || null", entity)
         self.assertNotIn("RULESET_TYPE", entity)
 

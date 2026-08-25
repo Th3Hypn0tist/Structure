@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-APP_SOURCE = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+INTERACTION_SOURCE = (ROOT / "static" / "scene_interaction.js").read_text(encoding="utf-8")
 RUNTIME_SOURCE = (ROOT / "static" / "structure_runtime.js").read_text(encoding="utf-8")
 SELECTION_SOURCE = (ROOT / "static" / "core" / "selection.js").read_text(encoding="utf-8")
 WORKSPACE_SOURCE = (ROOT / "server" / "workspace.py").read_text(encoding="utf-8")
@@ -13,7 +13,7 @@ WORKSPACE_SOURCE = (ROOT / "server" / "workspace.py").read_text(encoding="utf-8"
 
 class SelectionInteractionTests(unittest.TestCase):
     def mouse_down_source(self) -> str:
-        return APP_SOURCE.split("canvas.addEventListener('mousedown', event => {", 1)[1].split("window.addEventListener('mouseup'", 1)[0]
+        return INTERACTION_SOURCE.split("canvas.addEventListener('mousedown', event => {", 1)[1].split("window.addEventListener('mouseup'", 1)[0]
 
     def test_selection_is_runtime_state_with_one_toggle_operation(self):
         self.assertIn("selected: new Set()", (ROOT / "static" / "core" / "app_state.js").read_text(encoding="utf-8"))
@@ -39,14 +39,14 @@ class SelectionInteractionTests(unittest.TestCase):
         self.assertLess(empty_branch.index("state.boxSelection ="), empty_branch.index("state.pan ="))
 
     def test_box_result_uses_same_toggle_operation_and_never_replaces_selection(self):
-        mouseup = APP_SOURCE.split("window.addEventListener('mouseup', event => {", 1)[1].split("window.addEventListener('mousemove'", 1)[0]
+        mouseup = INTERACTION_SOURCE.split("window.addEventListener('mouseup', event => {", 1)[1].split("window.addEventListener('mousemove'", 1)[0]
         self.assertIn("const ids = entitiesInSelectionBox(box).map(entity => entity.id)", mouseup)
         self.assertIn("toggleSelection(ids)", mouseup)
         self.assertNotIn("setSelection(ids)", mouseup)
         self.assertNotIn("clearSelection()", mouseup.split("if (state.boxSelection)", 1)[1].split("if (state.pan)", 1)[0])
 
     def test_box_membership_is_projected_visible_node_center(self):
-        box = APP_SOURCE.split("function entitiesInSelectionBox(box)", 1)[1].split("function inspect", 1)[0]
+        box = INTERACTION_SOURCE.split("function entitiesInSelectionBox(box)", 1)[1].split("function beginOrbit", 1)[0]
         self.assertIn("visibleEntityIds()", box)
         self.assertIn("project(entity.position, vp)", box)
         self.assertIn("center[0] >= left", box)
