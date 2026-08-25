@@ -1,5 +1,4 @@
 // Object-local attachment points for generic object-to-object linking.
-import { S3D } from '../core.js';
 import { Vec3 } from '../math.js';
 
 class Anchor {
@@ -19,5 +18,4 @@ class Anchor {
   }
 }
 
-S3D.Anchor = Anchor;
 export { Anchor };
