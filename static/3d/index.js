@@ -4,6 +4,8 @@
 import { S3D_VERSION, Scene, Selection, Playback, normalizePlaybackBoundaries } from './core.js';
 import { Vec3, Mat4 } from './math.js';
 import { Renderer } from './renderer.js';
+import { FloatStore, RenderStore } from './render_store.js';
+import { GlyphAtlas, WebGLBatchRenderer } from './webgl_batch_renderer.js';
 import { SceneObject, Group } from './objects/object.js';
 import { Primitive, Box, Point } from './objects/primitives.js';
 import { Anchor } from './objects/anchors.js';
@@ -24,6 +26,10 @@ const S3D = Object.freeze({
   Vec3,
   Mat4,
   Renderer,
+  FloatStore,
+  RenderStore,
+  GlyphAtlas,
+  WebGLBatchRenderer,
   SceneObject,
   Group,
   Primitive,
@@ -49,6 +55,10 @@ export {
   Vec3,
   Mat4,
   Renderer,
+  FloatStore,
+  RenderStore,
+  GlyphAtlas,
+  WebGLBatchRenderer,
   SceneObject,
   Group,
   Primitive,
