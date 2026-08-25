@@ -188,6 +188,17 @@ class ArchitectureTests(unittest.TestCase):
     def test_generic_visual_aggregation_key_retains_link_type(self):
         self.assertIn("${parentEntity.id}\\u0000${childEntity.id}\\u0000${linkType}", source("projection_visibility.js"))
 
+    def test_dependency_projection_flows_from_target_bottom_to_dependent_top(self):
+        links = source("link_projection.js")
+        direction = links.split("function structuralLinkDirection(property)", 1)[1].split("function linkProjectionRgb", 1)[0]
+        self.assertIn("value.link_type_ref === 'dependency'", direction)
+        self.assertIn("sourceRef: value.parent_ref", direction)
+        self.assertIn("targetRef: value.child_ref", direction)
+        self.assertIn("sourceSide: 'bottom'", direction)
+        self.assertIn("targetSide: 'top'", direction)
+        self.assertIn("sourceRef: value.child_ref", direction)
+        self.assertIn("targetRef: value.parent_ref", direction)
+
     def test_no_silent_client_or_server_semantic_compatibility_layer(self):
         server_sources = "\n".join((SERVER / name).read_text(encoding="utf-8") for name in ("workspace.py", "semantics.py", "abstractions.py"))
         self.assertNotIn(".setdefault(", server_sources)
