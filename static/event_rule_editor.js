@@ -1,7 +1,12 @@
-// Event Rule Editor. Ruleset semantic_roles are the editor schema. Every edit
-// writes canonical Properties; there is no parallel Event rule model.
+// Event Rule Editor. Ruleset semantic_roles are the editor schema.
+// Every edit writes canonical Properties; there is no parallel Event rule model.
+import { SDOM, state, $, status, assertWorkspace, rulesetMap, nextId, registerService } from './structure_runtime.js';
+import { propertyDisplayName, selectedEntityForEditor, infoSectionCollapsed, bindInfoSectionToggle } from './entity_editor.js';
+import { StructureCanonicalDeletion } from './canonical_deletion.js';
+import { triggerCausalProjection } from './causal_projection.js';
+import { inspect } from './app.js';
+
 const eventRuleEditor = { eventRef: null };
-const eventUi = () => window.SDOM;
 
 function eventRuleIndex() {
   const index = new Map();
@@ -59,42 +64,37 @@ function eventRuleCandidates(ruleset, role, subjectRef) {
   if (targetRole === 'effect') candidates = candidates.filter(item => item.kind === 'property' && item.type === 'effect');
   return candidates.sort((left, right) => left.owner.name.localeCompare(right.owner.name) || left.label.localeCompare(right.label));
 }
-
 function eventRuleTargetNode(ref) {
-  const ui = eventUi();
   const item = eventRuleIndex().get(ref);
   if (!item) throw new Error(`canonical target unresolved: ${ref}`);
   const prefix = item.kind === 'entity' ? '' : `${item.owner.name} › `;
   const type = item.kind === 'entity' ? 'ENTITY' : String(item.type).toUpperCase();
-  return ui.h('span', { className: 'event-rule-target' }, [ui.h('strong', { text: prefix + item.label }), ui.h('small', { text: type })]);
+  return SDOM.h('span', { className: 'event-rule-target' }, [SDOM.h('strong', { text: prefix + item.label }), SDOM.h('small', { text: type })]);
 }
 function eventRuleSelect(ruleset, role, subjectRef) {
-  const ui = eventUi();
-  const select = ui.select({ dataset: { eventRuleSelect: ruleset.id, role, subject: subjectRef } });
-  ui.replace(select, [ui.option('', 'Select canonical target…'), ...eventRuleCandidates(ruleset, role, subjectRef).map(item => {
+  const select = SDOM.select({ dataset: { eventRuleSelect: ruleset.id, role, subject: subjectRef } });
+  SDOM.replace(select, [SDOM.option('', 'Select canonical target…'), ...eventRuleCandidates(ruleset, role, subjectRef).map(item => {
     const prefix = item.kind === 'entity' ? '' : `${item.owner.name} › `;
     const type = item.kind === 'entity' ? 'ENTITY' : String(item.type).toUpperCase();
-    return ui.option(item.ref, `${prefix}${item.label} [${type}]`);
+    return SDOM.option(item.ref, `${prefix}${item.label} [${type}]`);
   })]);
   return select;
 }
 function eventRuleRelationNode(entry, ruleset, role) {
-  const ui = eventUi();
   const targetRef = entry.value[eventRuleOtherField(eventRuleEndpointField(ruleset, role))];
-  const parameters = ui.textarea({ dataset: { eventRuleParameters: entry.property.id }, value: JSON.stringify(entry.value.properties, null, 2) });
-  return ui.h('div', { className: 'event-rule-relation' }, [
-    ui.h('div', { className: 'event-rule-relation-main' }, [eventRuleTargetNode(targetRef), ui.button('×', { className: 'event-rule-remove', on: { click: () => removeEventRuleLink(entry.property.id) } })]),
-    ui.h('details', {}, [ui.h('summary', { text: 'parameters' }), parameters, ui.button('Apply', { on: { click: () => applyEventRuleParameters(entry.property.id, parameters.value) } })]),
+  const parameters = SDOM.textarea({ dataset: { eventRuleParameters: entry.property.id }, value: JSON.stringify(entry.value.properties, null, 2) });
+  return SDOM.h('div', { className: 'event-rule-relation' }, [
+    SDOM.h('div', { className: 'event-rule-relation-main' }, [eventRuleTargetNode(targetRef), SDOM.button('×', { className: 'event-rule-remove', on: { click: () => removeEventRuleLink(entry.property.id) } })]),
+    SDOM.h('details', {}, [SDOM.h('summary', { text: 'parameters' }), parameters, SDOM.button('Apply', { on: { click: () => applyEventRuleParameters(entry.property.id, parameters.value) } })]),
   ]);
 }
 function eventRuleGroupNode(ruleset, role, subjectRef) {
-  const ui = eventUi();
   const relations = eventRuleSubjectLinks(ruleset, role, subjectRef);
   const select = eventRuleSelect(ruleset, role, subjectRef);
-  return ui.h('section', { className: 'event-rule-group' }, [
-    ui.h('header', {}, [ui.h('span', { text: ruleset.name }), ui.h('b', { text: String(relations.length) })]),
-    relations.length ? relations.map(entry => eventRuleRelationNode(entry, ruleset, role)) : ui.h('div', { className: 'event-rule-empty', text: 'No contract yet' }),
-    ui.h('div', { className: 'event-rule-add' }, [select, ui.button('+', { on: { click: () => { if (select.value) createEventRuleLink(ruleset.id, role, subjectRef, select.value); } } })]),
+  return SDOM.h('section', { className: 'event-rule-group' }, [
+    SDOM.h('header', {}, [SDOM.h('span', { text: ruleset.name }), SDOM.h('b', { text: String(relations.length) })]),
+    relations.length ? relations.map(entry => eventRuleRelationNode(entry, ruleset, role)) : SDOM.h('div', { className: 'event-rule-empty', text: 'No contract yet' }),
+    SDOM.h('div', { className: 'event-rule-add' }, [select, SDOM.button('+', { on: { click: () => { if (select.value) createEventRuleLink(ruleset.id, role, subjectRef, select.value); } } })]),
   ]);
 }
 function eventRuleSummary(eventRef) {
@@ -104,91 +104,81 @@ function eventRuleSummary(eventRef) {
   return { incoming, effects, outgoing };
 }
 function eventRuleEffectNode(entry, ruleset) {
-  const ui = eventUi();
   const effectRef = entry.value[eventRuleOtherField(eventRuleEndpointField(ruleset, 'event'))];
   const record = eventRulePropertyRecord(effectRef, 'effect');
   if (!record) throw new Error(`Effect unresolved: ${effectRef}`);
   const property = record.property;
-  const name = ui.input({ value: property.name ?? '', on: { change: event => {
+  const name = SDOM.input({ value: property.name ?? '', on: { change: event => {
     const value = event.target.value.trim();
     if (value) property.name = value; else delete property.name;
     renderEventRuleModal();
   } } });
-  const type = ui.input({ value: property.value.effect_type_ref, on: { change: event => {
+  const type = SDOM.input({ value: property.value.effect_type_ref, on: { change: event => {
     const value = event.target.value.trim();
     if (!value) { status('Effect type is required'); renderEventRuleModal(); return; }
     property.value.effect_type_ref = value;
     renderEventRuleModal();
   } } });
-  return ui.h('article', { className: 'event-rule-effect' }, [
-    ui.h('header', {}, [ui.h('span', {}, [ui.h('strong', { text: propertyDisplayName(property, record.owner) }), ui.h('code', { text: property.id })]), ui.button('×', { className: 'event-rule-remove', on: { click: () => removeEventRuleLink(entry.property.id) } })]),
-    ui.h('div', { className: 'event-rule-effect-fields' }, [ui.field('Name', name), ui.field('Type', type)]),
-    ui.h('div', { className: 'event-rule-effect-targets' }, eventRuleEffectTargetRulesets().map(targetRuleset => eventRuleGroupNode(targetRuleset, 'effect', property.id))),
+  return SDOM.h('article', { className: 'event-rule-effect' }, [
+    SDOM.h('header', {}, [SDOM.h('span', {}, [SDOM.h('strong', { text: propertyDisplayName(property, record.owner) }), SDOM.h('code', { text: property.id })]), SDOM.button('×', { className: 'event-rule-remove', on: { click: () => removeEventRuleLink(entry.property.id) } })]),
+    SDOM.h('div', { className: 'event-rule-effect-fields' }, [SDOM.field('Name', name), SDOM.field('Type', type)]),
+    SDOM.h('div', { className: 'event-rule-effect-targets' }, eventRuleEffectTargetRulesets().map(targetRuleset => eventRuleGroupNode(targetRuleset, 'effect', property.id))),
   ]);
 }
 function eventRuleEffectComposerNode(eventRef) {
-  const ui = eventUi();
   const rulesets = eventRuleEffectLinkRulesets();
   if (rulesets.length !== 1) throw new Error(`Event editor requires exactly one Event → Effect Ruleset, found ${rulesets.length}`);
   const ruleset = rulesets[0];
   const existing = eventRuleCandidates(ruleset, 'event', eventRef).filter(item => item.kind === 'property' && item.type === 'effect');
-  const existingSelect = ui.select({ id: 'eventRuleExistingEffect' });
-  ui.replace(existingSelect, [ui.option('', 'Select Effect…'), ...existing.map(item => ui.option(item.ref, `${item.owner.name} › ${item.label}`))]);
-  const name = ui.input({ id: 'eventRuleNewEffectName', placeholder: 'Name' });
-  const type = ui.input({ id: 'eventRuleNewEffectType', placeholder: 'Effect type' });
-  return ui.h('div', { className: 'event-rule-composer' }, [
-    ui.h('small', { text: 'Link existing Effect' }),
-    ui.h('div', { className: 'event-rule-add' }, [existingSelect, ui.button('+', { on: { click: () => { if (existingSelect.value) createEventRuleLink(ruleset.id, 'event', eventRef, existingSelect.value); } } })]),
-    ui.h('small', { text: 'Create Effect' }),
-    ui.h('div', { className: 'event-rule-new-effect' }, [name, type, ui.button('Create + link', { on: { click: () => createEventRuleEffect(ruleset.id) } })]),
+  const existingSelect = SDOM.select({ id: 'eventRuleExistingEffect' });
+  SDOM.replace(existingSelect, [SDOM.option('', 'Select Effect…'), ...existing.map(item => SDOM.option(item.ref, `${item.owner.name} › ${item.label}`))]);
+  const name = SDOM.input({ id: 'eventRuleNewEffectName', placeholder: 'Name' });
+  const type = SDOM.input({ id: 'eventRuleNewEffectType', placeholder: 'Effect type' });
+  return SDOM.h('div', { className: 'event-rule-composer' }, [
+    SDOM.h('small', { text: 'Link existing Effect' }),
+    SDOM.h('div', { className: 'event-rule-add' }, [existingSelect, SDOM.button('+', { on: { click: () => { if (existingSelect.value) createEventRuleLink(ruleset.id, 'event', eventRef, existingSelect.value); } } })]),
+    SDOM.h('small', { text: 'Create Effect' }),
+    SDOM.h('div', { className: 'event-rule-new-effect' }, [name, type, SDOM.button('Create + link', { on: { click: () => createEventRuleEffect(ruleset.id) } })]),
   ]);
 }
-
 function ensureEventRuleSection() {
   if (document.querySelector('#eventRuleSection')) return;
   const relations = document.querySelector('.entity-info-section[data-info-section="relations"]');
   if (!relations) throw new Error('relations section missing');
-  const ui = eventUi();
-  const heading = ui.button('Event Rules', { className: 'entity-info-heading', dataset: { infoSectionToggle: 'event-rules' }, attrs: { 'aria-expanded': 'true' } });
-  const section = ui.h('section', { id: 'eventRuleSection', className: 'entity-info-section', dataset: { infoSection: 'event-rules' } }, [heading, ui.h('div', { className: 'entity-info-body' }, [ui.h('div', { id: 'eventRuleList' })])]);
+  const heading = SDOM.button('Event Rules', { className: 'entity-info-heading', dataset: { infoSectionToggle: 'event-rules' }, attrs: { 'aria-expanded': 'true' } });
+  const section = SDOM.h('section', { id: 'eventRuleSection', className: 'entity-info-section', dataset: { infoSection: 'event-rules' } }, [heading, SDOM.h('div', { className: 'entity-info-body' }, [SDOM.h('div', { id: 'eventRuleList' })])]);
   relations.before(section);
   bindInfoSectionToggle(heading);
 }
 function eventRuleListEntry(entity, property) {
-  const ui = eventUi();
   const summary = eventRuleSummary(property.id);
-  const open = ui.button('', { className: 'event-rule-list-button', on: { click: () => openEventRuleEditor(property.id) } }, [
-    ui.h('span', {}, [ui.h('strong', { text: propertyDisplayName(property, entity) }), ui.h('code', { text: property.id })]),
-    ui.h('small', { text: `${summary.incoming} in · ${summary.effects} effects · ${summary.outgoing} out` }),
-    ui.h('b', { text: 'EDIT' }),
+  const open = SDOM.button('', { className: 'event-rule-list-button', on: { click: () => openEventRuleEditor(property.id) } }, [
+    SDOM.h('span', {}, [SDOM.h('strong', { text: propertyDisplayName(property, entity) }), SDOM.h('code', { text: property.id })]),
+    SDOM.h('small', { text: `${summary.incoming} in · ${summary.effects} effects · ${summary.outgoing} out` }),
+    SDOM.h('b', { text: 'EDIT' }),
   ]);
-  const remove = ui.button('×', {
-    className: 'canonical-event-delete',
-    title: `Delete ${property.id}`,
-    on: { click: event => { event.preventDefault(); event.stopPropagation(); window.StructureCanonicalDeletion.deleteEvent(property.id); } },
-  });
-  return ui.h('div', { className: 'canonical-event-list-entry' }, [open, remove]);
+  const remove = SDOM.button('×', { className: 'canonical-event-delete', title: `Delete ${property.id}`, on: { click: event => {
+    event.preventDefault(); event.stopPropagation(); StructureCanonicalDeletion.deleteEvent(property.id);
+  } } });
+  return SDOM.h('div', { className: 'canonical-event-list-entry' }, [open, remove]);
 }
 function renderEventRuleSection() {
   const section = document.querySelector('#eventRuleSection');
   const list = document.querySelector('#eventRuleList');
-  if (!section || !list || !ws) return;
-  const ui = eventUi();
+  if (!section || !list || !state.workspace) return;
   const entity = selectedEntityForEditor();
-  if (!entity) { ui.replace(list, ui.h('div', { className: 'event-rule-empty', text: 'Select one Entity' })); return; }
+  if (!entity) { SDOM.replace(list, SDOM.h('div', { className: 'event-rule-empty', text: 'Select one Entity' })); return; }
   const collapsed = infoSectionCollapsed(entity.id, 'event-rules');
   section.classList.toggle('collapsed', collapsed);
   section.querySelector('.entity-info-heading').setAttribute('aria-expanded', collapsed ? 'false' : 'true');
   const events = entity.properties.filter(property => property.property_type_ref === 'event');
-  ui.replace(list, events.length ? events.map(property => eventRuleListEntry(entity, property)) : ui.h('div', { className: 'event-rule-empty', text: 'No Event Properties' }));
+  SDOM.replace(list, events.length ? events.map(property => eventRuleListEntry(entity, property)) : SDOM.h('div', { className: 'event-rule-empty', text: 'No Event Properties' }));
 }
 function ensureEventRuleModal() {
-  if (document.querySelector('#eventRuleEditor')) return;
-  eventUi().mount(document.body, eventUi().h('div', { id: 'eventRuleEditor', hidden: true }));
+  if (!document.querySelector('#eventRuleEditor')) SDOM.mount(document.body, SDOM.h('div', { id: 'eventRuleEditor', hidden: true }));
 }
-function eventRuleTitle(label, description) { return eventUi().h('div', { className: 'event-rule-title' }, [eventUi().h('b', { text: label }), eventUi().h('span', { text: description })]); }
+function eventRuleTitle(label, description) { return SDOM.h('div', { className: 'event-rule-title' }, [SDOM.h('b', { text: label }), SDOM.h('span', { text: description })]); }
 function renderEventRuleModal() {
-  const ui = eventUi();
   const modal = $('#eventRuleEditor');
   const record = eventRulePropertyRecord(eventRuleEditor.eventRef, 'event');
   if (!record) throw new Error(`Event unresolved: ${eventRuleEditor.eventRef}`);
@@ -197,37 +187,35 @@ function renderEventRuleModal() {
   const incomingRulesets = eventRuleEventRulesets().filter(ruleset => eventRuleEndpointField(ruleset, 'event') === 'child_ref');
   const outgoingRulesets = eventRuleEventRulesets().filter(ruleset => eventRuleEndpointField(ruleset, 'event') === 'parent_ref' && eventRuleOtherRole(ruleset, 'event') !== 'effect');
   const effects = eventRuleEffectLinkRulesets().flatMap(ruleset => eventRuleSubjectLinks(ruleset, 'event', property.id).map(entry => ({ ruleset, entry })));
-  const eventName = ui.input({ value: property.name ?? '', placeholder: propertyDisplayName(property, record.owner), on: { change: event => {
+  const eventName = SDOM.input({ value: property.name ?? '', placeholder: propertyDisplayName(property, record.owner), on: { change: event => {
     const value = event.target.value.trim();
     if (value) property.name = value; else delete property.name;
-    renderEventRuleSection();
-    renderEventRuleModal();
+    renderEventRuleSection(); renderEventRuleModal();
   } } });
-  const eventType = ui.input({ value: property.value.event_type_ref, on: { change: event => {
+  const eventType = SDOM.input({ value: property.value.event_type_ref, on: { change: event => {
     const value = event.target.value.trim();
     if (!value) { status('Event type is required'); renderEventRuleModal(); return; }
-    property.value.event_type_ref = value;
-    renderEventRuleModal();
+    property.value.event_type_ref = value; renderEventRuleModal();
   } } });
-  const shell = ui.h('div', { className: 'event-rule-shell' }, [
-    ui.h('header', { className: 'event-rule-head' }, [
-      ui.h('div', {}, [ui.h('span', { className: 'event-rule-kicker', text: 'EVENT RULE EDITOR' }), ui.h('h2', { text: propertyDisplayName(property, record.owner) }), ui.h('code', { text: property.id })]),
-      ui.h('div', { className: 'event-rule-counts' }, [ui.h('span', { text: `${summary.incoming} IN` }), ui.h('span', { text: `${summary.effects} EFFECTS` }), ui.h('span', { text: `${summary.outgoing} OUT` })]),
-      ui.h('div', { className: 'event-rule-actions' }, [ui.button('▶ Fire', { on: { click: () => triggerCausalProjection(property.id) } }), ui.button('Close', { on: { click: closeEventRuleEditor } })]),
+  const shell = SDOM.h('div', { className: 'event-rule-shell' }, [
+    SDOM.h('header', { className: 'event-rule-head' }, [
+      SDOM.h('div', {}, [SDOM.h('span', { className: 'event-rule-kicker', text: 'EVENT RULE EDITOR' }), SDOM.h('h2', { text: propertyDisplayName(property, record.owner) }), SDOM.h('code', { text: property.id })]),
+      SDOM.h('div', { className: 'event-rule-counts' }, [SDOM.h('span', { text: `${summary.incoming} IN` }), SDOM.h('span', { text: `${summary.effects} EFFECTS` }), SDOM.h('span', { text: `${summary.outgoing} OUT` })]),
+      SDOM.h('div', { className: 'event-rule-actions' }, [SDOM.button('▶ Fire', { on: { click: () => triggerCausalProjection(property.id) } }), SDOM.button('Close', { on: { click: closeEventRuleEditor } })]),
     ]),
-    ui.h('div', { className: 'event-rule-flow' }, [
-      ui.h('section', { className: 'event-rule-column' }, [eventRuleTitle('IN', 'What may reach or qualify this Event'), incomingRulesets.map(ruleset => eventRuleGroupNode(ruleset, 'event', property.id))]),
-      ui.h('section', { className: 'event-rule-column core' }, [
+    SDOM.h('div', { className: 'event-rule-flow' }, [
+      SDOM.h('section', { className: 'event-rule-column' }, [eventRuleTitle('IN', 'What may reach or qualify this Event'), incomingRulesets.map(ruleset => eventRuleGroupNode(ruleset, 'event', property.id))]),
+      SDOM.h('section', { className: 'event-rule-column core' }, [
         eventRuleTitle('EVENT', 'Canonical Event Property'),
-        ui.h('div', { className: 'event-rule-core' }, [ui.field('Name', eventName), ui.field('Type', eventType), ui.h('small', {}, ['owner ', ui.h('code', { text: record.owner.id })])]),
-        ui.h('div', { className: 'event-rule-effects-heading' }, [ui.h('span', { text: 'EFFECTS' }), ui.h('b', { text: String(effects.length) })]),
-        effects.length ? effects.map(({ entry, ruleset }) => eventRuleEffectNode(entry, ruleset)) : ui.h('div', { className: 'event-rule-empty', text: 'No Effect contract yet' }),
+        SDOM.h('div', { className: 'event-rule-core' }, [SDOM.field('Name', eventName), SDOM.field('Type', eventType), SDOM.h('small', {}, ['owner ', SDOM.h('code', { text: record.owner.id })])]),
+        SDOM.h('div', { className: 'event-rule-effects-heading' }, [SDOM.h('span', { text: 'EFFECTS' }), SDOM.h('b', { text: String(effects.length) })]),
+        effects.length ? effects.map(({ entry, ruleset }) => eventRuleEffectNode(entry, ruleset)) : SDOM.h('div', { className: 'event-rule-empty', text: 'No Effect contract yet' }),
         eventRuleEffectComposerNode(property.id),
       ]),
-      ui.h('section', { className: 'event-rule-column' }, [eventRuleTitle('OUT', 'What this Event exposes directly'), outgoingRulesets.map(ruleset => eventRuleGroupNode(ruleset, 'event', property.id))]),
+      SDOM.h('section', { className: 'event-rule-column' }, [eventRuleTitle('OUT', 'What this Event exposes directly'), outgoingRulesets.map(ruleset => eventRuleGroupNode(ruleset, 'event', property.id))]),
     ]),
   ]);
-  ui.replace(modal, shell);
+  SDOM.replace(modal, shell);
   modal.hidden = false;
 }
 function openEventRuleEditor(eventRef) {
@@ -239,7 +227,7 @@ function closeEventRuleEditor() {
   eventRuleEditor.eventRef = null;
   const modal = $('#eventRuleEditor');
   modal.hidden = true;
-  eventUi().replace(modal);
+  SDOM.replace(modal);
 }
 function refreshEventRuleEditor(message) {
   status(message);
@@ -302,3 +290,14 @@ ensureEventRuleSection();
 ensureEventRuleModal();
 $('#eventRuleEditor').addEventListener('click', event => { if (event.target === $('#eventRuleEditor')) closeEventRuleEditor(); });
 window.addEventListener('keydown', event => { if (event.key === 'Escape' && eventRuleEditor.eventRef) closeEventRuleEditor(); });
+
+export const StructureEventRuleEditor = Object.freeze({
+  state: eventRuleEditor,
+  renderSection: renderEventRuleSection,
+  open: openEventRuleEditor,
+  close: closeEventRuleEditor,
+  links: eventRuleLinks,
+  subjectLinks: eventRuleSubjectLinks,
+  endpointField: eventRuleEndpointField,
+});
+registerService('eventEditor', StructureEventRuleEditor);
