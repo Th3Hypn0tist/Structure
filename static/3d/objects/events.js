@@ -1,5 +1,4 @@
 // Generic Event collection attached to a scene object.
-import { S3D } from '../core.js';
 import { Group } from './object.js';
 import { EventItem } from './event_item.js';
 
@@ -19,5 +18,4 @@ class Events extends Group {
   }
 }
 
-S3D.Events = Events;
 export { Events };
