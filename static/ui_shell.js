@@ -1,8 +1,8 @@
-// Structure application chrome. All DOM objects are created through SDOM.
+// Structure application chrome. All UI DOM objects are created through SDOM.
 import { SDOM } from './sdom.js';
 
 const ui = SDOM;
-const { h, button, input, select, textarea, field, row, stack, dialog, mount } = ui;
+const { h, button, input, select, textarea, field, row, dialog, mount } = ui;
 
 const divider = () => h('span', { className: 'divider' });
 const label = (text, control, className = '') => h('label', { className }, [text, control]);
@@ -121,7 +121,6 @@ const mountPopup = dialog({ id: 'mountAbstractionPopup', title: 'Mount Abstracti
 
 const selectionBox = h('div', { id: 'selectionBox', hidden: true });
 const help = h('div', { id: 'help', text: 'Double-click Entity: bind lookAt · LMB empty: move reference · RMB: orbit · wheel: zoom · Event: fire causal chain' });
-
 mount(document.body, [scene, gizmoLabels, toolbar, rightControls, entityEditor, settings, linkTypePopup, eventPopup, publishPopup, mountPopup, selectionBox, help]);
 
 const syncToolbarClearance = () => ui.vars(document.documentElement, { 'toolbar-clearance': `${Math.ceil(toolbar.getBoundingClientRect().bottom + 8)}px` });
@@ -143,7 +142,9 @@ function recordError(entry) {
   errors.push({ timestamp: new Date().toISOString(), ...entry });
   refreshErrorButton();
 }
-window.reportStructureError = (error, context = {}) => recordError({ type: context.type ?? 'caught_error', ...normalizeError(error), ...context });
+function reportStructureError(error, context = {}) {
+  recordError({ type: context.type ?? 'caught_error', ...normalizeError(error), ...context });
+}
 window.addEventListener('error', event => {
   if (event instanceof ErrorEvent) recordError({ type: 'runtime_error', message: event.message, stack: event.error?.stack ?? '', source: event.filename, line: event.lineno, column: event.colno });
   else if (event.target?.src || event.target?.href) recordError({ type: 'resource_error', message: `Failed to load resource: ${event.target.src || event.target.href}`, source: event.target.src || event.target.href });
@@ -158,7 +159,8 @@ errorButton.addEventListener('click', async () => {
   errorButton.textContent = `COPIED ${errors.length}`;
   setTimeout(refreshErrorButton, 900);
 });
-window.StructureErrorLog = errors;
 refreshErrorButton();
 
 export const StructureUiShell = Object.freeze({ toolbar, rightControls, entityEditor, settings });
+export const StructureErrorLog = errors;
+export { reportStructureError };
