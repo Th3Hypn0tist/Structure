@@ -2,6 +2,14 @@ const canvas = document.querySelector('#scene');
 const gl = canvas.getContext('webgl2', { antialias: true });
 if (!gl) throw new Error('WebGL2 required');
 
+const core = window.StructureCore;
+if (!core?.WorkspaceRead) throw new Error('StructureCore WorkspaceRead must load before app');
+if (!window.S3D?.Vec3 || !window.S3D?.Mat4) throw new Error('S3D math must load before app');
+const { WorkspaceRead } = core;
+const V = window.S3D.Vec3;
+const Mat4 = window.S3D.Mat4;
+const { requiredObject, requiredArray, requiredNumber } = WorkspaceRead;
+
 const $ = selector => {
   const element = document.querySelector(selector);
   if (!element) throw new Error(`required DOM element missing: ${selector}`);
@@ -10,61 +18,11 @@ const $ = selector => {
 const status = text => { $('#status').textContent = text; };
 const appUi = () => window.SDOM;
 
-const V = {
-  add: (a, b) => a.map((value, index) => value + b[index]),
-  sub: (a, b) => a.map((value, index) => value - b[index]),
-  mul: (a, scalar) => a.map(value => value * scalar),
-  dot: (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0),
-  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  length: value => Math.hypot(...value),
-  norm: value => {
-    const length = Math.hypot(...value);
-    if (length <= 1e-12) throw new Error('cannot normalize zero-length vector');
-    return value.map(component => component / length);
-  },
-};
-
-function requiredObject(parent, field, context) {
-  const value = parent[field];
-  if (!value || Array.isArray(value) || typeof value !== 'object') throw new Error(`${context}.${field} must be an object`);
-  return value;
-}
-function requiredArray(parent, field, context) {
-  const value = parent[field];
-  if (!Array.isArray(value)) throw new Error(`${context}.${field} must be an array`);
-  return value;
-}
-function requiredNumber(parent, field, context) {
-  const value = parent[field];
-  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${context}.${field} must be numeric`);
-  return value;
-}
-
-function m4(a, b) {
-  const out = new Array(16).fill(0);
-  for (let column = 0; column < 4; column++) for (let row = 0; row < 4; row++) for (let k = 0; k < 4; k++) out[column * 4 + row] += a[k * 4 + row] * b[column * 4 + k];
-  return out;
-}
-function perspective(fov, aspect, near, far) {
-  const scale = 1 / Math.tan(fov * Math.PI / 360);
-  return [scale / aspect, 0, 0, 0, 0, scale, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
-}
-function lookAt(position, target) {
-  const z = V.norm(V.sub(position, target));
-  let x = V.cross([0, 1, 0], z);
-  x = V.length(x) < 1e-6 ? [1, 0, 0] : V.norm(x);
-  const y = V.cross(z, x);
-  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -V.dot(x, position), -V.dot(y, position), -V.dot(z, position), 1];
-}
-function model(position, scale) { return [scale[0], 0, 0, 0, 0, scale[1], 0, 0, 0, 0, scale[2], 0, position[0], position[1], position[2], 1]; }
-function project(point, matrix) {
-  const [x, y, z] = point;
-  const clipX = matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12];
-  const clipY = matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13];
-  const clipW = matrix[3] * x + matrix[7] * y + matrix[11] * z + matrix[15];
-  if (clipW <= 0) return null;
-  return [(clipX / clipW * .5 + .5) * canvas.width, (-clipY / clipW * .5 + .5) * canvas.height, clipW];
-}
+function m4(a, b) { return Mat4.multiply(a, b); }
+function perspective(fov, aspect, near, far) { return Mat4.perspective(fov, aspect, near, far); }
+function lookAt(position, target) { return Mat4.lookAt(position, target); }
+function model(position, scale) { return Mat4.model(position, scale); }
+function project(point, matrix) { return Mat4.project(point, matrix, canvas.width, canvas.height); }
 
 const vertexShader = `#version 300 es
 in vec3 p; uniform mat4 mvp; uniform vec3 color; out vec3 c;
@@ -112,20 +70,11 @@ let dragAxis = null;
 let linkSource = null;
 let linkTarget = null;
 
-function assertWorkspace() {
-  if (!ws) throw new Error('workspace is not loaded');
-  requiredArray(ws, 'entities', 'workspace');
-  requiredArray(ws, 'node_types', 'workspace');
-  requiredArray(ws, 'rulesets', 'workspace');
-  requiredArray(ws, 'color_spaces', 'workspace');
-  requiredObject(ws, 'camera', 'workspace');
-  requiredObject(ws, 'settings', 'workspace');
-  return ws;
-}
-function viewSettings() { return requiredObject(assertWorkspace().settings, 'view_defaults', 'settings'); }
-function cameraSettings() { return requiredObject(assertWorkspace().settings, 'camera_defaults', 'settings'); }
-function linkSettings() { return requiredObject(assertWorkspace().settings, 'link_visualization', 'settings'); }
-function eventSettings() { return requiredObject(assertWorkspace().settings, 'event_playback', 'settings'); }
+function assertWorkspace() { return WorkspaceRead.assertWorkspace(ws); }
+function viewSettings() { return WorkspaceRead.viewSettings(assertWorkspace()); }
+function cameraSettings() { return WorkspaceRead.cameraSettings(assertWorkspace()); }
+function linkSettings() { return WorkspaceRead.linkSettings(assertWorkspace()); }
+function eventSettings() { return WorkspaceRead.eventSettings(assertWorkspace()); }
 function nodeMasterSize() { return requiredNumber(viewSettings(), 'node_master_size', 'settings.view_defaults'); }
 function nodeHalfSize() { return .45 * nodeMasterSize(); }
 function gridSize() { return requiredNumber(viewSettings(), 'grid_size', 'settings.view_defaults'); }
