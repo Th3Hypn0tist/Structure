@@ -43,14 +43,19 @@ class LinkAuthoringTests(unittest.TestCase):
         self.assertIn("dataset.dirty", SOURCE)
 
     def test_link_authoring_has_one_explicit_integration_contract(self):
-        self.assertIn("window.StructureLinkAuthoring = Object.freeze", SOURCE)
+        self.assertIn("export const StructureLinkAuthoring = Object.freeze", SOURCE)
+        self.assertIn("window.StructureLinkAuthoring = StructureLinkAuthoring", SOURCE)
         self.assertIn("window.StructureLinkAuthoring.openTypePopup()", APP_JS)
         self.assertIn("window.StructureLinkAuthoring.resetCreation()", APP_JS)
         for legacy in ("openLinkTypePopup =", "createLink =", "updateButtons = function", "inspect = function", "clearLink = function"):
             self.assertNotIn(legacy, SOURCE)
 
-    def test_link_authoring_module_is_loaded_and_served(self):
-        self.assertIn("'./link_authoring.js'", BOOTSTRAP)
+    def test_link_authoring_is_native_module_and_served(self):
+        self.assertIn("import { SDOM } from './sdom.js';", SOURCE)
+        self.assertIn("import { StructureCanonicalDeletion } from './canonical_deletion.js';", SOURCE)
+        self.assertIn("await import('./link_authoring.js')", BOOTSTRAP)
+        classic_block = BOOTSTRAP.split('const CLASSIC_MODULES', 1)[1].split(']);', 1)[0]
+        self.assertNotIn("'./link_authoring.js'", classic_block)
         self.assertIn('path.startswith("/static/")', APP)
         self.assertTrue((ROOT / 'static' / 'link_authoring.js').is_file())
 
