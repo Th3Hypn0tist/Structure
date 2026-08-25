@@ -1,109 +1,44 @@
-const canvas = document.querySelector('#scene');
-const gl = canvas.getContext('webgl2', { antialias: true });
-if (!gl) throw new Error('WebGL2 required');
+// Structure host application: workspace/camera/input orchestration only.
+import {
+  SDOM, Vec3 as V, Mat4, WorkspaceRead, state, $, status,
+  assertWorkspace, viewSettings, cameraSettings, linkSettings, eventSettings,
+  nodeMasterSize, nodeHalfSize, gridSize, rulesetMap, linkProperties,
+  canonicalIndex, entityForCanonicalRef, nextId, fetchJson, maybeService,
+  setSelection, clearSelection, toggleSelection as toggleSelectionState, setActiveEntity,
+} from './structure_runtime.js';
+import { Drawing } from './drawing.js';
+import { DirectSceneRenderer } from './scene_renderer.js';
+import { reportStructureError } from './ui_shell.js';
 
-const core = window.StructureCore;
-if (!core?.WorkspaceRead) throw new Error('StructureCore WorkspaceRead must load before app');
-if (!window.S3D?.Vec3 || !window.S3D?.Mat4) throw new Error('S3D math must load before app');
-const { WorkspaceRead } = core;
-const V = window.S3D.Vec3;
-const Mat4 = window.S3D.Mat4;
-const { requiredObject, requiredArray, requiredNumber } = WorkspaceRead;
-
-const $ = selector => {
-  const element = document.querySelector(selector);
-  if (!element) throw new Error(`required DOM element missing: ${selector}`);
-  return element;
-};
-const status = text => { $('#status').textContent = text; };
-const appUi = () => window.SDOM;
+const canvas = $('#scene');
 
 function m4(a, b) { return Mat4.multiply(a, b); }
 function perspective(fov, aspect, near, far) { return Mat4.perspective(fov, aspect, near, far); }
 function lookAt(position, target) { return Mat4.lookAt(position, target); }
 function model(position, scale) { return Mat4.model(position, scale); }
-function project(point, matrix) { return Mat4.project(point, matrix, canvas.width, canvas.height); }
+function project(point, matrix = viewProjection()) { return Mat4.project(point, matrix, canvas.width, canvas.height); }
 
-const vertexShader = `#version 300 es
-in vec3 p; uniform mat4 mvp; uniform vec3 color; out vec3 c;
-void main(){ c=color; gl_Position=mvp*vec4(p,1.0); }`;
-const fragmentShader = `#version 300 es
-precision highp float; in vec3 c; out vec4 o;
-void main(){ o=vec4(c,1.0); }`;
-function compileShader(type, source) {
-  const shader = gl.createShader(type);
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
-  return shader;
+function lookAtEntity() {
+  return state.lookAtEntityId ? assertWorkspace().entities.find(entity => entity.id === state.lookAtEntityId) ?? null : null;
 }
-const program = gl.createProgram();
-gl.attachShader(program, compileShader(gl.VERTEX_SHADER, vertexShader));
-gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, fragmentShader));
-gl.linkProgram(program);
-if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
-gl.useProgram(program);
-const loc = { position: gl.getAttribLocation(program, 'p'), mvp: gl.getUniformLocation(program, 'mvp'), color: gl.getUniformLocation(program, 'color') };
-
-const cubeVertices = new Float32Array([-1,-1,-1, 1,-1,-1, 1,1,-1, -1,1,-1, -1,-1,1, 1,-1,1, 1,1,1, -1,1,1]);
-const cubeFaces = new Uint16Array([0,2,1, 0,3,2, 4,5,6, 4,6,7, 0,4,7, 0,7,3, 1,2,6, 1,6,5, 0,1,5, 0,5,4, 3,7,6, 3,6,2]);
-const cubeEdges = new Uint16Array([0,1,1,2,2,3,3,0,4,5,5,6,6,7,7,4,0,4,1,5,2,6,3,7]);
-const vertexBuffer = gl.createBuffer(), faceBuffer = gl.createBuffer(), edgeBuffer = gl.createBuffer(), lineBuffer = gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
-gl.bufferData(gl.ARRAY_BUFFER, cubeVertices, gl.STATIC_DRAW);
-gl.enableVertexAttribArray(loc.position);
-gl.vertexAttribPointer(loc.position, 3, gl.FLOAT, false, 0, 0);
-gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faceBuffer); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, cubeFaces, gl.STATIC_DRAW);
-gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, edgeBuffer); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, cubeEdges, gl.STATIC_DRAW);
-
-let ws = null;
-let selected = new Set();
-let activeEntityId = null;
-let lookAtEntityId = null;
-let hovered = null;
-let keys = new Set();
-let orbit = null;
-let pan = null;
-let boxSelection = null;
-let last = [0, 0];
-let dragAxis = null;
-let linkSource = null;
-let linkTarget = null;
-
-function assertWorkspace() { return WorkspaceRead.assertWorkspace(ws); }
-function viewSettings() { return WorkspaceRead.viewSettings(assertWorkspace()); }
-function cameraSettings() { return WorkspaceRead.cameraSettings(assertWorkspace()); }
-function linkSettings() { return WorkspaceRead.linkSettings(assertWorkspace()); }
-function eventSettings() { return WorkspaceRead.eventSettings(assertWorkspace()); }
-function nodeMasterSize() { return requiredNumber(viewSettings(), 'node_master_size', 'settings.view_defaults'); }
-function nodeHalfSize() { return .45 * nodeMasterSize(); }
-function gridSize() { return requiredNumber(viewSettings(), 'grid_size', 'settings.view_defaults'); }
-function nodeTypeMap() { return new Map(assertWorkspace().node_types.map(nodeType => [nodeType.id, nodeType])); }
-function rulesetMap() { return new Map(assertWorkspace().rulesets.map(ruleset => [ruleset.id, ruleset])); }
-function colorSpaceMap() { return new Map(assertWorkspace().color_spaces.map(colorSpace => [colorSpace.id, colorSpace])); }
-function linkProperties() { return assertWorkspace().entities.flatMap(owner => owner.properties.filter(property => property.property_type_ref === 'link').map(property => ({ owner, property }))); }
-function canonicalIndex() {
-  const index = new Map();
-  for (const entity of assertWorkspace().entities) {
-    index.set(entity.id, { ref: entity.id, kind: 'entity', owner: entity, object: entity });
-    for (const property of entity.properties) index.set(property.id, { ref: property.id, kind: 'property', propertyType: property.property_type_ref, owner: entity, object: property });
+function cameraReference() {
+  const entity = lookAtEntity();
+  if (entity) {
+    assertWorkspace().camera.reference = [...entity.position];
+    return entity.position;
   }
-  return index;
+  return assertWorkspace().camera.reference;
 }
-function entityForCanonicalRef(ref) { return canonicalIndex().get(ref)?.owner ?? null; }
-
+function detachLookAtReference() {
+  assertWorkspace().camera.reference = [...cameraReference()];
+  state.lookAtEntityId = null;
+  return assertWorkspace().camera.reference;
+}
 function freeForward() {
   const camera = assertWorkspace().camera;
   const cosine = Math.cos(camera.pitch);
   return [Math.sin(camera.yaw) * cosine, Math.sin(camera.pitch), -Math.cos(camera.yaw) * cosine];
 }
-function lookAtEntity() { return lookAtEntityId ? assertWorkspace().entities.find(entity => entity.id === lookAtEntityId) ?? null : null; }
-function cameraReference() {
-  const entity = lookAtEntity();
-  if (entity) { assertWorkspace().camera.reference = [...entity.position]; return entity.position; }
-  return assertWorkspace().camera.reference;
-}
-function detachLookAtReference() { assertWorkspace().camera.reference = [...cameraReference()]; lookAtEntityId = null; return assertWorkspace().camera.reference; }
 function viewForward() {
   const direction = V.sub(cameraReference(), assertWorkspace().camera.position);
   if (V.length(direction) <= 1e-6) throw new Error('camera position equals reference');
@@ -122,321 +57,730 @@ function syncCameraAnglesToActive() {
 function viewProjection() {
   const camera = assertWorkspace().camera;
   const settings = cameraSettings();
-  return m4(perspective(camera.fov, canvas.width / canvas.height, requiredNumber(settings, 'near_clip', 'settings.camera_defaults'), requiredNumber(settings, 'far_clip', 'settings.camera_defaults')), lookAt(camera.position, cameraReference()));
+  return m4(
+    perspective(
+      camera.fov,
+      canvas.width / Math.max(1, canvas.height),
+      WorkspaceRead.requiredNumber(settings, 'near_clip', 'settings.camera_defaults'),
+      WorkspaceRead.requiredNumber(settings, 'far_clip', 'settings.camera_defaults'),
+    ),
+    lookAt(camera.position, cameraReference()),
+  );
 }
+
+const directRenderer = new DirectSceneRenderer(canvas, viewProjection);
+const directDrawingBackend = Object.freeze({
+  clear: () => directRenderer.clear(),
+  box: (...args) => directRenderer.box(...args),
+  line: (...args) => directRenderer.line(...args),
+  text: (...args) => directRenderer.text(...args),
+  project: point => directRenderer.project(point),
+  screenBounds: (...args) => directRenderer.screenBounds(...args),
+  resize: () => directRenderer.resize(),
+});
+Drawing.setBackend(directDrawingBackend);
+
+function drawLine(...args) { return Drawing.line(...args); }
+function drawBox(...args) { return Drawing.box(...args); }
+function drawSceneText3D(...args) { return Drawing.text(...args); }
+function sceneWorldBoxScreenBounds(...args) { return Drawing.screenBounds(...args); }
+function resize() { return Drawing.resize(); }
 function worldPixelsAt(point) {
-  const vp = viewProjection(), density = devicePixelRatio || 1, origin = project(point, vp), right = project(V.add(point, cameraRight()), vp);
+  const vp = viewProjection();
+  const density = devicePixelRatio || 1;
+  const origin = project(point, vp);
+  const right = project(V.add(point, cameraRight()), vp);
   return origin && right ? Math.hypot(right[0] - origin[0], right[1] - origin[1]) / density : 0;
 }
 
-function bindCube() { gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer); gl.vertexAttribPointer(loc.position, 3, gl.FLOAT, false, 0, 0); }
-function drawLine(start, end, color) {
-  gl.bindBuffer(gl.ARRAY_BUFFER, lineBuffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([...start, ...end]), gl.DYNAMIC_DRAW);
-  gl.vertexAttribPointer(loc.position, 3, gl.FLOAT, false, 0, 0);
-  gl.uniformMatrix4fv(loc.mvp, false, new Float32Array(viewProjection()));
-  gl.uniform3fv(loc.color, color);
-  gl.drawArrays(gl.LINES, 0, 2);
-  bindCube();
-}
-function drawBox(position, scale, color, outline = false) {
-  gl.uniformMatrix4fv(loc.mvp, false, new Float32Array(m4(viewProjection(), model(position, scale))));
-  gl.uniform3fv(loc.color, color);
-  bindCube();
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, outline ? edgeBuffer : faceBuffer);
-  gl.drawElements(outline ? gl.LINES : gl.TRIANGLES, outline ? cubeEdges.length : cubeFaces.length, gl.UNSIGNED_SHORT, 0);
+function visibleEntityIds() {
+  return maybeService('projection', 'visibleEntityIds') ?? new Set(assertWorkspace().entities.map(entity => entity.id));
 }
 function selectionCentroid() {
-  const entities = assertWorkspace().entities.filter(entity => selected.has(entity.id));
+  const entities = assertWorkspace().entities.filter(entity => state.selected.has(entity.id));
   if (!entities.length) return null;
   return [0, 1, 2].map(axis => entities.reduce((sum, entity) => sum + entity.position[axis], 0) / entities.length);
 }
 function gizmoTips(center) {
   const length = 1.7 * Math.max(.75, nodeMasterSize());
-  return { x: [center[0] + length, center[1], center[2]], y: [center[0], center[1] + length, center[2]], z: [center[0], center[1], center[2] + length] };
+  return {
+    x: [center[0] + length, center[1], center[2]],
+    y: [center[0], center[1] + length, center[2]],
+    z: [center[0], center[1], center[2] + length],
+  };
 }
 function drawGizmo() {
   const center = selectionCentroid();
-  for (const id of ['gizmoX','gizmoY','gizmoZ']) $(`#${id}`).style.display = 'none';
+  for (const id of ['gizmoX', 'gizmoY', 'gizmoZ']) $(`#${id}`).style.display = 'none';
   if (!center) return;
-  const length = 1.45 * Math.max(.75, nodeMasterSize()), thickness = .055 * Math.max(.8, nodeMasterSize());
-  drawBox([center[0] + length/2, center[1], center[2]], [length/2, thickness, thickness], [1,.15,.15]);
-  drawBox([center[0], center[1] + length/2, center[2]], [thickness, length/2, thickness], [.15,1,.15]);
-  drawBox([center[0], center[1], center[2] + length/2], [thickness, thickness, length/2], [.15,.4,1]);
+  const length = 1.45 * Math.max(.75, nodeMasterSize());
+  const thickness = .055 * Math.max(.8, nodeMasterSize());
+  drawBox([center[0] + length / 2, center[1], center[2]], [length / 2, thickness, thickness], [1,.15,.15]);
+  drawBox([center[0], center[1] + length / 2, center[2]], [thickness, length / 2, thickness], [.15,1,.15]);
+  drawBox([center[0], center[1], center[2] + length / 2], [thickness, thickness, length / 2], [.15,.4,1]);
   for (const [axis, point] of Object.entries(gizmoTips(center))) {
-    const screen = project(point, viewProjection());
+    const screen = project(point);
     if (!screen) continue;
     const label = $(`#gizmo${axis.toUpperCase()}`);
     label.style.display = 'block';
-    label.style.left = `${screen[0]/(devicePixelRatio||1)-14}px`;
-    label.style.top = `${screen[1]/(devicePixelRatio||1)-7}px`;
+    label.style.left = `${screen[0] / (devicePixelRatio || 1) - 14}px`;
+    label.style.top = `${screen[1] / (devicePixelRatio || 1) - 7}px`;
   }
 }
 function drawGrid() {
   if (!viewSettings().grid_visible) return;
-  const spacing = gridSize(), half = 30;
-  for (let i = -Math.floor(half/spacing); i <= Math.floor(half/spacing); i++) {
-    const value = i * spacing, color = i % 5 === 0 ? [.16,.19,.24] : [.09,.11,.14];
-    drawLine([-half,0,value],[half,0,value],color);
-    drawLine([value,0,-half],[value,0,half],color);
+  const spacing = gridSize();
+  const half = 30;
+  for (let index = -Math.floor(half / spacing); index <= Math.floor(half / spacing); index++) {
+    const value = index * spacing;
+    const color = index % 5 === 0 ? [.16,.19,.24] : [.09,.11,.14];
+    drawLine([-half, 0, value], [half, 0, value], color);
+    drawLine([value, 0, -half], [value, 0, half], color);
   }
 }
-function render() {
-  resize();
-  gl.viewport(0,0,canvas.width,canvas.height);
-  gl.clearColor(.035,.045,.065,1);
-  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST);
-  gl.disable(gl.CULL_FACE);
+function renderBase() {
+  Drawing.clear();
+  if (!state.workspace) return;
   drawGrid();
-  const visible = visibleEntityIds(), half = nodeHalfSize();
+  const visible = visibleEntityIds();
+  const half = nodeHalfSize();
   for (const entity of assertWorkspace().entities) {
     if (!visible.has(entity.id)) continue;
     let color = [.22,.27,.35];
-    if (entity.id === hovered) color = [.31,.39,.5];
-    if (selected.has(entity.id)) color = [.12,.46,.78];
-    if (entity.id === linkSource) color = [.78,.42,.08];
-    if (entity.id === linkTarget) color = [.58,.25,.78];
-    drawBox(entity.position,[half,half,half],color);
-    if (selected.has(entity.id) || entity.id === linkSource || entity.id === linkTarget) drawBox(entity.position,[half+.01*nodeMasterSize(),half+.01*nodeMasterSize(),half+.01*nodeMasterSize()],entity.id===activeEntityId?[.95,.98,1]:[.7,.9,1],true);
+    if (entity.id === state.hovered) color = [.31,.39,.5];
+    if (state.selected.has(entity.id)) color = [.12,.46,.78];
+    if (entity.id === state.linkSource) color = [.78,.42,.08];
+    if (entity.id === state.linkTarget) color = [.58,.25,.78];
+    drawBox(entity.position, [half, half, half], color);
+    if (state.selected.has(entity.id) || entity.id === state.linkSource || entity.id === state.linkTarget) {
+      const edge = half + .01 * nodeMasterSize();
+      drawBox(entity.position, [edge, edge, edge], entity.id === state.activeEntityId ? [.95,.98,1] : [.7,.9,1], true);
+    }
   }
   drawGizmo();
 }
-function resize() {
-  const density = devicePixelRatio || 1, width = Math.floor(canvas.clientWidth*density), height = Math.floor(canvas.clientHeight*density);
-  if (canvas.width !== width || canvas.height !== height) { canvas.width=width; canvas.height=height; }
-}
+
 function fitWorkspaceToView() {
   const entities = assertWorkspace().entities;
   if (!entities.length) return;
   resize();
   if (canvas.width <= 0 || canvas.height <= 0) throw new Error('fit to view requires a non-zero viewport');
-  const half = nodeHalfSize(), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  const half = nodeHalfSize();
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
   for (const entity of entities) for (let axis = 0; axis < 3; axis++) {
     min[axis] = Math.min(min[axis], entity.position[axis] - half);
     max[axis] = Math.max(max[axis], entity.position[axis] + half);
   }
-  const center = [0, 1, 2].map(axis => (min[axis] + max[axis]) / 2), camera = assertWorkspace().camera;
-  const backward = V.norm(V.sub(camera.position, camera.reference)), forward = V.mul(backward, -1);
+  const center = [0, 1, 2].map(axis => (min[axis] + max[axis]) / 2);
+  const camera = assertWorkspace().camera;
+  const backward = V.norm(V.sub(camera.position, camera.reference));
+  const forward = V.mul(backward, -1);
   let right = V.cross(forward, [0, 1, 0]);
   right = V.length(right) <= 1e-6 ? [1, 0, 0] : V.norm(right);
   const up = V.norm(V.cross(right, forward));
-  const verticalHalfFov = camera.fov * Math.PI / 360, horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * (canvas.width / canvas.height));
-  const tanVertical = Math.tan(verticalHalfFov), tanHorizontal = Math.tan(horizontalHalfFov);
+  const verticalHalfFov = camera.fov * Math.PI / 360;
+  const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * (canvas.width / canvas.height));
+  const tanVertical = Math.tan(verticalHalfFov);
+  const tanHorizontal = Math.tan(horizontalHalfFov);
   if (tanVertical <= 0 || tanHorizontal <= 0) throw new Error('fit to view requires a valid camera FOV');
-  let distance = 0, nearestOffset = -Infinity, farthestOffset = Infinity;
+  let distance = 0;
+  let nearestOffset = -Infinity;
+  let farthestOffset = Infinity;
   for (const x of [min[0], max[0]]) for (const y of [min[1], max[1]]) for (const z of [min[2], max[2]]) {
-    const offset = V.sub([x, y, z], center), lateral = Math.abs(V.dot(offset, right)), vertical = Math.abs(V.dot(offset, up)), towardCamera = V.dot(offset, backward);
+    const offset = V.sub([x, y, z], center);
+    const lateral = Math.abs(V.dot(offset, right));
+    const vertical = Math.abs(V.dot(offset, up));
+    const towardCamera = V.dot(offset, backward);
     distance = Math.max(distance, towardCamera + lateral / tanHorizontal, towardCamera + vertical / tanVertical);
     nearestOffset = Math.max(nearestOffset, towardCamera);
     farthestOffset = Math.min(farthestOffset, towardCamera);
   }
-  const nearClip = requiredNumber(cameraSettings(), 'near_clip', 'settings.camera_defaults'), farClip = requiredNumber(cameraSettings(), 'far_clip', 'settings.camera_defaults');
+  const nearClip = WorkspaceRead.requiredNumber(cameraSettings(), 'near_clip', 'settings.camera_defaults');
+  const farClip = WorkspaceRead.requiredNumber(cameraSettings(), 'far_clip', 'settings.camera_defaults');
   distance = Math.max(distance * 1.18, nearestOffset + nearClip * 2);
   if (distance - farthestOffset >= farClip) throw new Error('fit to view exceeds camera far_clip');
-  lookAtEntityId = null;
+  state.lookAtEntityId = null;
   camera.reference = center;
   camera.position = V.add(center, V.mul(backward, distance));
   syncCameraAnglesToActive();
 }
-function entityScreenBounds(entity, vp) {
-  const scale=nodeHalfSize(), points=[];
-  for (const x of [-scale,scale]) for (const y of [-scale,scale]) for (const z of [-scale,scale]) {
-    const point=project([entity.position[0]+x,entity.position[1]+y,entity.position[2]+z],vp);
-    if(point) points.push(point);
+function entityScreenBounds(entity, vp = viewProjection()) {
+  const scale = nodeHalfSize();
+  const points = [];
+  for (const x of [-scale, scale]) for (const y of [-scale, scale]) for (const z of [-scale, scale]) {
+    const point = project([entity.position[0] + x, entity.position[1] + y, entity.position[2] + z], vp);
+    if (point) points.push(point);
   }
-  if(!points.length) return null;
-  return {minX:Math.min(...points.map(point=>point[0])),maxX:Math.max(...points.map(point=>point[0])),minY:Math.min(...points.map(point=>point[1])),maxY:Math.max(...points.map(point=>point[1])),depth:Math.min(...points.map(point=>point[2]))};
+  if (!points.length) return null;
+  return {
+    minX: Math.min(...points.map(point => point[0])), maxX: Math.max(...points.map(point => point[0])),
+    minY: Math.min(...points.map(point => point[1])), maxY: Math.max(...points.map(point => point[1])),
+    depth: Math.min(...points.map(point => point[2])),
+  };
+}
+function densePickEntity(clientX, clientY) {
+  const density = devicePixelRatio || 1;
+  const x = clientX * density;
+  const y = clientY * density;
+  const vp = viewProjection();
+  const visible = visibleEntityIds();
+  const workspace = assertWorkspace();
+  const camera = workspace.camera;
+  const forward = viewForward();
+  const half = nodeHalfSize();
+  const broadRadius = Math.sqrt(3) * half;
+  const projectionScale = canvas.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+  const candidates = [];
+  for (const entity of workspace.entities) {
+    if (!visible.has(entity.id)) continue;
+    const offset = V.sub(entity.position, camera.position);
+    const depth = V.dot(offset, forward);
+    if (depth <= 1e-6) continue;
+    const projected = project(entity.position, vp);
+    if (!projected) continue;
+    const radius = broadRadius * projectionScale / depth + 5 * density;
+    if (Math.abs(projected[0] - x) <= radius && Math.abs(projected[1] - y) <= radius) candidates.push(entity);
+  }
+  let winner = null;
+  let best = Infinity;
+  for (const entity of candidates) {
+    const bounds = entityScreenBounds(entity, vp);
+    if (bounds && x >= bounds.minX - 4 * density && x <= bounds.maxX + 4 * density && y >= bounds.minY - 4 * density && y <= bounds.maxY + 4 * density && bounds.depth < best) {
+      winner = entity;
+      best = bounds.depth;
+    }
+  }
+  return winner;
 }
 function pickEntity(clientX, clientY) {
-  const density=devicePixelRatio||1, x=clientX*density, y=clientY*density, vp=viewProjection(), visible=visibleEntityIds();
-  let winner=null,best=Infinity;
-  for(const entity of assertWorkspace().entities){
-    if(!visible.has(entity.id)) continue;
-    const bounds=entityScreenBounds(entity,vp);
-    if(bounds&&x>=bounds.minX-4*density&&x<=bounds.maxX+4*density&&y>=bounds.minY-4*density&&y<=bounds.maxY+4*density&&bounds.depth<best){winner=entity;best=bounds.depth;}
+  if (assertWorkspace().entities.length >= 500) return densePickEntity(clientX, clientY);
+  const density = devicePixelRatio || 1;
+  const x = clientX * density;
+  const y = clientY * density;
+  const vp = viewProjection();
+  const visible = visibleEntityIds();
+  let winner = null;
+  let best = Infinity;
+  for (const entity of assertWorkspace().entities) {
+    if (!visible.has(entity.id)) continue;
+    const bounds = entityScreenBounds(entity, vp);
+    if (bounds && x >= bounds.minX - 4 * density && x <= bounds.maxX + 4 * density && y >= bounds.minY - 4 * density && y <= bounds.maxY + 4 * density && bounds.depth < best) {
+      winner = entity;
+      best = bounds.depth;
+    }
   }
   return winner;
 }
 function gizmoAxisHit(clientX, clientY) {
-  const center=selectionCentroid(); if(!center)return null;
-  const density=devicePixelRatio||1,x=clientX*density,y=clientY*density,origin=project(center,viewProjection()); if(!origin)return null;
-  let winner=null,best=22*density;
-  for(const [axis,point] of Object.entries(gizmoTips(center))){
-    const screen=project(point,viewProjection()); if(!screen)continue;
-    const vx=screen[0]-origin[0],vy=screen[1]-origin[1],wx=x-origin[0],wy=y-origin[1],den=vx*vx+vy*vy;
-    if(den<1e-8)continue;
-    const t=Math.max(0,Math.min(1,(wx*vx+wy*vy)/den)),distance=Math.hypot(x-(origin[0]+vx*t),y-(origin[1]+vy*t));
-    if(distance<best){best=distance;winner=axis;}
+  const center = selectionCentroid();
+  if (!center) return null;
+  const density = devicePixelRatio || 1;
+  const x = clientX * density;
+  const y = clientY * density;
+  const origin = project(center);
+  if (!origin) return null;
+  let winner = null;
+  let best = 22 * density;
+  for (const [axis, point] of Object.entries(gizmoTips(center))) {
+    const screen = project(point);
+    if (!screen) continue;
+    const vx = screen[0] - origin[0];
+    const vy = screen[1] - origin[1];
+    const wx = x - origin[0];
+    const wy = y - origin[1];
+    const denominator = vx * vx + vy * vy;
+    if (denominator < 1e-8) continue;
+    const t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / denominator));
+    const distance = Math.hypot(x - (origin[0] + vx * t), y - (origin[1] + vy * t));
+    if (distance < best) { best = distance; winner = axis; }
   }
   return winner;
 }
 
-function setActiveEntity(id){activeEntityId=id&&selected.has(id)?id:null;}
-function normalizeActiveSelection(){if(activeEntityId&&selected.has(activeEntityId))return;const remaining=[...selected];activeEntityId=remaining.length?remaining.at(-1):null;}
-function toggleSelection(ids){
-  for(const id of Array.isArray(ids)?ids:[ids]){if(selected.has(id))selected.delete(id);else{selected.add(id);activeEntityId=id;}}
-  normalizeActiveSelection();inspect();updateButtons();
-}
-function selectionBoxElement(){ return $('#selectionBox'); }
-function updateSelectionBoxOverlay(box){
-  const element=selectionBoxElement(),left=Math.min(box.startX,box.currentX),top=Math.min(box.startY,box.currentY),width=Math.abs(box.currentX-box.startX),height=Math.abs(box.currentY-box.startY);
-  element.hidden=false;element.style.display='block';element.style.left=`${left}px`;element.style.top=`${top}px`;element.style.width=`${width}px`;element.style.height=`${height}px`;
-}
-function clearSelectionBoxOverlay(){const element=selectionBoxElement();element.hidden=true;element.style.display='none';}
-function entitiesInSelectionBox(box){
-  const density=devicePixelRatio||1,left=Math.min(box.startX,box.currentX)*density,right=Math.max(box.startX,box.currentX)*density,top=Math.min(box.startY,box.currentY)*density,bottom=Math.max(box.startY,box.currentY)*density,vp=viewProjection(),visible=visibleEntityIds();
-  return assertWorkspace().entities.filter(entity=>{if(!visible.has(entity.id))return false;const center=project(entity.position,vp);return center&&center[0]>=left&&center[0]<=right&&center[1]>=top&&center[1]<=bottom;});
-}
-function inspect(){
-  const ui=appUi(), root=$('#selection'), entities=assertWorkspace().entities.filter(entity=>selected.has(entity.id));
-  if(!entities.length) ui.replace(root,'No selection');
+function inspect() {
+  const root = $('#selection');
+  const entities = assertWorkspace().entities.filter(entity => state.selected.has(entity.id));
+  if (!entities.length) SDOM.replace(root, 'No selection');
   else {
-    const nodes=[ui.h('div',{className:'selection-count',text:`${entities.length} selected`}),ui.h('div',{className:'selected-list'},entities.map(entity=>ui.h('code',{text:`${entity.id===activeEntityId?'● ':''}${entity.id}`})))];
-    if(entities.length===1){
-      const entity=entities[0];
-      for(const {property} of linkProperties().filter(({property})=>entityForCanonicalRef(property.value.parent_ref)?.id===entity.id||entityForCanonicalRef(property.value.child_ref)?.id===entity.id)){
-        const ruleset=rulesetMap().get(property.ruleset_ref);
-        if(!ruleset)throw new Error(`Ruleset unresolved: ${property.ruleset_ref}`);
-        const remove=ui.button('×',{className:'canonical-link-delete',title:`Delete ${property.id}`,on:{click:event=>{event.preventDefault();event.stopPropagation();window.StructureCanonicalDeletion.deleteLink(property.id);}}});
-        nodes.push(ui.h('div',{className:'link-row canonical-delete-ready'},[ui.h('span'),ui.h('span',{},[`${ruleset.name}: `,ui.h('code',{text:`${property.value.parent_ref} → ${property.value.child_ref}`})]),remove]));
+    const nodes = [
+      SDOM.h('div', { className: 'selection-count', text: `${entities.length} selected` }),
+      SDOM.h('div', { className: 'selected-list' }, entities.map(entity => SDOM.h('code', { text: `${entity.id === state.activeEntityId ? '● ' : ''}${entity.id}` }))),
+    ];
+    if (entities.length === 1) {
+      const entity = entities[0];
+      for (const { property } of linkProperties().filter(({ property }) => entityForCanonicalRef(property.value.parent_ref)?.id === entity.id || entityForCanonicalRef(property.value.child_ref)?.id === entity.id)) {
+        const ruleset = rulesetMap().get(property.ruleset_ref);
+        if (!ruleset) throw new Error(`Ruleset unresolved: ${property.ruleset_ref}`);
+        const remove = SDOM.button('×', { className: 'canonical-link-delete', title: `Delete ${property.id}`, on: { click: event => {
+          event.preventDefault();
+          event.stopPropagation();
+          maybeService('deletion', 'deleteLink', property.id);
+        } } });
+        nodes.push(SDOM.h('div', { className: 'link-row canonical-delete-ready' }, [SDOM.h('span'), SDOM.h('span', {}, [`${ruleset.name}: `, SDOM.h('code', { text: `${property.value.parent_ref} → ${property.value.child_ref}` })]), remove]));
       }
     }
-    ui.replace(root,nodes);
+    SDOM.replace(root, nodes);
   }
-  renderEntityEditor();
-  renderEventRuleSection();
-  window.StructureLinkAuthoring.renderPanel();
+  maybeService('entityEditor', 'render');
+  maybeService('eventEditor', 'renderSection');
+  maybeService('linkAuthoring', 'renderPanel');
 }
-function updateButtons(){
-  $('#addLink').disabled=selected.size===0;
-  $('#addEvent').disabled=selected.size!==1;
-  $('#deleteEntity').disabled=selected.size===0;
+function updateButtons() {
+  $('#addLink').disabled = state.selected.size === 0;
+  $('#addEvent').disabled = state.selected.size !== 1;
+  $('#deleteEntity').disabled = state.selected.size === 0;
 }
-function nextId(prefix){const used=new Set([...assertWorkspace().entities.map(entity=>entity.id),...assertWorkspace().entities.flatMap(entity=>entity.properties.map(property=>property.id))]);let index=1,id;do{id=`${prefix}_${String(index++).padStart(4,'0')}`;}while(used.has(id));return id;}
-function clearLink(){
-  linkSource=null;
-  linkTarget=null;
-  window.StructureLinkAuthoring.resetCreation();
-  $('#linkTypePopup').hidden=true;
+function toggleSelection(ids) {
+  toggleSelectionState(ids);
+  inspect();
+  updateButtons();
+}
+function clearLink() {
+  state.linkSource = null;
+  state.linkTarget = null;
+  maybeService('linkAuthoring', 'resetCreation');
+  $('#linkTypePopup').hidden = true;
   status('ready');
 }
 
-function beginOrbit(clientX,clientY){const target=cameraReference(),offset=V.sub(assertWorkspace().camera.position,target),radius=V.length(offset);if(radius<.25)throw new Error('camera orbit radius is too small');orbit={radius,azimuth:Math.atan2(offset[0],offset[2]),elevation:Math.asin(Math.max(-1,Math.min(1,offset[1]/radius)))};last=[clientX,clientY];}
-function updateOrbit(clientX,clientY){const sensitivity=requiredNumber(cameraSettings(),'mouse_sensitivity','settings.camera_defaults'),dx=clientX-last[0],dy=clientY-last[1];last=[clientX,clientY];const target=cameraReference();orbit.azimuth-=dx*sensitivity;orbit.elevation=Math.max(-1.52,Math.min(1.52,orbit.elevation+dy*sensitivity));const horizontal=Math.cos(orbit.elevation)*orbit.radius;assertWorkspace().camera.position=[target[0]+Math.sin(orbit.azimuth)*horizontal,target[1]+Math.sin(orbit.elevation)*orbit.radius,target[2]+Math.cos(orbit.azimuth)*horizontal];syncCameraAnglesToActive();}
-function beginAxisDrag(axis,clientX,clientY){
-  const center=selectionCentroid();if(!center)throw new Error('axis drag requires selection');
-  const vector=axis==='x'?[1,0,0]:axis==='y'?[0,1,0]:[0,0,1],origin=project(center,viewProjection()),tip=project(V.add(center,vector),viewProjection());if(!origin||!tip)throw new Error(`axis ${axis} cannot be projected`);
-  const density=devicePixelRatio||1,dx=(tip[0]-origin[0])/density,dy=(tip[1]-origin[1])/density,pixels=Math.hypot(dx,dy);if(pixels<2){status(`axis ${axis.toUpperCase()} is nearly point-on; rotate camera to drag`);return;}
-  dragAxis={axisIndex:{x:0,y:1,z:2}[axis],total:0,screenDirection:[dx/pixels,dy/pixels],worldPerPixel:1/pixels,startPositions:new Map(assertWorkspace().entities.filter(entity=>selected.has(entity.id)).map(entity=>[entity.id,[...entity.position]]))};last=[clientX,clientY];
+function selectionBoxElement() { return $('#selectionBox'); }
+function updateSelectionBoxOverlay(box) {
+  const element = selectionBoxElement();
+  const left = Math.min(box.startX, box.currentX);
+  const top = Math.min(box.startY, box.currentY);
+  element.hidden = false;
+  element.style.display = 'block';
+  element.style.left = `${left}px`;
+  element.style.top = `${top}px`;
+  element.style.width = `${Math.abs(box.currentX - box.startX)}px`;
+  element.style.height = `${Math.abs(box.currentY - box.startY)}px`;
+}
+function clearSelectionBoxOverlay() {
+  const element = selectionBoxElement();
+  element.hidden = true;
+  element.style.display = 'none';
+}
+function entitiesInSelectionBox(box) {
+  const density = devicePixelRatio || 1;
+  const left = Math.min(box.startX, box.currentX) * density;
+  const right = Math.max(box.startX, box.currentX) * density;
+  const top = Math.min(box.startY, box.currentY) * density;
+  const bottom = Math.max(box.startY, box.currentY) * density;
+  const vp = viewProjection();
+  const visible = visibleEntityIds();
+  return assertWorkspace().entities.filter(entity => {
+    if (!visible.has(entity.id)) return false;
+    const center = project(entity.position, vp);
+    return center && center[0] >= left && center[0] <= right && center[1] >= top && center[1] <= bottom;
+  });
+}
+function beginOrbit(clientX, clientY) {
+  const target = cameraReference();
+  const offset = V.sub(assertWorkspace().camera.position, target);
+  const radius = V.length(offset);
+  if (radius < .25) throw new Error('camera orbit radius is too small');
+  state.orbit = { radius, azimuth: Math.atan2(offset[0], offset[2]), elevation: Math.asin(Math.max(-1, Math.min(1, offset[1] / radius))) };
+  state.lastPointer = [clientX, clientY];
+}
+function updateOrbit(clientX, clientY) {
+  const sensitivity = WorkspaceRead.requiredNumber(cameraSettings(), 'mouse_sensitivity', 'settings.camera_defaults');
+  const dx = clientX - state.lastPointer[0];
+  const dy = clientY - state.lastPointer[1];
+  state.lastPointer = [clientX, clientY];
+  const target = cameraReference();
+  state.orbit.azimuth -= dx * sensitivity;
+  state.orbit.elevation = Math.max(-1.52, Math.min(1.52, state.orbit.elevation + dy * sensitivity));
+  const horizontal = Math.cos(state.orbit.elevation) * state.orbit.radius;
+  assertWorkspace().camera.position = [target[0] + Math.sin(state.orbit.azimuth) * horizontal, target[1] + Math.sin(state.orbit.elevation) * state.orbit.radius, target[2] + Math.cos(state.orbit.azimuth) * horizontal];
+  syncCameraAnglesToActive();
+}
+function beginAxisDrag(axis, clientX, clientY) {
+  const center = selectionCentroid();
+  if (!center) throw new Error('axis drag requires selection');
+  const vector = axis === 'x' ? [1,0,0] : axis === 'y' ? [0,1,0] : [0,0,1];
+  const origin = project(center);
+  const tip = project(V.add(center, vector));
+  if (!origin || !tip) throw new Error(`axis ${axis} cannot be projected`);
+  const density = devicePixelRatio || 1;
+  const dx = (tip[0] - origin[0]) / density;
+  const dy = (tip[1] - origin[1]) / density;
+  const pixels = Math.hypot(dx, dy);
+  if (pixels < 2) { status(`axis ${axis.toUpperCase()} is nearly point-on; rotate camera to drag`); return; }
+  state.dragAxis = {
+    axisIndex: { x: 0, y: 1, z: 2 }[axis], total: 0,
+    screenDirection: [dx / pixels, dy / pixels], worldPerPixel: 1 / pixels,
+    startPositions: new Map(assertWorkspace().entities.filter(entity => state.selected.has(entity.id)).map(entity => [entity.id, [...entity.position]])),
+  };
+  state.lastPointer = [clientX, clientY];
 }
 
-canvas.oncontextmenu=event=>event.preventDefault();
-canvas.ondblclick=event=>{if(ws===null||event.button!==0)return;const entity=pickEntity(event.clientX,event.clientY);if(!entity)return;lookAtEntityId=entity.id;assertWorkspace().camera.reference=[...entity.position];syncCameraAnglesToActive();status(`lookAt: ${entity.id}`);};
-canvas.onwheel=event=>{if(ws===null)return;event.preventDefault();const step=Math.sign(event.deltaY)*requiredNumber(cameraSettings(),'wheel_zoom_speed','settings.camera_defaults'),target=cameraReference(),offset=V.sub(assertWorkspace().camera.position,target),distance=V.length(offset);if(distance<=1e-6)throw new Error('camera cannot zoom from its reference point');assertWorkspace().camera.position=V.add(target,V.mul(V.norm(offset),Math.max(.25,distance+step)));syncCameraAnglesToActive();};
-canvas.onmousedown=event=>{
-  if(ws===null)return;
-  if(event.button===2){beginOrbit(event.clientX,event.clientY);return;}
-  if(event.button!==0)return;
-  const axis=gizmoAxisHit(event.clientX,event.clientY);
-  if(axis&&selected.size){if(lookAtEntityId&&selected.has(lookAtEntityId))detachLookAtReference();beginAxisDrag(axis,event.clientX,event.clientY);return;}
-  const entity=pickEntity(event.clientX,event.clientY);
-  if(linkSource){
-    if(entity){linkTarget=entity.id;window.StructureLinkAuthoring.openTypePopup();return;}
-    pan={x:event.clientX,y:event.clientY,moved:false};last=[event.clientX,event.clientY];return;
+canvas.addEventListener('contextmenu', event => event.preventDefault());
+canvas.addEventListener('dblclick', event => {
+  if (!state.workspace || event.button !== 0) return;
+  const entity = pickEntity(event.clientX, event.clientY);
+  if (!entity) return;
+  state.lookAtEntityId = entity.id;
+  assertWorkspace().camera.reference = [...entity.position];
+  syncCameraAnglesToActive();
+  status(`lookAt: ${entity.id}`);
+});
+canvas.addEventListener('wheel', event => {
+  if (!state.workspace) return;
+  event.preventDefault();
+  const step = Math.sign(event.deltaY) * WorkspaceRead.requiredNumber(cameraSettings(), 'wheel_zoom_speed', 'settings.camera_defaults');
+  const target = cameraReference();
+  const offset = V.sub(assertWorkspace().camera.position, target);
+  const distance = V.length(offset);
+  if (distance <= 1e-6) throw new Error('camera cannot zoom from its reference point');
+  assertWorkspace().camera.position = V.add(target, V.mul(V.norm(offset), Math.max(.25, distance + step)));
+  syncCameraAnglesToActive();
+}, { passive: false });
+canvas.addEventListener('mousedown', event => {
+  if (!state.workspace) return;
+  if (event.button === 2) { beginOrbit(event.clientX, event.clientY); return; }
+  if (event.button !== 0) return;
+  const axis = gizmoAxisHit(event.clientX, event.clientY);
+  if (axis && state.selected.size) {
+    if (state.lookAtEntityId && state.selected.has(state.lookAtEntityId)) detachLookAtReference();
+    beginAxisDrag(axis, event.clientX, event.clientY);
+    return;
   }
-  if(!entity){
-    if(event.ctrlKey){event.preventDefault();boxSelection={startX:event.clientX,startY:event.clientY,currentX:event.clientX,currentY:event.clientY};updateSelectionBoxOverlay(boxSelection);return;}
-    pan={x:event.clientX,y:event.clientY,moved:false};last=[event.clientX,event.clientY];return;
+  const entity = pickEntity(event.clientX, event.clientY);
+  if (state.linkSource) {
+    if (entity) { state.linkTarget = entity.id; maybeService('linkAuthoring', 'openTypePopup'); return; }
+    state.pan = { x: event.clientX, y: event.clientY, moved: false };
+    state.lastPointer = [event.clientX, event.clientY];
+    return;
   }
-  if(event.ctrlKey||event.shiftKey)toggleSelection(entity.id);else{selected=new Set([entity.id]);setActiveEntity(entity.id);inspect();updateButtons();}
-};
-window.onmouseup=event=>{
-  orbit=null;dragAxis=null;
-  if(boxSelection){const box=boxSelection;boxSelection=null;clearSelectionBoxOverlay();if(event.button===0){const ids=entitiesInSelectionBox(box).map(entity=>entity.id);if(ids.length)toggleSelection(ids);status(`box toggled ${ids.length} nodes`);}return;}
-  if(pan){const click=!pan.moved;pan=null;if(click&&event.button===0&&!event.ctrlKey&&!event.shiftKey&&!linkSource){selected.clear();activeEntityId=null;inspect();updateButtons();}}
-};
-window.onmousemove=event=>{
-  if(ws===null)return;
-  if(orbit){updateOrbit(event.clientX,event.clientY);hovered=null;return;}
-  if(boxSelection){boxSelection.currentX=event.clientX;boxSelection.currentY=event.clientY;updateSelectionBoxOverlay(boxSelection);hovered=null;return;}
-  if(pan){
-    const dx=event.clientX-last[0],dy=event.clientY-last[1],total=Math.abs(event.clientX-pan.x)+Math.abs(event.clientY-pan.y);
-    if(!pan.moved&&total>2){pan.moved=true;detachLookAtReference();}
-    if(pan.moved){const speed=requiredNumber(cameraSettings(),'drag_pan_speed','settings.camera_defaults'),delta=V.add(V.mul(cameraRight(),-dx*speed),V.mul(cameraUp(),dy*speed));assertWorkspace().camera.reference=V.add(cameraReference(),delta);assertWorkspace().camera.position=V.add(assertWorkspace().camera.position,delta);syncCameraAnglesToActive();}
-    last=[event.clientX,event.clientY];hovered=null;return;
+  if (!entity) {
+    if (event.ctrlKey) {
+      event.preventDefault();
+      state.boxSelection = { startX: event.clientX, startY: event.clientY, currentX: event.clientX, currentY: event.clientY };
+      updateSelectionBoxOverlay(state.boxSelection);
+      return;
+    }
+    state.pan = { x: event.clientX, y: event.clientY, moved: false };
+    state.lastPointer = [event.clientX, event.clientY];
+    return;
   }
-  if(dragAxis&&selected.size){
-    const dx=event.clientX-last[0],dy=event.clientY-last[1],screenDelta=dx*dragAxis.screenDirection[0]+dy*dragAxis.screenDirection[1];dragAxis.total+=screenDelta*dragAxis.worldPerPixel;const spacing=gridSize();
-    for(const entity of assertWorkspace().entities){const start=dragAxis.startPositions.get(entity.id);if(!start)continue;const raw=start[dragAxis.axisIndex]+dragAxis.total;entity.position[dragAxis.axisIndex]=viewSettings().snap_to_grid?Math.round(raw/spacing)*spacing:raw;}
-    last=[event.clientX,event.clientY];inspect();return;
+  if (event.ctrlKey || event.shiftKey) toggleSelection(entity.id);
+  else { setSelection([entity.id]); inspect(); updateButtons(); }
+});
+window.addEventListener('mouseup', event => {
+  state.orbit = null;
+  state.dragAxis = null;
+  if (state.boxSelection) {
+    const box = state.boxSelection;
+    state.boxSelection = null;
+    clearSelectionBoxOverlay();
+    if (event.button === 0) {
+      const ids = entitiesInSelectionBox(box).map(entity => entity.id);
+      if (ids.length) toggleSelection(ids);
+      status(`box toggled ${ids.length} nodes`);
+    }
+    return;
   }
-  hovered=pickEntity(event.clientX,event.clientY)?.id??null;
-};
-window.onkeydown=event=>keys.add(event.key.toLowerCase());
-window.onkeyup=event=>keys.delete(event.key.toLowerCase());
-let previousFrame=performance.now();
-function tick(time){
-  const dt=Math.min(.05,(time-previousFrame)/1000);previousFrame=time;
-  if(ws){
-    const speed=requiredNumber(cameraSettings(),'movement_speed','settings.camera_defaults')*dt,forward=viewForward(),right=cameraRight();let moved=false;
-    if(keys.has('w')){assertWorkspace().camera.position=V.add(assertWorkspace().camera.position,V.mul(forward,speed));moved=true;}
-    if(keys.has('s')){assertWorkspace().camera.position=V.sub(assertWorkspace().camera.position,V.mul(forward,speed));moved=true;}
-    if(keys.has('a')){assertWorkspace().camera.position=V.sub(assertWorkspace().camera.position,V.mul(right,speed));moved=true;}
-    if(keys.has('d')){assertWorkspace().camera.position=V.add(assertWorkspace().camera.position,V.mul(right,speed));moved=true;}
-    if(keys.has('q')){assertWorkspace().camera.position[1]-=speed;moved=true;}
-    if(keys.has('e')){assertWorkspace().camera.position[1]+=speed;moved=true;}
-    if(moved)syncCameraAnglesToActive();
+  if (state.pan) {
+    const click = !state.pan.moved;
+    state.pan = null;
+    if (click && event.button === 0 && !event.ctrlKey && !event.shiftKey && !state.linkSource) {
+      clearSelection();
+      inspect();
+      updateButtons();
+    }
+  }
+});
+let pendingHover = null;
+let hoverRaf = 0;
+function flushHover() {
+  hoverRaf = 0;
+  const point = pendingHover;
+  pendingHover = null;
+  if (!point || !state.workspace) return;
+  state.hovered = pickEntity(point.x, point.y)?.id ?? null;
+}
+window.addEventListener('mousemove', event => {
+  if (!state.workspace) return;
+  if (state.orbit) { updateOrbit(event.clientX, event.clientY); state.hovered = null; return; }
+  if (state.boxSelection) {
+    state.boxSelection.currentX = event.clientX;
+    state.boxSelection.currentY = event.clientY;
+    updateSelectionBoxOverlay(state.boxSelection);
+    state.hovered = null;
+    return;
+  }
+  if (state.pan) {
+    const dx = event.clientX - state.lastPointer[0];
+    const dy = event.clientY - state.lastPointer[1];
+    const total = Math.abs(event.clientX - state.pan.x) + Math.abs(event.clientY - state.pan.y);
+    if (!state.pan.moved && total > 2) { state.pan.moved = true; detachLookAtReference(); }
+    if (state.pan.moved) {
+      const speed = WorkspaceRead.requiredNumber(cameraSettings(), 'drag_pan_speed', 'settings.camera_defaults');
+      const delta = V.add(V.mul(cameraRight(), -dx * speed), V.mul(cameraUp(), dy * speed));
+      assertWorkspace().camera.reference = V.add(cameraReference(), delta);
+      assertWorkspace().camera.position = V.add(assertWorkspace().camera.position, delta);
+      syncCameraAnglesToActive();
+    }
+    state.lastPointer = [event.clientX, event.clientY];
+    state.hovered = null;
+    return;
+  }
+  if (state.dragAxis && state.selected.size) {
+    const dx = event.clientX - state.lastPointer[0];
+    const dy = event.clientY - state.lastPointer[1];
+    const screenDelta = dx * state.dragAxis.screenDirection[0] + dy * state.dragAxis.screenDirection[1];
+    state.dragAxis.total += screenDelta * state.dragAxis.worldPerPixel;
+    const spacing = gridSize();
+    for (const entity of assertWorkspace().entities) {
+      const start = state.dragAxis.startPositions.get(entity.id);
+      if (!start) continue;
+      const raw = start[state.dragAxis.axisIndex] + state.dragAxis.total;
+      entity.position[state.dragAxis.axisIndex] = viewSettings().snap_to_grid ? Math.round(raw / spacing) * spacing : raw;
+    }
+    state.lastPointer = [event.clientX, event.clientY];
+    inspect();
+    return;
+  }
+  if (event.target !== canvas) { state.hovered = null; return; }
+  pendingHover = { x: event.clientX, y: event.clientY };
+  if (!hoverRaf) hoverRaf = requestAnimationFrame(flushHover);
+});
+window.addEventListener('keydown', event => state.keys.add(event.key.toLowerCase()));
+window.addEventListener('keyup', event => state.keys.delete(event.key.toLowerCase()));
+
+let previousFrame = performance.now();
+function tick(time) {
+  const dt = Math.min(.05, (time - previousFrame) / 1000);
+  previousFrame = time;
+  if (state.workspace) {
+    const speed = WorkspaceRead.requiredNumber(cameraSettings(), 'movement_speed', 'settings.camera_defaults') * dt;
+    const forward = viewForward();
+    const right = cameraRight();
+    let moved = false;
+    if (state.keys.has('w')) { assertWorkspace().camera.position = V.add(assertWorkspace().camera.position, V.mul(forward, speed)); moved = true; }
+    if (state.keys.has('s')) { assertWorkspace().camera.position = V.sub(assertWorkspace().camera.position, V.mul(forward, speed)); moved = true; }
+    if (state.keys.has('a')) { assertWorkspace().camera.position = V.sub(assertWorkspace().camera.position, V.mul(right, speed)); moved = true; }
+    if (state.keys.has('d')) { assertWorkspace().camera.position = V.add(assertWorkspace().camera.position, V.mul(right, speed)); moved = true; }
+    if (state.keys.has('q')) { assertWorkspace().camera.position[1] -= speed; moved = true; }
+    if (state.keys.has('e')) { assertWorkspace().camera.position[1] += speed; moved = true; }
+    if (moved) syncCameraAnglesToActive();
   }
   requestAnimationFrame(tick);
 }
 
-function openEntityCreatePopup(){$('#newEntityName').value='';$('#newEntityType').value='';$('#newEntityDescription').value='';$('#entityCreatePopup').hidden=false;$('#newEntityName').focus();}
-function createEntityFromPopup(){
-  const name=$('#newEntityName').value.trim();if(!name){status('Entity name is required');return;}
-  const entityTypeRef=$('#newEntityType').value||null,description=$('#newEntityDescription').value;let index=1,id;const used=new Set(assertWorkspace().entities.map(entity=>entity.id));
-  do{id=`ENTITY_${String(index++).padStart(3,'0')}`;}while(used.has(id));
-  const position=V.add(assertWorkspace().camera.position,V.mul(viewForward(),5));
-  if(viewSettings().snap_to_grid)for(let axis=0;axis<3;axis++)position[axis]=Math.round(position[axis]/gridSize())*gridSize();
-  assertWorkspace().entities.push({id,name,entity_type_ref:entityTypeRef,description,status:'unlocked',position,properties:[]});
-  $('#entityCreatePopup').hidden=true;selected=new Set([id]);setActiveEntity(id);inspect();updateButtons();status(`created ${name}`);
+function openEntityCreatePopup() {
+  $('#newEntityName').value = '';
+  $('#newEntityType').value = '';
+  $('#newEntityDescription').value = '';
+  $('#entityCreatePopup').hidden = false;
+  $('#newEntityName').focus();
 }
-function deleteSelectedEntities(){ return window.StructureCanonicalDeletion.deleteSelectedEntities(); }
-function syncCatalog(){
-  const ui=appUi(),rulesets=assertWorkspace().rulesets.filter(ruleset=>ruleset.property_type_ref==='link');
-  ui.replace($('#rulesetView'),[ui.option('ALL','All Link Rulesets'),...rulesets.map(ruleset=>ui.option(ruleset.id,ruleset.name))]);
-  $('#rulesetView').value=viewSettings().ruleset_ref;
-  const types=[ui.option('','None'),...assertWorkspace().node_types.map(type=>ui.option(type.id,type.name))];
-  ui.replace($('#newEntityType'),types.map(option=>option.cloneNode(true)));
-  ui.replace($('#entityType'),types);
+function createEntityFromPopup() {
+  const name = $('#newEntityName').value.trim();
+  if (!name) { status('Entity name is required'); return; }
+  const entityTypeRef = $('#newEntityType').value || null;
+  const description = $('#newEntityDescription').value;
+  let index = 1;
+  let id;
+  const used = new Set(assertWorkspace().entities.map(entity => entity.id));
+  do id = `ENTITY_${String(index++).padStart(3, '0')}`;
+  while (used.has(id));
+  const position = V.add(assertWorkspace().camera.position, V.mul(viewForward(), 5));
+  if (viewSettings().snap_to_grid) for (let axis = 0; axis < 3; axis++) position[axis] = Math.round(position[axis] / gridSize()) * gridSize();
+  assertWorkspace().entities.push({ id, name, entity_type_ref: entityTypeRef, description, status: 'unlocked', position, properties: [] });
+  $('#entityCreatePopup').hidden = true;
+  setSelection([id]);
+  inspect();
+  updateButtons();
+  status(`created ${name}`);
 }
-function syncSettings(){
-  const camera=cameraSettings(),links=linkSettings(),events=eventSettings(),view=viewSettings();
-  $('#fov').value=assertWorkspace().camera.fov;$('#fovValue').value=`${Math.round(assertWorkspace().camera.fov)}°`;
-  $('#moveSpeed').value=camera.movement_speed;$('#mouseSensitivity').value=camera.mouse_sensitivity;$('#wheelZoomSpeed').value=camera.wheel_zoom_speed;$('#dragPanSpeed').value=camera.drag_pan_speed;
-  $('#anchorSpacing').value=links.anchor_spacing;$('#anchorOffset').value=links.anchor_offset;$('#baseLinkSpeed').value=links.base_flow_speed;$('#activeLinkSpeed').value=events.active_link_speed;$('#effectTravel').value=events.effect_travel_duration;
-  $('#nodeMasterSize').value=view.node_master_size;$('#nodeMasterSizeValue').textContent=`${Number(view.node_master_size).toFixed(2)}×`;$('#gridToggle').checked=view.grid_visible;$('#snapToggle').checked=view.snap_to_grid;
-  for(const id of ['gridToggle','snapToggle'])$(`#${id}`).closest('.view-toggle').classList.toggle('active',$(`#${id}`).checked);
+function syncCatalog() {
+  const rulesets = assertWorkspace().rulesets.filter(ruleset => ruleset.property_type_ref === 'link');
+  SDOM.replace($('#rulesetView'), [SDOM.option('ALL', 'All Link Rulesets'), ...rulesets.map(ruleset => SDOM.option(ruleset.id, ruleset.name))]);
+  $('#rulesetView').value = viewSettings().ruleset_ref;
+  const types = [SDOM.option('', 'None'), ...assertWorkspace().node_types.map(type => SDOM.option(type.id, type.name))];
+  SDOM.replace($('#newEntityType'), types.map(option => option.cloneNode(true)));
+  SDOM.replace($('#entityType'), types);
 }
-async function fetchJson(url,options){const response=await fetch(url,options);const payload=await response.json();if(!payload.ok)throw new Error(payload.error);return payload;}
-async function loadStartingScene(){ws=(await fetchJson('/api/starting-scene')).workspace;assertWorkspace();selected.clear();activeEntityId=null;lookAtEntityId=null;clearLink();fitWorkspaceToView();syncCatalog();syncSettings();renderProjectionControls();syncEventRouteVisibility();inspect();updateButtons();status('starter scene loaded · fit to view');}
-async function saveWorkspace(){ws=(await fetchJson('/api/workspace',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(assertWorkspace())})).workspace;assertWorkspace();syncCatalog();syncSettings();inspect();status('saved');}
-async function loadWorkspace(){ws=(await fetchJson('/api/workspace')).workspace;assertWorkspace();lookAtEntityId=null;selected.clear();activeEntityId=null;clearLink();syncCatalog();syncSettings();renderProjectionControls();syncEventRouteVisibility();inspect();updateButtons();status('loaded');}
-function reportUiError(error){window.reportStructureError(error,{type:'ui_action_error'});status(`error: ${error.message}`);}
-function bindUi(){
-  $('#addEntity').onclick=openEntityCreatePopup;$('#createEntity').onclick=createEntityFromPopup;$('#cancelEntityCreate').onclick=()=>{$('#entityCreatePopup').hidden=true;};$('#deleteEntity').onclick=deleteSelectedEntities;
-  $('#entityCreatePopup').addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target!==$('#newEntityDescription')){event.preventDefault();createEntityFromPopup();}});
-  $('#addEvent').onclick=()=>{if(selected.size===1){$('#eventType').value='event';$('#eventPopup').hidden=false;}};
-  $('#cancelEvent').onclick=()=>{$('#eventPopup').hidden=true;};
-  $('#createEvent').onclick=()=>{if(selected.size!==1)return;const entity=assertWorkspace().entities.find(item=>selected.has(item.id)),type=$('#eventType').value.trim();if(!entity||!type){status('Event type is required');return;}entity.properties.push({id:nextId('EVENT'),property_type_ref:'event',ruleset_ref:'RULESET_EVENT',status:'unlocked',value:{event_type_ref:type,properties:{}}});$('#eventPopup').hidden=true;status(`created Event on ${entity.id}`);inspect();};
-  $('#rulesetView').onchange=event=>{viewSettings().ruleset_ref=event.target.value;selected.clear();activeEntityId=null;clearLink();inspect();updateButtons();renderProjectionControls();};
-  $('#save').onclick=()=>saveWorkspace().catch(reportUiError);$('#load').onclick=()=>loadWorkspace().catch(reportUiError);$('#settingsButton').onclick=()=>{$('#settings').hidden=!$('#settings').hidden;};
-  $('#publishAbstraction').onclick=openPublishAbstraction;$('#mountAbstraction').onclick=()=>openMountAbstraction().catch(reportUiError);
-  $('#fov').oninput=event=>{assertWorkspace().camera.fov=Number(event.target.value);$('#fovValue').value=`${event.target.value}°`;};$('#moveSpeed').onchange=event=>{cameraSettings().movement_speed=Number(event.target.value);};$('#mouseSensitivity').onchange=event=>{cameraSettings().mouse_sensitivity=Number(event.target.value);};$('#wheelZoomSpeed').onchange=event=>{cameraSettings().wheel_zoom_speed=Number(event.target.value);};$('#dragPanSpeed').onchange=event=>{cameraSettings().drag_pan_speed=Number(event.target.value);};
-  $('#anchorSpacing').onchange=event=>{linkSettings().anchor_spacing=Number(event.target.value);};$('#anchorOffset').onchange=event=>{linkSettings().anchor_offset=Number(event.target.value);};$('#baseLinkSpeed').onchange=event=>{linkSettings().base_flow_speed=Number(event.target.value);};$('#activeLinkSpeed').onchange=event=>{eventSettings().active_link_speed=Number(event.target.value);};$('#effectTravel').onchange=event=>{eventSettings().effect_travel_duration=Number(event.target.value);};
-  $('#nodeMasterSize').oninput=event=>{viewSettings().node_master_size=Number(event.target.value);$('#nodeMasterSizeValue').textContent=`${Number(event.target.value).toFixed(2)}×`;};$('#gridToggle').onchange=event=>{viewSettings().grid_visible=event.target.checked;syncSettings();};$('#snapToggle').onchange=event=>{viewSettings().snap_to_grid=event.target.checked;syncSettings();};
-  $('#setCameraDefault').onclick=()=>{const camera=cameraSettings();camera.position=[...assertWorkspace().camera.position];camera.reference=[...cameraReference()];camera.yaw=assertWorkspace().camera.yaw;camera.pitch=assertWorkspace().camera.pitch;camera.fov=assertWorkspace().camera.fov;status('camera default set');};
-  $('#resetCamera').onclick=()=>{const camera=cameraSettings();lookAtEntityId=null;assertWorkspace().camera={position:[...camera.position],reference:[...camera.reference],yaw:camera.yaw,pitch:camera.pitch,fov:camera.fov};syncCameraAnglesToActive();syncSettings();status('camera reset');};
+function syncSettings() {
+  const camera = cameraSettings();
+  const links = linkSettings();
+  const events = eventSettings();
+  const view = viewSettings();
+  $('#fov').value = assertWorkspace().camera.fov;
+  $('#fovValue').value = `${Math.round(assertWorkspace().camera.fov)}°`;
+  $('#moveSpeed').value = camera.movement_speed;
+  $('#mouseSensitivity').value = camera.mouse_sensitivity;
+  $('#wheelZoomSpeed').value = camera.wheel_zoom_speed;
+  $('#dragPanSpeed').value = camera.drag_pan_speed;
+  $('#anchorSpacing').value = links.anchor_spacing;
+  $('#anchorOffset').value = links.anchor_offset;
+  $('#baseLinkSpeed').value = links.base_flow_speed;
+  $('#activeLinkSpeed').value = events.active_link_speed;
+  $('#effectTravel').value = events.effect_travel_duration;
+  $('#nodeMasterSize').value = view.node_master_size;
+  $('#nodeMasterSizeValue').textContent = `${Number(view.node_master_size).toFixed(2)}×`;
+  $('#gridToggle').checked = view.grid_visible;
+  $('#snapToggle').checked = view.snap_to_grid;
+  for (const id of ['gridToggle', 'snapToggle']) $(`#${id}`).closest('.view-toggle').classList.toggle('active', $(`#${id}`).checked);
+  maybeService('playback', 'syncControls');
+}
+function syncProjectionUi() {
+  maybeService('projection', 'renderControls');
+  maybeService('projection', 'syncEventRouteVisibility');
+}
+async function loadStartingScene() {
+  state.workspace = (await fetchJson('/api/starting-scene')).workspace;
+  assertWorkspace();
+  clearSelection();
+  state.lookAtEntityId = null;
+  clearLink();
+  fitWorkspaceToView();
+  syncCatalog();
+  syncSettings();
+  syncProjectionUi();
+  inspect();
+  updateButtons();
+  status('starter scene loaded · fit to view');
+}
+async function saveWorkspace() {
+  state.workspace = (await fetchJson('/api/workspace', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(assertWorkspace()) })).workspace;
+  assertWorkspace();
+  syncCatalog();
+  syncSettings();
+  inspect();
+  status('saved');
+}
+async function loadWorkspace() {
+  state.workspace = (await fetchJson('/api/workspace')).workspace;
+  assertWorkspace();
+  state.lookAtEntityId = null;
+  clearSelection();
+  clearLink();
+  syncCatalog();
+  syncSettings();
+  syncProjectionUi();
+  inspect();
+  updateButtons();
+  status('loaded');
+}
+function reportUiError(error) {
+  reportStructureError(error, { type: 'ui_action_error' });
+  status(`error: ${error.message}`);
+}
+function bindUi() {
+  $('#addEntity').onclick = openEntityCreatePopup;
+  $('#createEntity').onclick = createEntityFromPopup;
+  $('#cancelEntityCreate').onclick = () => { $('#entityCreatePopup').hidden = true; };
+  $('#deleteEntity').onclick = () => maybeService('deletion', 'deleteSelectedEntities');
+  $('#entityCreatePopup').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.target !== $('#newEntityDescription')) { event.preventDefault(); createEntityFromPopup(); }
+  });
+  $('#addEvent').onclick = () => { if (state.selected.size === 1) { $('#eventType').value = 'event'; $('#eventPopup').hidden = false; } };
+  $('#cancelEvent').onclick = () => { $('#eventPopup').hidden = true; };
+  $('#createEvent').onclick = () => {
+    if (state.selected.size !== 1) return;
+    const entity = assertWorkspace().entities.find(item => state.selected.has(item.id));
+    const type = $('#eventType').value.trim();
+    if (!entity || !type) { status('Event type is required'); return; }
+    entity.properties.push({ id: nextId('EVENT'), property_type_ref: 'event', ruleset_ref: 'RULESET_EVENT', status: 'unlocked', value: { event_type_ref: type, properties: {} } });
+    $('#eventPopup').hidden = true;
+    status(`created Event on ${entity.id}`);
+    inspect();
+  };
+  $('#rulesetView').onchange = event => {
+    viewSettings().ruleset_ref = event.target.value;
+    clearSelection();
+    clearLink();
+    inspect();
+    updateButtons();
+    maybeService('projection', 'renderControls');
+  };
+  $('#save').onclick = () => saveWorkspace().catch(reportUiError);
+  $('#load').onclick = () => loadWorkspace().catch(reportUiError);
+  $('#settingsButton').onclick = () => { $('#settings').hidden = !$('#settings').hidden; };
+  $('#publishAbstraction').onclick = () => maybeService('abstraction', 'openPublish');
+  $('#mountAbstraction').onclick = () => Promise.resolve(maybeService('abstraction', 'openMount')).catch(reportUiError);
+  $('#fov').oninput = event => { assertWorkspace().camera.fov = Number(event.target.value); $('#fovValue').value = `${event.target.value}°`; };
+  $('#moveSpeed').onchange = event => { cameraSettings().movement_speed = Number(event.target.value); };
+  $('#mouseSensitivity').onchange = event => { cameraSettings().mouse_sensitivity = Number(event.target.value); };
+  $('#wheelZoomSpeed').onchange = event => { cameraSettings().wheel_zoom_speed = Number(event.target.value); };
+  $('#dragPanSpeed').onchange = event => { cameraSettings().drag_pan_speed = Number(event.target.value); };
+  $('#anchorSpacing').onchange = event => { linkSettings().anchor_spacing = Number(event.target.value); };
+  $('#anchorOffset').onchange = event => { linkSettings().anchor_offset = Number(event.target.value); };
+  $('#baseLinkSpeed').onchange = event => { linkSettings().base_flow_speed = Number(event.target.value); };
+  $('#activeLinkSpeed').onchange = event => { eventSettings().active_link_speed = Number(event.target.value); };
+  $('#effectTravel').onchange = event => { eventSettings().effect_travel_duration = Number(event.target.value); };
+  $('#nodeMasterSize').oninput = event => { viewSettings().node_master_size = Number(event.target.value); $('#nodeMasterSizeValue').textContent = `${Number(event.target.value).toFixed(2)}×`; };
+  $('#gridToggle').onchange = event => { viewSettings().grid_visible = event.target.checked; syncSettings(); };
+  $('#snapToggle').onchange = event => { viewSettings().snap_to_grid = event.target.checked; syncSettings(); };
+  $('#setCameraDefault').onclick = () => {
+    const camera = cameraSettings();
+    camera.position = [...assertWorkspace().camera.position];
+    camera.reference = [...cameraReference()];
+    camera.yaw = assertWorkspace().camera.yaw;
+    camera.pitch = assertWorkspace().camera.pitch;
+    camera.fov = assertWorkspace().camera.fov;
+    status('camera default set');
+  };
+  $('#resetCamera').onclick = () => {
+    const camera = cameraSettings();
+    state.lookAtEntityId = null;
+    assertWorkspace().camera = { position: [...camera.position], reference: [...camera.reference], yaw: camera.yaw, pitch: camera.pitch, fov: camera.fov };
+    syncCameraAnglesToActive();
+    syncSettings();
+    status('camera reset');
+  };
 }
 
-window.addEventListener('load',async()=>{try{bindUi();await loadStartingScene();requestAnimationFrame(tick);}catch(error){reportUiError(error);}});
+window.addEventListener('load', async () => {
+  try {
+    bindUi();
+    await loadStartingScene();
+    requestAnimationFrame(tick);
+  } catch (error) {
+    reportUiError(error);
+  }
+}, { once: true });
+
+export {
+  canvas,
+  directRenderer,
+  directDrawingBackend,
+  m4,
+  perspective,
+  lookAt,
+  model,
+  project,
+  freeForward,
+  cameraReference,
+  detachLookAtReference,
+  viewForward,
+  cameraRight,
+  cameraUp,
+  syncCameraAnglesToActive,
+  viewProjection,
+  worldPixelsAt,
+  drawLine,
+  drawBox,
+  drawSceneText3D,
+  sceneWorldBoxScreenBounds,
+  resize,
+  renderBase,
+  fitWorkspaceToView,
+  entityScreenBounds,
+  densePickEntity,
+  pickEntity,
+  inspect,
+  updateButtons,
+  toggleSelection,
+  clearLink,
+  syncCatalog,
+  syncSettings,
+  syncProjectionUi,
+  loadStartingScene,
+  saveWorkspace,
+  loadWorkspace,
+  reportUiError,
+};
