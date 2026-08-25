@@ -18,15 +18,4 @@ const state = {
   linkTarget: null,
 };
 
-function replaceSelection(ids = []) {
-  state.selected = new Set(ids);
-  state.activeEntityId = state.selected.size ? [...state.selected].at(-1) : null;
-  return state.selected;
-}
-
-function clearSelection() {
-  state.selected.clear();
-  state.activeEntityId = null;
-}
-
-export const AppState = Object.freeze({ state, replaceSelection, clearSelection });
+export const AppState = Object.freeze({ state });
