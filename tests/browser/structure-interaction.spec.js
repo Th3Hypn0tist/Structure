@@ -1,0 +1,215 @@
+import { test, expect } from '@playwright/test';
+
+async function waitForStructure(page) {
+  await page.goto('/');
+  await expect(page.locator('#status')).toContainText('starter scene loaded');
+  await expect(page.locator('#errorReportButton')).toHaveText('ERRORS 0');
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#scene');
+    return canvas?.width > 0 && canvas?.height > 0;
+  });
+}
+
+async function entityPoint(page, entityId) {
+  return page.evaluate(async id => {
+    const { state } = await import('/static/structure_runtime.js');
+    const { project } = await import('/static/scene_view.js');
+    const entity = state.workspace.entities.find(item => item.id === id);
+    if (!entity) throw new Error(`Entity not found: ${id}`);
+    const point = project(entity.position);
+    if (!point) throw new Error(`Entity is behind camera: ${id}`);
+    const density = window.devicePixelRatio || 1;
+    return { x: point[0] / density, y: point[1] / density };
+  }, entityId);
+}
+
+async function selectedIds(page) {
+  return page.evaluate(async () => [...(await import('/static/structure_runtime.js')).state.selected].sort());
+}
+
+async function cameraSnapshot(page) {
+  return page.evaluate(async () => {
+    const camera = (await import('/static/structure_runtime.js')).state.workspace.camera;
+    return { position: [...camera.position], reference: [...camera.reference] };
+  });
+}
+
+async function emptyCanvasPoint(page) {
+  return page.evaluate(async () => {
+    const { pickEntity, canvas } = await import('/static/scene_view.js');
+    const rect = canvas.getBoundingClientRect();
+    const candidates = [
+      [.50, .82], [.35, .78], [.65, .78], [.20, .68], [.80, .68],
+      [.50, .62], [.25, .55], [.75, .55],
+    ];
+    for (const [rx, ry] of candidates) {
+      const x = rect.left + rect.width * rx;
+      const y = rect.top + rect.height * ry;
+      if (document.elementFromPoint(x, y) === canvas && !pickEntity(x, y)) return { x, y };
+    }
+    throw new Error('No empty interactive canvas point found');
+  });
+}
+
+function vectorChanged(before, after, epsilon = 1e-5) {
+  return before.some((value, index) => Math.abs(value - after[index]) > epsilon);
+}
+
+test.beforeEach(async ({ page }) => {
+  await waitForStructure(page);
+});
+
+test('loads the real scene without browser errors and projects text/link contracts', async ({ page }) => {
+  await expect(page.locator('#selection')).toHaveText('No selection');
+
+  const projection = await page.evaluate(async () => {
+    const { state } = await import('/static/structure_runtime.js');
+    const { StructureLinkProjection } = await import('/static/link_projection.js');
+    const { StructureRenderBatch } = await import('/static/structure_render_batch.js');
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const links = state.workspace.entities.flatMap(owner => owner.properties)
+      .filter(property => property.property_type_ref === 'link' && property.value.link_type_ref === 'dependency');
+    const slots = StructureLinkProjection.slots();
+    const dependencies = links.map(property => {
+      const direction = StructureLinkProjection.direction(property);
+      const source = state.workspace.entities.find(entity => entity.id === direction.sourceRef);
+      const target = state.workspace.entities.find(entity => entity.id === direction.targetRef);
+      return {
+        sourceRef: direction.sourceRef,
+        targetRef: direction.targetRef,
+        sourceY: slots.get(`${property.id}:out`)[1],
+        targetY: slots.get(`${property.id}:in`)[1],
+        sourceNodeY: source.position[1],
+        targetNodeY: target.position[1],
+      };
+    });
+    const glyphs = StructureRenderBatch.renderer.store.snapshot().glyphs;
+    const billboardFlags = [];
+    for (let offset = 13; offset < glyphs.length; offset += 14) billboardFlags.push(glyphs[offset]);
+    return { dependencies, billboardFlags };
+  });
+
+  expect(projection.dependencies.length).toBeGreaterThan(0);
+  for (const dependency of projection.dependencies) {
+    expect(dependency.sourceY).toBeGreaterThan(dependency.sourceNodeY);
+    expect(dependency.targetY).toBeLessThan(dependency.targetNodeY);
+  }
+  expect(projection.billboardFlags).toContain(0);
+  expect(projection.billboardFlags).toContain(1);
+});
+
+test('click and Ctrl-click toggle the actual Entity selection', async ({ page }) => {
+  const json = await entityPoint(page, 'JSON_SOURCE');
+  const css = await entityPoint(page, 'CSS_TEMPLATE');
+
+  await page.mouse.click(json.x, json.y);
+  await expect.poll(() => selectedIds(page)).toEqual(['JSON_SOURCE']);
+  await expect(page.locator('#selection')).toContainText('1 selected');
+  await expect(page.locator('#selection')).toContainText('JSON_SOURCE');
+
+  await page.keyboard.down('Control');
+  await page.mouse.click(css.x, css.y);
+  await page.keyboard.up('Control');
+  await expect.poll(() => selectedIds(page)).toEqual(['CSS_TEMPLATE', 'JSON_SOURCE']);
+  await expect(page.locator('#selection')).toContainText('2 selected');
+
+  await page.keyboard.down('Control');
+  await page.mouse.click(css.x, css.y);
+  await page.keyboard.up('Control');
+  await expect.poll(() => selectedIds(page)).toEqual(['JSON_SOURCE']);
+});
+
+test('Ctrl-drag box toggles projected Entity centers', async ({ page }) => {
+  const json = await entityPoint(page, 'JSON_SOURCE');
+  const css = await entityPoint(page, 'CSS_TEMPLATE');
+  const start = { x: Math.min(json.x, css.x) - 45, y: Math.min(json.y, css.y) - 45 };
+  const end = { x: Math.max(json.x, css.x) + 45, y: Math.max(json.y, css.y) + 45 };
+
+  await page.keyboard.down('Control');
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 12 });
+  await expect(page.locator('#selectionBox')).toBeVisible();
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+
+  await expect.poll(() => selectedIds(page)).toEqual(['CSS_TEMPLATE', 'JSON_SOURCE']);
+  await expect(page.locator('#status')).toHaveText('box toggled 2 nodes');
+  await expect(page.locator('#selectionBox')).toBeHidden();
+});
+
+test('orbit, pan, wheel and keyboard controls mutate the real camera', async ({ page }) => {
+  const point = await emptyCanvasPoint(page);
+
+  const beforeOrbit = await cameraSnapshot(page);
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(point.x + 90, point.y - 55, { steps: 8 });
+  await page.mouse.up({ button: 'right' });
+  const afterOrbit = await cameraSnapshot(page);
+  expect(vectorChanged(beforeOrbit.position, afterOrbit.position)).toBe(true);
+
+  const beforePan = afterOrbit;
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.mouse.move(point.x + 80, point.y + 35, { steps: 8 });
+  await page.mouse.up();
+  const afterPan = await cameraSnapshot(page);
+  expect(vectorChanged(beforePan.reference, afterPan.reference)).toBe(true);
+
+  const beforeWheel = afterPan;
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.wheel(0, 600);
+  const afterWheel = await cameraSnapshot(page);
+  expect(vectorChanged(beforeWheel.position, afterWheel.position)).toBe(true);
+
+  const beforeKeyboard = afterWheel;
+  await page.keyboard.down('w');
+  await page.waitForTimeout(160);
+  await page.keyboard.up('w');
+  const afterKeyboard = await cameraSnapshot(page);
+  expect(vectorChanged(beforeKeyboard.position, afterKeyboard.position)).toBe(true);
+  await expect(page.locator('#errorReportButton')).toHaveText('ERRORS 0');
+});
+
+test('dragging the X gizmo moves the selected Entity on X only', async ({ page }) => {
+  const renderer = await entityPoint(page, 'RENDERER');
+  await page.mouse.click(renderer.x, renderer.y);
+  await expect.poll(() => selectedIds(page)).toEqual(['RENDERER']);
+
+  const drag = await page.evaluate(async () => {
+    const runtime = await import('/static/structure_runtime.js');
+    const view = await import('/static/scene_view.js');
+    const center = view.selectionCentroid();
+    const length = 1.7 * Math.max(.75, runtime.nodeMasterSize());
+    const origin = view.project(center);
+    const tip = view.project([center[0] + length, center[1], center[2]]);
+    const density = window.devicePixelRatio || 1;
+    const start = {
+      x: (origin[0] + (tip[0] - origin[0]) * .72) / density,
+      y: (origin[1] + (tip[1] - origin[1]) * .72) / density,
+    };
+    const dx = (tip[0] - origin[0]) / density;
+    const dy = (tip[1] - origin[1]) / density;
+    const magnitude = Math.hypot(dx, dy);
+    return { start, unit: { x: dx / magnitude, y: dy / magnitude } };
+  });
+  const before = await page.evaluate(async () => {
+    const { state } = await import('/static/structure_runtime.js');
+    return [...state.workspace.entities.find(entity => entity.id === 'RENDERER').position];
+  });
+
+  await page.mouse.move(drag.start.x, drag.start.y);
+  await page.mouse.down();
+  await page.mouse.move(drag.start.x + drag.unit.x * 140, drag.start.y + drag.unit.y * 140, { steps: 12 });
+  await page.mouse.up();
+
+  const after = await page.evaluate(async () => {
+    const { state } = await import('/static/structure_runtime.js');
+    return [...state.workspace.entities.find(entity => entity.id === 'RENDERER').position];
+  });
+  expect(after[0]).not.toBe(before[0]);
+  expect(after[1]).toBe(before[1]);
+  expect(after[2]).toBe(before[2]);
+  await expect(page.locator('#errorReportButton')).toHaveText('ERRORS 0');
+});
