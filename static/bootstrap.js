@@ -7,6 +7,7 @@ import './entity_create_dialog.js';
 import './3d/index.js';
 import { WorkspaceRead } from './core/workspace.js';
 import { AppState } from './core/app_state.js';
+import { Selection } from './core/selection.js';
 
 const CLASSIC_MODULES = Object.freeze([
   './app.js',
@@ -39,5 +40,5 @@ function loadClassic(relativePath) {
 
 for (const path of CLASSIC_MODULES) await loadClassic(path);
 
-export const StructureCore = Object.freeze({ WorkspaceRead, AppState });
+export const StructureCore = Object.freeze({ WorkspaceRead, AppState, Selection });
 export const StructureBootstrap = Object.freeze({ classicModules: CLASSIC_MODULES, core: StructureCore });
