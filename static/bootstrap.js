@@ -4,6 +4,7 @@
 import './sdom.js';
 import './ui_shell.js';
 import './entity_create_dialog.js';
+import './progress.js';
 import './3d/index.js';
 import { WorkspaceRead } from './core/workspace.js';
 import { AppState } from './core/app_state.js';
