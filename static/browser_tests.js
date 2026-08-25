@@ -9,6 +9,7 @@ import {
 } from './scene_view.js';
 import { StructureLinkProjection } from './link_projection.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
+import { updateKeyboardCamera } from './scene_interaction.js';
 
 const SESSION_PARAM = 'browser-tests';
 const SESSION_VALUE = 'run';
@@ -195,8 +196,10 @@ const tests = [
       assert(vectorChanged(afterPan.position, afterWheel.position), 'wheel did not zoom camera');
 
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true }));
-      await wait(180);
+      assert(state.keys.has('w'), 'W keydown was not registered');
+      updateKeyboardCamera(.05);
       window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w', bubbles: true }));
+      assert(!state.keys.has('w'), 'W keyup was not registered');
       assert(vectorChanged(afterWheel.position, cameraSnapshot().position), 'W key did not move camera');
     },
   },

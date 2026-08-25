@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = (ROOT / "static" / "browser_tests.js").read_text(encoding="utf-8")
+INTERACTION = (ROOT / "static" / "scene_interaction.js").read_text(encoding="utf-8")
 BOOTSTRAP = (ROOT / "static" / "bootstrap.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "structure-tests.yml").read_text(encoding="utf-8")
 
@@ -42,6 +43,13 @@ class BrowserTestSettingsTests(unittest.TestCase):
         self.assertIn("new MouseEvent", SOURCE)
         self.assertIn("new WheelEvent", SOURCE)
         self.assertIn("new KeyboardEvent", SOURCE)
+        self.assertIn("updateKeyboardCamera(.05)", SOURCE)
+
+    def test_keyboard_camera_step_is_testable_without_frame_scheduler_timing(self):
+        self.assertIn("function updateKeyboardCamera(dt)", INTERACTION)
+        tick = INTERACTION.split("function tick(time)", 1)[1]
+        self.assertIn("updateKeyboardCamera(dt)", tick)
+        self.assertIn("requestAnimationFrame(tick)", tick)
 
     def test_playwright_and_npm_are_not_part_of_the_test_boundary(self):
         for path in ("package.json", "package-lock.json", "playwright.config.js"):
