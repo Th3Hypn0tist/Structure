@@ -16,6 +16,7 @@ class JsModuleCoreTests(unittest.TestCase):
         bootstrap = source("bootstrap.js")
         self.assertIn("import { WorkspaceRead } from './core/workspace.js';", bootstrap)
         self.assertIn("import { AppState } from './core/app_state.js';", bootstrap)
+        self.assertIn("import { Selection } from './core/selection.js';", bootstrap)
         self.assertIn("export const StructureCore", bootstrap)
 
     def test_workspace_core_is_pure_canonical_read_logic(self):
@@ -39,8 +40,18 @@ class JsModuleCoreTests(unittest.TestCase):
         for forbidden in ("rulesets:", "node_types:", "color_spaces:", "properties:"):
             self.assertNotIn(forbidden, state)
 
+    def test_selection_module_is_pure_runtime_state_transition_logic(self):
+        selection = source("core/selection.js")
+        self.assertIn("function normalizeActive", selection)
+        self.assertIn("function toggle", selection)
+        self.assertIn("function replace", selection)
+        self.assertIn("function clear", selection)
+        self.assertIn("export const Selection", selection)
+        for forbidden in ("document.", "window.", "SDOM", "S3D", "property_type_ref", "ruleset_ref"):
+            self.assertNotIn(forbidden, selection)
+
     def test_core_modules_have_no_sdom_or_s3d_cross_dependency(self):
-        combined = source("core/workspace.js") + source("core/app_state.js")
+        combined = source("core/workspace.js") + source("core/app_state.js") + source("core/selection.js")
         self.assertNotIn("SDOM", combined)
         self.assertNotIn("S3D", combined)
 
