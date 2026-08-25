@@ -18,6 +18,9 @@ function clamp(value) {
   const number = Number(value);
   return Number.isFinite(number) ? Math.max(0, Math.min(1, number)) : null;
 }
+function snapshot() {
+  return Object.freeze({ active, title: title?.textContent ?? '', detail: detail?.textContent ?? '', value: bar?.hasAttribute('value') ? Number(bar.value) : null });
+}
 function begin(label = 'Working…', options = {}) {
   ensureUi(); clearTimeout(hideTimer); hideTimer = 0; active = true; root.hidden = false;
   title.textContent = String(label); detail.textContent = String(options.detail ?? '');
@@ -51,7 +54,5 @@ function fail(error) {
   clearTimeout(hideTimer); hideTimer = setTimeout(() => { root.hidden = true; hideTimer = 0; }, 2200);
 }
 const paint = () => new Promise(resolve => requestAnimationFrame(resolve));
-const snapshot = () => Object.freeze({ active, title: title?.textContent ?? '', detail: detail?.textContent ?? '', value: bar?.hasAttribute('value') ? Number(bar.value) : null });
 
 export const StructureProgress = Object.freeze({ begin, update, indeterminate, finish, fail, paint, snapshot });
-globalThis.StructureProgress = StructureProgress;
