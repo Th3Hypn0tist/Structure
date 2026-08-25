@@ -1,7 +1,5 @@
 // Renderer interface for the generic 3D foundation.
-// Concrete consumers provide drawing callbacks; this layer has no WebGL/CW dependency.
-import { S3D } from './core.js';
-
+// Concrete consumers provide drawing callbacks; this layer has no WebGL or host dependency.
 class Renderer {
   constructor({ box = null, line = null, flow = null, point = null, text = null, primitive = null } = {}) {
     for (const [name, fn] of Object.entries({ box, line, flow, point, text, primitive })) {
@@ -21,5 +19,4 @@ class Renderer {
   primitive(...args) { return this.handlers.primitive?.(...args); }
 }
 
-S3D.Renderer = Renderer;
 export { Renderer };
