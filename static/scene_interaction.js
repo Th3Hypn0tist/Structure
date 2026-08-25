@@ -1,6 +1,6 @@
 // Canvas and keyboard interaction for the Structure scene.
 import {
-  Vec3 as V, WorkspaceRead, state, status, assertWorkspace,
+  Vec3 as V, WorkspaceRead, state, $, status, assertWorkspace,
   viewSettings, cameraSettings, gridSize, maybeService,
   setSelection, clearSelection,
 } from './structure_runtime.js';
