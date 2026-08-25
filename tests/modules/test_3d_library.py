@@ -12,15 +12,17 @@ class ThreeDLibraryTests(unittest.TestCase):
     def test_generic_object_library_exists(self):
         expected = (
             "core.js", "math.js", "index.js", "renderer.js", "render_store.js",
-            "webgl_batch_renderer.js", "persistent_gpu.js", "benchmark.js",
-            "benchmark_webgl.js", "benchmark_panel.js", "objects/object.js",
-            "objects/primitives.js", "objects/anchors.js", "objects/links.js",
-            "objects/props.js", "objects/props_item.js", "objects/events.js",
-            "objects/event_item.js", "objects/pulse.js", "objects/highlight.js",
+            "webgl_batch_renderer.js", "benchmark.js", "benchmark_webgl.js",
+            "benchmark_panel.js", "objects/object.js", "objects/primitives.js",
+            "objects/anchors.js", "objects/links.js", "objects/props.js",
+            "objects/props_item.js", "objects/events.js", "objects/event_item.js",
+            "objects/pulse.js", "objects/highlight.js",
         )
         for name in expected:
             with self.subTest(name=name):
                 self.assertTrue((LIB / name).is_file())
+        self.assertFalse((LIB / "persistent_gpu.js").exists())
+        self.assertFalse((LIB / "text_camera_baseline.js").exists())
 
     def test_library_does_not_own_structure_canonical_semantics(self):
         semantic_library_files = [path for path in LIB.rglob("*.js") if path.name != "benchmark_panel.js"]
@@ -38,7 +40,6 @@ class ThreeDLibraryTests(unittest.TestCase):
         index = (LIB / "index.js").read_text(encoding="utf-8")
         math = (LIB / "math.js").read_text(encoding="utf-8")
         objects = (LIB / "objects" / "object.js").read_text(encoding="utf-8")
-        bootstrap = (STATIC / "bootstrap.js").read_text(encoding="utf-8")
         self.assertIn("export { S3D_VERSION, Scene, Selection, Playback, normalizePlaybackBoundaries }", core)
         self.assertNotIn("globalThis.S3D", core)
         self.assertNotIn("const S3D =", core)
@@ -46,8 +47,6 @@ class ThreeDLibraryTests(unittest.TestCase):
         self.assertNotIn("import { S3D }", objects)
         self.assertIn("const S3D = Object.freeze({", index)
         self.assertIn("version: S3D_VERSION", index)
-        self.assertIn("globalThis.S3D = { ...S3D }", bootstrap)
-        self.assertNotIn("globalThis.S3D = S3D", bootstrap)
         self.assertNotIn("must load before math", math)
         self.assertNotIn("must load before objects/object", objects)
 
@@ -104,18 +103,22 @@ class ThreeDLibraryTests(unittest.TestCase):
         self.assertNotIn("propertyDisplayName", library)
         self.assertNotIn("activeLinkProperties", library)
 
-    def test_render_store_collects_boxes_lines_glyphs_and_gpu_flows_without_semantics(self):
+    def test_render_store_is_a_pure_native_module(self):
         source = (LIB / "render_store.js").read_text(encoding="utf-8")
         for token in ("class RenderStore", "solidBoxes", "outlineBoxes", "lineVertices", "glyphs", "flowPulses"):
             self.assertIn(token, source)
-        self.assertIn("box(position, scale, color", source)
-        self.assertIn("line(start, end, color)", source)
+        self.assertIn("export { FloatStore, RenderStore }", source)
+        self.assertNotIn("globalThis", source)
+        self.assertNotIn("S3D.", source)
         self.assertIn("glyph(center, size, uvRect, color, baselineOffset = 0)", source)
-        self.assertIn("Number(baselineOffset)", source)
         self.assertIn("flow(start, end, scale, color", source)
 
-    def test_webgl_production_renderer_is_instanced_and_batched(self):
+    def test_webgl_production_renderer_is_native_instanced_and_batched(self):
         source = (LIB / "webgl_batch_renderer.js").read_text(encoding="utf-8")
+        self.assertIn("import { RenderStore } from './render_store.js'", source)
+        self.assertIn("export { GlyphAtlas, WebGLBatchRenderer }", source)
+        self.assertNotIn("globalThis", source)
+        self.assertNotIn("S3D.", source)
         self.assertIn("class WebGLBatchRenderer", source)
         self.assertIn("gl.vertexAttribDivisor", source)
         self.assertIn("gl.drawElementsInstanced", source)
@@ -123,20 +126,18 @@ class ThreeDLibraryTests(unittest.TestCase):
         self.assertIn("class GlyphAtlas", source)
         self.assertIn("gl.drawArraysInstanced(gl.TRIANGLE_STRIP", source)
         self.assertIn("drawFlow(data, count, vp, nowSeconds)", source)
-        self.assertIn("timeSeconds", source)
-        self.assertIn("cameraRight", source)
+        self.assertIn("+ cameraRight*(baselineOffset + corner.x*size.x)", source)
         self.assertNotIn("property_type_ref", source)
         self.assertNotIn("ruleset_ref", source)
 
-    def test_persistent_gpu_path_uploads_once_and_camera_frames_only_draw(self):
-        source = (LIB / "persistent_gpu.js").read_text(encoding="utf-8")
-        self.assertIn("commitPersistent", source)
-        self.assertIn("drawPersistent", source)
-        self.assertIn("flushPersistent", source)
-        self.assertIn("gl.STATIC_DRAW", source)
+    def test_persistent_gpu_path_is_owned_by_renderer_without_prototype_patch(self):
+        source = (LIB / "webgl_batch_renderer.js").read_text(encoding="utf-8")
+        for token in ("commitPersistent()", "drawPersistent(", "flushPersistent(", "invalidatePersistent()", "gl.STATIC_DRAW"):
+            self.assertIn(token, source)
         self.assertIn("this.stats.uploads = 0", source)
         self.assertIn("gl.uniformMatrix4fv", source)
         self.assertIn("gl.uniform1f(loc.flowTime", source)
+        self.assertNotIn(".prototype.", source)
         self.assertNotIn("property_type_ref", source)
         self.assertNotIn("canonicalIndex", source)
 
@@ -187,18 +188,31 @@ class ThreeDLibraryTests(unittest.TestCase):
                 self.assertNotIn("renderBefore", source)
                 self.assertNotIn("renderBase = render", source)
 
-    def test_dynamic_adapter_renderer_cache_residency_and_real_benchmark_assets_are_served(self):
+    def test_native_library_assets_are_not_classic_loaded_by_playback_runtime(self):
+        playback = (STATIC / "playback_runtime.js").read_text(encoding="utf-8")
+        index = (LIB / "index.js").read_text(encoding="utf-8")
+        native = (
+            "/static/3d/renderer.js", "/static/3d/render_store.js",
+            "/static/3d/webgl_batch_renderer.js", "/static/3d/persistent_gpu.js",
+            "/static/3d/text_camera_baseline.js", "/static/3d/benchmark.js",
+            "/static/3d/benchmark_webgl.js",
+        )
+        for path in native:
+            self.assertNotIn(path, playback)
+        self.assertIn("import { FloatStore, RenderStore } from './render_store.js'", index)
+        self.assertIn("import { GlyphAtlas, WebGLBatchRenderer } from './webgl_batch_renderer.js'", index)
+        self.assertIn("import { BENCHMARK_PRESETS, Benchmark, FrameMetrics } from './benchmark.js'", index)
+        self.assertIn("import { WebGLBenchmark } from './benchmark_webgl.js'", index)
+
+    def test_structure_dynamic_assets_are_served_until_their_native_migration(self):
         app = (ROOT / "app.py").read_text(encoding="utf-8")
         playback = (STATIC / "playback_runtime.js").read_text(encoding="utf-8")
         html = (STATIC / "structure.html").read_text(encoding="utf-8")
-        bootstrap = (STATIC / "bootstrap.js").read_text(encoding="utf-8")
-        webgui = (STATIC / "webgui" / "index.js").read_text(encoding="utf-8")
         dynamic_paths = (
-            "/static/3d/renderer.js", "/static/structure_s3d_adapter.js",
-            "/static/structure_frame_cache.js", "/static/3d/render_store.js",
-            "/static/3d/webgl_batch_renderer.js", "/static/3d/persistent_gpu.js",
-            "/static/structure_render_batch.js", "/static/3d/benchmark.js",
-            "/static/structure_benchmark.js", "/static/3d/benchmark_panel.js",
+            "/static/structure_s3d_adapter.js", "/static/causal_perf.js",
+            "/static/structure_frame_cache.js", "/static/structure_render_batch.js",
+            "/static/structure_interaction_perf.js", "/static/structure_benchmark.js",
+            "/static/3d/benchmark_panel.js",
         )
         self.assertIn('path.startswith("/static/")', app)
         for path in dynamic_paths:
@@ -206,24 +220,18 @@ class ThreeDLibraryTests(unittest.TestCase):
             self.assertTrue((STATIC / relative).is_file(), path)
             self.assertIn(path, playback)
         self.assertIn('<script type="module" src="/static/bootstrap.js"></script>', html)
-        self.assertIn("import { SDOM, S3D } from './webgui/index.js'", bootstrap)
-        self.assertIn("from './s3d.js'", webgui)
-        self.assertIn("'./render_pipeline.js'", bootstrap)
-        self.assertLess(bootstrap.index("'./app.js'"), bootstrap.index("'./render_pipeline.js'"))
-        self.assertLess(bootstrap.index("'./render_pipeline.js'"), bootstrap.index("'./causal_projection.js'"))
-        self.assertLess(playback.index("/static/structure_s3d_adapter.js"), playback.index("/static/structure_frame_cache.js"))
-        self.assertLess(playback.index("/static/structure_frame_cache.js"), playback.index("/static/3d/persistent_gpu.js"))
-        self.assertLess(playback.index("/static/3d/persistent_gpu.js"), playback.index("/static/structure_render_batch.js"))
-        self.assertNotIn("loadStructureScript('/static/3d/benchmark_webgl.js')", playback)
 
     def test_gpu_microbenchmark_remains_instanced_batched_baseline(self):
         source = (LIB / "benchmark_webgl.js").read_text(encoding="utf-8")
         benchmark = (LIB / "benchmark.js").read_text(encoding="utf-8")
         self.assertIn("nodes: 20000", benchmark)
+        self.assertIn("import { Vec3, Mat4 } from './math.js'", source)
+        self.assertIn("import { Benchmark, FrameMetrics } from './benchmark.js'", source)
         self.assertIn("gl.drawArraysInstanced", source)
         self.assertIn("gl.vertexAttribDivisor(1, 1)", source)
         self.assertIn("gl.drawArrays(gl.LINES", source)
         self.assertIn("camera-only frame: 0 object uploads", source)
+        self.assertNotIn("globalThis", source)
 
     def test_real_benchmark_builds_normal_structure_nodes_props_events_effects_and_links(self):
         source = (STATIC / "structure_benchmark.js").read_text(encoding="utf-8")
