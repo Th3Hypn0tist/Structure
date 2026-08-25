@@ -1,5 +1,4 @@
 // Generic item displayed inside a Props group.
-import { S3D } from '../core.js';
 import { SceneObject } from './object.js';
 
 class PropsItem extends SceneObject {
@@ -14,5 +13,4 @@ class PropsItem extends SceneObject {
   }
 }
 
-S3D.PropsItem = PropsItem;
 export { PropsItem };
