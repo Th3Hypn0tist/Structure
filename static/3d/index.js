@@ -2,6 +2,7 @@
 // library in dependency order without Structure/CW semantics.
 export { S3D, Scene, Selection, Playback, normalizePlaybackBoundaries } from './core.js';
 export { Vec3, Mat4 } from './math.js';
+export { Renderer } from './renderer.js';
 export { SceneObject, Group } from './objects/object.js';
 export { Primitive, Box, Point } from './objects/primitives.js';
 export { Anchor } from './objects/anchors.js';
