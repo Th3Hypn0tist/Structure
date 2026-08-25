@@ -1,7 +1,7 @@
-// S3D: host-independent 3D runtime foundation.
-// Application semantics, DOM dependencies and global registration live outside this library.
+// S3D host-independent runtime mechanics.
+// Pure exports only: no application semantics, DOM dependency or namespace mutation.
 
-const S3D = { version: '0.2.0' };
+const S3D_VERSION = '0.2.0';
 
 class Scene {
   constructor() {
@@ -71,7 +71,7 @@ class Selection {
   values() { return [...this.refs]; }
 }
 
-function normalizeBoundaries(values) {
+function normalizePlaybackBoundaries(values) {
   return [...new Set((values ?? [])
     .filter(value => Number.isFinite(value) && value >= 0)
     .map(value => Math.round(value * 1000) / 1000))]
@@ -128,7 +128,7 @@ class Playback {
     this.state.boundaryProvider = provider;
     return this;
   }
-  boundaries() { return normalizeBoundaries(this.state.boundaryProvider?.() ?? []); }
+  boundaries() { return normalizePlaybackBoundaries(this.state.boundaryProvider?.() ?? []); }
   step(now = performance.now(), epsilon = 0.5) {
     if (!this.state.startedAt) return null;
     if (!this.state.paused) this.pause(true, now);
@@ -140,5 +140,4 @@ class Playback {
   }
 }
 
-Object.assign(S3D, { Scene, Selection, Playback, normalizePlaybackBoundaries: normalizeBoundaries });
-export { S3D, Scene, Selection, Playback, normalizeBoundaries as normalizePlaybackBoundaries };
+export { S3D_VERSION, Scene, Selection, Playback, normalizePlaybackBoundaries };
