@@ -28,7 +28,6 @@ const CLASSIC_MODULES = Object.freeze([
   './abstraction_library.js',
   './link_projection.js',
   './flow_material.js',
-  './workspace_actions.js',
 ]);
 
 function loadClassic(relativePath) {
@@ -43,5 +42,6 @@ function loadClassic(relativePath) {
 }
 
 for (const path of CLASSIC_MODULES) await loadClassic(path);
+await import('./workspace_actions.js');
 
 export const StructureBootstrap = Object.freeze({ classicModules: CLASSIC_MODULES, core: StructureCore });
