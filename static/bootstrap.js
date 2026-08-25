@@ -16,7 +16,6 @@ globalThis.StructureCore = StructureCore;
 
 const CLASSIC_MODULES = Object.freeze([
   './app.js',
-  './render_pipeline.js',
   './scene_ui_3d.js',
   './entity_editor.js',
   './playback_runtime.js',
@@ -42,7 +41,9 @@ function loadClassic(relativePath) {
   });
 }
 
-for (const path of CLASSIC_MODULES) await loadClassic(path);
+await loadClassic(CLASSIC_MODULES[0]);
+await import('./render_pipeline.js');
+for (const path of CLASSIC_MODULES.slice(1)) await loadClassic(path);
 await import('./frame_rate_limit.js');
 await import('./workspace_actions.js');
 
