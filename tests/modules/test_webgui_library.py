@@ -40,12 +40,24 @@ class WebGuiLibraryTests(unittest.TestCase):
             with self.subTest(path=path):
                 for forbidden in ("Structure", "AIGMos", "Canonical", "Workspace", "SDOM", "globalThis."):
                     self.assertNotIn(forbidden, text)
+                self.assertNotIn("Object.assign(S3D", text)
+                self.assertNotRegex(text, r"\bS3D\.[A-Za-z_]\w*\s*=")
 
-    def test_host_bootstrap_owns_legacy_global_bridge(self):
+    def test_s3d_namespace_is_assembled_only_at_public_boundary(self):
+        core = source("3d/core.js")
+        index = source("3d/index.js")
+        self.assertIn("export { S3D_VERSION, Scene, Selection, Playback, normalizePlaybackBoundaries };", core)
+        self.assertNotIn("const S3D =", core)
+        self.assertIn("const S3D = Object.freeze({", index)
+        self.assertIn("version: S3D_VERSION", index)
+        self.assertIn("export {", index)
+
+    def test_host_bootstrap_owns_legacy_global_bridge_without_mutating_library_namespace(self):
         bootstrap = source("bootstrap.js")
         self.assertIn("import { SDOM, S3D } from './webgui/index.js';", bootstrap)
         self.assertIn("globalThis.SDOM = SDOM", bootstrap)
-        self.assertIn("globalThis.S3D = S3D", bootstrap)
+        self.assertIn("globalThis.S3D = { ...S3D }", bootstrap)
+        self.assertNotIn("globalThis.S3D = S3D", bootstrap)
 
     def test_theme_is_replaceable_and_layout_has_no_color_fallbacks(self):
         layout = source("ui.css")
