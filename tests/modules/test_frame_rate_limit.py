@@ -10,11 +10,12 @@ STATIC = ROOT / "static"
 class FrameRateLimitTests(unittest.TestCase):
     def test_frame_rate_limit_is_served_and_bootstrapped(self):
         app = (ROOT / "app.py").read_text(encoding="utf-8")
+        bootstrap = (STATIC / "bootstrap.js").read_text(encoding="utf-8")
         playback = (STATIC / "playback_runtime.js").read_text(encoding="utf-8")
         self.assertIn('path.startswith("/static/")', app)
         self.assertTrue((STATIC / 'frame_rate_limit.js').is_file())
-        self.assertIn("await import('/static/frame_rate_limit.js')", playback)
-        self.assertNotIn("loadStructureScript('/static/frame_rate_limit.js')", playback)
+        self.assertIn("await import('./frame_rate_limit.js')", bootstrap)
+        self.assertNotIn("frame_rate_limit.js", playback)
 
     def test_default_is_25_with_requested_settings_options(self):
         source = (STATIC / "frame_rate_limit.js").read_text(encoding="utf-8")
