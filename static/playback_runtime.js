@@ -1,6 +1,5 @@
 // Structure adapter for the generic S3D playback clock.
 // Timing remains transient view/runtime configuration and never changes canonical semantics.
-// /static/3d/renderer.js is loaded by the native S3D module graph, not dynamically here.
 
 const PLAYBACK_DEFAULTS = Object.freeze({
   event_activation_duration: 0.30,
@@ -72,7 +71,6 @@ function syncPlaybackSpeedControl() {
 function installPlaybackControls() {
   const right = document.querySelector('#rightControls');
   if (!right || document.querySelector('#playbackPause')) return;
-
   const ui = playbackUi();
   const reset = document.querySelector('#resetEvents');
   const speedInput = ui.input({
@@ -106,11 +104,11 @@ function installPlaybackControls() {
   } else {
     right.appendChild(group);
   }
-
   pause.addEventListener('click', togglePlaybackPause);
   step.addEventListener('click', stepPlayback);
   syncPlaybackSpeedControl();
 }
+
 function syncPlaybackButtons() {
   const pause = document.querySelector('#playbackPause');
   const step = document.querySelector('#playbackStep');
@@ -149,6 +147,7 @@ function installPlaybackTimingControls() {
   const existingActive = document.querySelector('#activeLinkSpeed');
   if (existingActive) existingActive.closest('label').firstChild.textContent = 'Active flow speed ';
 }
+
 function syncPlaybackTimingControls() {
   if (!ws) return;
   const fields = {
@@ -198,28 +197,14 @@ function loadStructureScript(src) {
     document.head.appendChild(script);
   });
 }
+
 async function bootstrapStructureS3DProjection() {
-  if (!window.StructureS3D) {
-    await loadStructureScript('/static/structure_s3d_adapter.js');
-  }
-  if (!window.StructureCausalPerf) {
-    await loadStructureScript('/static/causal_perf.js');
-  }
-  if (!window.StructureFrameCache) {
-    await loadStructureScript('/static/structure_frame_cache.js');
-  }
-  if (!window.StructureRenderBatch) {
-    await loadStructureScript('/static/3d/render_store.js');
-    await loadStructureScript('/static/3d/webgl_batch_renderer.js');
-    await loadStructureScript('/static/3d/text_camera_baseline.js');
-    await loadStructureScript('/static/3d/persistent_gpu.js');
-    await loadStructureScript('/static/structure_render_batch.js');
-  }
-  if (!window.StructureInteractionPerf) {
-    await loadStructureScript('/static/structure_interaction_perf.js');
-  }
+  if (!window.StructureS3D) await loadStructureScript('/static/structure_s3d_adapter.js');
+  if (!window.StructureCausalPerf) await loadStructureScript('/static/causal_perf.js');
+  if (!window.StructureFrameCache) await loadStructureScript('/static/structure_frame_cache.js');
+  if (!window.StructureRenderBatch) await loadStructureScript('/static/structure_render_batch.js');
+  if (!window.StructureInteractionPerf) await loadStructureScript('/static/structure_interaction_perf.js');
   if (!window.S3DBenchmarkSettings) {
-    await loadStructureScript('/static/3d/benchmark.js');
     await loadStructureScript('/static/structure_benchmark.js');
     await loadStructureScript('/static/3d/benchmark_panel.js');
   }
