@@ -9,6 +9,10 @@ import { WorkspaceRead } from './core/workspace.js';
 import { AppState } from './core/app_state.js';
 import { Selection } from './core/selection.js';
 
+export const StructureCore = Object.freeze({ WorkspaceRead, AppState, Selection });
+// Single migration boundary for classic files. Remove when CLASSIC_MODULES is empty.
+globalThis.StructureCore = StructureCore;
+
 const CLASSIC_MODULES = Object.freeze([
   './app.js',
   './render_pipeline.js',
@@ -40,5 +44,4 @@ function loadClassic(relativePath) {
 
 for (const path of CLASSIC_MODULES) await loadClassic(path);
 
-export const StructureCore = Object.freeze({ WorkspaceRead, AppState, Selection });
 export const StructureBootstrap = Object.freeze({ classicModules: CLASSIC_MODULES, core: StructureCore });
