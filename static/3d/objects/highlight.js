@@ -1,5 +1,4 @@
 // Generic time-bounded highlight state for any scene object.
-import { S3D } from '../core.js';
 import { SceneObject } from './object.js';
 
 class Highlight extends SceneObject {
@@ -27,5 +26,4 @@ class Highlight extends SceneObject {
   }
 }
 
-S3D.Highlight = Highlight;
 export { Highlight };
