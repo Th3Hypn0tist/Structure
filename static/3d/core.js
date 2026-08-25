@@ -1,5 +1,5 @@
-// Structure-independent 3D authoring foundation.
-// This layer owns runtime scene mechanics only. It must not know CW/workspace semantics.
+// S3D: host-independent 3D runtime foundation.
+// No Structure/CW/AIGMos semantics, DOM dependency or global registration.
 
 const S3D = { version: '0.2.0' };
 
@@ -141,6 +141,4 @@ class Playback {
 }
 
 Object.assign(S3D, { Scene, Selection, Playback, normalizePlaybackBoundaries: normalizeBoundaries });
-globalThis.S3D = S3D;
-
 export { S3D, Scene, Selection, Playback, normalizeBoundaries as normalizePlaybackBoundaries };
