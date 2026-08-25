@@ -1,5 +1,8 @@
 // Structure workspace actions. UI objects are owned by ui_shell.js.
-async function createBlankWorkspace() {
+// This module consumes the classic app integration surface during migration,
+// but it is itself loaded through the native module graph.
+
+export async function createBlankWorkspace() {
   const blank = (await fetchJson('/api/starting-scene')).workspace;
   blank.entities = [];
   ws = blank;
