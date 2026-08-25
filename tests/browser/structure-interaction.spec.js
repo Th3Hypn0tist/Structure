@@ -162,9 +162,33 @@ test('click and Ctrl-click toggle the actual Entity selection', async ({ page })
 test('Ctrl-drag box toggles projected Entity centers', async ({ page }) => {
   const { start, end } = await emptySelectionRect(page, ['JSON_SOURCE', 'CSS_TEMPLATE']);
 
+  await page.evaluate(() => {
+    window.__selectionTestMouseDown = null;
+    document.querySelector('#scene').addEventListener('mousedown', event => {
+      window.__selectionTestMouseDown = {
+        button: event.button,
+        ctrlKey: event.ctrlKey,
+        target: event.target.id,
+        x: event.clientX,
+        y: event.clientY,
+      };
+    }, { once: true });
+  });
   await page.keyboard.down('Control');
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
+  const downState = await page.evaluate(async point => {
+    const { state } = await import('/static/structure_runtime.js');
+    const { pickEntity } = await import('/static/scene_view.js');
+    return {
+      event: window.__selectionTestMouseDown,
+      picked: pickEntity(point.x, point.y)?.id ?? null,
+      boxSelection: state.boxSelection,
+      selected: [...state.selected],
+      element: document.elementFromPoint(point.x, point.y)?.id ?? null,
+    };
+  }, start);
+  expect(downState.boxSelection, JSON.stringify(downState)).not.toBeNull();
   await page.mouse.move(end.x, end.y, { steps: 12 });
   await expect(page.locator('#selectionBox')).toBeVisible();
   await page.mouse.up();
