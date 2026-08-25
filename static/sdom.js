@@ -1,4 +1,5 @@
 // SDOM: minimal host-independent DOM primitives.
+// No application semantics, global registration, state management or styling policy.
 const flat = values => values.flat(Infinity).filter(value => value != null && value !== false);
 const child = value => value instanceof Node ? value : document.createTextNode(String(value));
 
@@ -39,4 +40,3 @@ function dialog({ id, title, children = [], dataset = {}, className = '' }) {
 }
 
 export const SDOM = Object.freeze({ h, button, input, select, option, textarea, field, row, stack, dialog, replace, mount, vars });
-globalThis.SDOM = SDOM;
