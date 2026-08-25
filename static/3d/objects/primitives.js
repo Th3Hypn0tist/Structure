@@ -1,5 +1,4 @@
 // Generic drawable primitive descriptors.
-import { S3D } from '../core.js';
 import { SceneObject } from './object.js';
 
 class Primitive extends SceneObject {
@@ -26,5 +25,4 @@ class Point extends Primitive {
   constructor(options = {}) { super({ ...options, primitive: 'point' }); }
 }
 
-Object.assign(S3D, { Primitive, Box, Point });
 export { Primitive, Box, Point };
