@@ -3,6 +3,7 @@
 // and persisted local preference. It never wraps or replaces global render().
 (() => {
   if (!window.StructureRenderPipeline) throw new Error('Structure render pipeline must load before frame-rate settings');
+  if (!window.SDOM) throw new Error('SDOM must load before frame-rate settings');
 
   const STORAGE_KEY = 'structure.frame_rate_limit';
   const DEFAULT_FPS = 25;
@@ -40,24 +41,15 @@
   function installControl() {
     const settings = document.querySelector('#settings');
     if (!settings || document.querySelector('#frameRateLimit')) return;
-
-    const separator = document.createElement('hr');
-    const heading = document.createElement('h3');
-    heading.textContent = 'Rendering';
-    const label = document.createElement('label');
-    label.textContent = 'FPS limit ';
-    const select = document.createElement('select');
-    select.id = 'frameRateLimit';
-
-    for (const value of OPTIONS) {
-      const option = document.createElement('option');
-      option.value = String(value);
-      option.textContent = value === 0 ? 'Display' : String(value);
-      select.appendChild(option);
-    }
+    const ui = window.SDOM;
+    const select = ui.select({ id: 'frameRateLimit' });
+    ui.replace(select, OPTIONS.map(value => ui.option(String(value), value === 0 ? 'Display' : String(value))));
     select.addEventListener('change', () => saveLimit(select.value));
-    label.appendChild(select);
-    settings.append(separator, heading, label);
+    ui.mount(settings, [
+      ui.h('hr'),
+      ui.h('h3', { text: 'Rendering' }),
+      ui.h('label', {}, ['FPS limit ', select]),
+    ]);
     syncControl();
   }
 
