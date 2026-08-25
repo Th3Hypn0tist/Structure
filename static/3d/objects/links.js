@@ -1,5 +1,4 @@
-// Generic Anchor-to-Anchor link object. No graph/CW semantics live here.
-import { S3D } from '../core.js';
+// Generic Anchor-to-Anchor link object. No host graph semantics live here.
 import { Vec3 } from '../math.js';
 import { SceneObject } from './object.js';
 import { Anchor } from './anchors.js';
@@ -40,5 +39,4 @@ class Link extends SceneObject {
   }
 }
 
-S3D.Link = Link;
 export { Link };
