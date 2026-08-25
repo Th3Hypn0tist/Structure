@@ -1,5 +1,4 @@
 // Base scene object. Contains spatial/runtime presentation state only.
-import { S3D } from '../core.js';
 
 function vec3(value, fallback) {
   const result = value ?? fallback;
@@ -90,5 +89,4 @@ class Group extends SceneObject {
   }
 }
 
-Object.assign(S3D, { SceneObject, Group });
 export { SceneObject, Group };
