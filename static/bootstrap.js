@@ -18,3 +18,4 @@ import './structure_render_batch.js';
 import './workspace_actions.js';
 import './structure_benchmark.js';
 import './benchmark_panel.js';
+import './browser_tests.js';
