@@ -1,11 +1,10 @@
+import { SDOM } from './sdom.js';
+import { StructureCanonicalDeletion } from './canonical_deletion.js';
+
 // Link authoring runtime. Selection is UI state; mutations commit canonical Links.
 const linkAuthoring = { selectedLinks: new Set(), sourceRefs: [] };
-const linkUi = () => window.SDOM;
-const deletionApi = () => {
-  const api = window.StructureCanonicalDeletion;
-  if (!api) throw new Error('StructureCanonicalDeletion service missing');
-  return api;
-};
+const linkUi = () => SDOM;
+const deletionApi = () => StructureCanonicalDeletion;
 
 function linkAuthoringRecords() { return linkProperties(); }
 function linkAuthoringRecord(ref) { return linkAuthoringRecords().find(({ property }) => property.id === ref) ?? null; }
@@ -289,7 +288,7 @@ function ensureLinkAuthoringUi() {
 }
 
 window.addEventListener('load', ensureLinkAuthoringUi);
-window.StructureLinkAuthoring = Object.freeze({
+export const StructureLinkAuthoring = Object.freeze({
   state: linkAuthoring,
   toggleSelectedLink,
   selectedLinkRecords,
@@ -303,3 +302,4 @@ window.StructureLinkAuthoring = Object.freeze({
   createBatchLinks,
   renderPanel: renderLinkAuthoringPanel,
 });
+window.StructureLinkAuthoring = StructureLinkAuthoring;
