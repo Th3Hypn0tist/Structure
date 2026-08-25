@@ -14,7 +14,7 @@ class FrameRateLimitTests(unittest.TestCase):
         playback = (STATIC / "playback_runtime.js").read_text(encoding="utf-8")
         self.assertIn('path.startswith("/static/")', app)
         self.assertTrue((STATIC / 'frame_rate_limit.js').is_file())
-        self.assertIn("await import('./frame_rate_limit.js')", bootstrap)
+        self.assertIn("import './frame_rate_limit.js';", bootstrap)
         self.assertNotIn("frame_rate_limit.js", playback)
 
     def test_default_is_25_with_requested_settings_options(self):
@@ -28,7 +28,7 @@ class FrameRateLimitTests(unittest.TestCase):
 
     def test_control_is_native_module_and_uses_sdom_without_parallel_ui_dom(self):
         source = (STATIC / "frame_rate_limit.js").read_text(encoding="utf-8")
-        self.assertIn("import { SDOM } from './sdom.js';", source)
+        self.assertIn("import { SDOM } from './webgui/sdom.js';", source)
         self.assertIn("export const StructureFrameRateLimit", source)
         self.assertIn("SDOM.mount(settings", source)
         self.assertNotIn("document.createElement", source)
@@ -40,7 +40,7 @@ class FrameRateLimitTests(unittest.TestCase):
         self.assertNotIn("render = capped", source)
         self.assertNotIn("renderBeforeFrameRateLimit", source)
         self.assertIn("function frameDue(timestamp)", pipeline)
-        self.assertIn("requestAnimationFrame(render)", pipeline)
+        self.assertIn("requestAnimationFrame(renderDispatcher)", pipeline)
         self.assertNotIn("playbackClock", source)
         self.assertNotIn("event_activation_duration", source)
 

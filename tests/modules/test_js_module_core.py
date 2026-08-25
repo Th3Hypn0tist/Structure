@@ -14,10 +14,12 @@ def source(path: str) -> str:
 class JsModuleCoreTests(unittest.TestCase):
     def test_bootstrap_imports_explicit_core_modules(self):
         bootstrap = source("bootstrap.js")
-        self.assertIn("import { WorkspaceRead } from './core/workspace.js';", bootstrap)
-        self.assertIn("import { AppState } from './core/app_state.js';", bootstrap)
-        self.assertIn("import { Selection } from './core/selection.js';", bootstrap)
-        self.assertIn("export const StructureCore", bootstrap)
+        runtime = source("structure_runtime.js")
+        self.assertIn("import { WorkspaceRead } from './core/workspace.js';", runtime)
+        self.assertIn("import { AppState } from './core/app_state.js';", runtime)
+        self.assertIn("import { Selection } from './core/selection.js';", runtime)
+        self.assertIn("import './app.js';", bootstrap)
+        self.assertNotIn("globalThis.Structure", bootstrap + runtime)
 
     def test_workspace_core_is_pure_canonical_read_logic(self):
         workspace = source("core/workspace.js")

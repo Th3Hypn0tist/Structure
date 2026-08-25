@@ -1,5 +1,5 @@
 // Reusable Structure task/progress overlay. Runtime chrome only.
-import { SDOM } from './sdom.js';
+import { SDOM } from './webgui/sdom.js';
 
 let root = null, title = null, detail = null, bar = null, percent = null;
 let active = false, hideTimer = 0;

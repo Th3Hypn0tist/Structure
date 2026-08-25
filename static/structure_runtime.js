@@ -1,6 +1,6 @@
 // Canonical Structure browser host runtime.
 // Shared state and feature composition live here as explicit module APIs.
-import { SDOM } from './sdom.js';
+import { SDOM } from './webgui/sdom.js';
 import { Vec3, Mat4 } from './webgui/s3d.js';
 import { WorkspaceRead } from './core/workspace.js';
 import { AppState } from './core/app_state.js';

@@ -1,9 +1,9 @@
 // Settings integration for the real Structure high-density benchmark.
-import { SDOM } from '../sdom.js';
-import { StructureBenchmark } from '../structure_benchmark.js';
-import { StructureFrameRateLimit } from '../frame_rate_limit.js';
-import { StructureRenderBatch } from '../structure_render_batch.js';
-import { reportStructureError } from '../ui_shell.js';
+import { SDOM } from './webgui/sdom.js';
+import { StructureBenchmark } from './structure_benchmark.js';
+import { StructureFrameRateLimit } from './frame_rate_limit.js';
+import { StructureRenderBatch } from './structure_render_batch.js';
+import { reportStructureError } from './ui_shell.js';
 
 const state = { enabled: false, nodes: 1000, metricsFrame: 0, previousFpsLimit: null };
 

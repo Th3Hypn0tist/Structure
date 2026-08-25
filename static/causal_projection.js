@@ -6,7 +6,7 @@ import {
 } from './structure_runtime.js';
 import {
   canvas, drawBox, drawLine, drawSceneText3D, sceneWorldBoxScreenBounds,
-  nodeMasterSize as unusedNodeMasterSize, inspect, updateButtons,
+  inspect, updateButtons,
 } from './app.js';
 import { nodeMasterSize, nodeHalfSize } from './structure_runtime.js';
 import { propertyDisplayName } from './entity_editor.js';

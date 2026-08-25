@@ -18,9 +18,9 @@ class LinkAuthoringTests(unittest.TestCase):
         self.assertNotIn('"selectedLinks"', APP)
 
     def test_add_link_is_enabled_for_any_nonempty_entity_selection(self):
-        self.assertIn("$('#addLink').disabled=selected.size===0", APP_JS)
+        self.assertIn("$('#addLink').disabled = state.selected.size === 0", APP_JS)
         self.assertIn("beginBatchLinkCreation", SOURCE)
-        self.assertIn("linkAuthoring.sourceRefs = [...selected]", SOURCE)
+        self.assertIn("linkAuthoring.sourceRefs = [...state.selected]", SOURCE)
 
     def test_batch_creation_preflights_all_links_before_mutation(self):
         block = SOURCE.split("function createBatchLinks(rulesetRef)", 1)[1].split("function populateCanonicalSelect", 1)[0]
@@ -44,18 +44,18 @@ class LinkAuthoringTests(unittest.TestCase):
 
     def test_link_authoring_has_one_explicit_integration_contract(self):
         self.assertIn("export const StructureLinkAuthoring = Object.freeze", SOURCE)
-        self.assertIn("window.StructureLinkAuthoring = StructureLinkAuthoring", SOURCE)
-        self.assertIn("window.StructureLinkAuthoring.openTypePopup()", APP_JS)
-        self.assertIn("window.StructureLinkAuthoring.resetCreation()", APP_JS)
+        self.assertIn("registerService('linkAuthoring', StructureLinkAuthoring)", SOURCE)
+        self.assertIn("maybeService('linkAuthoring', 'openTypePopup')", APP_JS)
+        self.assertIn("maybeService('linkAuthoring', 'resetCreation')", APP_JS)
+        self.assertNotIn("window.StructureLinkAuthoring", SOURCE + APP_JS)
         for legacy in ("openLinkTypePopup =", "createLink =", "updateButtons = function", "inspect = function", "clearLink = function"):
             self.assertNotIn(legacy, SOURCE)
 
     def test_link_authoring_is_native_module_and_served(self):
-        self.assertIn("import { SDOM } from './sdom.js';", SOURCE)
+        self.assertIn("SDOM, state, $, status", SOURCE)
         self.assertIn("import { StructureCanonicalDeletion } from './canonical_deletion.js';", SOURCE)
-        self.assertIn("await import('./link_authoring.js')", BOOTSTRAP)
-        classic_block = BOOTSTRAP.split('const CLASSIC_MODULES', 1)[1].split(']);', 1)[0]
-        self.assertNotIn("'./link_authoring.js'", classic_block)
+        self.assertIn("import './link_authoring.js';", BOOTSTRAP)
+        self.assertNotIn('CLASSIC_MODULES', BOOTSTRAP)
         self.assertIn('path.startswith("/static/")', APP)
         self.assertTrue((ROOT / 'static' / 'link_authoring.js').is_file())
 

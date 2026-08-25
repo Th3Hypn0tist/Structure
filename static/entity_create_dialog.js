@@ -1,5 +1,5 @@
 // Add Entity UI only. Data semantics and creation logic remain in app.js.
-import { SDOM } from './sdom.js';
+import { SDOM } from './webgui/sdom.js';
 
 const ui = SDOM;
 const name = ui.input({ id: 'newEntityName', type: 'text', autocomplete: 'off' });

@@ -1,5 +1,5 @@
 // Structure frame-rate setting. Render scheduling belongs to render_pipeline.js.
-import { SDOM } from './sdom.js';
+import { SDOM } from './webgui/sdom.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 
 const STORAGE_KEY = 'structure.frame_rate_limit';

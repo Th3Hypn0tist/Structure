@@ -27,14 +27,15 @@ class ArchitectureTests(unittest.TestCase):
         self.assertNotIn('STATIC = {', app)
 
     def test_html_has_one_native_module_entry_and_application_dom_is_sdom_owned(self):
-        html, bootstrap, shell, sdom = map(source, ("structure.html", "bootstrap.js", "ui_shell.js", "sdom.js"))
+        html, bootstrap, shell, runtime, sdom = map(source, ("structure.html", "bootstrap.js", "ui_shell.js", "structure_runtime.js", "webgui/sdom.js"))
         scripts = re.findall(r'<script[^>]+>', html)
         self.assertEqual(len(scripts), 1)
         self.assertIn('type="module"', scripts[0])
         self.assertIn('src="/static/bootstrap.js"', scripts[0])
-        self.assertIn("import { SDOM, S3D } from './webgui/index.js';", bootstrap)
         self.assertIn("import './ui_shell.js';", bootstrap)
-        self.assertIn("import { SDOM } from './sdom.js'", shell)
+        self.assertIn("import { SDOM } from './webgui/sdom.js'", shell)
+        self.assertIn("import { SDOM } from './webgui/sdom.js'", runtime)
+        self.assertIn("import { Vec3, Mat4 } from './webgui/s3d.js'", runtime)
         self.assertIn("const ui = SDOM", shell)
         for tag in ("<button", "<input", "<select", "<textarea", "<aside", "<header", "<canvas"):
             self.assertNotIn(tag, html)
@@ -73,15 +74,17 @@ class ArchitectureTests(unittest.TestCase):
         links = source("link_authoring.js")
         for token in ("updateButtons = function", "inspect = function", "clearLink = function", "openLinkTypePopup =", "createLink =", "UpdateButtonsBase", "InspectBase", "ClearLinkBase"):
             self.assertNotIn(token, links)
-        self.assertIn("window.StructureLinkAuthoring", links)
+        self.assertIn("export const StructureLinkAuthoring", links)
+        self.assertIn("registerService('linkAuthoring', StructureLinkAuthoring)", links)
+        self.assertNotIn("window.StructureLinkAuthoring", links)
 
     def test_client_canonical_index_reads_entities_and_properties_without_parallel_model(self):
-        app = source("app.js")
-        self.assertIn("function canonicalIndex()", app)
-        self.assertIn("for (const entity of assertWorkspace().entities)", app)
-        self.assertIn("for (const property of entity.properties)", app)
-        self.assertNotIn("canonicalEntities", app)
-        self.assertNotIn("semanticGraph", app)
+        runtime = source("structure_runtime.js")
+        self.assertIn("function canonicalIndex()", runtime)
+        self.assertIn("for (const entity of assertWorkspace().entities)", runtime)
+        self.assertIn("for (const property of entity.properties)", runtime)
+        self.assertNotIn("canonicalEntities", runtime)
+        self.assertNotIn("semanticGraph", runtime)
 
     def test_event_editor_writes_canonical_properties_and_links(self):
         event_editor = source("event_rule_editor.js")
@@ -107,7 +110,7 @@ class ArchitectureTests(unittest.TestCase):
             self.assertNotIn(forbidden, body)
 
     def test_scene_semantic_objects_are_world_space_not_dom_instances(self):
-        causal, links, scene = map(source, ("causal_projection.js", "link_projection.js", "scene_ui_3d.js"))
+        causal, links, scene = map(source, ("causal_projection.js", "link_projection.js", "scene_renderer.js"))
         for token in ("drawBox", "drawLine", "drawSceneText3D"):
             self.assertIn(token, causal)
         self.assertIn("drawBox", links)
@@ -142,9 +145,9 @@ class ArchitectureTests(unittest.TestCase):
         self.assertNotIn("inferredRoute", causal)
 
     def test_event_sequence_is_predecessor_driven_not_depth_driven(self):
-        causal = source("causal_projection.js")
-        scheduler = causal.split("function causalEdgeSchedules(graph)", 1)[1].split("function causalPlaybackBoundariesForTrace", 1)[0]
-        for token in ("bestReady", "current.readyAt", "const start = current.readyAt + branchIndex * timing.branch", "const nextAt = effectEnd + timing.next", "bestReady.set(edge.to, nextAt)", "edges.sort((a, b) => edgeOrder.get(a.id) - edgeOrder.get(b.id))"):
+        semantics = source("causal_semantics.js")
+        scheduler = semantics.split("function causalEdgeSchedules(graph, timing)", 1)[1].split("export {", 1)[0]
+        for token in ("bestReady", "current.readyAt", "const start = forwardReadyAt + branchIndex * timing.branch", "const nextAt = effectEnd + (targetIsEvent ? timing.next : 0)", "bestReady.set(edge.to, nextAt)", "edges.sort((a, b) => edgeOrder.get(a.id) - edgeOrder.get(b.id))"):
             self.assertIn(token, scheduler)
         self.assertNotIn("edge.depth", scheduler)
         self.assertNotIn("generationStart", scheduler)
@@ -159,9 +162,10 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_event_activation_is_bounded_to_target_window(self):
         causal = source("causal_projection.js")
-        activation = causal.split("function activeTraceForRef", 1)[1].split("function drawSceneProjection3D", 1)[0]
-        self.assertIn("state.targetActive", activation)
-        self.assertIn("local < playbackApi().timingMs().activation", activation)
+        playback_state = causal.split("function causalPlaybackState", 1)[1].split("function ensureIncoming", 1)[0]
+        activation = causal.split("function activeTraceForRef", 1)[1].split("function syncPlaybackBoundaryProvider", 1)[0]
+        self.assertIn("localElapsed >= schedule.arrival && localElapsed < schedule.effectEnd", playback_state)
+        self.assertIn("causalPlaybackState(schedule, local).targetActive", activation)
         self.assertNotIn("local < reached", activation)
 
     def test_event_playback_state_is_runtime_not_server_semantics(self):

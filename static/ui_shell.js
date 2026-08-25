@@ -1,5 +1,5 @@
 // Structure application chrome. All UI DOM objects are created through SDOM.
-import { SDOM } from './sdom.js';
+import { SDOM } from './webgui/sdom.js';
 
 const ui = SDOM;
 const { h, button, input, select, textarea, field, row, dialog, mount } = ui;

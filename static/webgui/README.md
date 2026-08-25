@@ -56,7 +56,6 @@ A later standalone package can lift:
 - `webgui/sdom.js`
 - `webgui/s3d.js`
 - `webgui/theme-default.css`
-- `../sdom.js`
 - `../ui.css`
 - the modules reachable from `../3d/index.js`
 

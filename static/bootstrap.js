@@ -17,4 +17,4 @@ import './link_projection.js';
 import './structure_render_batch.js';
 import './workspace_actions.js';
 import './structure_benchmark.js';
-import './3d/benchmark_panel.js';
+import './benchmark_panel.js';
