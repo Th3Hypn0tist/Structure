@@ -1,5 +1,4 @@
 // Generic collapsible property/list group attached to a scene object.
-import { S3D } from '../core.js';
 import { Group } from './object.js';
 import { PropsItem } from './props_item.js';
 
@@ -19,5 +18,4 @@ class Props extends Group {
   }
 }
 
-S3D.Props = Props;
 export { Props };
