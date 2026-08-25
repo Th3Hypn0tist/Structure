@@ -1,9 +1,9 @@
 // Explicit Structure render pipeline.
-// The app owns one core render function. Projection/cache/backend/metrics modules
-// register stages here; they never replace global render() themselves.
-if (typeof render !== 'function') throw new Error('Structure core render must exist before render_pipeline');
+// One scheduler owns frame execution. Projections register passes and backends.
+import { renderBase } from './app.js';
+import { state } from './structure_runtime.js';
+import { reportStructureError } from './ui_shell.js';
 
-const coreRenderer = render;
 const beforeFrame = new Map();
 const passes = new Map();
 const afterFrame = new Map();
@@ -18,30 +18,27 @@ let running = false;
 let rafId = 0;
 
 function ordered(map) {
-  return [...map.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+  return [...map.values()].sort((left, right) => left.order - right.order || left.name.localeCompare(right.name));
 }
-
 function register(map, name, fn, order = 0) {
   if (typeof name !== 'string' || !name) throw new Error('render pipeline stage requires non-empty name');
   if (typeof fn !== 'function') throw new Error(`render pipeline stage ${name} requires function`);
+  if (map.has(name)) throw new Error(`render pipeline stage already registered: ${name}`);
   map.set(name, { name, fn, order: Number(order) || 0 });
   return () => map.delete(name);
 }
-
 function setBackend(name, fn) {
   if (typeof name !== 'string' || !name) throw new Error('render backend requires non-empty name');
   if (typeof fn !== 'function') throw new Error(`render backend ${name} requires function`);
   backendName = name;
   backend = fn;
 }
-
 function clearBackend(name = null) {
   if (name && name !== backendName) return false;
   backendName = 'direct';
   backend = null;
   return true;
 }
-
 function setFpsLimit(value) {
   const numeric = Number(value);
   if (![0, 15, 25, 30, 60, 120].includes(numeric)) throw new Error(`unsupported FPS limit: ${value}`);
@@ -49,13 +46,11 @@ function setFpsLimit(value) {
   lastRenderedAt = 0;
   return fpsLimit;
 }
-
 function renderContent(context) {
-  const result = coreRenderer();
+  const result = renderBase(context);
   for (const stage of ordered(passes)) stage.fn(context);
   return result;
 }
-
 function renderFrame(timestamp = performance.now()) {
   const context = {
     timestamp,
@@ -76,69 +71,52 @@ function renderFrame(timestamp = performance.now()) {
     for (const stage of ordered(afterFrame)) stage.fn(context);
   }
 }
-
 function frameDue(timestamp) {
   if (fpsLimit === 0) return true;
   const interval = 1000 / fpsLimit;
-  if (!lastRenderedAt) {
-    lastRenderedAt = timestamp;
-    return true;
-  }
+  if (!lastRenderedAt) { lastRenderedAt = timestamp; return true; }
   const elapsed = timestamp - lastRenderedAt;
-  if (elapsed + 0.25 < interval) return false;
-  const intervals = Math.max(1, Math.floor((elapsed + 0.25) / interval));
+  if (elapsed + .25 < interval) return false;
+  const intervals = Math.max(1, Math.floor((elapsed + .25) / interval));
   lastRenderedAt += intervals * interval;
   return true;
 }
-
 function scheduleNext() {
   if (!running || rafId) return;
-  rafId = requestAnimationFrame(render);
+  rafId = requestAnimationFrame(renderDispatcher);
 }
-
 function renderDispatcher(timestamp = performance.now()) {
   rafId = 0;
-  if (!running) running = true;
+  if (!running) return;
   try {
-    if (!frameDue(timestamp)) {
-      skippedFrames += 1;
-      return;
+    if (!frameDue(timestamp)) skippedFrames += 1;
+    else {
+      renderedFrames += 1;
+      renderFrame(timestamp);
     }
-    renderedFrames += 1;
-    return renderFrame(timestamp);
   } catch (error) {
-    window.reportStructureError?.(error, { type: 'render_pipeline' });
+    reportStructureError(error, { type: 'render_pipeline' });
     running = false;
     throw error;
   } finally {
     scheduleNext();
   }
 }
-
 function start() {
   if (running) return;
   running = true;
   scheduleNext();
 }
-
 function stop() {
   running = false;
   if (rafId) cancelAnimationFrame(rafId);
   rafId = 0;
 }
-
 function startWhenWorkspaceReady() {
   if (running) return;
-  if (typeof ws !== 'undefined' && ws) {
-    start();
-    return;
-  }
+  if (state.workspace) { start(); return; }
   requestAnimationFrame(startWhenWorkspaceReady);
 }
-
-// This is the only global render assignment in the architecture. All modules
-// below this boundary register stages/backends instead of wrapping render().
-render = renderDispatcher;
 
 export const StructureRenderPipeline = Object.freeze({
   addBeforeFrame: (name, fn, order = 0) => register(beforeFrame, name, fn, order),
@@ -155,17 +133,7 @@ export const StructureRenderPipeline = Object.freeze({
   start,
   stop,
   isRunning: () => running,
-  coreRenderer: () => coreRenderer,
-  stats: () => ({
-    frame,
-    fpsLimit,
-    renderedFrames,
-    skippedFrames,
-    backend: backendName,
-    passes: ordered(passes).map(item => item.name),
-    running,
-  }),
+  stats: () => ({ frame, fpsLimit, renderedFrames, skippedFrames, backend: backendName, passes: ordered(passes).map(item => item.name), running }),
 });
 
-globalThis.StructureRenderPipeline = StructureRenderPipeline;
 window.addEventListener('load', startWhenWorkspaceReady, { once: true });
