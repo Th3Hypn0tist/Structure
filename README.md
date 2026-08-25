@@ -9,7 +9,7 @@ A Structure model can start as a loose mindmap and grow into a precise software 
 The central idea is deliberately small:
 
 ```text
-Entity + Properties + Rulesets
+Entity + NodeType + Properties + Rulesets
 ```
 
 That is enough to describe surprisingly complex systems.
@@ -68,6 +68,42 @@ It can represent almost anything that needs to be addressed independently:
 - a document
 - a concept in a mindmap
 
+Every Entity carries an explicit `entity_type_ref`. The value may be `null` while the Entity is intentionally untyped, but the field itself is always present. Type is never inferred from names, Properties, Rulesets, or rendering.
+
+### NodeType
+
+A NodeType describes what kind of Entity something is without turning that type into a Property.
+
+NodeTypes live in the canonical `node_types` registry and can declare:
+
+- Property types the Entity is expected to have
+- Property types the Entity may own
+- a stable type identity shared by authoring, validation and projections
+
+For example:
+
+```json
+{
+  "id": "api",
+  "name": "API",
+  "required_property_types": ["function"],
+  "owned_property_types": ["function", "data", "event"]
+}
+```
+
+An Entity refers to it directly:
+
+```json
+{
+  "id": "CUSTOMER_API",
+  "name": "Customer API",
+  "entity_type_ref": "api",
+  "properties": []
+}
+```
+
+An unresolved explicit NodeType remains visible as incomplete structure. It is not silently guessed, replaced, or migrated.
+
 ### Property
 
 Properties describe what is meaningful about an Entity.
@@ -93,6 +129,14 @@ Is this factory process missing an input or output?
 Rulesets do not need to own the canonical data. Multiple Rulesets can evaluate the same structure independently and simultaneously.
 
 This gives Structure a major property: **domain meaning can change without changing the underlying modelling language.**
+
+The canonical semantic source is:
+
+```text
+Entities + NodeTypes + Rulesets + ColorSpaces
+```
+
+Properties remain canonically owned by Entities. Camera state, selection, animation, link aggregation and other projection state are not semantic authority.
 
 ## Mindmapping
 
@@ -316,24 +360,28 @@ Client
 
 An Entity is semantic. A rendered node is only an instance representing that Entity. A link color is visual. An Event path animation is visual. Neither is canonical authority.
 
-## Current MVP direction
+## Current implementation
 
-The current implementation is an evolving clean-slate MVP focused on establishing the interaction and semantic model before adding broader product surface.
+Structure is a clean-slate MVP with one canonical model and one native ES module graph. The current implementation includes:
 
-Current work includes:
+- 3D Entity nodes with explicit NodeType authoring
+- Data, Function, Event and Effect Property authoring
+- typed Link creation, batch editing and deletion
+- node, Link and Event deletion with canonical-reference preflight
+- Event -> Effect -> target causal projection and playback
+- object-plane Event and Property labels with camera-facing Entity names
+- dependency, ownership, authority, containment, architecture and relation projections
+- Ruleset and ColorSpace driven link semantics
+- filtered projections without rewriting canonical data
+- workspace save/load and source-preserving validation
+- canonical semantic export
+- abstraction publish, list and reference-based mount
+- batched WebGL2 rendering with a high-density benchmark path
+- progressive controls for reducing visual density
 
-- 3D Entity nodes
-- Entity authoring
-- Property visualization
-- typed Link Properties
-- Event Properties
-- Event -> Effect -> target causal projection
-- world-space child UI for Events and Properties
-- Ruleset/color-space driven relationship views
-- save/load
-- progressive UI controls for reducing visual density
+The browser host is intentionally thin. Camera/rendering, scene interaction and UI control have separate owners, while SDOM and S3D remain independent libraries consumed by Structure.
 
-The intended next layers include stronger external Ruleset evaluation, abstraction composition/imports and progressively stricter contract formalization.
+Next work focuses on end-user interaction tests, smaller UI ownership boundaries, stronger external Ruleset evaluation and progressively stricter contract formalization.
 
 ## Run
 
@@ -345,6 +393,12 @@ Open:
 
 ```text
 http://127.0.0.1:8765/
+```
+
+Run the conformance and architecture tests:
+
+```bash
+python -m unittest discover -s tests/modules -p 'test_*.py'
 ```
 
 ---
