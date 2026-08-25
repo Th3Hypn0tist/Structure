@@ -1,5 +1,4 @@
-// Generic 3D math used by the authoring foundation.
-import { S3D } from './core.js';
+// Generic 3D math. Pure named exports with no namespace mutation.
 
 const Vec3 = Object.freeze({
   add: (a, b) => a.map((value, index) => value + b[index]),
@@ -69,5 +68,4 @@ const Mat4 = Object.freeze({
   },
 });
 
-Object.assign(S3D, { Vec3, Mat4 });
 export { Vec3, Mat4 };
