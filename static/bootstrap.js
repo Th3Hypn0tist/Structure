@@ -43,6 +43,7 @@ function loadClassic(relativePath) {
 }
 
 for (const path of CLASSIC_MODULES) await loadClassic(path);
+await import('./frame_rate_limit.js');
 await import('./workspace_actions.js');
 
 export const StructureBootstrap = Object.freeze({ classicModules: CLASSIC_MODULES, core: StructureCore });
