@@ -1,8 +1,7 @@
 // Structure browser bootstrap.
 // Native module entry owns dependency order. Reusable WEB-GUI libraries stay
 // host-neutral; this adapter owns temporary globals required by classic Structure code.
-import { SDOM } from './sdom.js';
-import * as S3DLibrary from './3d/index.js';
+import { SDOM, S3D } from './webgui/index.js';
 import './ui_shell.js';
 import './entity_create_dialog.js';
 import './progress.js';
@@ -12,7 +11,7 @@ import { Selection } from './core/selection.js';
 
 // Structure-only migration bridge. SDOM/S3D themselves register no globals.
 globalThis.SDOM = SDOM;
-globalThis.S3D = S3DLibrary.S3D;
+globalThis.S3D = S3D;
 
 export const StructureCore = Object.freeze({ WorkspaceRead, AppState, Selection });
 // Single migration boundary for classic files. Remove when CLASSIC_MODULES is empty.
