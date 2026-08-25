@@ -24,12 +24,14 @@ class SelectionInteractionTests(unittest.TestCase):
         self.assertIn("Selection.toggle(state.selected, state.activeEntityId, ids)", RUNTIME_SOURCE)
         self.assertNotIn("assertWorkspace().selected", SELECTION_SOURCE + RUNTIME_SOURCE)
 
-    def test_ctrl_node_binding_uses_toggle_selection(self):
+    def test_modifier_node_binding_uses_toggle_selection_before_gizmo(self):
         mouse_down = self.mouse_down_source()
-        self.assertRegex(
-            mouse_down,
-            re.compile(r"if\s*\(\s*event\.ctrlKey\s*\|\|\s*event\.shiftKey\s*\)\s*(?:\{\s*)?toggleSelection\(entity\.id\);", re.S),
-        )
+        modifier = "if (!state.linkSource && entity && (event.ctrlKey || event.shiftKey))"
+        self.assertIn(modifier, mouse_down)
+        modifier_branch = mouse_down.split(modifier, 1)[1].split("const axis = gizmoAxisHit", 1)[0]
+        self.assertIn("toggleSelection(entity.id)", modifier_branch)
+        self.assertIn("return", modifier_branch)
+        self.assertLess(mouse_down.index(modifier), mouse_down.index("const axis = gizmoAxisHit"))
 
     def test_ctrl_empty_space_starts_box_selection_instead_of_pan(self):
         mouse_down = self.mouse_down_source()

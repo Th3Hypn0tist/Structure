@@ -51,6 +51,41 @@ async function emptyCanvasPoint(page) {
   });
 }
 
+async function emptySelectionRect(page, entityIds) {
+  return page.evaluate(async ids => {
+    const { state } = await import('/static/structure_runtime.js');
+    const { pickEntity, project, canvas } = await import('/static/scene_view.js');
+    const density = window.devicePixelRatio || 1;
+    const points = ids.map(id => {
+      const entity = state.workspace.entities.find(item => item.id === id);
+      if (!entity) throw new Error(`Entity not found: ${id}`);
+      const point = project(entity.position);
+      if (!point) throw new Error(`Entity is behind camera: ${id}`);
+      return { x: point[0] / density, y: point[1] / density };
+    });
+    const minX = Math.min(...points.map(point => point.x));
+    const maxX = Math.max(...points.map(point => point.x));
+    const minY = Math.min(...points.map(point => point.y));
+    const maxY = Math.max(...points.map(point => point.y));
+    const rect = canvas.getBoundingClientRect();
+    for (const margin of [70, 90, 120, 150, 180]) {
+      const corners = [
+        [{ x: minX - margin, y: minY - margin }, { x: maxX + margin, y: maxY + margin }],
+        [{ x: maxX + margin, y: minY - margin }, { x: minX - margin, y: maxY + margin }],
+        [{ x: minX - margin, y: maxY + margin }, { x: maxX + margin, y: minY - margin }],
+        [{ x: maxX + margin, y: maxY + margin }, { x: minX - margin, y: minY - margin }],
+      ];
+      for (const [start, end] of corners) {
+        const inside = point => point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
+        if (inside(start) && inside(end) && document.elementFromPoint(start.x, start.y) === canvas && !pickEntity(start.x, start.y)) {
+          return { start, end };
+        }
+      }
+    }
+    throw new Error('No empty selection-box corner found around requested Entities');
+  }, entityIds);
+}
+
 function vectorChanged(before, after, epsilon = 1e-5) {
   return before.some((value, index) => Math.abs(value - after[index]) > epsilon);
 }
@@ -120,10 +155,7 @@ test('click and Ctrl-click toggle the actual Entity selection', async ({ page })
 });
 
 test('Ctrl-drag box toggles projected Entity centers', async ({ page }) => {
-  const json = await entityPoint(page, 'JSON_SOURCE');
-  const css = await entityPoint(page, 'CSS_TEMPLATE');
-  const start = { x: Math.min(json.x, css.x) - 45, y: Math.min(json.y, css.y) - 45 };
-  const end = { x: Math.max(json.x, css.x) + 45, y: Math.max(json.y, css.y) + 45 };
+  const { start, end } = await emptySelectionRect(page, ['JSON_SOURCE', 'CSS_TEMPLATE']);
 
   await page.keyboard.down('Control');
   await page.mouse.move(start.x, start.y);

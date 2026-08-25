@@ -107,13 +107,19 @@ canvas.addEventListener('mousedown', event => {
   if (!state.workspace) return;
   if (event.button === 2) { beginOrbit(event.clientX, event.clientY); return; }
   if (event.button !== 0) return;
+  const entity = pickEntity(event.clientX, event.clientY);
+  // Modifier clicks are unambiguously selection gestures. Give them priority
+  // over a gizmo axis that may overlap a selected Entity in screen space.
+  if (!state.linkSource && entity && (event.ctrlKey || event.shiftKey)) {
+    toggleSelection(entity.id);
+    return;
+  }
   const axis = gizmoAxisHit(event.clientX, event.clientY);
   if (axis && state.selected.size) {
     if (state.lookAtEntityId && state.selected.has(state.lookAtEntityId)) detachLookAtReference();
     beginAxisDrag(axis, event.clientX, event.clientY);
     return;
   }
-  const entity = pickEntity(event.clientX, event.clientY);
   if (state.linkSource) {
     if (entity) { state.linkTarget = entity.id; maybeService('linkAuthoring', 'openTypePopup'); return; }
     state.pan = { x: event.clientX, y: event.clientY, moved: false };
@@ -131,8 +137,9 @@ canvas.addEventListener('mousedown', event => {
     state.lastPointer = [event.clientX, event.clientY];
     return;
   }
-  if (event.ctrlKey || event.shiftKey) toggleSelection(entity.id);
-  else { setSelection([entity.id]); inspect(); updateButtons(); }
+  setSelection([entity.id]);
+  inspect();
+  updateButtons();
 });
 window.addEventListener('mouseup', event => {
   state.orbit = null;
