@@ -13,7 +13,7 @@ Three import surfaces are available:
 The two foundations are independent:
 
 - **SDOM** — minimal DOM construction/composition primitives.
-- **S3D** — scene, selection, playback, math, renderer interfaces and generic 3D objects.
+- **S3D** — scene, selection, playback, math, render storage, WebGL rendering, benchmark utilities and generic 3D objects.
 
 The libraries are application-neutral. They must not contain Structure, CW, AIGMos, workspace, Ruleset, Entity or other host-domain semantics.
 
@@ -27,9 +27,22 @@ S3D   ↛ host application
 host application → SDOM / S3D
 ```
 
-Neither library registers browser globals. Applications import the public surface. Transitional globals required by legacy code belong to the host bootstrap/adapter, never to the libraries.
+Neither library registers browser globals. Applications import the public surface directly.
 
-S3D internals use named ES-module exports only. `../3d/index.js` is the sole namespace assembly point and exposes an immutable convenience `S3D` object. Internal modules never mutate that namespace. A host that still needs a mutable legacy namespace must create its own copy; Structure currently does this only in `bootstrap.js` while classic modules are being removed.
+S3D internals use named ES-module exports only. `../3d/index.js` is the sole namespace assembly point and exposes an immutable convenience `S3D` object. Internal modules never mutate that namespace.
+
+## No-legacy rule
+
+The library boundary has one implementation path only:
+
+- no compatibility aliases
+- no browser-global registration
+- no classic-script loaders
+- no prototype patches
+- no monkey-patched function replacement
+- no fallback implementation beside the canonical implementation
+
+A host must adapt to the library API; the library is never changed to preserve an obsolete host API.
 
 ## Styling
 
