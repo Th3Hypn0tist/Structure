@@ -19,11 +19,12 @@ class CanonicalDeletionInteractionTests(unittest.TestCase):
         link_index = BOOTSTRAP.index("'./link_authoring.js'")
         self.assertLess(event_index, deletion_index)
         self.assertLess(deletion_index, link_index)
+        self.assertIn("await import('./canonical_deletion.js')", BOOTSTRAP)
         self.assertIn('path.startswith("/static/")', APP)
         self.assertTrue((ROOT / 'static' / 'canonical_deletion.js').is_file())
 
     def test_entity_deletion_preflights_before_mutating_entities(self):
-        body = DELETION.split('function deleteSelectedEntitiesCanonical()', 1)[1].split('window.StructureCanonicalDeletion', 1)[0]
+        body = DELETION.split('function deleteSelectedEntitiesCanonical()', 1)[1].split('export const StructureCanonicalDeletion', 1)[0]
         self.assertLess(body.index('deletionBlockers('), body.index('assertWorkspace().entities ='))
         self.assertIn('if (deletionBlocked(', body)
         self.assertIn('deletionLinkClosure(rootRefs)', body)
@@ -49,7 +50,8 @@ class CanonicalDeletionInteractionTests(unittest.TestCase):
         self.assertNotIn('output_refs =', body)
 
     def test_deletion_service_owns_no_dom_or_cross_module_monkey_patches(self):
-        self.assertIn('window.StructureCanonicalDeletion = Object.freeze', DELETION)
+        self.assertIn('export const StructureCanonicalDeletion = Object.freeze', DELETION)
+        self.assertIn('window.StructureCanonicalDeletion = StructureCanonicalDeletion', DELETION)
         self.assertNotIn('document.', DELETION)
         self.assertNotIn('createElement', DELETION)
         self.assertNotIn('innerHTML', DELETION)
