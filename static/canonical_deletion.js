@@ -117,7 +117,7 @@ function deleteSelectedEntitiesCanonical() {
   return true;
 }
 
-window.StructureCanonicalDeletion = Object.freeze({
+export const StructureCanonicalDeletion = Object.freeze({
   linkClosure: deletionLinkClosure,
   blockers: deletionBlockers,
   blocked: deletionBlocked,
@@ -127,3 +127,4 @@ window.StructureCanonicalDeletion = Object.freeze({
   deleteEvent: deleteCanonicalEvent,
   deleteSelectedEntities: deleteSelectedEntitiesCanonical,
 });
+window.StructureCanonicalDeletion = StructureCanonicalDeletion;
