@@ -1,5 +1,5 @@
 // S3D: host-independent 3D runtime foundation.
-// No Structure/CW/AIGMos semantics, DOM dependency or global registration.
+// Application semantics, DOM dependencies and global registration live outside this library.
 
 const S3D = { version: '0.2.0' };
 
