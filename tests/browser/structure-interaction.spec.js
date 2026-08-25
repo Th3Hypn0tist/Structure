@@ -164,8 +164,18 @@ test('Ctrl-drag box toggles projected Entity centers', async ({ page }) => {
 
   await page.evaluate(() => {
     window.__selectionTestMouseDown = null;
+    window.__selectionTestMouseUp = null;
     document.querySelector('#scene').addEventListener('mousedown', event => {
       window.__selectionTestMouseDown = {
+        button: event.button,
+        ctrlKey: event.ctrlKey,
+        target: event.target.id,
+        x: event.clientX,
+        y: event.clientY,
+      };
+    }, { once: true });
+    window.addEventListener('mouseup', event => {
+      window.__selectionTestMouseUp = {
         button: event.button,
         ctrlKey: event.ctrlKey,
         target: event.target.id,
@@ -188,8 +198,17 @@ test('Ctrl-drag box toggles projected Entity centers', async ({ page }) => {
       element: document.elementFromPoint(point.x, point.y)?.id ?? null,
     };
   }, start);
-  expect(downState.boxSelection, JSON.stringify(downState)).not.toBeNull();
+  expect(downState.boxSelection, JSON.stringify(downState)).toBeTruthy();
   await page.mouse.move(end.x, end.y, { steps: 12 });
+  const movedState = await page.evaluate(async () => {
+    const { state } = await import('/static/structure_runtime.js');
+    return {
+      boxSelection: state.boxSelection,
+      mouseUp: window.__selectionTestMouseUp,
+      overlay: document.querySelector('#selectionBox').outerHTML,
+    };
+  });
+  expect(movedState.boxSelection, JSON.stringify(movedState)).toBeTruthy();
   await expect(page.locator('#selectionBox')).toBeVisible();
   await page.mouse.up();
   await page.keyboard.up('Control');
