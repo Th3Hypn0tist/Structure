@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = (ROOT / "static" / "link_authoring.js").read_text(encoding="utf-8")
 APP_JS = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
-HTML = (ROOT / "static" / "structure.html").read_text(encoding="utf-8")
+BOOTSTRAP = (ROOT / "static" / "bootstrap.js").read_text(encoding="utf-8")
 APP = (ROOT / "app.py").read_text(encoding="utf-8")
 
 
@@ -18,9 +18,9 @@ class LinkAuthoringTests(unittest.TestCase):
         self.assertNotIn('"selectedLinks"', APP)
 
     def test_add_link_is_enabled_for_any_nonempty_entity_selection(self):
-        self.assertIn("$('#addLink').disabled=selected.size===0", APP_JS)
+        self.assertIn("$('#addLink').disabled = state.selected.size === 0", APP_JS)
         self.assertIn("beginBatchLinkCreation", SOURCE)
-        self.assertIn("linkAuthoring.sourceRefs = [...selected]", SOURCE)
+        self.assertIn("linkAuthoring.sourceRefs = [...state.selected]", SOURCE)
 
     def test_batch_creation_preflights_all_links_before_mutation(self):
         block = SOURCE.split("function createBatchLinks(rulesetRef)", 1)[1].split("function populateCanonicalSelect", 1)[0]
@@ -43,15 +43,21 @@ class LinkAuthoringTests(unittest.TestCase):
         self.assertIn("dataset.dirty", SOURCE)
 
     def test_link_authoring_has_one_explicit_integration_contract(self):
-        self.assertIn("window.StructureLinkAuthoring = Object.freeze", SOURCE)
-        self.assertIn("window.StructureLinkAuthoring.openTypePopup()", APP_JS)
-        self.assertIn("window.StructureLinkAuthoring.resetCreation()", APP_JS)
+        self.assertIn("export const StructureLinkAuthoring = Object.freeze", SOURCE)
+        self.assertIn("registerService('linkAuthoring', StructureLinkAuthoring)", SOURCE)
+        self.assertIn("maybeService('linkAuthoring', 'openTypePopup')", APP_JS)
+        self.assertIn("maybeService('linkAuthoring', 'resetCreation')", APP_JS)
+        self.assertNotIn("window.StructureLinkAuthoring", SOURCE + APP_JS)
         for legacy in ("openLinkTypePopup =", "createLink =", "updateButtons = function", "inspect = function", "clearLink = function"):
             self.assertNotIn(legacy, SOURCE)
 
-    def test_link_authoring_module_is_loaded_and_served(self):
-        self.assertIn('<script src="/static/link_authoring.js"></script>', HTML)
-        self.assertIn('"/static/link_authoring.js": ("link_authoring.js", "application/javascript; charset=utf-8")', APP)
+    def test_link_authoring_is_native_module_and_served(self):
+        self.assertIn("SDOM, state, $, status", SOURCE)
+        self.assertIn("import { StructureCanonicalDeletion } from './canonical_deletion.js';", SOURCE)
+        self.assertIn("import './link_authoring.js';", BOOTSTRAP)
+        self.assertNotIn('CLASSIC_MODULES', BOOTSTRAP)
+        self.assertIn('path.startswith("/static/")', APP)
+        self.assertTrue((ROOT / 'static' / 'link_authoring.js').is_file())
 
 
 if __name__ == "__main__":

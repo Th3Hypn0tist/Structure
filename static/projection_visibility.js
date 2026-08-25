@@ -1,14 +1,12 @@
-// Generic projection policy. This module owns active Link selection and Entity
-// visibility directly; it never replaces functions defined by another module.
+// Generic projection visibility policy.
+import {
+  SDOM, state, $, status, assertWorkspace, viewSettings, rulesetMap, colorSpaceMap,
+  linkProperties, entityForCanonicalRef, registerService, maybeService,
+} from './structure_runtime.js';
 
 const GENERIC_EXCLUDED_LINK_TYPES = new Set([
-  'event_read',
-  'event_input',
-  'event_output',
-  'event_effect',
-  'event_cause',
-  'event_condition',
-  'effect_target',
+  'event_read', 'event_input', 'event_output', 'event_effect',
+  'event_cause', 'event_condition', 'effect_target',
 ]);
 
 function projectionVisibilitySettings() { return viewSettings(); }
@@ -18,15 +16,13 @@ function setLinkTypeVisible(linkType, visible) {
   if (visible) delete hidden[linkType];
   else hidden[linkType] = true;
 }
-
 function activeLinkProperties() {
   const grouped = new Map();
   const selectedRuleset = projectionVisibilitySettings().ruleset_ref;
   for (const item of linkProperties()) {
     const property = item.property;
     const linkType = property.value.link_type_ref;
-    if (GENERIC_EXCLUDED_LINK_TYPES.has(linkType)) continue;
-    if (!isLinkTypeVisible(linkType)) continue;
+    if (GENERIC_EXCLUDED_LINK_TYPES.has(linkType) || !isLinkTypeVisible(linkType)) continue;
     if (selectedRuleset !== 'ALL' && property.ruleset_ref !== selectedRuleset) continue;
     const parentEntity = entityForCanonicalRef(property.value.parent_ref);
     const childEntity = entityForCanonicalRef(property.value.child_ref);
@@ -36,7 +32,6 @@ function activeLinkProperties() {
   }
   return [...grouped.values()];
 }
-
 function visibleEntityIds() {
   const selectedRuleset = projectionVisibilitySettings().ruleset_ref;
   if (selectedRuleset === 'ALL') return new Set(assertWorkspace().entities.map(entity => entity.id));
@@ -50,16 +45,11 @@ function visibleEntityIds() {
   }
   return ids;
 }
-
 function resetEventProjection() {
-  clearCausalProjection();
+  maybeService('causal', 'clear');
   document.querySelectorAll('.event-button.pulse').forEach(button => button.classList.remove('pulse'));
   status('events reset');
 }
-function bindResetEventsControl() {
-  $('#resetEvents').addEventListener('click', resetEventProjection);
-}
-
 function genericLinkTypes() {
   const types = new Map();
   for (const ruleset of assertWorkspace().rulesets) {
@@ -70,19 +60,17 @@ function genericLinkTypes() {
   }
   return [...types.entries()];
 }
-function projectionToggle(label, checked, swatch, onChange) {
-  const ui = window.SDOM;
-  const checkbox = ui.input({ type: 'checkbox', checked, on: { change: () => onChange(checkbox.checked) } });
-  const marker = ui.vars(ui.h('span', { className: 'projection-toggle-marker' }), { 'projection-color': swatch });
-  return ui.h('label', { className: 'projection-toggle' }, [checkbox, marker, ui.h('span', { text: label })]);
-}
 function cssColor(rgb) {
   if (!Array.isArray(rgb) || rgb.length !== 3) throw new Error('color must be [r,g,b]');
   return `rgb(${rgb.map(value => Math.round(value * 255)).join(',')})`;
 }
-
+function projectionToggle(label, checked, swatch, onChange) {
+  const checkbox = SDOM.input({ type: 'checkbox', checked, on: { change: () => onChange(checkbox.checked) } });
+  const marker = SDOM.vars(SDOM.h('span', { className: 'projection-toggle-marker' }), { 'projection-color': swatch });
+  return SDOM.h('label', { className: 'projection-toggle' }, [checkbox, marker, SDOM.h('span', { text: label })]);
+}
 function renderProjectionControls() {
-  if (!ws) return;
+  if (!state.workspace) return;
   const root = $('#projectionControls');
   const settings = projectionVisibilitySettings();
   const rulesets = rulesetMap();
@@ -91,33 +79,32 @@ function renderProjectionControls() {
   for (const [linkType, ruleset] of genericLinkTypes()) {
     const colorSpace = colorSpaces.get(ruleset.color_space_ref);
     if (!colorSpace) throw new Error(`ColorSpace unresolved: ${ruleset.color_space_ref}`);
-    controls.push(projectionToggle(
-      ruleset.name,
-      isLinkTypeVisible(linkType),
-      cssColor(colorSpace.colors.flow),
-      visible => setLinkTypeVisible(linkType, visible),
-    ));
+    controls.push(projectionToggle(ruleset.name, isLinkTypeVisible(linkType), cssColor(colorSpace.colors.flow), visible => setLinkTypeVisible(linkType, visible)));
   }
   const causalRuleset = rulesets.get('RULESET_LINK_EVENT_EFFECT');
   if (!causalRuleset) throw new Error('RULESET_LINK_EVENT_EFFECT missing');
   const causalSpace = colorSpaces.get(causalRuleset.color_space_ref);
   if (!causalSpace) throw new Error(`ColorSpace unresolved: ${causalRuleset.color_space_ref}`);
-  controls.push(projectionToggle(
-    'Event routes',
-    settings.event_routes_visible,
-    cssColor(causalSpace.colors.flow),
-    visible => {
-      settings.event_routes_visible = visible;
-      syncEventRouteVisibility();
-    },
-  ));
-  window.SDOM.replace(root, controls);
+  controls.push(projectionToggle('Event routes', settings.event_routes_visible, cssColor(causalSpace.colors.flow), visible => {
+    settings.event_routes_visible = visible;
+    syncEventRouteVisibility();
+  }));
+  SDOM.replace(root, controls);
 }
 function syncEventRouteVisibility() {
-  if (!ws) return;
-  const runtime = window.StructureCausalProjection;
-  if (!runtime || !runtime.surface) throw new Error('StructureCausalProjection runtime contract missing');
-  runtime.surface.style.display = projectionVisibilitySettings().event_routes_visible ? '' : 'none';
+  if (!state.workspace) return;
+  maybeService('causal', 'setRoutesVisible', projectionVisibilitySettings().event_routes_visible);
 }
 
-window.addEventListener('load', bindResetEventsControl);
+const ProjectionVisibility = Object.freeze({
+  activeLinkProperties,
+  visibleEntityIds,
+  renderControls: renderProjectionControls,
+  syncEventRouteVisibility,
+  resetEventProjection,
+  excludedLinkTypes: GENERIC_EXCLUDED_LINK_TYPES,
+});
+registerService('projection', ProjectionVisibility);
+window.addEventListener('load', () => $('#resetEvents').addEventListener('click', resetEventProjection), { once: true });
+
+export { ProjectionVisibility, activeLinkProperties, visibleEntityIds, renderProjectionControls, syncEventRouteVisibility };

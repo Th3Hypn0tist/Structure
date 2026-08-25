@@ -1,0 +1,18 @@
+.structure-benchmark-metrics {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 12000;
+  margin: 0;
+  padding: 10px 12px;
+  min-width: 285px;
+  background: rgba(5, 8, 13, .88);
+  border: 1px solid rgba(90, 125, 170, .55);
+  border-radius: 6px;
+  color: #dbe9ff;
+  font: 12px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.benchmark-build-progress progress {
+  width: 100%;
+}

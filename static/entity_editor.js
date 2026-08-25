@@ -1,6 +1,10 @@
 // Entity authoring only. Scene representation belongs to the 3D projection layer.
+import {
+  SDOM, WorkspaceRead, state, $, status, assertWorkspace, viewSettings,
+  canonicalIndex, nextId, registerService,
+} from './structure_runtime.js';
+
 const entityEditor = { entityId: null };
-const entityUi = () => window.SDOM;
 
 function humanizeCanonicalName(value) {
   return String(value).split('_').filter(Boolean).map(part => {
@@ -20,12 +24,11 @@ function propertyDisplayName(property, owner = null) {
   }
   return humanizeCanonicalName(ref);
 }
-
 function selectedEntityForEditor() {
-  if (selected.size !== 1) return null;
-  return assertWorkspace().entities.find(item => selected.has(item.id)) ?? null;
+  if (state.selected.size !== 1) return null;
+  return assertWorkspace().entities.find(item => state.selected.has(item.id)) ?? null;
 }
-function infoPanelSettings() { return requiredObject(viewSettings(), 'entity_info_collapsed', 'settings.view_defaults'); }
+function infoPanelSettings() { return WorkspaceRead.requiredObject(viewSettings(), 'entity_info_collapsed', 'settings.view_defaults'); }
 function infoSectionCollapsed(entityId, section) { return entityId ? Boolean(infoPanelSettings()[entityId]?.[section]) : false; }
 function setInfoSectionCollapsed(entityId, section, collapsed) {
   if (!entityId) return;
@@ -91,7 +94,6 @@ function normalizeCanonicalRefList(text, propertyId, field) {
   if (unresolved.length) throw new Error(`${propertyId}.${field} unresolved canonical refs: ${unresolved.join(', ')}`);
   return refs;
 }
-
 function createDataProperty(entity, name, dataTypeRef) {
   const type = dataTypeRef.trim();
   if (!type) { status('Data type is required'); return null; }
@@ -116,18 +118,15 @@ function createFunctionProperty(entity, name, functionTypeRef) {
   renderEntityEditor();
   return property;
 }
-
 function createAuthoringInput(labelText, value, onChange, placeholder = '') {
-  const ui = entityUi();
-  const input = ui.input({ type: 'text', value: value ?? '', placeholder, on: { change: onChange } });
-  return { label: ui.field(labelText, input), input };
+  const input = SDOM.input({ type: 'text', value: value ?? '', placeholder, on: { change: onChange } });
+  return { label: SDOM.field(labelText, input), input };
 }
 function renderAuthoredPropertyRow(entity, property) {
-  const ui = entityUi();
-  const heading = ui.h('div', { className: 'cw-property-authoring-heading' }, [
-    ui.h('strong', { text: propertyDisplayName(property, entity) }),
-    ui.h('code', { text: property.id }),
-    ui.button('×', { title: `Delete ${property.id}`, on: { click: () => deleteCanonicalProperty(entity, property.id) } }),
+  const heading = SDOM.h('div', { className: 'cw-property-authoring-heading' }, [
+    SDOM.h('strong', { text: propertyDisplayName(property, entity) }),
+    SDOM.h('code', { text: property.id }),
+    SDOM.button('×', { title: `Delete ${property.id}`, on: { click: () => deleteCanonicalProperty(entity, property.id) } }),
   ]);
   const fields = [heading];
   fields.push(createAuthoringInput('Name', property.name ?? '', event => {
@@ -162,29 +161,25 @@ function renderAuthoredPropertyRow(entity, property) {
       }, 'canonical refs, comma separated').label);
     }
   }
-  return ui.h('div', { className: 'cw-property-authoring-row', dataset: { propertyId: property.id } }, fields);
+  return SDOM.h('div', { className: 'cw-property-authoring-row', dataset: { propertyId: property.id } }, fields);
 }
-
 function cwPropertyCreateRow(type, labelText, typePlaceholder) {
-  const ui = entityUi();
-  return ui.h('div', { className: 'cw-property-create', dataset: { cwCreate: type } }, [
-    ui.h('strong', { text: labelText }),
-    ui.input({ type: 'text', placeholder: 'Name (optional)', dataset: { cwName: type } }),
-    ui.input({ type: 'text', placeholder: typePlaceholder, dataset: { cwType: type } }),
-    ui.button(`+ ${labelText}`, { dataset: { cwCreateButton: type } }),
+  return SDOM.h('div', { className: 'cw-property-create', dataset: { cwCreate: type } }, [
+    SDOM.h('strong', { text: labelText }),
+    SDOM.input({ type: 'text', placeholder: 'Name (optional)', dataset: { cwName: type } }),
+    SDOM.input({ type: 'text', placeholder: typePlaceholder, dataset: { cwType: type } }),
+    SDOM.button(`+ ${labelText}`, { dataset: { cwCreateButton: type } }),
   ]);
 }
 function ensureCwPropertyAuthoringSection() {
   if (document.querySelector('#cwPropertyAuthoring')) return;
   const editor = $('#entityEditorFields');
-  const ui = entityUi();
-  const heading = ui.button('CW Properties', { className: 'entity-info-heading', dataset: { infoSectionToggle: 'properties' }, attrs: { 'aria-expanded': 'true' } });
+  const heading = SDOM.button('CW Properties', { className: 'entity-info-heading', dataset: { infoSectionToggle: 'properties' }, attrs: { 'aria-expanded': 'true' } });
   bindInfoSectionToggle(heading);
-  const body = ui.h('div', { className: 'entity-info-body' }, [cwPropertyCreateRow('data', 'Data', 'Data type'), cwPropertyCreateRow('function', 'Function', 'Function type'), ui.h('div', { id: 'cwAuthoredProperties' })]);
-  const section = ui.h('section', { id: 'cwPropertyAuthoring', className: 'entity-info-section', dataset: { infoSection: 'properties' } }, [heading, body]);
+  const body = SDOM.h('div', { className: 'entity-info-body' }, [cwPropertyCreateRow('data', 'Data', 'Data type'), cwPropertyCreateRow('function', 'Function', 'Function type'), SDOM.h('div', { id: 'cwAuthoredProperties' })]);
+  const section = SDOM.h('section', { id: 'cwPropertyAuthoring', className: 'entity-info-section', dataset: { infoSection: 'properties' } }, [heading, body]);
   const descriptionSection = editor.querySelector('[data-info-section="description"]');
   editor.insertBefore(section, descriptionSection ?? null);
-
   for (const type of ['data', 'function']) body.querySelector(`[data-cw-create-button="${type}"]`).onclick = () => {
     const entity = selectedEntityForEditor();
     if (!entity) { status(`Select one Entity to add ${type === 'data' ? 'Data' : 'Function'}`); return; }
@@ -198,9 +193,8 @@ function renderCwPropertyAuthoring(entity) {
   const root = document.querySelector('#cwAuthoredProperties');
   if (!root) return;
   const properties = entity ? entity.properties.filter(property => ['data', 'function'].includes(property.property_type_ref)) : [];
-  entityUi().replace(root, properties.map(property => renderAuthoredPropertyRow(entity, property)));
+  SDOM.replace(root, properties.map(property => renderAuthoredPropertyRow(entity, property)));
 }
-
 function machineContractStatus(entity) {
   const contract = entity.contract;
   if (!contract) return 'not generated — no human contract';
@@ -219,7 +213,6 @@ function invalidateMachineContract(entity) {
   contract.human_revision += 1;
   contract.machine = { status: 'needs_generation', generated_from_human_revision: null, data: null };
 }
-
 function renderEntityEditor() {
   const entity = selectedEntityForEditor();
   const editor = $('#entityEditorFields');
@@ -228,7 +221,7 @@ function renderEntityEditor() {
     entityEditor.entityId = null;
     editor.hidden = true;
     empty.hidden = false;
-    empty.textContent = selected.size > 1 ? `${selected.size} Entities selected` : 'Select one Entity to edit';
+    empty.textContent = state.selected.size > 1 ? `${state.selected.size} Entities selected` : 'Select one Entity to edit';
     renderCwPropertyAuthoring(null);
     syncInfoSections();
     return;
@@ -273,3 +266,21 @@ $('#entityHumanContract').addEventListener('input', event => {
 });
 
 ensureCwPropertyAuthoringSection();
+const EntityEditor = Object.freeze({
+  state: entityEditor,
+  render: renderEntityEditor,
+  selectedEntity: selectedEntityForEditor,
+  propertyDisplayName,
+  infoSectionCollapsed,
+  bindInfoSectionToggle,
+});
+registerService('entityEditor', EntityEditor);
+
+export {
+  EntityEditor,
+  propertyDisplayName,
+  selectedEntityForEditor,
+  infoSectionCollapsed,
+  bindInfoSectionToggle,
+  renderEntityEditor,
+};

@@ -8,21 +8,23 @@ DELETION = (ROOT / "static" / "canonical_deletion.js").read_text(encoding="utf-8
 APP_JS = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
 EVENT_EDITOR = (ROOT / "static" / "event_rule_editor.js").read_text(encoding="utf-8")
 LINKS = (ROOT / "static" / "link_authoring.js").read_text(encoding="utf-8")
-HTML = (ROOT / "static" / "structure.html").read_text(encoding="utf-8")
+BOOTSTRAP = (ROOT / "static" / "bootstrap.js").read_text(encoding="utf-8")
 APP = (ROOT / "app.py").read_text(encoding="utf-8")
 
 
 class CanonicalDeletionInteractionTests(unittest.TestCase):
-    def test_deletion_module_is_loaded_after_event_editor_and_served(self):
-        event_index = HTML.index('/static/event_rule_editor.js')
-        deletion_index = HTML.index('/static/canonical_deletion.js')
-        link_index = HTML.index('/static/link_authoring.js')
-        self.assertLess(event_index, deletion_index)
+    def test_deletion_module_is_in_native_graph_and_served(self):
+        event_index = BOOTSTRAP.index("'./event_rule_editor.js'")
+        deletion_index = BOOTSTRAP.index("'./canonical_deletion.js'")
+        link_index = BOOTSTRAP.index("'./link_authoring.js'")
         self.assertLess(deletion_index, link_index)
-        self.assertIn('"/static/canonical_deletion.js"', APP)
+        self.assertLess(link_index, event_index)
+        self.assertIn("import './canonical_deletion.js';", BOOTSTRAP)
+        self.assertIn('path.startswith("/static/")', APP)
+        self.assertTrue((ROOT / 'static' / 'canonical_deletion.js').is_file())
 
     def test_entity_deletion_preflights_before_mutating_entities(self):
-        body = DELETION.split('function deleteSelectedEntitiesCanonical()', 1)[1].split('window.StructureCanonicalDeletion', 1)[0]
+        body = DELETION.split('function deleteSelectedEntitiesCanonical()', 1)[1].split('export const StructureCanonicalDeletion', 1)[0]
         self.assertLess(body.index('deletionBlockers('), body.index('assertWorkspace().entities ='))
         self.assertIn('if (deletionBlocked(', body)
         self.assertIn('deletionLinkClosure(rootRefs)', body)
@@ -48,7 +50,9 @@ class CanonicalDeletionInteractionTests(unittest.TestCase):
         self.assertNotIn('output_refs =', body)
 
     def test_deletion_service_owns_no_dom_or_cross_module_monkey_patches(self):
-        self.assertIn('window.StructureCanonicalDeletion = Object.freeze', DELETION)
+        self.assertIn('export const StructureCanonicalDeletion = Object.freeze', DELETION)
+        self.assertIn("registerService('deletion', StructureCanonicalDeletion)", DELETION)
+        self.assertNotIn('window.StructureCanonicalDeletion', DELETION)
         self.assertNotIn('document.', DELETION)
         self.assertNotIn('createElement', DELETION)
         self.assertNotIn('innerHTML', DELETION)
@@ -57,12 +61,12 @@ class CanonicalDeletionInteractionTests(unittest.TestCase):
         self.assertNotIn('renderEventRuleSection = function', DELETION)
 
     def test_ui_delete_actions_call_the_single_canonical_service(self):
-        self.assertIn('window.StructureCanonicalDeletion.deleteSelectedEntities()', APP_JS)
-        self.assertIn('window.StructureCanonicalDeletion.deleteLink(property.id)', APP_JS)
-        self.assertIn('window.StructureCanonicalDeletion.deleteEvent(property.id)', EVENT_EDITOR)
-        self.assertIn('const deletionApi = () =>', LINKS)
-        self.assertIn('deletion.blockers(', LINKS)
-        self.assertIn('deletion.removeLinks(', LINKS)
+        self.assertIn("maybeService('deletion', 'deleteSelectedEntities')", APP_JS)
+        self.assertIn("maybeService('deletion', 'deleteLink', property.id)", APP_JS)
+        self.assertIn('StructureCanonicalDeletion.deleteEvent(property.id)', EVENT_EDITOR)
+        self.assertIn("import { StructureCanonicalDeletion } from './canonical_deletion.js'", LINKS)
+        self.assertIn('StructureCanonicalDeletion.blockers(', LINKS)
+        self.assertIn('StructureCanonicalDeletion.removeLinks(', LINKS)
         self.assertNotIn('deletionBlockers(', LINKS)
         self.assertNotIn('removeCanonicalLinks(', LINKS)
 

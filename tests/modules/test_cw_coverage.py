@@ -36,7 +36,7 @@ CW_TEST_COVERAGE = {
     "CW-024": {"test_switching_projection_ruleset_does_not_change_canonical_entities", "test_projection_visibility_filters_view_without_rewriting_canonical_properties"},
     "CW-025": {"test_human_machine_contract_sync_requires_same_human_revision", "test_synchronized_machine_contract_may_match_current_human_revision"},
     "CW-026": {"test_old_workspace_version_is_not_silently_migrated", "test_no_silent_client_or_server_semantic_compatibility_layer"},
-    "CW-027": {"test_every_local_static_dependency_loaded_by_html_is_served"},
+    "CW-027": {"test_static_assets_are_served_from_one_safe_root"},
     "CW-028": {"test_every_cw_property_primitive_has_explicit_normal_authoring_path", "test_no_authoring_feature_requires_raw_json_as_only_semantic_editor"},
     "CW-029": {"test_event_editor_writes_canonical_properties_and_links", "test_event_effect_authoring_uses_ruleset_roles_not_hardcoded_endpoint_guessing"},
     "CW-030": {"test_client_canonical_index_reads_entities_and_properties_without_parallel_model", "test_semantic_export_boundary_includes_nodetypes_and_excludes_view_runtime"},

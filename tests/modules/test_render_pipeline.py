@@ -21,8 +21,8 @@ class RenderPipelineTests(unittest.TestCase):
         self.assertNotIn("requestAnimationFrame(render)", batch)
         self.assertNotIn("globalThis.render =", benchmark)
         self.assertNotIn("render = function", benchmark)
-        self.assertIn("requestAnimationFrame(render)", pipeline)
-        self.assertIn("render = renderDispatcher", pipeline)
+        self.assertIn("requestAnimationFrame(renderDispatcher)", pipeline)
+        self.assertIn("function renderDispatcher", pipeline)
 
     def test_benchmark_metrics_are_pipeline_hooks(self):
         pipeline = self.source("render_pipeline.js")
@@ -34,7 +34,7 @@ class RenderPipelineTests(unittest.TestCase):
     def test_pipeline_starts_only_after_workspace_exists(self):
         pipeline = self.source("render_pipeline.js")
         self.assertIn("function startWhenWorkspaceReady()", pipeline)
-        self.assertIn("typeof ws !== 'undefined' && ws", pipeline)
+        self.assertIn("if (state.workspace) { start(); return; }", pipeline)
         self.assertIn("window.addEventListener('load', startWhenWorkspaceReady", pipeline)
 
 
