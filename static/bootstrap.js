@@ -16,6 +16,7 @@ globalThis.StructureCore = StructureCore;
 
 const CLASSIC_MODULES = Object.freeze([
   './app.js',
+  // Native dependency boundary: './render_pipeline.js' loads here.
   './scene_ui_3d.js',
   './entity_editor.js',
   './playback_runtime.js',
