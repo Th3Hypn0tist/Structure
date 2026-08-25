@@ -4,7 +4,13 @@ This directory defines the reusable browser-library boundary used by Structure a
 
 ## Public surface
 
-`index.js` exports two independent foundations:
+Three import surfaces are available:
+
+- `sdom.js` — SDOM only.
+- `s3d.js` — S3D only.
+- `index.js` — combined SDOM + S3D surface.
+
+The two foundations are independent:
 
 - **SDOM** — minimal DOM construction/composition primitives.
 - **S3D** — scene, selection, playback, math, renderer interfaces and generic 3D objects.
@@ -32,6 +38,8 @@ Neither library registers browser globals. Applications import the public surfac
 A later standalone package can lift:
 
 - `webgui/index.js`
+- `webgui/sdom.js`
+- `webgui/s3d.js`
 - `webgui/theme-default.css`
 - `../sdom.js`
 - `../ui.css`
