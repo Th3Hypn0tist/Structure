@@ -9,9 +9,11 @@ import { WorkspaceRead } from './core/workspace.js';
 import { AppState } from './core/app_state.js';
 import { Selection } from './core/selection.js';
 
-// Structure-only migration bridge. SDOM/S3D themselves register no globals.
+// Structure-only migration bridge. Library namespaces themselves remain immutable.
+// The mutable S3D copy exists only because remaining classic Structure render modules
+// still attach temporary implementation details during this refactor.
 globalThis.SDOM = SDOM;
-globalThis.S3D = S3D;
+globalThis.S3D = { ...S3D };
 
 export const StructureCore = Object.freeze({ WorkspaceRead, AppState, Selection });
 // Single migration boundary for classic files. Remove when CLASSIC_MODULES is empty.
