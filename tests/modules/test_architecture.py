@@ -32,7 +32,7 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual(len(scripts), 1)
         self.assertIn('type="module"', scripts[0])
         self.assertIn('src="/static/bootstrap.js"', scripts[0])
-        self.assertIn("import './sdom.js';", bootstrap)
+        self.assertIn("import { SDOM, S3D } from './webgui/index.js';", bootstrap)
         self.assertIn("import './ui_shell.js';", bootstrap)
         self.assertIn("import { SDOM } from './sdom.js'", shell)
         self.assertIn("const ui = SDOM", shell)
