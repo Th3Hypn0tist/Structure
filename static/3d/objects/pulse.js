@@ -1,5 +1,4 @@
 // Generic transient point travelling from one world position to another.
-import { S3D } from '../core.js';
 import { Vec3 } from '../math.js';
 import { SceneObject } from './object.js';
 
@@ -15,5 +14,4 @@ class Pulse extends SceneObject {
   draw(renderer, context = {}) { renderer?.box?.(this.worldPosition(), this.scale, this.color, false, this, context); }
 }
 
-S3D.Pulse = Pulse;
 export { Pulse };
