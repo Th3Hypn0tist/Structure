@@ -64,12 +64,13 @@ function viewProjection() {
   );
 }
 
-const directRenderer = new DirectSceneRenderer(canvas, viewProjection);
+const directRenderer = new DirectSceneRenderer(canvas, viewProjection, cameraRight, cameraUp);
 const directDrawingBackend = Object.freeze({
   clear: () => directRenderer.clear(),
   box: (...args) => directRenderer.box(...args),
   line: (...args) => directRenderer.line(...args),
   text: (...args) => directRenderer.text(...args),
+  billboardText: (...args) => directRenderer.billboardText(...args),
   project: point => directRenderer.project(point),
   screenBounds: (...args) => directRenderer.screenBounds(...args),
   resize: () => directRenderer.resize(),
@@ -79,6 +80,7 @@ Drawing.setBackend(directDrawingBackend);
 function drawLine(...args) { return Drawing.line(...args); }
 function drawBox(...args) { return Drawing.box(...args); }
 function drawSceneText3D(...args) { return Drawing.text(...args); }
+function drawBillboardText3D(...args) { return Drawing.billboardText(...args); }
 function sceneWorldBoxScreenBounds(...args) { return Drawing.screenBounds(...args); }
 function resize() { return Drawing.resize(); }
 function worldPixelsAt(point) {
@@ -317,6 +319,7 @@ export {
   drawLine,
   drawBox,
   drawSceneText3D,
+  drawBillboardText3D,
   sceneWorldBoxScreenBounds,
   resize,
   renderBase,

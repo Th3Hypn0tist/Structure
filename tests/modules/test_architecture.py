@@ -121,6 +121,22 @@ class ArchitectureTests(unittest.TestCase):
             self.assertNotIn("createElementNS", semantic_source)
             self.assertNotIn("document.createElement('button')", semantic_source)
 
+    def test_only_entity_names_are_camera_facing_text(self):
+        causal = source("causal_projection.js")
+        projection = causal.split("function drawSceneProjection3D()", 1)[1].split("function triggerCausalProjection", 1)[0]
+        self.assertIn("drawBillboardText3D(entity.name", projection)
+        self.assertNotIn("drawSceneText3D(entity.name", projection)
+        self.assertIn("drawSceneText3D(propertyDisplayName(row.property, entity)", projection)
+        self.assertIn("drawSceneText3D(`${row.item.propertyType.toUpperCase()}", projection)
+        self.assertEqual(projection.count("drawBillboardText3D("), 1)
+
+    def test_drawing_boundary_distinguishes_surface_and_billboard_text(self):
+        drawing, direct, batch = map(source, ("drawing.js", "scene_renderer.js", "structure_render_batch.js"))
+        self.assertIn("text: (...args) => assertBackend().text(...args)", drawing)
+        self.assertIn("billboardText: (...args) => assertBackend().billboardText(...args)", drawing)
+        self.assertIn("billboardText(text, center, width, height", direct)
+        self.assertIn("billboardText: (...args) => renderer.billboardText(...args)", batch)
+
     def test_projection_derives_props_and_events_from_canonical_property_type(self):
         causal = source("causal_projection.js")
         for token in ("property.property_type_ref === 'event'", "item.propertyType", "['link', 'event'].includes"):

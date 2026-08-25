@@ -64,6 +64,7 @@ const batchDrawingBackend = Object.freeze({
   box: (...args) => renderer.box(...args),
   line: (...args) => renderer.line(...args),
   text: (...args) => renderer.text(...args),
+  billboardText: (...args) => renderer.billboardText(...args),
   project: (...args) => directDrawingBackend.project(...args),
   screenBounds: (...args) => directDrawingBackend.screenBounds(...args),
   resize: (...args) => directDrawingBackend.resize(...args),
