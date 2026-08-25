@@ -38,8 +38,10 @@ class ThreeDLibraryTests(unittest.TestCase):
         index = (LIB / "index.js").read_text(encoding="utf-8")
         math = (LIB / "math.js").read_text(encoding="utf-8")
         objects = (LIB / "objects" / "object.js").read_text(encoding="utf-8")
+        bootstrap = (STATIC / "bootstrap.js").read_text(encoding="utf-8")
         self.assertIn("export { S3D, Scene, Selection, Playback", core)
-        self.assertIn("globalThis.S3D = S3D", core)
+        self.assertNotIn("globalThis.S3D", core)
+        self.assertIn("globalThis.S3D = S3D", bootstrap)
         self.assertIn("import { S3D } from './core.js'", math)
         self.assertIn("import { S3D } from '../core.js'", objects)
         self.assertIn("export { S3D, Scene, Selection, Playback", index)
@@ -187,6 +189,7 @@ class ThreeDLibraryTests(unittest.TestCase):
         playback = (STATIC / "playback_runtime.js").read_text(encoding="utf-8")
         html = (STATIC / "structure.html").read_text(encoding="utf-8")
         bootstrap = (STATIC / "bootstrap.js").read_text(encoding="utf-8")
+        webgui = (STATIC / "webgui" / "index.js").read_text(encoding="utf-8")
         dynamic_paths = (
             "/static/3d/renderer.js", "/static/structure_s3d_adapter.js",
             "/static/structure_frame_cache.js", "/static/3d/render_store.js",
@@ -200,7 +203,8 @@ class ThreeDLibraryTests(unittest.TestCase):
             self.assertTrue((STATIC / relative).is_file(), path)
             self.assertIn(path, playback)
         self.assertIn('<script type="module" src="/static/bootstrap.js"></script>', html)
-        self.assertIn("import './3d/index.js'", bootstrap)
+        self.assertIn("import { SDOM, S3D } from './webgui/index.js'", bootstrap)
+        self.assertIn("from '../3d/index.js'", webgui)
         self.assertIn("'./render_pipeline.js'", bootstrap)
         self.assertLess(bootstrap.index("'./app.js'"), bootstrap.index("'./render_pipeline.js'"))
         self.assertLess(bootstrap.index("'./render_pipeline.js'"), bootstrap.index("'./causal_projection.js'"))
