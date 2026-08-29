@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "1.0.3",
+  "spec_version": "1.0.4",
   "title": "Structure Node Projection Layout",
   "purpose": "Lock the normal Structure 3D node projection geometry used by ordinary Entities and mounted Abstractions. This contract defines representation only and creates no canonical semantic authority.",
   "authority": {
@@ -54,13 +54,16 @@
   "unresolved_projection": {
     "color": "bright orange",
     "purpose": "Make unresolved Required Links and other explicitly unresolved boundary/readiness gaps immediately distinguishable from resolved semantic links and sockets.",
-    "applies_to": "Derived unresolved slots, sockets, boundary gaps and every projected member of the complete affected semantic chain.",
-    "chain_propagation": "If any required member of a Ruleset-resolved semantic chain is unresolved, the Entity/Property/Link/slot/socket/boundary representations participating in that affected chain MUST all be rendered bright orange.",
-    "branch_scope": "Unresolved styling propagates only through semantic routes whose readiness depends on the unresolved member. Independent sibling or parallel routes MUST retain normal resolved styling.",
-    "override_rule": "While a projected item belongs to an unresolved affected chain, bright-orange unresolved styling overrides its normal resolved Ruleset/ColorSpace styling.",
-    "resolution_transition": "When every required member of the affected semantic chain becomes resolved, bright-orange styling is removed from the complete chain and normal resolved Ruleset/ColorSpace styling returns.",
+    "origin": "The unresolved requirement/member itself is bright orange.",
+    "directional_propagation": "From the unresolved origin, bright-orange styling propagates only in the semantic impact direction defined by the governing Ruleset/contract.",
+    "no_bidirectional_default": "Projection MUST NOT color both directions of a chain by default. The opposite side of an unresolved point remains normally styled unless independently unresolved or the governing semantics explicitly define bidirectional impact.",
+    "direction_source": "Semantic impact direction comes only from governing Ruleset/contract semantics and MUST NOT be inferred from parent_ref/child_ref naming, geometry, visual arrows, port placement or color.",
+    "branch_scope": "Only dependent branches reached in the declared impact direction inherit unresolved styling. Independent sibling or parallel routes retain normal resolved styling.",
+    "applies_to": "The unresolved origin plus every projected Entity, Property, canonical Link, derived slot/socket and boundary representation reached in the affected semantic direction.",
+    "override_rule": "While a projected item is affected by an unresolved origin, bright-orange unresolved styling overrides its normal resolved Ruleset/ColorSpace styling.",
+    "resolution_transition": "When an unresolved origin resolves, propagated orange styling caused solely by that origin is removed and normal resolved Ruleset/ColorSpace styling returns.",
     "semantic_authority": false,
-    "forbidden_interpretation": "Bright orange is a derived unresolved-status signal only. Color MUST NOT be used to infer Link type, endpoint semantics, canonical state, chain membership, or create a missing canonical Link."
+    "forbidden_interpretation": "Bright orange is a derived unresolved-status signal only. Color MUST NOT be used to infer Link type, endpoint semantics, canonical state, chain membership, propagation direction or create a missing canonical Link."
   },
   "abstraction_rule": {
     "special_layout": false,
@@ -75,7 +78,8 @@
     "Event abstraction boundaries use the same generic canonical input/output NodeTypes as all other abstraction boundaries.",
     "Collapsing Properties never erases the visible fact that a canonical Property is being touched.",
     "Structural incoming ports remain below the full Property/Event-I-O footprint.",
-    "If any required member of a semantic chain is UNRESOLVED, the complete affected chain is shown in bright orange.",
+    "UNRESOLVED propagates only in the governing semantic impact direction.",
+    "An unresolved point does not color both sides of a chain unless semantics explicitly require bidirectional impact.",
     "Independent semantic routes are not colored orange merely because another route is unresolved.",
     "Bright orange denotes unresolved projection status only and never canonical semantic type.",
     "Mounted Abstractions never introduce an abstraction-only node layout.",
