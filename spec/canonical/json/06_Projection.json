@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.2.0",
+  "spec_version": "2.2.1",
   "title": "Projection Boundary",
   "code_refs": ["static/projection_visibility.js", "static/link_projection.js", "static/causal_projection.js", "static/scene_ui_3d.js", "tests/modules/test_architecture.py"],
   "implementation_boundary_ref": "09_Implementation_Boundaries.json",
@@ -25,6 +25,8 @@
     "WebGUI control values become canonical or workspace state only through explicit Structure-owned actions.",
     "Input/Output abstraction ports are derived external projections of canonical internal boundary nodes; no external port becomes a second canonical source.",
     "Required Link gaps may be shown as derived unresolved slots or ports, but projection must not invent the missing canonical Link.",
+    "If one required member of a Ruleset-resolved semantic chain is unresolved, every projected member of that affected chain is styled unresolved until the chain is complete.",
+    "Unresolved propagation follows semantic chain membership only; unrelated parallel or sibling routes retain normal styling.",
     "A mounted Abstraction is projected as an ordinary Structure node and MUST NOT introduce a special abstraction-only node or port layout.",
     "Derived Abstraction boundary representations use the exact normal Structure node Event, Property and structural-port layout defined by 10_Node_Projection_Layout.json.",
     "Abstraction semantics determine which boundary representations exist and what they mean; projection determines where those representations are rendered."
@@ -41,12 +43,20 @@
     "collapsed_identity": "Each marker continues to represent the same canonical Property and preserves visible Property-level touches.",
     "event_io": "Event IN/OUT remain on the left/right edges of the Property representation in both expanded and collapsed modes."
   },
+  "unresolved_projection": {
+    "style": "bright orange",
+    "propagation": "Apply unresolved styling to the complete affected semantic chain whenever any required member of that chain is unresolved.",
+    "scope": "Only Ruleset-resolved chain members dependent on the unresolved member are affected; independent branches are excluded.",
+    "members": "Entities, Properties, canonical Links, derived slots/sockets and abstraction boundary representations participating in the affected chain.",
+    "recovery": "Restore normal Ruleset/ColorSpace projection across the complete chain when all required members resolve.",
+    "authority": "Derived readiness/projection only; never canonical semantic authority."
+  },
   "abstraction_projection": {
     "node_layout": "normal_structure_node_layout",
     "special_abstraction_layout": false,
     "boundary_port_source": "canonical internal Input/Output boundary nodes and exposed canonical Events/Properties resolved through abstraction semantics",
     "boundary_port_layout": "10_Node_Projection_Layout.json",
-    "boundary_port_style": "resolved Ruleset and ColorSpace projection",
+    "boundary_port_style": "resolved Ruleset and ColorSpace projection unless unresolved-chain styling applies",
     "semantic_rule": "Abstraction defines boundary semantics only; it does not define a separate visual port layout."
   },
   "non_semantic_runtime_state": [
