@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.2.1",
+  "spec_version": "2.2.2",
   "title": "Projection Boundary",
   "code_refs": ["static/projection_visibility.js", "static/link_projection.js", "static/causal_projection.js", "static/scene_ui_3d.js", "tests/modules/test_architecture.py"],
   "implementation_boundary_ref": "09_Implementation_Boundaries.json",
@@ -25,8 +25,9 @@
     "WebGUI control values become canonical or workspace state only through explicit Structure-owned actions.",
     "Input/Output abstraction ports are derived external projections of canonical internal boundary nodes; no external port becomes a second canonical source.",
     "Required Link gaps may be shown as derived unresolved slots or ports, but projection must not invent the missing canonical Link.",
-    "If one required member of a Ruleset-resolved semantic chain is unresolved, every projected member of that affected chain is styled unresolved until the chain is complete.",
-    "Unresolved propagation follows semantic chain membership only; unrelated parallel or sibling routes retain normal styling.",
+    "Unresolved styling propagates only in the semantic impact direction defined by the governing Ruleset/contract.",
+    "Projection MUST NOT color both sides of an unresolved point unless the governing semantics explicitly define impact in both directions.",
+    "The non-affected side of an unresolved point retains normal styling unless independently unresolved.",
     "A mounted Abstraction is projected as an ordinary Structure node and MUST NOT introduce a special abstraction-only node or port layout.",
     "Derived Abstraction boundary representations use the exact normal Structure node Event, Property and structural-port layout defined by 10_Node_Projection_Layout.json.",
     "Abstraction semantics determine which boundary representations exist and what they mean; projection determines where those representations are rendered."
@@ -45,10 +46,13 @@
   },
   "unresolved_projection": {
     "style": "bright orange",
-    "propagation": "Apply unresolved styling to the complete affected semantic chain whenever any required member of that chain is unresolved.",
-    "scope": "Only Ruleset-resolved chain members dependent on the unresolved member are affected; independent branches are excluded.",
-    "members": "Entities, Properties, canonical Links, derived slots/sockets and abstraction boundary representations participating in the affected chain.",
-    "recovery": "Restore normal Ruleset/ColorSpace projection across the complete chain when all required members resolve.",
+    "origin": "The unresolved requirement/member itself is bright orange.",
+    "propagation": "From the unresolved origin, bright-orange styling follows only the governing semantic impact direction.",
+    "direction_source": "Governing Ruleset/contract semantics; never geometry, endpoint field names or visual arrow direction.",
+    "opposite_direction": "Members on the non-affected side retain their normal Ruleset/ColorSpace styling unless independently unresolved.",
+    "branches": "Only dependent branches reached in the declared impact direction inherit unresolved styling.",
+    "members": "Entities, Properties, canonical Links, derived slots/sockets and abstraction boundary representations reached in that affected direction.",
+    "recovery": "Restore normal Ruleset/ColorSpace projection to members whose propagated unresolved cause has resolved.",
     "authority": "Derived readiness/projection only; never canonical semantic authority."
   },
   "abstraction_projection": {
@@ -56,7 +60,7 @@
     "special_abstraction_layout": false,
     "boundary_port_source": "canonical internal Input/Output boundary nodes and exposed canonical Events/Properties resolved through abstraction semantics",
     "boundary_port_layout": "10_Node_Projection_Layout.json",
-    "boundary_port_style": "resolved Ruleset and ColorSpace projection unless unresolved-chain styling applies",
+    "boundary_port_style": "resolved Ruleset and ColorSpace projection unless directional unresolved-chain styling applies",
     "semantic_rule": "Abstraction defines boundary semantics only; it does not define a separate visual port layout."
   },
   "non_semantic_runtime_state": [
