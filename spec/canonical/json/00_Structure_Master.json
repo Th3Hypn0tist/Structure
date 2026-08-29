@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.0.0",
+  "spec_version": "2.1.0",
   "title": "Structure Canonical Model",
   "aligned_to": {
     "main_commit": "d9f2b802f8f3a0b302637efe8767fd3480fc041d",
@@ -33,17 +33,19 @@
   },
   "responsibility_boundaries": {
     "ccf": "Canonical Entity + Property data shape and canonical references.",
-    "node_types": "Entity-local Property ownership and required-Property declarations; no Type Property dual authority.",
-    "rulesets": "Property interpretation and Link direction/semantic roles.",
+    "node_types": "Entity-local Property ownership, required-Property declarations and Required Links declarations; no Type Property dual authority.",
+    "rulesets": "Property interpretation, Link direction/semantic roles, required-Link evaluation and boundary semantics.",
     "projection": "Derived representation only; it may filter or aggregate display without mutating canonical source.",
-    "runtime_view": "camera and settings are Workspace runtime/view state and are excluded from semantic export."
+    "runtime_view": "camera and settings are Workspace runtime/view state and are excluded from semantic export.",
+    "implementation": "See 09_Implementation_Boundaries.json for Structure, S3D/core, S3D/domains/* and WebGUI responsibilities."
   },
   "invariants": [
     "Missing meaning is never guessed from names, layout or visual proximity.",
     "Malformed declared semantics are invalid; optional semantics may remain absent or unresolved.",
     "Directed semantic authority is expressed by canonical Link Properties rather than duplicated endpoint fields.",
     "Save/load and semantic export do not silently migrate, enrich or infer canonical semantics.",
-    "Projection and playback never become canonical authority."
+    "Projection and playback never become canonical authority.",
+    "S3D and WebGUI are implementation dependencies, never canonical semantic authorities."
   ],
   "removed_legacy_claims": [
     "structure_semantics pseudo-Property",
