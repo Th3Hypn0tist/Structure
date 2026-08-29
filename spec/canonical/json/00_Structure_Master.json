@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.1.0",
+  "spec_version": "2.2.0",
   "title": "Structure Canonical Model",
   "aligned_to": {
     "main_commit": "d9f2b802f8f3a0b302637efe8767fd3480fc041d",
@@ -31,20 +31,36 @@
     },
     "references": "Canonical refs resolve to Entity or Property identities unless a narrower contract requires a specific kind."
   },
+  "contract_refs": {
+    "rulesets_and_nodetypes": "01_Ruleset.json",
+    "ruleset_evaluation": "02_Ruleset_Evaluation.json",
+    "event_effect": "03_Event_Effect.json",
+    "links": "04_Dependency.json",
+    "projection": "06_Projection.json",
+    "abstraction": "07_Abstraction.json",
+    "spatial": "08_Spatial.json",
+    "implementation_boundaries": "09_Implementation_Boundaries.json",
+    "node_projection_layout": "10_Node_Projection_Layout.json"
+  },
   "responsibility_boundaries": {
     "ccf": "Canonical Entity + Property data shape and canonical references.",
     "node_types": "Entity-local Property ownership, required-Property declarations and Required Links declarations; no Type Property dual authority.",
-    "rulesets": "Property interpretation, Link direction/semantic roles, required-Link evaluation and boundary semantics.",
+    "rulesets": "Property interpretation, Link direction/semantic roles, required-Link evaluation and abstraction-boundary semantics.",
     "projection": "Derived representation only; it may filter or aggregate display without mutating canonical source.",
+    "abstraction": "Canonical subgraph encapsulation with explicit Input/Output boundary; Create, Publish and Mount are distinct operations.",
+    "node_layout": "Normal Structure projection geometry is defined by 10_Node_Projection_Layout.json and is shared by ordinary nodes and mounted Abstractions.",
     "runtime_view": "camera and settings are Workspace runtime/view state and are excluded from semantic export.",
     "implementation": "See 09_Implementation_Boundaries.json for Structure, S3D/core, S3D/domains/* and WebGUI responsibilities."
   },
   "invariants": [
     "Missing meaning is never guessed from names, layout or visual proximity.",
-    "Malformed declared semantics are invalid; optional semantics may remain absent or unresolved.",
+    "Malformed declared semantics are invalid; optional or required-but-unsatisfied semantics may remain explicitly unresolved according to their governing contract.",
+    "UNRESOLVED does not mean INVALID.",
     "Directed semantic authority is expressed by canonical Link Properties rather than duplicated endpoint fields.",
+    "Required Links never create missing canonical Links automatically.",
     "Save/load and semantic export do not silently migrate, enrich or infer canonical semantics.",
-    "Projection and playback never become canonical authority.",
+    "Projection, collapsed/expanded Property representation and playback never become canonical authority.",
+    "Mounted Abstractions use the same normal Structure node layout as ordinary nodes.",
     "S3D and WebGUI are implementation dependencies, never canonical semantic authorities."
   ],
   "removed_legacy_claims": [
@@ -52,6 +68,8 @@
     "hard_gates / hard_fail evaluation model",
     "RULESET_MINDMAP and RULESET_CW runtime catalogs",
     "Rulesets external to Abstraction semantic source",
-    "position treated as presentation-only state"
+    "position treated as presentation-only state",
+    "Abstraction creation treated as full Workspace snapshot publishing",
+    "Abstraction-specific visual node layout"
   ]
 }
