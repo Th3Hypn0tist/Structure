@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.2.0",
+  "spec_version": "2.2.1",
   "title": "Ruleset Evaluation and Validation",
   "code_refs": ["server/semantics.py", "server/workspace.py", "tests/modules/test_cw_conformance.py", "tests/modules/cw_oracle.py"],
   "model": {
@@ -21,6 +21,7 @@
     "Properties and canonical references",
     "Required Property evaluation",
     "Required Link evaluation",
+    "unresolved semantic-chain evaluation",
     "Abstraction boundary resolution where applicable",
     "camera and runtime/view settings"
   ],
@@ -35,11 +36,22 @@
     "compare matching canonical Link count against min/max",
     "emit readiness findings without inventing canonical Links"
   ],
+  "unresolved_chain_evaluation": {
+    "principle": "UNRESOLVED propagates across the complete affected semantic chain for projection/readiness purposes.",
+    "chain_definition": "A semantic chain is a Ruleset-resolved route/path whose members participate in the same directed semantic dependency or causal route. It is not an arbitrary visual or graph connected component.",
+    "trigger": "If any required member, required relationship or explicit boundary requirement on a semantic chain is unresolved, the complete affected chain is unresolved for projection/readiness purposes.",
+    "members": "The unresolved chain finding includes every Entity, Property, canonical Link, derived socket/slot and boundary representation participating in the affected route.",
+    "branches": "Only routes whose validity/readiness depends on the unresolved member inherit the unresolved finding. Independent sibling or parallel routes remain resolved and retain normal projection styling.",
+    "recovery": "When all required members of an affected chain resolve, the propagated unresolved finding disappears for the complete chain.",
+    "canonical_mutation": false,
+    "no_guessing": "Chain membership is derived only from declared canonical Links, Required Links and governing Ruleset semantics; names, geometry, color or visual proximity are never used."
+  },
   "abstraction_boundary_evaluation": {
     "rule": "Every crossing canonical reference must resolve an explicit governing boundary behavior before abstraction creation can commit.",
     "input_requirement": "Input boundary exposure preserves an unresolved requirement and does not satisfy it.",
     "output": "Output boundary exposure creates no inbound requirement.",
     "events": "Cross-boundary Event/causal behavior follows the governing causal Link Ruleset and explicit boundary policy.",
+    "chain_propagation": "An unresolved Abstraction boundary requirement propagates unresolved status across the complete affected semantic chain on both sides of the projected boundary route without creating missing semantics.",
     "unknown": "Missing boundary semantics remain unresolved or block the encapsulation operation; Structure does not guess."
   },
   "invalid_examples": [
@@ -57,11 +69,14 @@
     "missing required Property",
     "Required Link count below minimum",
     "Required Link endpoint target unresolved",
-    "Abstraction Input exposing an unsatisfied Required Link"
+    "Abstraction Input exposing an unsatisfied Required Link",
+    "a semantic chain containing any unresolved required member"
   ],
   "invariants": [
     "UNRESOLVED does not mean INVALID.",
     "UNRESOLVED does not mean guessed.",
+    "If one required member of a semantic chain is unresolved, the complete affected chain is unresolved for projection/readiness purposes.",
+    "Independent semantic routes do not inherit unresolved status merely because they share visual space or an unrelated graph neighbor.",
     "Validation never enriches canonical source to make it pass.",
     "Required Link evaluation never creates missing canonical Links.",
     "Compatibility migration is not part of the validation path."
