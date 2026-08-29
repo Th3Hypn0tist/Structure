@@ -1,8 +1,9 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.0.0",
+  "spec_version": "2.1.0",
   "title": "Abstraction and Composition",
   "aligned_to": {"abstraction_version": "1.1.0"},
+  "implementation_boundary_ref": "09_Implementation_Boundaries.json",
   "code_refs": ["server/abstractions.py", "static/abstraction_library.js", "tests/modules/test_abstractions.py", "tests/modules/test_cw_conformance.py"],
   "abstraction_shape": {
     "required": ["version", "id", "name", "entities", "node_types", "rulesets", "color_spaces"],
@@ -17,6 +18,16 @@
     "composition": "reference",
     "copy_authoritative_source": false
   },
+  "boundary_nodes": {
+    "input": "Canonical internal boundary Entity whose external abstraction port is derived from its explicit internal binding. Input does not itself satisfy an exposed Required Link.",
+    "output": "Canonical internal boundary Entity whose external abstraction port is derived from its explicit internal binding. Output exposes semantics outward and creates no requirement by itself.",
+    "projection": "External ports are derived representation and are never independent canonical identities or semantic authority."
+  },
+  "library_boundary": {
+    "structure": "Owns abstraction semantics, mount resolution, canonical mutation, Required Links evaluation and editor workflow.",
+    "s3d": "May implement reusable abstraction, node, port, link or graph visualization mechanics when host-independent; Structure supplies resolved semantics and configuration.",
+    "webgui": "May implement generic controls and composition used by abstraction editors; Structure owns the meaning and persistence of those controls."
+  },
   "publishing": {
     "id_pattern": "^[A-Z][A-Z0-9_]{0,127}$",
     "write_mode": "new immutable library identity; duplicate id publish is rejected",
@@ -25,6 +36,8 @@
   "invariants": [
     "Rulesets and ColorSpaces are part of the current Abstraction semantic source.",
     "Mount references an Abstraction identity instead of embedding a copied source graph.",
-    "View/runtime state is rejected at the Abstraction boundary."
+    "View/runtime state is rejected at the Abstraction boundary.",
+    "S3D/WebGUI representation objects are excluded from Abstraction semantic source.",
+    "Derived external ports do not duplicate or replace canonical internal Input/Output nodes."
   ]
 }
