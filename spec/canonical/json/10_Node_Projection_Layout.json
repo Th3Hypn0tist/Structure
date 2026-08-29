@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "1.0.1",
+  "spec_version": "1.0.2",
   "title": "Structure Node Projection Layout",
   "purpose": "Lock the normal Structure 3D node projection geometry used by ordinary Entities and mounted Abstractions. This contract defines representation only and creates no canonical semantic authority.",
   "authority": {
@@ -46,10 +46,19 @@
   },
   "structural_ports": {
     "grouping": "Ports are grouped and ordered deterministically by resolved Link type and direction.",
-    "style": "Port and Link styling derives from the resolved Ruleset and ColorSpace.",
+    "style": "Resolved canonical Links use styling derived from the resolved Ruleset and ColorSpace.",
     "outgoing_region": "above node",
     "incoming_region": "below Property/Event-I-O representation",
     "semantic_rule": "Socket position, geometry and color are projection only and may never be used to infer canonical Link semantics."
+  },
+  "unresolved_projection": {
+    "color": "bright orange",
+    "purpose": "Make unresolved Required Links and other explicitly unresolved boundary/readiness gaps immediately distinguishable from resolved semantic links and sockets.",
+    "applies_to": "Derived unresolved slots, sockets, boundary gaps and equivalent unresolved projection markers.",
+    "override_rule": "While a projection item represents an unresolved gap, the unresolved bright-orange status styling overrides the normal resolved Ruleset/ColorSpace styling for that unresolved marker only.",
+    "resolution_transition": "When the underlying requirement becomes satisfied/resolved, the unresolved orange styling disappears and the normal resolved Ruleset/ColorSpace projection applies.",
+    "semantic_authority": false,
+    "forbidden_interpretation": "Bright orange is a derived unresolved-status signal only. Color MUST NOT be used to infer Link type, endpoint semantics, canonical state, or create a missing canonical Link."
   },
   "abstraction_rule": {
     "special_layout": false,
@@ -64,6 +73,8 @@
     "Event abstraction boundaries use the same generic canonical input/output NodeTypes as all other abstraction boundaries.",
     "Collapsing Properties never erases the visible fact that a canonical Property is being touched.",
     "Structural incoming ports remain below the full Property/Event-I-O footprint.",
+    "Every projected UNRESOLVED gap is shown in bright orange until resolved.",
+    "Bright orange denotes unresolved projection status only and never canonical semantic type.",
     "Mounted Abstractions never introduce an abstraction-only node layout.",
     "Projection geometry never becomes canonical semantic authority."
   ]
