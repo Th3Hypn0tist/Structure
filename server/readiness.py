@@ -28,6 +28,18 @@ def _link_records(entities: list[dict[str, Any]], ruleset_index: dict[str, dict[
     return records
 
 
+def _ruleset_by_link_type(ruleset_index: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    for ruleset in ruleset_index.values():
+        if ruleset.get("property_type_ref") != "link":
+            continue
+        link_type_ref = ruleset["link_type_ref"]
+        if link_type_ref in result:
+            raise ValueError(f"link_type_ref resolves multiple Rulesets: {link_type_ref}")
+        result[link_type_ref] = ruleset
+    return result
+
+
 def _role_field(ruleset: dict[str, Any], role: str) -> str | None:
     for field, declared_role in ruleset["semantic_roles"].items():
         if declared_role == role:
@@ -52,28 +64,16 @@ def _required_link_findings(
     required_links: list[dict[str, Any]],
     links: list[dict[str, Any]],
     canonical_index: dict[str, dict[str, Any]],
+    rulesets_by_link_type: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     for required in required_links:
         matches: list[str] = []
-        matching_rulesets = [record["ruleset"] for record in links if record["ruleset"].get("link_type_ref") == required["link_type_ref"]]
-        ruleset_ids = {ruleset["id"] for ruleset in matching_rulesets}
-        if len(ruleset_ids) > 1:
-            raise ValueError(f"required_link {required['id']} link_type_ref resolves multiple Rulesets: {sorted(ruleset_ids)}")
-        if not matching_rulesets:
-            findings.append({
-                "kind": "required_link",
-                "entity_id": entity["id"],
-                "requirement_id": required["id"],
-                "status": "unresolved",
-                "reason": "link_type_ruleset_unavailable",
-                "count": 0,
-                "min": required["min"],
-                "max": required.get("max"),
-                "matching_link_ids": [],
-            })
-            continue
-        ruleset = matching_rulesets[0]
+        ruleset = rulesets_by_link_type.get(required["link_type_ref"])
+        if ruleset is None:
+            raise ValueError(
+                f"required_link {required['id']} link_type_ref does not resolve a Link Ruleset: {required['link_type_ref']}"
+            )
         self_field = _role_field(ruleset, required["self_role"])
         if self_field is None:
             raise ValueError(
@@ -171,6 +171,7 @@ def evaluate_readiness(workspace: dict[str, Any]) -> dict[str, Any]:
     node_type_index = validate_node_types(workspace["node_types"])
     color_index = validate_color_spaces(workspace["color_spaces"])
     ruleset_index = validate_rulesets(workspace["rulesets"], color_index)
+    rulesets_by_link_type = _ruleset_by_link_type(ruleset_index)
     canonical_index = _canonical_index(entities)
     links = _link_records(entities, ruleset_index)
 
@@ -190,6 +191,7 @@ def evaluate_readiness(workspace: dict[str, Any]) -> dict[str, Any]:
             effective_required_links(node_type_ref, node_type_index),
             links,
             canonical_index,
+            rulesets_by_link_type,
         )
         findings.extend(property_findings)
         findings.extend(link_findings)
