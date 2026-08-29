@@ -96,6 +96,34 @@ def _validate_required_links(node_type_id: str, required_links: Any) -> None:
             )
 
 
+def _validate_inheritance(index: dict[str, dict[str, Any]]) -> None:
+    for node_type_id, node_type in index.items():
+        parent = node_type.get("extends")
+        if parent is not None:
+            if not isinstance(parent, str) or not parent:
+                raise ValueError(f"NodeType {node_type_id}.extends must be a non-empty NodeType ref")
+            if parent not in index:
+                raise ValueError(f"NodeType {node_type_id}.extends does not resolve: {parent}")
+
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit(node_type_id: str) -> None:
+        if node_type_id in visited:
+            return
+        if node_type_id in visiting:
+            raise ValueError(f"NodeType inheritance cycle includes: {node_type_id}")
+        visiting.add(node_type_id)
+        parent = index[node_type_id].get("extends")
+        if parent is not None:
+            visit(parent)
+        visiting.remove(node_type_id)
+        visited.add(node_type_id)
+
+    for node_type_id in index:
+        visit(node_type_id)
+
+
 def validate_node_types(node_types: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     index: dict[str, dict[str, Any]] = {}
     for node_type in node_types:
@@ -112,5 +140,45 @@ def validate_node_types(node_types: list[dict[str, Any]]) -> dict[str, dict[str,
         for field in ("required_property_types", "owned_property_types"):
             _validate_string_list(node_type_id, field, node_type.get(field))
         _validate_required_links(node_type_id, node_type.get("required_links"))
+        description = node_type.get("description")
+        if description is not None and not isinstance(description, str):
+            raise ValueError(f"NodeType {node_type_id}.description must be a string")
         index[node_type_id] = node_type
+    _validate_inheritance(index)
     return index
+
+
+def node_type_lineage(node_type_id: str, index: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    if node_type_id not in index:
+        raise ValueError(f"NodeType does not resolve: {node_type_id}")
+    lineage: list[dict[str, Any]] = []
+    current: str | None = node_type_id
+    while current is not None:
+        node_type = index[current]
+        lineage.append(node_type)
+        current = node_type.get("extends")
+    lineage.reverse()
+    return lineage
+
+
+def effective_required_property_types(node_type_id: str, index: dict[str, dict[str, Any]]) -> list[str]:
+    result: list[str] = []
+    seen: set[str] = set()
+    for node_type in node_type_lineage(node_type_id, index):
+        for property_type in node_type["required_property_types"]:
+            if property_type not in seen:
+                seen.add(property_type)
+                result.append(property_type)
+    return result
+
+
+def effective_required_links(node_type_id: str, index: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    by_id: dict[str, dict[str, Any]] = {}
+    order: list[str] = []
+    for node_type in node_type_lineage(node_type_id, index):
+        for required_link in node_type.get("required_links", []):
+            required_link_id = required_link["id"]
+            if required_link_id not in by_id:
+                order.append(required_link_id)
+            by_id[required_link_id] = required_link
+    return [by_id[required_link_id] for required_link_id in order]
