@@ -1,38 +1,69 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.0.0",
+  "spec_version": "2.2.0",
   "title": "Ruleset Evaluation and Validation",
   "code_refs": ["server/semantics.py", "server/workspace.py", "tests/modules/test_cw_conformance.py", "tests/modules/cw_oracle.py"],
   "model": {
     "runtime_validation": "Declared canonical semantics are validated directly against current Workspace, NodeType, Ruleset, ColorSpace, Property and spatial contracts.",
-    "unresolved": "Absence of optional semantics is permitted; malformed or contradictory declared semantics are rejected.",
+    "readiness": "Required Properties and Required Links are evaluated separately from malformed canonical semantics. Missing required minima make an Entity unresolved/unready rather than invalid.",
+    "unresolved": "Absence of optional semantics or unsatisfied declared minima may remain explicit and unresolved; malformed or contradictory declared semantics are rejected.",
     "no_status_catalog": true,
     "no_candidate_evidence_runtime_model": true,
     "no_silent_migration": true
   },
   "validation_order": [
     "workspace shape and exact version",
-    "NodeTypes",
+    "NodeTypes and inheritance",
     "Entity shape and identity",
     "spatial references",
     "ColorSpaces",
     "Rulesets",
     "Properties and canonical references",
+    "Required Property evaluation",
+    "Required Link evaluation",
+    "Abstraction boundary resolution where applicable",
     "camera and runtime/view settings"
   ],
+  "required_link_evaluation": [
+    "resolve Entity NodeType and effective inheritance closure",
+    "collect effective Required Links by stable requirement id",
+    "resolve exactly one Link Ruleset by link_type_ref",
+    "resolve self_role against the Ruleset semantic roles",
+    "find active canonical Links where the Entity occupies that role",
+    "resolve and constrain the opposite endpoint by NodeType or Property type where declared",
+    "exclude Input boundary exposure itself from requirement satisfaction",
+    "compare matching canonical Link count against min/max",
+    "emit readiness findings without inventing canonical Links"
+  ],
+  "abstraction_boundary_evaluation": {
+    "rule": "Every crossing canonical reference must resolve an explicit governing boundary behavior before abstraction creation can commit.",
+    "input_requirement": "Input boundary exposure preserves an unresolved requirement and does not satisfy it.",
+    "output": "Output boundary exposure creates no inbound requirement.",
+    "events": "Cross-boundary Event/causal behavior follows the governing causal Link Ruleset and explicit boundary policy.",
+    "unknown": "Missing boundary semantics remain unresolved or block the encapsulation operation; Structure does not guess."
+  },
   "invalid_examples": [
-    "unresolved ruleset_ref",
+    "unresolved ruleset_ref in declared canonical Property",
     "Ruleset/property type mismatch",
-    "unresolved Link endpoint",
+    "unresolved declared Link endpoint",
     "duplicate canonical identity",
     "duplicate directed semantics embedded in Event/Effect/Link values",
     "invalid causal endpoint kind",
     "coordinate-space cycle",
+    "contradictory Required Link cardinality",
     "legacy workspace version"
   ],
+  "unready_examples": [
+    "missing required Property",
+    "Required Link count below minimum",
+    "Required Link endpoint target unresolved",
+    "Abstraction Input exposing an unsatisfied Required Link"
+  ],
   "invariants": [
+    "UNRESOLVED does not mean INVALID.",
     "UNRESOLVED does not mean guessed.",
     "Validation never enriches canonical source to make it pass.",
+    "Required Link evaluation never creates missing canonical Links.",
     "Compatibility migration is not part of the validation path."
   ]
 }
