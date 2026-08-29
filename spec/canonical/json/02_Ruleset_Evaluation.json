@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.2.1",
+  "spec_version": "2.2.2",
   "title": "Ruleset Evaluation and Validation",
   "code_refs": ["server/semantics.py", "server/workspace.py", "tests/modules/test_cw_conformance.py", "tests/modules/cw_oracle.py"],
   "model": {
@@ -21,7 +21,7 @@
     "Properties and canonical references",
     "Required Property evaluation",
     "Required Link evaluation",
-    "unresolved semantic-chain evaluation",
+    "directional unresolved semantic-chain evaluation",
     "Abstraction boundary resolution where applicable",
     "camera and runtime/view settings"
   ],
@@ -37,21 +37,23 @@
     "emit readiness findings without inventing canonical Links"
   ],
   "unresolved_chain_evaluation": {
-    "principle": "UNRESOLVED propagates across the complete affected semantic chain for projection/readiness purposes.",
-    "chain_definition": "A semantic chain is a Ruleset-resolved route/path whose members participate in the same directed semantic dependency or causal route. It is not an arbitrary visual or graph connected component.",
-    "trigger": "If any required member, required relationship or explicit boundary requirement on a semantic chain is unresolved, the complete affected chain is unresolved for projection/readiness purposes.",
-    "members": "The unresolved chain finding includes every Entity, Property, canonical Link, derived socket/slot and boundary representation participating in the affected route.",
-    "branches": "Only routes whose validity/readiness depends on the unresolved member inherit the unresolved finding. Independent sibling or parallel routes remain resolved and retain normal projection styling.",
-    "recovery": "When all required members of an affected chain resolve, the propagated unresolved finding disappears for the complete chain.",
+    "principle": "UNRESOLVED propagates only in the semantic impact direction defined by the governing Ruleset/contract.",
+    "chain_definition": "A semantic chain is a Ruleset-resolved directed route/path whose members participate in the same semantic dependency or causal route. It is not an arbitrary visual or graph connected component.",
+    "trigger": "If a required member, required relationship or explicit boundary requirement is unresolved, propagation starts at that unresolved point and follows only edges whose governing semantics declare that the unresolved condition affects the next member.",
+    "direction": "Propagation is one-way per semantic impact direction. It MUST NOT automatically propagate both upstream and downstream.",
+    "members": "The unresolved finding includes the unresolved origin and every downstream/upstream member reached in the declared impact direction, including participating Entity, Property, canonical Link and derived boundary/socket representations.",
+    "opposite_side": "Members on the non-affected side of the unresolved point retain normal readiness/projection unless independently unresolved by another rule.",
+    "branches": "Only branches reached in the declared impact direction and dependent on the unresolved member inherit unresolved status. Independent sibling or parallel routes remain resolved.",
+    "recovery": "When the unresolved origin resolves, propagated findings caused solely by that origin disappear from the affected direction.",
     "canonical_mutation": false,
-    "no_guessing": "Chain membership is derived only from declared canonical Links, Required Links and governing Ruleset semantics; names, geometry, color or visual proximity are never used."
+    "no_guessing": "Impact direction and chain membership are derived only from declared canonical Links, Required Links and governing Ruleset/contract semantics; endpoint field names, geometry, colors and visual arrows are never used as fallback semantics."
   },
   "abstraction_boundary_evaluation": {
     "rule": "Every crossing canonical reference must resolve an explicit governing boundary behavior before abstraction creation can commit.",
     "input_requirement": "Input boundary exposure preserves an unresolved requirement and does not satisfy it.",
     "output": "Output boundary exposure creates no inbound requirement.",
     "events": "Cross-boundary Event/causal behavior follows the governing causal Link Ruleset and explicit boundary policy.",
-    "chain_propagation": "An unresolved Abstraction boundary requirement propagates unresolved status across the complete affected semantic chain on both sides of the projected boundary route without creating missing semantics.",
+    "chain_propagation": "An unresolved Abstraction boundary requirement propagates only in the governing semantic impact direction across the projected boundary route; it does not automatically color both sides.",
     "unknown": "Missing boundary semantics remain unresolved or block the encapsulation operation; Structure does not guess."
   },
   "invalid_examples": [
@@ -70,12 +72,14 @@
     "Required Link count below minimum",
     "Required Link endpoint target unresolved",
     "Abstraction Input exposing an unsatisfied Required Link",
-    "a semantic chain containing any unresolved required member"
+    "a semantic route member reached in the declared unresolved impact direction"
   ],
   "invariants": [
     "UNRESOLVED does not mean INVALID.",
     "UNRESOLVED does not mean guessed.",
-    "If one required member of a semantic chain is unresolved, the complete affected chain is unresolved for projection/readiness purposes.",
+    "Unresolved propagation is directional and governed by semantics.",
+    "An unresolved member never makes both directions unresolved unless the governing semantics explicitly define impact in both directions.",
+    "The non-affected side of an unresolved point remains resolved unless independently unresolved.",
     "Independent semantic routes do not inherit unresolved status merely because they share visual space or an unrelated graph neighbor.",
     "Validation never enriches canonical source to make it pass.",
     "Required Link evaluation never creates missing canonical Links.",
