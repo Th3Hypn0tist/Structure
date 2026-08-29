@@ -1,14 +1,30 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.0.0",
+  "spec_version": "2.2.0",
   "title": "NodeTypes and Rulesets",
   "code_refs": ["server/nodetypes.py", "server/semantics.py"],
   "node_types": {
     "authority": "Entity.entity_type_ref",
     "untyped": null,
     "registry_fields": ["id", "name", "required_property_types", "owned_property_types"],
+    "extended_registry_fields": ["extends", "property_cardinality", "required_links", "description"],
     "default_ids": ["generic", "system", "component", "static_file", "database", "api", "stream_source", "derived_output"],
-    "rule": "NodeTypes declare Entity-local Property expectations; they do not create a second type Property."
+    "boundary_ids": ["input", "output"],
+    "rule": "NodeTypes declare Entity-local Property expectations and Required Link minima; they do not create a second type Property or own Link semantics."
+  },
+  "required_links": {
+    "purpose": "Declare required canonical relationships at NodeType/readiness level using one generic Required Links mechanism.",
+    "required_fields": ["id", "link_type_ref", "self_role", "min"],
+    "optional_fields": ["max", "other_endpoint", "description"],
+    "other_endpoint_fields": ["entity_nodetype_ref", "property_type_ref"],
+    "resolution": "link_type_ref selects the governing Link Ruleset; self_role resolves against that Ruleset's semantic roles; endpoint constraints and cardinality are then evaluated against actual canonical Links.",
+    "missing_minimum": "UNRESOLVED/unready, not INVALID.",
+    "boundary_rule": "An Input boundary that exposes a Required Link does not increment the satisfaction count for that Required Link."
+  },
+  "boundary_node_types": {
+    "input": "Canonical pass-through boundary Entity. Its transported semantic type/signature derives from its explicit internal binding or exposed Required Link and is never copied as independent type authority.",
+    "output": "Canonical pass-through boundary Entity. Its transported semantic type/signature derives from its explicit internal binding and it creates no inbound requirement by itself.",
+    "projection": "External abstraction interface representations are derived from internal input/output Entities and never become canonical authority."
   },
   "rulesets": {
     "property_types": ["mount", "link", "event", "effect", "data", "function"],
@@ -16,7 +32,8 @@
     "link_contract": {
       "required_fields": ["id", "name", "property_type_ref", "link_type_ref", "semantic_roles", "property_owner", "color_space_ref"],
       "property_owner": "ruleset_defined",
-      "semantic_roles": "parent_ref and child_ref roles define direction and interpretation"
+      "semantic_roles": "parent_ref and child_ref roles define direction and interpretation",
+      "boundary_policy": "A Link Ruleset may additionally define how that semantic relationship behaves when it crosses an Abstraction boundary. Missing boundary policy must not be guessed."
     },
     "link_types": ["dependency", "ownership", "authority", "containment", "architecture_parent", "relation", "event_read", "event_input", "event_output", "event_effect", "event_cause", "event_condition", "effect_target"]
   },
@@ -24,6 +41,9 @@
     "Every declared Property resolves exactly one matching Ruleset through ruleset_ref.",
     "Entity type and Property type are separate authorities.",
     "A Link value.link_type_ref must match its Ruleset link_type_ref.",
-    "Ruleset semantic roles are interpretation metadata, not duplicated endpoint storage."
+    "Ruleset semantic roles are interpretation metadata, not duplicated endpoint storage.",
+    "Required Links declare minima but never create missing canonical Links automatically.",
+    "Input/Output boundary nodes never copy transported semantic type as a second authority.",
+    "UNRESOLVED does not mean INVALID."
   ]
 }
