@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "1.0.0",
+  "spec_version": "1.0.1",
   "title": "Structure Node Projection Layout",
   "purpose": "Lock the normal Structure 3D node projection geometry used by ordinary Entities and mounted Abstractions. This contract defines representation only and creates no canonical semantic authority.",
   "authority": {
@@ -12,8 +12,8 @@
     "node": "Primary Entity body at the layout center.",
     "event_list": "Event rows are attached along the node's left edge with only a small scale-relative visual margin.",
     "properties": "The Property list or its collapsed Property markers are centered below the node.",
-    "event_input": "One shared Event input socket is placed at the left edge of the Property representation.",
-    "event_output": "One shared Event output socket is placed at the right edge of the Property representation.",
+    "event_input": "One shared visual Event input socket is placed at the left edge of the Property representation.",
+    "event_output": "One shared visual Event output socket is placed at the right edge of the Property representation.",
     "structural_output": "Structural outgoing typed sockets are projected above the node.",
     "structural_input": "Structural incoming typed sockets are projected below the complete Property/Event-I/O representation."
   },
@@ -21,9 +21,12 @@
     "rows": "Each projected Event is represented in the Event list attached to the node's left side.",
     "left_margin": "A small scale-relative margin separates the Event list from the node body; the list must read as attached to the node rather than as a free-floating panel.",
     "shared_io": true,
-    "shared_io_rule": "Event count does not create additional physical Event input/output sockets. The node uses one shared Event IN socket and one shared Event OUT socket.",
+    "shared_io_rule": "Event count does not create additional physical Event input/output sockets. The node uses one shared visual Event IN socket and one shared visual Event OUT socket.",
     "flow_orientation": "Event IN is on the left and Event OUT is on the right.",
-    "canonical_rule": "The shared visual sockets do not replace the canonical identity of individual Event Properties or their causal Link endpoints."
+    "boundary_node_type_rule": "When an Abstraction exposes Event semantics, the canonical boundary still uses the same generic input/output NodeTypes used by every other boundary semantic. Event IN/OUT is only the resolved visual projection of those generic Event-bound boundary semantics.",
+    "not_canonical_boundary_entities": true,
+    "forbidden_interpretation": "Visible Event IN/OUT sockets MUST NOT be implemented or interpreted as event_input/event_output NodeTypes, Event-specific boundary Entity classes, or additional canonical Input/Output Entities.",
+    "canonical_rule": "The shared visual sockets do not replace the canonical identity of individual Event Properties, their causal Link endpoints, or the generic canonical Input/Output boundary Entities used by Abstractions."
   },
   "property_projection": {
     "expanded": {
@@ -35,8 +38,8 @@
       "markers": "Projected Properties retain distinct markers sufficient to preserve visible Property-level touches and endpoint identity.",
       "marker_size": "Property markers are visibly larger than normal Link/Event sockets.",
       "order": "Marker order follows the same deterministic Property ordering used by the expanded Property list.",
-      "event_input": "The shared Event IN socket remains at the left edge of the collapsed marker dock.",
-      "event_output": "The shared Event OUT socket remains at the right edge of the collapsed marker dock.",
+      "event_input": "The shared visual Event IN socket remains at the left edge of the collapsed marker dock.",
+      "event_output": "The shared visual Event OUT socket remains at the right edge of the collapsed marker dock.",
       "semantic_equivalence": "Collapse changes representation only. A Property row and its collapsed marker represent the same canonical Property endpoint.",
       "interaction": "A collapsed Property marker must remain selectable/inspectable as the represented Property and may be used as the visual endpoint for Property-level relations."
     }
@@ -51,11 +54,14 @@
   "abstraction_rule": {
     "special_layout": false,
     "rule": "A mounted Abstraction is projected as a normal Structure node and MUST use this identical node, Event, Property and structural-port layout.",
-    "boundary_semantics": "Abstraction semantics determine which derived boundary representations exist; this layout contract determines where they are rendered."
+    "boundary_semantics": "Abstraction semantics determine which derived boundary representations exist; this layout contract determines where they are rendered.",
+    "generic_boundary_node_types": "All Abstraction boundary semantics, including Events, resolve through the same canonical input/output NodeTypes before projection."
   },
   "invariants": [
     "Event list is attached to the node's left edge with only a small visual margin.",
     "Event IN is left of the Property representation and Event OUT is right of it.",
+    "Event IN/OUT are visual sockets only; they are never Event-specific canonical boundary NodeTypes or Entities.",
+    "Event abstraction boundaries use the same generic canonical input/output NodeTypes as all other abstraction boundaries.",
     "Collapsing Properties never erases the visible fact that a canonical Property is being touched.",
     "Structural incoming ports remain below the full Property/Event-I-O footprint.",
     "Mounted Abstractions never introduce an abstraction-only node layout.",
