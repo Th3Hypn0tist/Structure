@@ -57,6 +57,7 @@ function fetchJson(url, options) {
   return fetch(url, options).then(async response => {
     const payload = await response.json();
     if (!payload.ok) throw new Error(payload.error);
+    if (payload.readiness !== undefined) maybeService('readiness', 'set', payload.readiness);
     return payload;
   });
 }
