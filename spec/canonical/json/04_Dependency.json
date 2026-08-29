@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.0.0",
+  "spec_version": "2.2.0",
   "title": "Dependency and Generic Links",
   "code_refs": ["server/semantics.py", "static/link_authoring.js", "static/projection_visibility.js", "tests/modules/cw_oracle.py"],
   "generic_link_types": ["dependency", "ownership", "authority", "containment", "architecture_parent", "relation"],
@@ -12,15 +12,32 @@
     "allowed_endpoint_identity": "any resolvable canonical Entity or Property identity unless a narrower contract applies",
     "duplicate_fields_forbidden": ["target_ref", "dependency_type"]
   },
+  "required_links": {
+    "umbrella": "All required relationship minima use the generic NodeType Required Links mechanism rather than type-specific required_dependencies/required_authorities fields.",
+    "dependency_example": "A Required Link may require link_type_ref=dependency, a self semantic role, opposite endpoint NodeType/Property constraints and min/max cardinality.",
+    "missing": "A missing required dependency is unresolved/unready and may be projected as an unresolved socket/slot; it is not an automatically created canonical Link.",
+    "input_boundary": "An Abstraction Input may expose the unresolved dependency outward but does not satisfy the dependency by existing."
+  },
   "generic_rules": [
     "Link endpoint identity is canonical authority.",
     "Ruleset defines semantic direction and roles.",
     "Multiple canonical Links remain distinct even when projected as one visual aggregate.",
-    "Identical canonical records are not multiplied by projection."
+    "Identical canonical records are not multiplied by projection.",
+    "Visible socket geometry or color never defines Link semantics."
   ],
   "authoring": {
     "multi_select": "Link selection is runtime UI state only.",
     "batch_edit": ["ruleset_ref", "parent_ref", "child_ref"],
-    "preflight": "All draft Links validate before any batch mutation is committed."
+    "preflight": "All draft Links validate before any batch mutation is committed.",
+    "direct_socket_creation": "Every visible Link socket may act as a direct drag authoring affordance. Structure resolves valid Link Rulesets and endpoint roles from canonical context before commit.",
+    "single_valid_type": "If exactly one Link type/Ruleset is valid for the drag endpoints, Structure may create that canonical Link directly after validation.",
+    "multiple_valid_types": "If more than one semantic Link type is valid, UI requests an explicit choice rather than inferring from geometry or color.",
+    "invalid_target": "An incompatible drag target creates no canonical Link and may be represented as disabled/invalid hover state.",
+    "required_link_resolution": "Creating a matching canonical Link may resolve a Required Link finding; the unresolved projection is then rebuilt from canonical state and disappears when satisfied."
+  },
+  "abstraction_boundary": {
+    "rule": "Generic Links crossing an Abstraction boundary follow the governing Link Ruleset's explicit boundary policy.",
+    "no_guessing": "Abstraction creation must not hard-code dependency/authority/relation-specific boundary behavior outside their governing contracts.",
+    "projection": "Mounted Abstraction structural boundary sockets use the normal Structure top/bottom typed-port layout."
   }
 }
