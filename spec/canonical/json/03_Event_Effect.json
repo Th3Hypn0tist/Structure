@@ -1,8 +1,9 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.0.0",
+  "spec_version": "2.2.0",
   "title": "Event and Effect Semantics",
   "code_refs": ["server/semantics.py", "static/event_rule_editor.js", "static/causal_read_semantics.js", "static/causal_projection.js"],
+  "projection_layout_ref": "10_Node_Projection_Layout.json",
   "property_types": {
     "event": {"required_value_fields": ["event_type_ref", "properties"]},
     "effect": {"required_value_fields": ["effect_type_ref", "properties"]}
@@ -23,6 +24,21 @@
     "event_output requires Event as parent_ref"
   ],
   "directed_authority": "All causal direction is represented by Link Properties. Event and Effect values may not embed duplicate directed refs.",
+  "projection": {
+    "event_list": "Projected Event rows attach to the owning node's left edge with a small scale-relative visual margin.",
+    "shared_input": "Each node uses one shared Event IN socket positioned at the left edge of the Property representation.",
+    "shared_output": "Each node uses one shared Event OUT socket positioned at the right edge of the Property representation.",
+    "event_count": "Additional Event Properties create Event rows but do not create additional physical Event IN/OUT sockets.",
+    "canonical_identity": "Individual Event Properties retain their canonical identities even when their visual routes share Event IN/OUT sockets."
+  },
+  "abstraction": {
+    "ownership": "An Event inside an Abstraction remains a canonical Event Property of its original internal owner Entity.",
+    "exposure": "Only Events explicitly exposed or crossing the Abstraction boundary are represented on the mounted Abstraction interface.",
+    "input": "Inbound Event semantics are exposed through canonical Input boundary semantics.",
+    "output": "Outbound Event semantics are exposed through canonical Output boundary semantics.",
+    "causal_boundary": "Cross-boundary causal Links follow their governing Ruleset and explicit abstraction-boundary policy; Structure must not infer or invent a causal route.",
+    "layout": "Exposed Events on a mounted Abstraction use the identical normal Event projection defined by 10_Node_Projection_Layout.json."
+  },
   "playback": {
     "authority": "transient runtime only",
     "event_read_barrier": "All event_read prerequisites for an Event start together; forward Event effects wait for the slowest read arrival.",
@@ -32,6 +48,8 @@
   "invariants": [
     "Animation follows canonical causal Links only.",
     "No reverse causal Link is implied.",
-    "Playback state never writes canonical semantics."
+    "Playback state never writes canonical semantics.",
+    "Shared Event sockets are projection only and never collapse canonical Event identity.",
+    "Internal Abstraction Events do not become externally visible unless boundary semantics expose them."
   ]
 }
