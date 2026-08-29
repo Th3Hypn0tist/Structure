@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.2.0",
+  "spec_version": "2.2.1",
   "title": "Abstraction Creation and Composition",
   "aligned_to": {"abstraction_version": "1.1.0"},
   "implementation_boundary_ref": "09_Implementation_Boundaries.json",
@@ -50,29 +50,38 @@
     "unknown_policy": "If a crossing canonical reference has no explicit governing boundary policy, Structure MUST NOT guess its abstraction behavior."
   },
   "boundary_nodes": {
+    "single_mechanism": true,
     "input": {
       "kind": "canonical internal Entity",
       "entity_type_ref": "input",
-      "meaning": "Pass-through boundary for inbound semantics or an exposed unresolved Required Link.",
+      "meaning": "The one generic canonical inbound pass-through boundary used for all supported semantics, including Event, Data, Function, Authority, dependency requirements and future supported boundary semantics.",
       "satisfies_exposed_requirement": false,
       "type_authority": "Derived from the canonical internal binding or referenced Required Link; never copied as an independent transported-type authority."
     },
     "output": {
       "kind": "canonical internal Entity",
       "entity_type_ref": "output",
-      "meaning": "Pass-through boundary exposing internal canonical semantics outward.",
+      "meaning": "The one generic canonical outbound pass-through boundary used for all supported semantics, including Event, Data, Function, Authority and future supported boundary semantics.",
       "creates_requirement": false,
       "type_authority": "Derived from the canonical internal binding; never copied as an independent transported-type authority."
     },
+    "forbidden_specializations": [
+      "event_input NodeType",
+      "event_output NodeType",
+      "data_input NodeType created only for boundary specialization",
+      "data_output NodeType created only for boundary specialization",
+      "semantic-specific boundary Entity classes that duplicate the generic input/output mechanism"
+    ],
     "projection": "External boundary sockets/items are derived from canonical internal Input/Output nodes and never become independent canonical identities or semantic authority."
   },
   "events": {
     "ownership": "Canonical Event remains an Event Property of its original internal owner Entity.",
     "exposure": "Only Events explicitly crossing or exposed through the Abstraction boundary are represented on the mounted Abstraction interface; internal Events do not leak outward automatically.",
-    "input": "An externally supplied/triggered Event path is exposed through canonical Input boundary semantics.",
-    "output": "An internal Event offered outward is exposed through canonical Output boundary semantics.",
+    "input": "An externally supplied/triggered Event path uses a canonical boundary Entity whose entity_type_ref is exactly input. Event semantics derive from its explicit binding to the Event Property.",
+    "output": "An internal Event offered outward uses a canonical boundary Entity whose entity_type_ref is exactly output. Event semantics derive from its explicit binding to the Event Property.",
+    "no_separate_event_boundary": true,
     "causal_links": "Cross-boundary causal behavior follows the semantic direction and boundary policy of the governing causal Link Ruleset; Structure does not hard-code Event link types into abstraction creation.",
-    "projection": "Exposed Events use the normal Structure Event list and shared Event IN/OUT layout defined by 10_Node_Projection_Layout.json."
+    "projection": "The generic Event-bound Input/Output boundary resolves to the normal visual Event IN/OUT projection defined by 10_Node_Projection_Layout.json. Those visible sockets are projection only and are not additional canonical boundary Entities."
   },
   "properties": {
     "canonical_identity": "Property identities remain canonical and are not replaced by projection rows, collapsed markers or abstraction-interface copies.",
@@ -117,6 +126,8 @@
     "Abstraction creation is structural encapsulation, not a Workspace snapshot operation.",
     "Internal canonical identities remain stable through abstraction creation unless an explicit identity-changing operation is requested.",
     "Every canonical reference crossing the boundary is handled by an explicit governing contract or Ruleset; Structure never guesses boundary semantics.",
+    "There is exactly one generic canonical input NodeType and one generic canonical output NodeType for abstraction boundaries.",
+    "Event boundaries use those same generic input/output NodeTypes; no Event-specific boundary NodeType or boundary Entity class exists.",
     "Input never satisfies the Required Link that it exposes.",
     "Output exposes semantics outward without creating an inbound requirement.",
     "Only exposed Events appear on the mounted interface.",
@@ -124,6 +135,7 @@
     "View/runtime state is rejected at the Abstraction semantic boundary.",
     "S3D/WebGUI representation objects are excluded from Abstraction semantic source.",
     "Derived interface representations do not duplicate or replace canonical internal Input/Output/Event/Property identities.",
+    "Visible Event IN/OUT sockets are projection of generic Event-bound input/output semantics, never canonical boundary objects themselves.",
     "Mounted Abstractions use the normal Structure node projection layout.",
     "UNRESOLVED does not mean INVALID."
   ]
