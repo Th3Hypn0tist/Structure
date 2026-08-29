@@ -1,0 +1,64 @@
+{
+  "document_type": "structure_spec",
+  "spec_version": "1.0.0",
+  "title": "Structure Node Projection Layout",
+  "purpose": "Lock the normal Structure 3D node projection geometry used by ordinary Entities and mounted Abstractions. This contract defines representation only and creates no canonical semantic authority.",
+  "authority": {
+    "semantic_source": "CW canonical Entity + Property data resolved through NodeTypes and Rulesets.",
+    "layout_source": "This projection contract.",
+    "canonical_layout_authority": false
+  },
+  "normal_node_layout": {
+    "node": "Primary Entity body at the layout center.",
+    "event_list": "Event rows are attached along the node's left edge with only a small scale-relative visual margin.",
+    "properties": "The Property list or its collapsed Property markers are centered below the node.",
+    "event_input": "One shared Event input socket is placed at the left edge of the Property representation.",
+    "event_output": "One shared Event output socket is placed at the right edge of the Property representation.",
+    "structural_output": "Structural outgoing typed sockets are projected above the node.",
+    "structural_input": "Structural incoming typed sockets are projected below the complete Property/Event-I/O representation."
+  },
+  "event_projection": {
+    "rows": "Each projected Event is represented in the Event list attached to the node's left side.",
+    "left_margin": "A small scale-relative margin separates the Event list from the node body; the list must read as attached to the node rather than as a free-floating panel.",
+    "shared_io": true,
+    "shared_io_rule": "Event count does not create additional physical Event input/output sockets. The node uses one shared Event IN socket and one shared Event OUT socket.",
+    "flow_orientation": "Event IN is on the left and Event OUT is on the right.",
+    "canonical_rule": "The shared visual sockets do not replace the canonical identity of individual Event Properties or their causal Link endpoints."
+  },
+  "property_projection": {
+    "expanded": {
+      "representation": "Property rows inside the normal Property list below the node.",
+      "endpoint_identity": "Links or causal routes that touch a Property resolve to that specific canonical Property even when multiple Properties share one visual panel."
+    },
+    "collapsed": {
+      "representation": "The expanded Property rows are replaced by a compact horizontal Property-marker dock below the node.",
+      "markers": "Projected Properties retain distinct markers sufficient to preserve visible Property-level touches and endpoint identity.",
+      "marker_size": "Property markers are visibly larger than normal Link/Event sockets.",
+      "order": "Marker order follows the same deterministic Property ordering used by the expanded Property list.",
+      "event_input": "The shared Event IN socket remains at the left edge of the collapsed marker dock.",
+      "event_output": "The shared Event OUT socket remains at the right edge of the collapsed marker dock.",
+      "semantic_equivalence": "Collapse changes representation only. A Property row and its collapsed marker represent the same canonical Property endpoint.",
+      "interaction": "A collapsed Property marker must remain selectable/inspectable as the represented Property and may be used as the visual endpoint for Property-level relations."
+    }
+  },
+  "structural_ports": {
+    "grouping": "Ports are grouped and ordered deterministically by resolved Link type and direction.",
+    "style": "Port and Link styling derives from the resolved Ruleset and ColorSpace.",
+    "outgoing_region": "above node",
+    "incoming_region": "below Property/Event-I-O representation",
+    "semantic_rule": "Socket position, geometry and color are projection only and may never be used to infer canonical Link semantics."
+  },
+  "abstraction_rule": {
+    "special_layout": false,
+    "rule": "A mounted Abstraction is projected as a normal Structure node and MUST use this identical node, Event, Property and structural-port layout.",
+    "boundary_semantics": "Abstraction semantics determine which derived boundary representations exist; this layout contract determines where they are rendered."
+  },
+  "invariants": [
+    "Event list is attached to the node's left edge with only a small visual margin.",
+    "Event IN is left of the Property representation and Event OUT is right of it.",
+    "Collapsing Properties never erases the visible fact that a canonical Property is being touched.",
+    "Structural incoming ports remain below the full Property/Event-I-O footprint.",
+    "Mounted Abstractions never introduce an abstraction-only node layout.",
+    "Projection geometry never becomes canonical semantic authority."
+  ]
+}
