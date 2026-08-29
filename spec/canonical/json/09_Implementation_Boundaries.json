@@ -1,10 +1,10 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.1.0",
+  "spec_version": "2.2.0",
   "title": "Implementation and Library Boundaries",
   "purpose": "Define the implementation responsibility boundary between Structure, S3D and WebGUI without changing canonical CW semantics.",
   "layers": {
-    "structure": "Host application. Owns CW canonical semantics, project/workspace state, Ruleset evaluation, NodeType interpretation, editor workflows, persistence, library wiring and decisions about what user actions mean.",
+    "structure": "Host application. Owns CW canonical semantics, project/workspace state, Ruleset evaluation, NodeType interpretation, abstraction creation/composition, editor workflows, persistence, library wiring and decisions about what user actions mean.",
     "s3d_core": "Domain-independent structural 3D runtime. Owns reusable scene, object, math, rendering, picking, transform and generic interaction mechanics.",
     "s3d_domains": "Reusable independently instantiable domain implementations built on S3D core. Domain terminology and domain behavior are allowed when the implementation remains usable without Structure.",
     "webgui": "Concept-free structural DOM framework. Owns reusable DOM construction, controls, composition, mounting, lifecycle and theme plumbing; it owns no Structure or CW concepts."
@@ -25,7 +25,7 @@
   "admission_rules": {
     "structure": [
       "CW-specific semantics remain in Structure unless represented through a host-independent domain contract.",
-      "Project state, workspace state, persistence, editor workflow and canonical mutation remain Structure responsibilities.",
+      "Project state, workspace state, persistence, abstraction workflow and canonical mutation remain Structure responsibilities.",
       "Structure may configure and compose S3D and WebGUI instances but must not make either library a second semantic authority."
     ],
     "s3d_core": [
@@ -36,7 +36,8 @@
       "Domain-specific terminology and behavior are allowed.",
       "A domain module must be independently instantiable and usable without Structure or the application that first required it.",
       "A domain module exposes explicit inputs, outputs, operations and lifecycle and owns no hidden Structure project state.",
-      "A reusable graph, structural-model, CAD, geospatial or similar 3D implementation may live here when its contract is host-independent."
+      "A reusable graph, structural-model, CAD, geospatial or similar 3D implementation may live here when its contract is host-independent.",
+      "Reusable node bodies, ports, Property marker docks, link visualization or graph-layout mechanics may live here when their behavior can be specified without CW semantic authority."
     ],
     "webgui": [
       "A new feature is admitted only when it can be defined without Structure, CW or other host-domain concepts.",
@@ -46,7 +47,7 @@
   },
   "semantic_authority": {
     "canonical": "Structure/CW canonical Entity + Property source and resolved NodeTypes/Rulesets.",
-    "s3d": "Representation and interaction implementation only; S3D object metadata, anchor types, colors and geometry never become canonical semantic authority.",
+    "s3d": "Representation and interaction implementation only; S3D object metadata, anchor types, colors, Property markers and geometry never become canonical semantic authority.",
     "webgui": "DOM representation and interaction implementation only; control state is committed to canonical or workspace state only through explicit Structure-owned actions."
   },
   "projection_mapping": {
@@ -54,11 +55,19 @@
     "examples": [
       "CW Entity -> S3D SceneObject or reusable S3D domain object",
       "CW Link Property -> S3D Anchor-to-Anchor Link representation",
-      "CW Input/Output boundary node -> internal S3D node representation and derived abstraction port representation",
+      "CW Input/Output boundary node -> internal representation and derived mounted-Abstraction interface representation",
+      "CW Event Property -> normal Structure Event row while Event routes may share visual Event IN/OUT sockets",
+      "CW Property -> expanded Property row or collapsed Property marker representing the same canonical endpoint",
       "CW semantic type -> Structure-resolved visual style or color configuration",
       "CW Required Link gap -> Structure-resolved unresolved representation; the renderer does not invent the missing semantic relation",
       "NodeType/Ruleset editor -> Structure semantics composed from generic WebGUI controls"
     ]
+  },
+  "layout_boundary": {
+    "contract_ref": "10_Node_Projection_Layout.json",
+    "structure_role": "Determines from canonical semantics which Event rows, Property representations, structural ports and Abstraction boundary representations exist.",
+    "s3d_role": "May implement the reusable geometry, rendering and interaction mechanics of those representations without becoming semantic authority.",
+    "rule": "Visual layout may be reusable library behavior, but the existence, identity and meaning of represented items remain Structure/CW decisions."
   },
   "change_policy": [
     "When Structure needs missing 3D mechanics, first determine whether the capability belongs in S3D core, a reusable S3D domain, or Structure host code.",
