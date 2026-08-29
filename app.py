@@ -7,6 +7,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server.abstractions import AbstractionLibrary
+from server.readiness import evaluate_readiness
 from server.test_runner import run_startup_suite
 from server.workspace import WORKSPACE_VERSION, WorkspaceStore, starting_workspace
 
@@ -88,8 +89,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "service": "Structure", "version": WORKSPACE_VERSION})
             if path == "/api/workspace":
                 return self._json({"ok": True, "workspace": STORE.load()})
+            if path == "/api/readiness":
+                workspace = STORE.load()
+                return self._json({"ok": True, "readiness": evaluate_readiness(workspace)})
             if path == "/api/starting-scene":
-                return self._json({"ok": True, "workspace": STORE._validate(starting_workspace())})
+                workspace = STORE._validate(starting_workspace())
+                return self._json({"ok": True, "workspace": workspace, "readiness": evaluate_readiness(workspace)})
             if path == "/api/abstractions":
                 return self._json({"ok": True, "abstractions": ABSTRACTIONS.list()})
             if path.startswith("/api/abstractions/"):
@@ -106,7 +111,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/workspace":
                 workspace = STORE.save(self._body())
-                return self._json({"ok": True, "workspace": workspace})
+                return self._json({"ok": True, "workspace": workspace, "readiness": evaluate_readiness(workspace)})
             if path == "/api/abstractions":
                 abstraction = ABSTRACTIONS.publish(self._body())
                 return self._json({"ok": True, "abstraction": abstraction}, 201)
