@@ -1,0 +1,289 @@
+from __future__ import annotations
+
+from typing import Any
+
+from server.nodetypes import effective_required_links, validate_node_types
+from server.semantics import validate_color_spaces, validate_rulesets
+
+
+def _canonical_index(entities: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    index: dict[str, dict[str, Any]] = {}
+    for entity in entities:
+        index[entity["id"]] = {"kind": "entity", "owner": entity, "object": entity}
+        for prop in entity["properties"]:
+            index[prop["id"]] = {"kind": "property", "owner": entity, "object": prop}
+    return index
+
+
+def _selected_closure(entities: list[dict[str, Any]], selected_ids: set[str]) -> set[str]:
+    result = set(selected_ids)
+    for entity in entities:
+        if entity["id"] not in selected_ids:
+            continue
+        result.update(prop["id"] for prop in entity["properties"])
+    return result
+
+
+def _crossing(direction: str, owner: dict[str, Any], prop: dict[str, Any], field: str, ref: str, ruleset: dict[str, Any] | None) -> dict[str, Any]:
+    return {
+        "direction": direction,
+        "owner_id": owner["id"],
+        "property_id": prop["id"],
+        "property_type_ref": prop["property_type_ref"],
+        "reference_field": field,
+        "reference_ref": ref,
+        "ruleset_id": ruleset.get("id") if ruleset else None,
+        "boundary_policy": ruleset.get("boundary_policy") if ruleset else None,
+    }
+
+
+def _link_crossings(
+    entities: list[dict[str, Any]],
+    internal_refs: set[str],
+    ruleset_index: dict[str, dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
+    incoming: list[dict[str, Any]] = []
+    outgoing: list[dict[str, Any]] = []
+    internal_link_ids: list[str] = []
+    for owner in entities:
+        for prop in owner["properties"]:
+            if prop.get("property_type_ref") != "link":
+                continue
+            value = prop["value"]
+            parent_inside = value["parent_ref"] in internal_refs
+            child_inside = value["child_ref"] in internal_refs
+            if parent_inside and child_inside:
+                internal_link_ids.append(prop["id"])
+                continue
+            if parent_inside == child_inside:
+                continue
+            ruleset = ruleset_index[prop["ruleset_ref"]]
+            if child_inside:
+                incoming.append(_crossing("incoming", owner, prop, "parent_ref", value["parent_ref"], ruleset))
+            else:
+                outgoing.append(_crossing("outgoing", owner, prop, "child_ref", value["child_ref"], ruleset))
+    return incoming, outgoing, internal_link_ids
+
+
+def _function_crossings(
+    entities: list[dict[str, Any]], internal_refs: set[str], ruleset_index: dict[str, dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    incoming: list[dict[str, Any]] = []
+    outgoing: list[dict[str, Any]] = []
+    for owner in entities:
+        if owner["id"] not in internal_refs:
+            continue
+        for prop in owner["properties"]:
+            if prop.get("property_type_ref") != "function":
+                continue
+            ruleset = ruleset_index[prop["ruleset_ref"]]
+            for field, direction in (("input_refs", "incoming"), ("output_refs", "outgoing")):
+                for ref in prop["value"].get(field, []):
+                    if ref in internal_refs:
+                        continue
+                    target = incoming if direction == "incoming" else outgoing
+                    target.append(_crossing(direction, owner, prop, field, ref, ruleset))
+    return incoming, outgoing
+
+
+def _spatial_crossings(entities: list[dict[str, Any]], selected_ids: set[str]) -> list[dict[str, Any]]:
+    issues: list[dict[str, Any]] = []
+    for entity in entities:
+        if entity["id"] not in selected_ids:
+            continue
+        coordinate_space_ref = entity.get("coordinate_space_ref")
+        if coordinate_space_ref is not None and coordinate_space_ref not in selected_ids:
+            issues.append({
+                "kind": "coordinate_space_crossing",
+                "entity_id": entity["id"],
+                "coordinate_space_ref": coordinate_space_ref,
+                "status": "requires_policy",
+            })
+    return issues
+
+
+def _requirement_preview(
+    selected_entities: list[dict[str, Any]],
+    internal_refs: set[str],
+    node_type_index: dict[str, dict[str, Any]],
+    ruleset_index: dict[str, dict[str, Any]],
+    canonical_index: dict[str, dict[str, Any]],
+    entities: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    links: list[dict[str, Any]] = []
+    for owner in entities:
+        for prop in owner["properties"]:
+            if prop.get("property_type_ref") == "link":
+                links.append({"property": prop, "ruleset": ruleset_index[prop["ruleset_ref"]]})
+
+    result: list[dict[str, Any]] = []
+    for entity in selected_entities:
+        node_type_ref = entity.get("entity_type_ref")
+        if node_type_ref is None:
+            continue
+        for requirement in effective_required_links(node_type_ref, node_type_index):
+            matching_rulesets = [
+                ruleset for ruleset in ruleset_index.values()
+                if ruleset.get("property_type_ref") == "link" and ruleset.get("link_type_ref") == requirement["link_type_ref"]
+            ]
+            if len(matching_rulesets) != 1:
+                raise ValueError(
+                    f"required_link {requirement['id']} link_type_ref must resolve exactly one Ruleset"
+                )
+            ruleset = matching_rulesets[0]
+            self_field = next(
+                (field for field, role in ruleset["semantic_roles"].items() if role == requirement["self_role"]),
+                None,
+            )
+            if self_field is None:
+                raise ValueError(
+                    f"required_link {requirement['id']} self_role does not resolve Ruleset {ruleset['id']}"
+                )
+            other_field = "child_ref" if self_field == "parent_ref" else "parent_ref"
+            count = 0
+            for record in links:
+                if record["ruleset"]["id"] != ruleset["id"]:
+                    continue
+                value = record["property"]["value"]
+                if value[self_field] != entity["id"] or value[other_field] not in internal_refs:
+                    continue
+                constraint = requirement.get("other_endpoint") or {}
+                item = canonical_index[value[other_field]]
+                if "entity_nodetype_ref" in constraint:
+                    if item["kind"] != "entity" or item["object"].get("entity_type_ref") != constraint["entity_nodetype_ref"]:
+                        continue
+                if "property_type_ref" in constraint:
+                    if item["kind"] != "property" or item["object"].get("property_type_ref") != constraint["property_type_ref"]:
+                        continue
+                count += 1
+            maximum = requirement.get("max")
+            resolved_inside = count >= requirement["min"] and (maximum is None or count <= maximum)
+            if not resolved_inside:
+                result.append({
+                    "entity_id": entity["id"],
+                    "requirement_id": requirement["id"],
+                    "link_type_ref": requirement["link_type_ref"],
+                    "self_role": requirement["self_role"],
+                    "min": requirement["min"],
+                    "max": maximum,
+                    "internal_count": count,
+                    "status": "requires_input_boundary",
+                })
+    return result
+
+
+def _registry_closure(
+    selected_entities: list[dict[str, Any]],
+    node_type_index: dict[str, dict[str, Any]],
+    ruleset_index: dict[str, dict[str, Any]],
+) -> dict[str, list[str]]:
+    node_type_ids: set[str] = set()
+    ruleset_ids: set[str] = set()
+    color_space_ids: set[str] = set()
+
+    def include_node_type(node_type_id: str | None) -> None:
+        current = node_type_id
+        while current:
+            if current in node_type_ids:
+                return
+            if current not in node_type_index:
+                raise ValueError(f"NodeType does not resolve: {current}")
+            node_type_ids.add(current)
+            node_type = node_type_index[current]
+            for requirement in node_type.get("required_links", []):
+                target_type = (requirement.get("other_endpoint") or {}).get("entity_nodetype_ref")
+                if target_type:
+                    include_node_type(target_type)
+            current = node_type.get("extends")
+
+    for entity in selected_entities:
+        include_node_type(entity.get("entity_type_ref"))
+        for prop in entity["properties"]:
+            ruleset_ids.add(prop["ruleset_ref"])
+
+    for node_type_id in list(node_type_ids):
+        for requirement in node_type_index[node_type_id].get("required_links", []):
+            matches = [
+                ruleset for ruleset in ruleset_index.values()
+                if ruleset.get("property_type_ref") == "link" and ruleset.get("link_type_ref") == requirement["link_type_ref"]
+            ]
+            if len(matches) == 1:
+                ruleset_ids.add(matches[0]["id"])
+
+    for ruleset_id in ruleset_ids:
+        color_space_ref = ruleset_index[ruleset_id].get("color_space_ref")
+        if color_space_ref:
+            color_space_ids.add(color_space_ref)
+
+    return {
+        "node_type_ids": sorted(node_type_ids),
+        "ruleset_ids": sorted(ruleset_ids),
+        "color_space_ids": sorted(color_space_ids),
+    }
+
+
+def analyze_abstraction_creation(workspace: dict[str, Any], selected_entity_ids: list[str]) -> dict[str, Any]:
+    if not isinstance(selected_entity_ids, list) or not selected_entity_ids:
+        raise ValueError("selected_entity_ids must contain at least one Entity id")
+    if any(not isinstance(entity_id, str) or not entity_id for entity_id in selected_entity_ids):
+        raise ValueError("selected_entity_ids must be non-empty strings")
+    if len(set(selected_entity_ids)) != len(selected_entity_ids):
+        raise ValueError("selected_entity_ids must not contain duplicates")
+
+    entities = workspace["entities"]
+    by_id = {entity["id"]: entity for entity in entities}
+    missing = [entity_id for entity_id in selected_entity_ids if entity_id not in by_id]
+    if missing:
+        raise ValueError(f"selected Entity does not resolve: {missing[0]}")
+
+    selected_ids = set(selected_entity_ids)
+    selected_entities = [by_id[entity_id] for entity_id in selected_entity_ids]
+    internal_refs = _selected_closure(entities, selected_ids)
+    canonical_index = _canonical_index(entities)
+    node_type_index = validate_node_types(workspace["node_types"])
+    color_index = validate_color_spaces(workspace["color_spaces"])
+    ruleset_index = validate_rulesets(workspace["rulesets"], color_index)
+
+    incoming_links, outgoing_links, internal_link_ids = _link_crossings(entities, internal_refs, ruleset_index)
+    incoming_functions, outgoing_functions = _function_crossings(entities, internal_refs, ruleset_index)
+    incoming = incoming_links + incoming_functions
+    outgoing = outgoing_links + outgoing_functions
+    unresolved_requirements = _requirement_preview(
+        selected_entities,
+        internal_refs,
+        node_type_index,
+        ruleset_index,
+        canonical_index,
+        entities,
+    )
+    spatial_issues = _spatial_crossings(entities, selected_ids)
+
+    boundary_policy_issues = [
+        {
+            "kind": "missing_boundary_policy",
+            "direction": item["direction"],
+            "property_id": item["property_id"],
+            "ruleset_id": item["ruleset_id"],
+            "status": "blocks_commit",
+        }
+        for item in incoming + outgoing
+        if item["boundary_policy"] is None
+    ]
+
+    issues = boundary_policy_issues + spatial_issues
+    return {
+        "selected_entity_ids": selected_entity_ids,
+        "internal": {
+            "entity_ids": selected_entity_ids,
+            "canonical_ref_count": len(internal_refs),
+            "internal_link_ids": sorted(internal_link_ids),
+        },
+        "boundary": {
+            "incoming": incoming,
+            "outgoing": outgoing,
+            "required_inputs": unresolved_requirements,
+        },
+        "semantic_closure": _registry_closure(selected_entities, node_type_index, ruleset_index),
+        "issues": issues,
+        "can_commit": not issues,
+    }
