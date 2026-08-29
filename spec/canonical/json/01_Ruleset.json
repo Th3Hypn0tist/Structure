@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.2.0",
+  "spec_version": "2.2.1",
   "title": "NodeTypes and Rulesets",
   "code_refs": ["server/nodetypes.py", "server/semantics.py"],
   "node_types": {
@@ -22,9 +22,12 @@
     "boundary_rule": "An Input boundary that exposes a Required Link does not increment the satisfaction count for that Required Link."
   },
   "boundary_node_types": {
-    "input": "Canonical pass-through boundary Entity. Its transported semantic type/signature derives from its explicit internal binding or exposed Required Link and is never copied as independent type authority.",
-    "output": "Canonical pass-through boundary Entity. Its transported semantic type/signature derives from its explicit internal binding and it creates no inbound requirement by itself.",
-    "projection": "External abstraction interface representations are derived from internal input/output Entities and never become canonical authority."
+    "single_mechanism": true,
+    "input": "The one canonical inbound boundary NodeType. Every inbound abstraction boundary, including Event, Data, Function, Authority, dependency requirement and future supported semantics, uses an Entity whose entity_type_ref is exactly input.",
+    "output": "The one canonical outbound boundary NodeType. Every outbound abstraction boundary, including Event, Data, Function, Authority and future supported semantics, uses an Entity whose entity_type_ref is exactly output.",
+    "transported_semantics": "Input/Output NodeTypes do not encode the transported semantic type. The semantic type/signature is derived only from the explicit canonical binding or exposed Required Link.",
+    "event_rule": "Event boundaries MUST use the same generic input/output NodeTypes. Event-specific input/output NodeTypes, Event-specific boundary Entity classes, or copied Event boundary types are forbidden.",
+    "projection": "A resolved Event binding may project through the normal Event IN/OUT visual sockets, but those sockets are representation only and are not canonical input/output Entities."
   },
   "rulesets": {
     "property_types": ["mount", "link", "event", "effect", "data", "function"],
@@ -43,7 +46,10 @@
     "A Link value.link_type_ref must match its Ruleset link_type_ref.",
     "Ruleset semantic roles are interpretation metadata, not duplicated endpoint storage.",
     "Required Links declare minima but never create missing canonical Links automatically.",
+    "There is exactly one generic canonical Input NodeType and one generic canonical Output NodeType for abstraction boundaries.",
+    "Event boundaries use those same generic input/output NodeTypes; no event-specific boundary NodeType exists.",
     "Input/Output boundary nodes never copy transported semantic type as a second authority.",
+    "Visible Event IN/OUT sockets are projection and MUST NOT be interpreted as canonical boundary Entities.",
     "UNRESOLVED does not mean INVALID."
   ]
 }
