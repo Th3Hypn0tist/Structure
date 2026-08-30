@@ -15,32 +15,48 @@ DEFAULT_COLOR_SPACES: list[dict[str, Any]] = [
 ]
 
 
-def _link_ruleset(ruleset_id: str, name: str, link_type_ref: str, parent_role: str, child_role: str, color_space_ref: str) -> dict[str, Any]:
-    return {
+def _link_ruleset(
+    ruleset_id: str,
+    name: str,
+    link_type_ref: str,
+    parent_role: str,
+    child_role: str,
+    property_owner: str,
+    color_space_ref: str,
+    *,
+    unresolved_impact: tuple[str, str] | None,
+) -> dict[str, Any]:
+    ruleset: dict[str, Any] = {
         "id": ruleset_id,
         "name": name,
         "property_type_ref": "link",
         "link_type_ref": link_type_ref,
         "semantic_roles": {"parent_ref": parent_role, "child_ref": child_role},
-        "property_owner": "ruleset_defined",
+        "property_owner": property_owner,
         "color_space_ref": color_space_ref,
     }
+    if unresolved_impact is not None:
+        ruleset["unresolved_impact"] = {
+            "from_role": unresolved_impact[0],
+            "to_role": unresolved_impact[1],
+        }
+    return ruleset
 
 
 DEFAULT_RULESETS: list[dict[str, Any]] = [
-    _link_ruleset("RULESET_LINK_DEPENDENCY", "Dependency", "dependency", "dependency_target", "dependent", "COLORSPACE_DEPENDENCY"),
-    _link_ruleset("RULESET_LINK_OWNERSHIP", "Ownership", "ownership", "owner", "owned", "COLORSPACE_OWNERSHIP"),
-    _link_ruleset("RULESET_LINK_AUTHORITY", "Authority", "authority", "authority", "governed", "COLORSPACE_AUTHORITY"),
-    _link_ruleset("RULESET_LINK_CONTAINMENT", "Containment", "containment", "container", "contained", "COLORSPACE_CONTAINMENT"),
-    _link_ruleset("RULESET_LINK_ARCHITECTURE_PARENT", "Architecture Parent", "architecture_parent", "architecture_parent", "architecture_child", "COLORSPACE_ARCHITECTURE"),
-    _link_ruleset("RULESET_LINK_RELATION", "Relation", "relation", "relation_parent", "relation_child", "COLORSPACE_RELATION"),
-    _link_ruleset("RULESET_LINK_EVENT_READ", "Event Read", "event_read", "observed_source", "event", "COLORSPACE_CAUSAL"),
-    _link_ruleset("RULESET_LINK_EVENT_INPUT", "Event Input", "event_input", "input_source", "event", "COLORSPACE_CAUSAL"),
-    _link_ruleset("RULESET_LINK_EVENT_OUTPUT", "Event Output", "event_output", "event", "output_target", "COLORSPACE_CAUSAL"),
-    _link_ruleset("RULESET_LINK_EVENT_EFFECT", "Event Effect", "event_effect", "event", "effect", "COLORSPACE_CAUSAL"),
-    _link_ruleset("RULESET_LINK_EVENT_CAUSE", "Event Cause", "event_cause", "cause_source", "event", "COLORSPACE_CAUSAL"),
-    _link_ruleset("RULESET_LINK_EVENT_CONDITION", "Event Condition", "event_condition", "condition_source", "event", "COLORSPACE_CAUSAL"),
-    _link_ruleset("RULESET_LINK_EFFECT_TARGET", "Effect Target", "effect_target", "effect", "effect_target", "COLORSPACE_CAUSAL"),
+    _link_ruleset("RULESET_LINK_DEPENDENCY", "Dependency", "dependency", "dependency_target", "dependent", "dependent", "COLORSPACE_DEPENDENCY", unresolved_impact=("dependency_target", "dependent")),
+    _link_ruleset("RULESET_LINK_OWNERSHIP", "Ownership", "ownership", "owner", "owned", "owned", "COLORSPACE_OWNERSHIP", unresolved_impact=("owner", "owned")),
+    _link_ruleset("RULESET_LINK_AUTHORITY", "Authority", "authority", "authority", "governed", "governed", "COLORSPACE_AUTHORITY", unresolved_impact=("authority", "governed")),
+    _link_ruleset("RULESET_LINK_CONTAINMENT", "Containment", "containment", "container", "contained", "contained", "COLORSPACE_CONTAINMENT", unresolved_impact=("container", "contained")),
+    _link_ruleset("RULESET_LINK_ARCHITECTURE_PARENT", "Architecture Parent", "architecture_parent", "architecture_parent", "architecture_child", "architecture_child", "COLORSPACE_ARCHITECTURE", unresolved_impact=("architecture_parent", "architecture_child")),
+    _link_ruleset("RULESET_LINK_RELATION", "Relation", "relation", "relation_parent", "relation_child", "relation_child", "COLORSPACE_RELATION", unresolved_impact=None),
+    _link_ruleset("RULESET_LINK_EVENT_READ", "Event Read", "event_read", "observed_source", "event", "event", "COLORSPACE_CAUSAL", unresolved_impact=("observed_source", "event")),
+    _link_ruleset("RULESET_LINK_EVENT_INPUT", "Event Input", "event_input", "input_source", "event", "event", "COLORSPACE_CAUSAL", unresolved_impact=("input_source", "event")),
+    _link_ruleset("RULESET_LINK_EVENT_OUTPUT", "Event Output", "event_output", "event", "output_target", "event", "COLORSPACE_CAUSAL", unresolved_impact=("event", "output_target")),
+    _link_ruleset("RULESET_LINK_EVENT_EFFECT", "Event Effect", "event_effect", "event", "effect", "event", "COLORSPACE_CAUSAL", unresolved_impact=("event", "effect")),
+    _link_ruleset("RULESET_LINK_EVENT_CAUSE", "Event Cause", "event_cause", "cause_source", "event", "event", "COLORSPACE_CAUSAL", unresolved_impact=("cause_source", "event")),
+    _link_ruleset("RULESET_LINK_EVENT_CONDITION", "Event Condition", "event_condition", "condition_source", "event", "event", "COLORSPACE_CAUSAL", unresolved_impact=("condition_source", "event")),
+    _link_ruleset("RULESET_LINK_EFFECT_TARGET", "Effect Target", "effect_target", "effect", "effect_target", "effect", "COLORSPACE_CAUSAL", unresolved_impact=("effect", "effect_target")),
     {"id": "RULESET_MOUNT", "name": "Mounted Abstraction", "property_type_ref": "mount"},
     {"id": "RULESET_EVENT", "name": "Event", "property_type_ref": "event"},
     {"id": "RULESET_EFFECT", "name": "Effect", "property_type_ref": "effect"},
@@ -90,8 +106,23 @@ def validate_rulesets(rulesets: list[dict[str, Any]], color_spaces: dict[str, di
             roles = ruleset["semantic_roles"]
             if not isinstance(roles, dict) or not roles.get("parent_ref") or not roles.get("child_ref"):
                 raise ValueError(f"link ruleset {ruleset['id']} requires parent_ref and child_ref semantic roles")
+            if len(set(roles.values())) != len(roles):
+                raise ValueError(f"link ruleset {ruleset['id']} semantic roles must be unique")
+            declared_roles = set(roles.values())
+            if ruleset["property_owner"] not in declared_roles:
+                raise ValueError(f"link ruleset {ruleset['id']}.property_owner must resolve semantic_roles")
             if ruleset["color_space_ref"] not in color_spaces:
                 raise ValueError(f"ruleset {ruleset['id']} color_space_ref does not resolve: {ruleset['color_space_ref']}")
+            impact = ruleset.get("unresolved_impact")
+            if impact is not None:
+                if not isinstance(impact, dict) or set(impact) != {"from_role", "to_role"}:
+                    raise ValueError(f"link ruleset {ruleset['id']}.unresolved_impact must contain from_role and to_role only")
+                from_role = impact.get("from_role")
+                to_role = impact.get("to_role")
+                if from_role not in declared_roles or to_role not in declared_roles:
+                    raise ValueError(f"link ruleset {ruleset['id']}.unresolved_impact roles must resolve semantic_roles")
+                if from_role == to_role:
+                    raise ValueError(f"link ruleset {ruleset['id']}.unresolved_impact roles must differ")
         elif property_type_ref not in supported:
             raise ValueError(f"ruleset {ruleset['id']} has unsupported property_type_ref: {property_type_ref}")
     return index
@@ -100,6 +131,13 @@ def validate_rulesets(rulesets: list[dict[str, Any]], color_spaces: dict[str, di
 def _property_type(ref: str, property_index: dict[str, tuple[str, dict[str, Any]]]) -> str | None:
     item = property_index.get(ref)
     return item[1].get("property_type_ref") if item else None
+
+
+def _canonical_owner(ref: str, entity_ids: set[str], property_index: dict[str, tuple[str, dict[str, Any]]]) -> str | None:
+    if ref in entity_ids:
+        return ref
+    item = property_index.get(ref)
+    return item[0] if item else None
 
 
 def declared_type(entity: dict[str, Any]) -> str | None:
@@ -158,6 +196,16 @@ def validate_properties(entities: list[dict[str, Any]], rulesets: dict[str, dict
                 raise ValueError(f"property {prop_id} duplicates canonical endpoint semantics")
             if not isinstance(value.get("properties"), dict):
                 raise ValueError(f"property {prop_id} value.properties must be an object")
+
+            owner_role = ruleset["property_owner"]
+            owner_fields = [field for field, role in ruleset["semantic_roles"].items() if role == owner_role]
+            if len(owner_fields) != 1:
+                raise ValueError(f"ruleset {ruleset_ref}.property_owner must resolve exactly one endpoint field")
+            expected_owner = _canonical_owner(value[owner_fields[0]], entity_ids, property_index)
+            if expected_owner != owner_id:
+                raise ValueError(
+                    f"property {prop_id} must be owned by Entity {expected_owner} from Ruleset role {owner_role}; found {owner_id}"
+                )
 
             link_type_ref = value["link_type_ref"]
             parent_type = _property_type(parent_ref, property_index)

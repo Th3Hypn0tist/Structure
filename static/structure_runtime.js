@@ -31,6 +31,14 @@ function linkProperties() {
     .filter(property => property.property_type_ref === 'link')
     .map(property => ({ owner, property })));
 }
+function derivedDependencyProperties() {
+  return (state.derivedDependencies ?? []).map(property => ({
+    owner: entityForCanonicalRef(property.value.child_ref),
+    property,
+    derived: true,
+    locked: true,
+  }));
+}
 function canonicalIndex() {
   const index = new Map();
   for (const entity of assertWorkspace().entities) {
@@ -57,6 +65,8 @@ function fetchJson(url, options) {
   return fetch(url, options).then(async response => {
     const payload = await response.json();
     if (!payload.ok) throw new Error(payload.error);
+    if (payload.readiness !== undefined) maybeService('readiness', 'set', payload.readiness);
+    if (payload.derived_dependencies !== undefined) state.derivedDependencies = payload.derived_dependencies;
     return payload;
   });
 }
@@ -124,6 +134,7 @@ export {
   rulesetMap,
   colorSpaceMap,
   linkProperties,
+  derivedDependencyProperties,
   canonicalIndex,
   entityForCanonicalRef,
   nextId,

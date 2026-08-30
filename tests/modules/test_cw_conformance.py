@@ -36,6 +36,23 @@ from server.semantics import DEFAULT_COLOR_SPACES, DEFAULT_RULESETS, declared_ty
 from server.workspace import WorkspaceStore
 
 
+CW_LINK_OWNER_ROLES = {
+    "dependency": "dependent",
+    "ownership": "owned",
+    "authority": "governed",
+    "containment": "contained",
+    "architecture_parent": "architecture_child",
+    "relation": "relation_child",
+    "event_read": "event",
+    "event_input": "event",
+    "event_output": "event",
+    "event_effect": "event",
+    "event_cause": "event",
+    "event_condition": "event",
+    "effect_target": "effect",
+}
+
+
 class CWConformanceTests(unittest.TestCase):
     def rulesets(self):
         colors = validate_color_spaces(copy.deepcopy(DEFAULT_COLOR_SPACES))
@@ -55,7 +72,7 @@ class CWConformanceTests(unittest.TestCase):
             expected = CW_LINK_ROLES[ruleset["link_type_ref"]]
             actual = (ruleset["semantic_roles"]["parent_ref"], ruleset["semantic_roles"]["child_ref"])
             self.assertEqual(actual, expected, ruleset["link_type_ref"])
-            self.assertEqual(ruleset["property_owner"], "ruleset_defined")
+            self.assertEqual(ruleset["property_owner"], CW_LINK_OWNER_ROLES[ruleset["link_type_ref"]])
 
     def test_every_non_link_property_has_explicit_type_discriminator(self):
         properties = [mount_property(), event_property(), effect_property(), data_property(), function_property()]
@@ -145,7 +162,7 @@ class CWConformanceTests(unittest.TestCase):
         for link_type in ("event_read", "event_input", "event_cause", "event_condition"):
             ruleset = next(item for item in DEFAULT_RULESETS if item.get("link_type_ref") == link_type)
             entities = [entity_record("SOURCE", properties=[data_property("SOURCE_DATA")]), entity_record("TARGET", properties=[data_property("NOT_EVENT")])]
-            entities[0]["properties"].append(link_property(f"LINK_{link_type}", ruleset["id"], link_type, "SOURCE_DATA", "NOT_EVENT"))
+            entities[1]["properties"].append(link_property(f"LINK_{link_type}", ruleset["id"], link_type, "SOURCE_DATA", "NOT_EVENT"))
             with self.subTest(link_type=link_type):
                 with self.assertRaisesRegex(ValueError, "child_ref must be Event"):
                     self.validate_entities(entities)

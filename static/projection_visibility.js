@@ -1,7 +1,7 @@
 // Generic projection visibility policy.
 import {
   SDOM, state, $, status, assertWorkspace, viewSettings, rulesetMap, colorSpaceMap,
-  linkProperties, entityForCanonicalRef, registerService, maybeService,
+  linkProperties, derivedDependencyProperties, entityForCanonicalRef, registerService, maybeService,
 } from './structure_runtime.js';
 
 const GENERIC_EXCLUDED_LINK_TYPES = new Set([
@@ -19,7 +19,8 @@ function setLinkTypeVisible(linkType, visible) {
 function activeLinkProperties() {
   const grouped = new Map();
   const selectedRuleset = projectionVisibilitySettings().ruleset_ref;
-  for (const item of linkProperties()) {
+  const candidates = [...linkProperties(), ...derivedDependencyProperties()];
+  for (const item of candidates) {
     const property = item.property;
     const linkType = property.value.link_type_ref;
     if (GENERIC_EXCLUDED_LINK_TYPES.has(linkType) || !isLinkTypeVisible(linkType)) continue;

@@ -9,7 +9,12 @@ import { propertyGroups, propsListLayout } from './causal_projection.js';
 import { canonicalIndex } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 
+const UNRESOLVED_RGB = Object.freeze([1.0, 0.42, 0.0]);
 const linkProjection = { ports: new Map(), phases: new Map() };
+
+function readinessAffected(ref) {
+  return Boolean(state.readiness?.affectedRefs?.has(ref));
+}
 
 function structuralLinkDirection(property) {
   const value = property.value;
@@ -27,6 +32,9 @@ function linkProjectionRgb(property, variant) {
   const rgb = colorSpace.colors[variant];
   if (!Array.isArray(rgb) || rgb.length !== 3) throw new Error(`ColorSpace ${colorSpace.id}.${variant} must be [r,g,b]`);
   return rgb.map(Number);
+}
+function projectedLinkRgb(property, variant) {
+  return readinessAffected(property.id) ? [...UNRESOLVED_RGB] : linkProjectionRgb(property, variant);
 }
 function linkTypeRgb(linkType, variant = 'flow') {
   const matches = assertWorkspace().rulesets.filter(ruleset => ruleset.property_type_ref === 'link' && ruleset.link_type_ref === linkType);
@@ -131,7 +139,7 @@ function structuralParticleCount(start, end) {
 function drawStructuralFlowSamples(start, end, property, time, radius) {
   const phase = structuralFlowPhase(property, time);
   const count = structuralParticleCount(start, end);
-  const color = linkProjectionRgb(property, 'flow');
+  const color = projectedLinkRgb(property, 'flow');
   const delta = V.sub(end, start);
   for (let index = 0; index < count; index++) {
     const progress = (phase + index / count) % 1;
@@ -139,24 +147,37 @@ function drawStructuralFlowSamples(start, end, property, time, radius) {
     drawBox(point, [radius, radius, radius], color);
   }
 }
+function portIsAffected(key, activeLinks) {
+  const [entityId, direction, linkType] = key.split('\u0000');
+  if (readinessAffected(entityId)) return true;
+  return activeLinks.some(({ property }) => {
+    if (property.value.link_type_ref !== linkType || !readinessAffected(property.id)) return false;
+    const projected = structuralLinkDirection(property);
+    const source = entityForCanonicalRef(projected.sourceRef);
+    const target = entityForCanonicalRef(projected.targetRef);
+    return direction === 'out' ? source?.id === entityId : target?.id === entityId;
+  });
+}
 function drawGenericLinks3D(time) {
   if (!state.workspace) return;
+  const activeLinks = ProjectionVisibility.activeLinkProperties();
   const slots = linkSlots();
   const width = Number(linkSettings().flow_width);
   if (!Number.isFinite(width) || width <= 0) throw new Error('settings.link_visualization.flow_width must be positive');
   const size = nodeMasterSize();
   const structuralRadius = Math.max(.006, width * .032) * size;
-  for (const { property } of ProjectionVisibility.activeLinkProperties()) {
+  for (const { property } of activeLinks) {
     const start = slots.get(`${property.id}:out`);
     const end = slots.get(`${property.id}:in`);
     if (!start || !end) continue;
-    drawLine(start, end, linkProjectionRgb(property, 'base'));
+    drawLine(start, end, projectedLinkRgb(property, 'base'));
     drawStructuralFlowSamples(start, end, property, time, structuralRadius);
   }
   const portRadius = .055 * size;
   for (const [key, world] of linkProjection.ports) {
     const [, direction, linkType] = key.split('\u0000');
-    drawBox(world, [portRadius, portRadius, portRadius], linkTypeRgb(linkType), direction === 'in');
+    const color = portIsAffected(key, activeLinks) ? UNRESOLVED_RGB : linkTypeRgb(linkType);
+    drawBox(world, [portRadius, portRadius, portRadius], color, direction === 'in');
   }
 }
 
@@ -167,9 +188,11 @@ export const StructureLinkProjection = Object.freeze({
   slots: linkSlots,
   draw: drawGenericLinks3D,
   rgb: linkProjectionRgb,
+  projectedRgb: projectedLinkRgb,
   typeRgb: linkTypeRgb,
   particleCount: structuralParticleCount,
   flowPhase: structuralFlowPhase,
   direction: structuralLinkDirection,
+  unresolvedRgb: UNRESOLVED_RGB,
 });
-export { linkProjection, linkProjectionRgb, linkTypeRgb, structuralLinkDirection, linkSlots, drawGenericLinks3D, structuralParticleCount, structuralFlowPhase };
+export { UNRESOLVED_RGB, linkProjection, linkProjectionRgb, projectedLinkRgb, linkTypeRgb, structuralLinkDirection, linkSlots, drawGenericLinks3D, structuralParticleCount, structuralFlowPhase, portIsAffected };

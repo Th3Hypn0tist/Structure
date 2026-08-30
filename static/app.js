@@ -1,4 +1,5 @@
 // Structure host bootstrap. Feature ownership lives in focused modules.
+import './readiness_runtime.js';
 import { bindUi, loadStartingScene, reportUiError } from './ui_controller.js';
 import { tick } from './scene_interaction.js';
 

@@ -94,6 +94,7 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
             _effect("EFFECT_RENDER_PAGE", "render_page"),
             _link("LINK_CMS_RENDERER", "RULESET_LINK_CONTAINMENT", "containment", "CMS_ROOT", "RENDERER"),
             _link("LINK_JSON_RENDERER", "RULESET_LINK_DEPENDENCY", "dependency", "JSON_SOURCE", "RENDERER"),
+            _link("LINK_CSS_RENDERER", "RULESET_LINK_DEPENDENCY", "dependency", "CSS_TEMPLATE", "RENDERER"),
             _link("LINK_CMS_GET_PAGE_TO_RENDERER_GET_PAGE", "RULESET_LINK_EVENT_CAUSE", "event_cause", "EVENT_CMS_GET_PAGE", "EVENT_RENDERER_GET_PAGE"),
             _link("LINK_JSON_TO_RENDERER_GET_PAGE", "RULESET_LINK_EVENT_READ", "event_read", "JSON_SOURCE", "EVENT_RENDERER_GET_PAGE"),
             _link("LINK_CSS_TO_RENDERER_GET_PAGE", "RULESET_LINK_EVENT_READ", "event_read", "CSS_TEMPLATE", "EVENT_RENDERER_GET_PAGE"),
@@ -108,7 +109,6 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
         [-2.0, 0.0, 0.0],
         [
             _link("LINK_CMS_CSS", "RULESET_LINK_CONTAINMENT", "containment", "CMS_ROOT", "CSS_TEMPLATE"),
-            _link("LINK_CSS_RENDERER", "RULESET_LINK_DEPENDENCY", "dependency", "CSS_TEMPLATE", "RENDERER"),
         ],
     ),
     _entity(
