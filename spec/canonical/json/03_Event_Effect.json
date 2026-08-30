@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.3.0",
+  "spec_version": "2.3.1",
   "title": "Event and Effect Semantics",
   "code_refs": ["server/semantics.py", "static/event_rule_editor.js", "static/causal_read_semantics.js", "static/causal_projection.js"],
   "projection_layout_ref": "10_Node_Projection_Layout.json",
@@ -46,19 +46,22 @@
   },
   "projection": {
     "event_list": "Projected Event rows attach to the owning node's left edge with a small scale-relative visual margin.",
-    "shared_input": "Each node uses one shared visual Event IN socket positioned at the left edge of the Property representation.",
-    "shared_output": "Each node uses one shared visual Event OUT socket positioned at the right edge of the Property representation.",
+    "shared_input": "Each node may use one shared visual Event IN socket.",
+    "shared_output": "Each node may use one shared visual Event OUT socket.",
     "event_count": "Additional Event Properties create Event rows but do not create additional physical Event IN/OUT sockets.",
+    "row_integration": "Event IN/OUT sockets participate in the same normal directional socket rows as other semantic sockets; Event has no separate side-socket layout.",
+    "ordering": "When present, Event is the first socket group in its directional row.",
+    "size": "The Event socket marker is slightly larger than ordinary Link sockets; exact scale is an implementation detail and carries no semantic meaning.",
     "canonical_identity": "Individual Event Properties retain their canonical identities even when their visual routes share Event IN/OUT sockets.",
     "projection_only": "Visible Event IN/OUT sockets are derived projection of resolved Event boundary/routing semantics. They are not canonical Input/Output Entities, are not NodeTypes, and are not a separate Event boundary mechanism."
   },
   "abstraction": {
     "ownership": "An Event inside an Abstraction remains a canonical Event Property of its original internal owner Entity.",
     "exposure": "Only Events explicitly exposed or crossing the Abstraction boundary are represented on the mounted Abstraction interface.",
-    "input": "Inbound Event semantics are exposed through the generic canonical input NodeType and then projected through the normal Event IN visual socket.",
-    "output": "Outbound Event semantics are exposed through the generic canonical output NodeType and then projected through the normal Event OUT visual socket.",
+    "input": "Inbound Event semantics are exposed through the generic canonical input NodeType and then projected through the shared Event IN socket in the normal incoming socket row.",
+    "output": "Outbound Event semantics are exposed through the generic canonical output NodeType and then projected through the shared Event OUT socket in the normal outgoing socket row.",
     "causal_boundary": "Cross-boundary causal Links follow their governing Ruleset and explicit abstraction-boundary policy; Structure must not infer or invent a causal route.",
-    "layout": "Exposed Events on a mounted Abstraction use the identical normal Event projection defined by 10_Node_Projection_Layout.json."
+    "layout": "Exposed Events on a mounted Abstraction use the identical normal socket-row projection defined by 10_Node_Projection_Layout.json."
   },
   "playback": {
     "authority": "transient runtime only",
@@ -74,6 +77,7 @@
     "The causal/Event relationship remains authority for that derived dependency.",
     "Event abstraction boundaries use the same generic canonical input/output NodeTypes as every other boundary semantic.",
     "No Event-specific Input/Output NodeType or boundary Entity class exists.",
+    "Event sockets use normal directional socket rows, are ordered first when present, and are slightly larger than ordinary Link sockets.",
     "Shared Event sockets are projection only and never collapse canonical Event identity or replace canonical boundary Entities.",
     "Internal Abstraction Events do not become externally visible unless boundary semantics expose them."
   ]
