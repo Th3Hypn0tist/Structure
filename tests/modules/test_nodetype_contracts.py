@@ -16,6 +16,12 @@ class NodeTypeContractTests(unittest.TestCase):
         self.assertFalse(any(node_type_id.startswith("event_input") for node_type_id in by_id))
         self.assertFalse(any(node_type_id.startswith("event_output") for node_type_id in by_id))
 
+    def test_runtime_has_generic_binding_nodetype(self):
+        by_id = {node_type["id"]: node_type for node_type in DEFAULT_NODE_TYPES}
+        self.assertIn("binding", by_id)
+        self.assertEqual(by_id["binding"]["required_property_types"], [])
+        self.assertEqual(by_id["binding"]["owned_property_types"], [])
+
     def test_required_links_accept_generic_semantic_requirement(self):
         node_types = copy.deepcopy(DEFAULT_NODE_TYPES)
         node_types.append({
