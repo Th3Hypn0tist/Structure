@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "1.2.0",
+  "spec_version": "1.3.0",
   "title": "Structure Node Projection Layout",
   "purpose": "Lock the normal Structure 3D node projection geometry used by ordinary Entities and mounted Abstractions. This contract defines representation only and creates no canonical semantic authority.",
   "authority": {
@@ -10,8 +10,9 @@
   },
   "normal_node_layout": {
     "node": "Primary Entity body at the layout center.",
-    "event_list": "Event rows are attached along the node's left edge with only a small scale-relative visual margin.",
-    "properties": "The Property list is attached along the node's right edge with only a small scale-relative visual margin. When collapsed, Property rows are replaced in-place by Property marker balls in the same vertical order.",
+    "event_list": "Event items form a vertical column attached to the node's left edge with a small scale-relative visual margin.",
+    "property_list": "Property items form a vertical column attached to the node's right edge with a small scale-relative visual margin.",
+    "side_column_symmetry": "Event and Property columns use the same general vertical item mechanics. Their positions do not imply semantic pairing.",
     "output_socket_row": "All projected outgoing semantic sockets, including the shared Event OUT socket, occupy the same normal outgoing socket row above the node body.",
     "input_socket_row": "All projected incoming semantic sockets, including the shared Event IN socket, occupy the same normal incoming socket row below the node body.",
     "no_separate_event_io_region": true
@@ -24,39 +25,68 @@
     "style": "Resolved semantic sockets use styling derived from their governing Ruleset and ColorSpace unless an explicit projection-status override applies.",
     "outgoing_region": "above node body",
     "incoming_region": "below node body",
-    "side_panel_independence": "The Event list and Property list/marker column are side representations and do not move the normal top/bottom socket rows.",
+    "side_panel_independence": "The Event and Property side columns do not move the normal top/bottom socket rows.",
     "semantic_rule": "Socket order, size, geometry and color are projection only and may never be used to infer canonical semantics."
   },
+  "side_item_representation": {
+    "instance_identity": "Each projected Event or Property side item uses one persistent 3D representation instance for that canonical identity.",
+    "expanded_and_collapsed": "Expanded and collapsed are presentation states of that same 3D instance, not separate replacement objects.",
+    "expanded": "The instance displays its label and uses expanded width and height.",
+    "collapsed": "The same instance hides its label and uses compact width and height.",
+    "scaling_axes": ["width", "height"],
+    "depth": "Depth is not changed by expand/collapse.",
+    "position": "The item remains in the same side column and deterministic ordered slot across expand/collapse.",
+    "canonical_identity": "The represented Event or Property identity is unchanged across presentation states.",
+    "scene_tree": "Expand/collapse MUST NOT create a second side-item 3D object, retain a hidden duplicate, or require replacement-object churn. One represented canonical item corresponds to one side-item 3D instance for this projection.",
+    "label": "The label is presentation attached to the existing instance; hiding the label must not replace the represented 3D item.",
+    "semantic_authority": false
+  },
   "event_projection": {
-    "rows": "Each projected Event is represented in the Event list attached to the node's left side.",
-    "left_margin": "A small scale-relative margin separates the Event list from the node body; the list must read as attached to the node rather than as a free-floating panel.",
+    "placement": "left of node body",
+    "left_margin": "A small scale-relative margin separates the Event representation from the node body.",
+    "expanded": {
+      "representation": "Event items display their labels and expanded dimensions in a vertical list.",
+      "order": "Items follow deterministic Event ordering.",
+      "endpoint_identity": "Each item represents its specific canonical Event Property identity."
+    },
+    "collapsed": {
+      "representation": "Each Event item hides its label and scales the same 3D instance to compact width and height, producing the Event marker state.",
+      "marker_size": "The compact Event marker remains visibly larger than an ordinary Link socket.",
+      "order": "Markers preserve exactly the same deterministic vertical order as expanded Event items.",
+      "layout_continuity": "Collapse does not change the Event column axis, side placement, ordered slot or represented canonical identity.",
+      "interaction": "A collapsed Event marker remains selectable/inspectable as the represented Event."
+    },
     "shared_io": true,
     "shared_io_rule": "Event count does not create additional physical Event input/output sockets. A node may use one shared visual Event IN socket and one shared visual Event OUT socket.",
     "row_integration": "Event IN/OUT sockets use the same normal directional socket rows as all other projected semantic sockets; there is no Event-specific side-socket region.",
     "ordering_priority": "When present, Event is the first socket group in the corresponding directional row.",
     "visual_emphasis": "The Event socket is slightly larger than ordinary Link sockets. This size difference is visual emphasis only.",
-    "boundary_node_type_rule": "When an Abstraction exposes Event semantics, the canonical boundary still uses the same generic input/output NodeTypes used by every other boundary semantic. Event IN/OUT is only the resolved visual projection of those generic Event-bound boundary semantics.",
+    "boundary_node_type_rule": "When an Abstraction exposes Event semantics, the canonical boundary still uses the same generic input/output NodeTypes used by every other boundary semantic.",
     "not_canonical_boundary_entities": true,
-    "forbidden_interpretation": "Visible Event IN/OUT sockets MUST NOT be implemented or interpreted as event_input/event_output NodeTypes, Event-specific boundary Entity classes, or additional canonical Input/Output Entities.",
-    "canonical_rule": "Shared visual Event sockets do not replace canonical identity of individual Event Properties, their causal Link endpoints, or generic canonical Input/Output boundary Entities used by Abstractions."
+    "canonical_rule": "Shared Event sockets and Event side-item presentation states never replace canonical Event identities or generic canonical Input/Output boundary identities."
   },
   "property_projection": {
     "placement": "right of node body",
-    "right_margin": "A small scale-relative margin separates the Property representation from the node body; the representation must read as attached to the node rather than as a free-floating panel.",
+    "right_margin": "A small scale-relative margin separates the Property representation from the node body.",
     "expanded": {
-      "representation": "Property rows form a vertical list on the node's right side.",
-      "order": "Rows follow deterministic Property ordering.",
-      "endpoint_identity": "Links or causal routes that touch a Property resolve to that specific canonical Property even when multiple Properties share one visual list."
+      "representation": "Property items display their labels and expanded dimensions in a vertical list.",
+      "order": "Items follow deterministic Property ordering.",
+      "endpoint_identity": "Each item represents its specific canonical Property identity."
     },
     "collapsed": {
-      "representation": "Each expanded Property row is replaced in-place by one compact Property marker ball. The resulting marker balls remain a vertical column on the node's right side.",
-      "markers": "Projected Properties retain distinct marker balls sufficient to preserve visible Property-level touches and endpoint identity.",
-      "marker_size": "Property marker balls are visibly larger than ordinary Link sockets.",
-      "order": "Marker balls preserve exactly the same deterministic vertical order as the expanded Property rows they replace.",
-      "layout_continuity": "Collapse changes row representation to marker representation without changing the Property list axis, ordering or side placement.",
-      "semantic_equivalence": "A Property row and its collapsed marker represent the same canonical Property endpoint.",
-      "interaction": "A collapsed Property marker must remain selectable/inspectable as the represented Property and may be used as the visual endpoint for Property-level relations."
+      "representation": "Each Property item hides its label and scales the same 3D instance to compact width and height, producing the Property marker state.",
+      "marker_size": "The compact Property marker remains visibly larger than an ordinary Link socket.",
+      "order": "Markers preserve exactly the same deterministic vertical order as expanded Property items.",
+      "layout_continuity": "Collapse does not change the Property column axis, side placement, ordered slot or represented canonical identity.",
+      "interaction": "A collapsed Property marker remains selectable/inspectable and usable as the visual endpoint for Property-level relations."
     }
+  },
+  "side_column_collapse": {
+    "principle": "Event and Property collapse use the same representation mechanism: label visibility plus width/height scaling on the existing side-item 3D instance.",
+    "events_side": "left",
+    "properties_side": "right",
+    "semantic_pairing": false,
+    "independent_state": "Event and Property columns may be expanded or collapsed independently."
   },
   "abstraction_interface_projection": {
     "source": "Canonical internal input/output boundary Entities and their explicit canonical bindings.",
@@ -73,39 +103,34 @@
     "color": "bright orange",
     "purpose": "Make unresolved Required Links and other explicitly unresolved boundary/readiness gaps immediately distinguishable from resolved semantic links and sockets.",
     "origin": "The unresolved requirement/member itself is bright orange.",
-    "directional_propagation": "From the unresolved origin, bright-orange styling propagates only in the semantic impact direction defined by the governing Ruleset/contract.",
-    "no_bidirectional_default": "Projection MUST NOT color both directions of a chain by default. The opposite side of an unresolved point remains normally styled unless independently unresolved or the governing semantics explicitly define bidirectional impact.",
-    "direction_source": "Semantic impact direction comes only from governing Ruleset/contract semantics and MUST NOT be inferred from parent_ref/child_ref naming, geometry, visual arrows, port placement or color.",
-    "branch_scope": "Only dependent branches reached in the declared impact direction inherit unresolved styling. Independent sibling or parallel routes retain normal resolved styling.",
-    "applies_to": "The unresolved origin plus every projected Entity, Property, canonical Link, derived slot/socket and boundary representation reached in the affected semantic direction.",
-    "override_rule": "While a projected item is affected by an unresolved origin, bright-orange unresolved styling overrides its normal resolved Ruleset/ColorSpace styling.",
-    "resolution_transition": "When an unresolved origin resolves, propagated orange styling caused solely by that origin is removed and normal resolved Ruleset/ColorSpace styling returns.",
-    "semantic_authority": false,
-    "forbidden_interpretation": "Bright orange is a derived unresolved-status signal only. Color MUST NOT be used to infer Link type, endpoint semantics, canonical state, chain membership, propagation direction or create a missing canonical Link."
+    "directional_propagation": "Bright-orange styling propagates only in the semantic impact direction defined by the governing Ruleset/contract.",
+    "no_bidirectional_default": "Projection MUST NOT color both directions of a chain by default.",
+    "direction_source": "Semantic impact direction comes only from governing Ruleset/contract semantics and MUST NOT be inferred from geometry, visual arrows, port placement or color.",
+    "semantic_authority": false
   },
   "abstraction_rule": {
     "special_layout": false,
-    "rule": "A mounted or newly created dedicated Abstraction Entity is projected as a normal Structure node and MUST use this identical node, Event, Property and socket-row layout.",
+    "rule": "A mounted or newly created dedicated Abstraction Entity is projected as a normal Structure node and MUST use this identical node, side-column and socket-row layout.",
     "boundary_semantics": "Internal canonical Input/Output boundary Entities determine which derived boundary representations exist; this layout contract determines where they are rendered.",
     "generic_boundary_node_types": "All Abstraction boundary semantics, including Events, resolve through the same canonical input/output NodeTypes before projection."
   },
   "invariants": [
-    "Event list remains attached to the node's left edge with only a small visual margin.",
-    "Property list remains attached to the node's right edge with only a small visual margin.",
-    "Collapsing Properties replaces each right-side Property row with one larger marker ball in the same vertical position/order; it does not create a horizontal dock.",
-    "Event IN/OUT share the same directional socket rows as other semantic sockets and never use a separate Event-specific side region.",
+    "Event items form a vertical column on the node's left side.",
+    "Property items form a vertical column on the node's right side.",
+    "Event and Property columns use the same general side-item mechanics but do not imply semantic pairing.",
+    "Expanded and collapsed states reuse the same 3D side-item instance.",
+    "Expanded state displays the label; collapsed state hides it.",
+    "Only width and height scale across expand/collapse; depth and canonical identity remain unchanged.",
+    "Expand/collapse does not create replacement or duplicate side-item 3D objects.",
+    "Collapsed Event and Property markers preserve the same side, vertical order and canonical identity as their expanded states.",
+    "Event and Property collapse states are independent and alter representation only.",
+    "Event IN/OUT share the same directional socket rows as other semantic sockets.",
     "Event has first ordering priority within a directional socket row when present.",
-    "Event socket markers are slightly larger than ordinary Link sockets; the exact scale is an implementation detail.",
     "Event IN/OUT are visual sockets only; they are never Event-specific canonical boundary NodeTypes or Entities.",
-    "Event abstraction boundaries use the same generic canonical input/output NodeTypes as all other abstraction boundaries.",
     "Every visible Abstraction interface socket derives from a canonical internal input/output boundary Entity.",
     "The Abstraction Entity has no independent canonical port/socket catalog.",
     "Socket type/signature is never copied as a second authority.",
-    "Event socket sharing is visual aggregation only and does not merge canonical boundary identities.",
-    "Collapsing Properties never erases the visible fact that a canonical Property is being touched.",
     "UNRESOLVED propagates only in the governing semantic impact direction.",
-    "An unresolved point does not color both sides of a chain unless semantics explicitly require bidirectional impact.",
-    "Independent semantic routes are not colored orange merely because another route is unresolved.",
     "Bright orange denotes unresolved projection status only and never canonical semantic type.",
     "Mounted Abstractions never introduce an abstraction-only node layout.",
     "Projection geometry never becomes canonical semantic authority."
