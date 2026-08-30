@@ -59,6 +59,10 @@ def _matches_other_endpoint(item: dict[str, Any], constraint: dict[str, Any] | N
     return True
 
 
+def _is_input_boundary(item: dict[str, Any]) -> bool:
+    return item["kind"] == "entity" and item["entity"].get("entity_type_ref") == "input"
+
+
 def _required_link_findings(
     entity: dict[str, Any],
     required_links: list[dict[str, Any]],
@@ -69,6 +73,8 @@ def _required_link_findings(
     findings: list[dict[str, Any]] = []
     for required in required_links:
         matches: list[str] = []
+        boundary_exposure_link_ids: list[str] = []
+        boundary_exposure_refs: list[str] = []
         ruleset = rulesets_by_link_type.get(required["link_type_ref"])
         if ruleset is None:
             raise ValueError(
@@ -87,6 +93,10 @@ def _required_link_findings(
             if value[self_field] != entity["id"]:
                 continue
             other = canonical_index[value[other_field]]
+            if _is_input_boundary(other):
+                boundary_exposure_link_ids.append(record["property"]["id"])
+                boundary_exposure_refs.append(value[other_field])
+                continue
             if not _matches_other_endpoint(other, required.get("other_endpoint")):
                 continue
             matches.append(record["property"]["id"])
@@ -103,6 +113,8 @@ def _required_link_findings(
             "min": required["min"],
             "max": maximum,
             "matching_link_ids": matches,
+            "boundary_exposure_link_ids": boundary_exposure_link_ids,
+            "boundary_exposure_refs": boundary_exposure_refs,
             "ruleset_id": ruleset["id"],
         })
     return findings
@@ -177,6 +189,7 @@ def evaluate_readiness(workspace: dict[str, Any]) -> dict[str, Any]:
 
     findings: list[dict[str, Any]] = []
     unresolved_roots: set[str] = set()
+    boundary_affected_refs: set[str] = set()
     for entity in entities:
         node_type_ref = entity.get("entity_type_ref")
         if node_type_ref is None:
@@ -195,12 +208,17 @@ def evaluate_readiness(workspace: dict[str, Any]) -> dict[str, Any]:
         )
         findings.extend(property_findings)
         findings.extend(link_findings)
-        if any(finding["status"] == "unresolved" for finding in property_findings + link_findings):
+        unresolved = [finding for finding in property_findings + link_findings if finding["status"] == "unresolved"]
+        if unresolved:
             unresolved_roots.add(entity["id"])
+            for finding in unresolved:
+                boundary_affected_refs.update(finding.get("boundary_exposure_link_ids", []))
+                boundary_affected_refs.update(finding.get("boundary_exposure_refs", []))
 
     impact_edges = _impact_edges(links, canonical_index)
     affected_refs, affected_link_ids = _propagate_unresolved(unresolved_roots, impact_edges)
     affected_refs |= affected_link_ids
+    affected_refs |= boundary_affected_refs
 
     return {
         "status": "unresolved" if unresolved_roots else "resolved",
