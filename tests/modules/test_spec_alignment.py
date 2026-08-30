@@ -27,7 +27,11 @@ class SpecAlignmentTests(unittest.TestCase):
 
     def test_nodetype_spec_tracks_runtime_catalog(self):
         spec = load("canonical/json/01_Ruleset.json")
-        documented_ids = spec["node_types"]["default_ids"] + spec["node_types"]["boundary_ids"]
+        documented_ids = (
+            spec["node_types"]["default_ids"]
+            + spec["node_types"]["boundary_ids"]
+            + spec["node_types"].get("special_ids", [])
+        )
         self.assertEqual(documented_ids, [item["id"] for item in DEFAULT_NODE_TYPES])
         self.assertEqual(set(spec["rulesets"]["property_types"]), {item["property_type_ref"] for item in DEFAULT_RULESETS})
 
