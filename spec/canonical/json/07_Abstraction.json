@@ -1,29 +1,49 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.2.1",
+  "spec_version": "2.3.0",
   "title": "Abstraction Creation and Composition",
   "aligned_to": {"abstraction_version": "1.1.0"},
   "implementation_boundary_ref": "09_Implementation_Boundaries.json",
   "projection_layout_ref": "10_Node_Projection_Layout.json",
-  "code_refs": ["server/abstractions.py", "static/abstraction_library.js", "tests/modules/test_abstractions.py", "tests/modules/test_cw_conformance.py"],
-  "definition": "An Abstraction is a canonical subgraph encapsulation with an explicit canonical boundary. Internally it contains ordinary CW Entities and Properties. At parent level it is composed through a Mount and projected as one normal Structure node.",
+  "code_refs": ["server/abstractions.py", "server/abstraction_creation.py", "static/abstraction_library.js", "static/abstraction_creation_ui.js", "tests/modules/test_abstractions.py", "tests/modules/test_abstraction_creation.py", "tests/modules/test_cw_conformance.py"],
+  "definition": "An Abstraction is a canonical subgraph encapsulation with an explicit canonical boundary. One canonical Entity is retained as the visible head at parent level; the encapsulated internal Entities remain canonical inside the Abstraction. The head is projected as one normal Structure node.",
   "operations": {
     "create": {
-      "meaning": "Structural encapsulation of a selected canonical Entity subgraph.",
-      "input": "One or more selected Entities; owned Properties follow their Entity owners.",
-      "result": "A new Abstraction source plus a parent-level Mount composition replacing the extracted subgraph when the operation is committed.",
+      "meaning": "Collapse/encapsulate a selected canonical subgraph into one retained head Entity in the active Structure model.",
+      "input": "A selected subgraph with exactly one resolved head Entity. Owned Properties follow their canonical Entity owners unless a boundary rewrite explicitly changes ownership according to the governing Ruleset.",
+      "head": "The head Entity keeps its canonical identity and parent-level position. Create MUST NOT replace it with a newly generated Mount Entity.",
+      "internalization": "All other encapsulated selected Entities move inside the Abstraction and cease to appear as separate nodes at parent level.",
+      "result": "The active parent view immediately shows only the retained head Entity for the collapsed subgraph. The head carries the canonical Abstraction composition/reference needed to resolve the internal source and exposed boundary semantics.",
+      "view_effect": "Create changes the active model and projection immediately after successful atomic validation. Internal nodes are hidden by encapsulation, not deleted from canonical source.",
+      "preflight": "Boundary analysis/preview may run internally before commit, but preview is not the Create operation itself.",
       "atomic": true,
-      "rollback": "If boundary resolution, validation or commit fails, the source graph remains unchanged.",
-      "not": ["workspace snapshot", "publish operation", "view export"]
+      "rollback": "If head resolution, boundary resolution, validation or commit fails, the active canonical graph and view remain unchanged.",
+      "not": ["workspace snapshot", "preview-only operation", "export operation", "publish operation", "creation of a second replacement head node"]
+    },
+    "export": {
+      "meaning": "Serialize a created/selected Abstraction canonical source as an Abstraction JSON document.",
+      "result": "A JSON file containing the validated Abstraction semantic source.",
+      "mutates_model": false,
+      "mutates_library": false,
+      "excluded_runtime_view": ["camera", "settings", "view", "runtime", "projection", "playback"]
     },
     "publish": {
       "meaning": "Store a validated Abstraction source in the Abstraction Library under a stable immutable library identity.",
-      "structural_encapsulation": false
+      "structural_encapsulation": false,
+      "export": false
     },
     "mount": {
-      "meaning": "Compose an existing Abstraction by canonical reference.",
+      "meaning": "Compose an existing Abstraction by canonical reference on a host/head Entity.",
       "copy_source": false
     }
+  },
+  "head_entity": {
+    "canonical_identity": "The retained head is the same canonical Entity before and after Create.",
+    "parent_visibility": "The head remains visible at parent level and represents the collapsed subgraph in the normal Structure projection.",
+    "not_copied": true,
+    "not_replaced": true,
+    "internal_nodes": "Every other Entity encapsulated by the Create operation is internal to the Abstraction and is not separately projected at parent level.",
+    "head_resolution": "Head selection/resolution must be explicit and deterministic. Structure MUST NOT infer the head from geometry, color, screen position, filename or arbitrary array order."
   },
   "abstraction_shape": {
     "required": ["version", "id", "name", "entities", "node_types", "rulesets", "color_spaces"],
@@ -32,20 +52,23 @@
     "excluded_runtime_view": ["camera", "settings", "view", "runtime", "projection", "playback"]
   },
   "creation_pipeline": [
-    "resolve selected Entity set",
-    "include canonical Properties owned by selected Entities",
+    "resolve selected Entity set and one deterministic head Entity",
+    "retain the head Entity at parent level",
+    "include canonical Properties owned by encapsulated Entities according to Ruleset ownership",
     "classify canonical references as internal, incoming boundary, outgoing boundary or unresolved boundary requirement",
     "resolve boundary behavior through the governing canonical contract or Ruleset",
     "construct explicit canonical Input/Output boundary nodes where required",
     "derive the minimal self-contained NodeType/Ruleset/ColorSpace semantic closure",
-    "construct parent Mount composition and rewrite parent boundary references without duplicating semantic authority",
+    "attach Abstraction composition/reference to the retained head without creating a second head identity",
+    "rewrite parent boundary references without duplicating semantic authority",
     "validate both Abstraction source and parent result",
-    "commit atomically"
+    "commit atomically to the active Structure model",
+    "project only the retained head for the collapsed subgraph in the current parent view"
   ],
   "boundary_classification": {
-    "internal": "Reference source and target both remain inside the selected subgraph; canonical relation remains internal.",
-    "incoming": "Canonical meaning enters the selected subgraph from outside; expose through an Input boundary when the governing contract allows it.",
-    "outgoing": "Canonical meaning leaves the selected subgraph toward outside; expose through an Output boundary when the governing contract allows it.",
+    "internal": "Reference source and target both remain inside the encapsulated subgraph; canonical relation remains internal.",
+    "incoming": "Canonical meaning enters the encapsulated subgraph from outside; expose through an Input boundary when the governing contract allows it.",
+    "outgoing": "Canonical meaning leaves the encapsulated subgraph toward outside; expose through an Output boundary when the governing contract allows it.",
     "required_unresolved": "A Required Link minimum is not satisfied internally after encapsulation; expose the unsatisfied requirement through an Input boundary rather than treating the Input as satisfaction.",
     "unknown_policy": "If a crossing canonical reference has no explicit governing boundary policy, Structure MUST NOT guess its abstraction behavior."
   },
@@ -75,8 +98,8 @@
     "projection": "External boundary sockets/items are derived from canonical internal Input/Output nodes and never become independent canonical identities or semantic authority."
   },
   "events": {
-    "ownership": "Canonical Event remains an Event Property of its original internal owner Entity.",
-    "exposure": "Only Events explicitly crossing or exposed through the Abstraction boundary are represented on the mounted Abstraction interface; internal Events do not leak outward automatically.",
+    "ownership": "Canonical Event remains an Event Property of its original canonical owner Entity.",
+    "exposure": "Only Events explicitly crossing or exposed through the Abstraction boundary are represented on the retained head interface; internal Events do not leak outward automatically.",
     "input": "An externally supplied/triggered Event path uses a canonical boundary Entity whose entity_type_ref is exactly input. Event semantics derive from its explicit binding to the Event Property.",
     "output": "An internal Event offered outward uses a canonical boundary Entity whose entity_type_ref is exactly output. Event semantics derive from its explicit binding to the Event Property.",
     "no_separate_event_boundary": true,
@@ -92,8 +115,9 @@
     "ruleset_ref": "RULESET_MOUNT",
     "value_required": ["abstraction_ref", "properties"],
     "composition": "reference",
+    "host": "The retained head Entity hosts the Mount Property for a Create operation. Mounting an existing library Abstraction likewise composes it on a host Entity rather than requiring a second semantic head identity.",
     "copy_authoritative_source": false,
-    "multiple_instances": "The same Abstraction source may be mounted multiple times as distinct parent instances without copying the Abstraction source."
+    "multiple_instances": "The same published Abstraction source may be mounted multiple times on distinct host Entities without copying the Abstraction source."
   },
   "semantic_closure": {
     "principle": "An Abstraction is self-contained but should include only the semantic registry closure required to interpret its canonical source and boundary.",
@@ -103,16 +127,17 @@
   },
   "spatial": {
     "principle": "Abstraction creation must preserve canonical spatial meaning and must not infer transforms from visual appearance.",
-    "localization": "When extraction creates a local abstraction coordinate context, internal positions may be rebased only through an explicit deterministic spatial operation.",
+    "head": "The retained head keeps its parent-level spatial position unless an explicit spatial operation says otherwise.",
+    "localization": "Internal Entity positions may be rebased only through an explicit deterministic spatial operation.",
     "cross_space": "Entities spanning unresolved or incompatible coordinate spaces require an explicit spatial policy; Structure must not guess a transform."
   },
   "layout": {
     "special_abstraction_layout": false,
-    "mounted_node": "A Mount is projected with the exact normal Structure node layout.",
+    "head_node": "The retained head is projected with the exact normal Structure node layout.",
     "rule": "Abstraction semantics define which interface items/sockets exist. 10_Node_Projection_Layout.json defines where they are rendered."
   },
   "library_boundary": {
-    "structure": "Owns abstraction semantics, creation, mount resolution, canonical mutation, Required Links evaluation and editor workflow.",
+    "structure": "Owns abstraction semantics, creation, head resolution, mount resolution, canonical mutation, Required Links evaluation, export and editor workflow.",
     "s3d": "May implement reusable abstraction, node, port, link or graph visualization mechanics when host-independent; Structure supplies resolved semantics and configuration.",
     "webgui": "May implement generic controls and composition used by abstraction editors; Structure owns the meaning and persistence of those controls."
   },
@@ -122,7 +147,12 @@
     "round_trip": "validated semantic source is preserved exactly"
   },
   "invariants": [
-    "Create, Publish and Mount are distinct operations.",
+    "Create, Export, Publish and Mount are distinct operations.",
+    "Create collapses the selected subgraph into one retained head Entity in the active view.",
+    "Create never generates a replacement head Entity when collapsing an existing selected subgraph.",
+    "The retained head keeps its canonical identity and parent-level position.",
+    "All other encapsulated Entities cease to be separately projected at parent level but remain canonical inside the Abstraction.",
+    "Export serializes Abstraction JSON and never mutates the active model or library.",
     "Abstraction creation is structural encapsulation, not a Workspace snapshot operation.",
     "Internal canonical identities remain stable through abstraction creation unless an explicit identity-changing operation is requested.",
     "Every canonical reference crossing the boundary is handled by an explicit governing contract or Ruleset; Structure never guesses boundary semantics.",
@@ -130,13 +160,13 @@
     "Event boundaries use those same generic input/output NodeTypes; no Event-specific boundary NodeType or boundary Entity class exists.",
     "Input never satisfies the Required Link that it exposes.",
     "Output exposes semantics outward without creating an inbound requirement.",
-    "Only exposed Events appear on the mounted interface.",
+    "Only exposed Events appear on the retained head interface.",
     "Mount references an Abstraction identity instead of embedding a copied source graph.",
     "View/runtime state is rejected at the Abstraction semantic boundary.",
     "S3D/WebGUI representation objects are excluded from Abstraction semantic source.",
     "Derived interface representations do not duplicate or replace canonical internal Input/Output/Event/Property identities.",
     "Visible Event IN/OUT sockets are projection of generic Event-bound input/output semantics, never canonical boundary objects themselves.",
-    "Mounted Abstractions use the normal Structure node projection layout.",
+    "The retained head uses the normal Structure node projection layout.",
     "UNRESOLVED does not mean INVALID."
   ]
 }
