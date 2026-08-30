@@ -1,0 +1,30 @@
+{
+  "document_type": "structure_contract_index",
+  "version": "1.0.0",
+  "status": "locked",
+  "canonical_authority": {
+    "application_architecture": "Structure_Application_CW_v1.0.0.json",
+    "specification_set": "Structure_CW_Specification_Set_v1.0.0.json"
+  },
+  "baseline": {
+    "ccf": "CANONICAL_CONTRACT_FORMAT@2.4.0",
+    "cw_nodetypes": "CW_NODETYPES@1.15.0",
+    "cw_rulesets": "CW_RULESETS@3.7.0"
+  },
+  "legacy_documents": {
+    "path": "json/",
+    "authority": false,
+    "status": "superseded",
+    "rule": "Files under spec/canonical/json are retained only as historical implementation/design notes. They MUST NOT be used as semantic authority, validation authority or fallback when interpreting Structure's canonical architecture."
+  },
+  "ruleset_mapping": {
+    "path": "../rulesets/Structure_Ruleset_v2.0.0.json",
+    "authority": false,
+    "rule": "Any Structure-local runtime ruleset catalog is an implementation mapping only. Canonical Ruleset semantics resolve from the pinned CW_RULESETS artifact in the immutable specification set."
+  },
+  "invariants": [
+    "No dual truth: only the canonical application CW and its pinned specification closure define Structure architecture semantics.",
+    "Implementation notes and runtime mappings may describe or map the canonical contract but never override it.",
+    "Implementation correspondence is tested separately and is not implied by the locked architecture contract."
+  ]
+}
