@@ -1,28 +1,44 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.3.2",
+  "spec_version": "2.4.0",
   "title": "Ruleset Evaluation and Validation",
   "code_refs": ["server/semantics.py", "server/workspace.py", "tests/modules/test_cw_conformance.py", "tests/modules/cw_oracle.py"],
   "model": {
-    "runtime_validation": "Declared canonical semantics are validated directly against current Workspace, NodeType, Ruleset, ColorSpace, Property and spatial contracts.",
+    "runtime_validation": "Declared canonical semantics are validated against the explicit applicable Workspace, NodeType, Ruleset, ColorSpace, Property and spatial specification context.",
     "readiness": "Required Properties and Required Links are evaluated separately from malformed canonical semantics. Missing required minima make an Entity unresolved/unready rather than invalid.",
     "unresolved": "Absence of optional semantics or unsatisfied declared minima may remain explicit and unresolved; malformed or contradictory declared semantics are rejected.",
     "derived_semantics": "Structural consequences such as derived Entity-level dependencies are evaluated from more specific canonical relationships when their governing contracts declare that derivation. These results are read-only consequences, not duplicate canonical authority.",
+    "specification_version_scoped": true,
     "no_status_catalog": true,
     "no_candidate_evidence_runtime_model": true,
     "no_silent_migration": true
   },
+  "specification_context": {
+    "principle": "Readiness is canonical state evaluated under one explicit applicable specification version/set.",
+    "required_inputs": [
+      "canonical state",
+      "applicable NodeType registry version",
+      "applicable Ruleset registry version",
+      "applicable inheritance closure"
+    ],
+    "versioned_artifact": "Changing a Required Link definition or its effective inheritance produces a new specification version. Earlier specification versions are not rewritten.",
+    "historical": "Historical readiness MUST use the specification version/set applicable to that historical canonical state.",
+    "current": "Current readiness MUST use only the currently applicable specification version/set.",
+    "no_newer_substitution": "A runtime MUST NOT substitute a newer specification version when reconstructing historical readiness.",
+    "no_retroactive_rewrite": true
+  },
   "validation_order": [
+    "resolve explicit applicable specification version/set",
     "workspace shape and exact version",
-    "NodeTypes and inheritance",
+    "NodeTypes and inheritance for the applicable specification context",
     "Entity shape and identity",
     "spatial references",
     "ColorSpaces",
-    "Rulesets",
+    "Rulesets for the applicable specification context",
     "Properties and canonical references",
     "dependency-forming semantic-use evaluation",
     "Required Property evaluation",
-    "Required Link reference validation",
+    "Required Link reference interpretation in the applicable specification context",
     "Required Link readiness evaluation",
     "directional unresolved semantic-chain evaluation",
     "Abstraction boundary resolution where applicable",
@@ -41,44 +57,83 @@
   "required_link_reference_validation": {
     "field": "Link.value.required_link_ref",
     "shape": ["entity_ref", "required_link_id"],
-    "entity_ref": "Must resolve the requiring Entity whose effective NodeType contains required_link_id.",
-    "required_link_id": "Must resolve one effective Required Link declaration for entity_ref.",
-    "semantic_match": "The Link carrying required_link_ref must place entity_ref in the Required Link self_role and satisfy that requirement's link_type_ref plus declared opposite-endpoint constraints.",
+    "identity": "The concrete requirement identity remains requiring Entity id plus Required Link id. Specification version is evaluation context and is not copied into required_link_ref.",
     "one_requirement_per_link": "One canonical Link may carry at most one required_link_ref.",
-    "invalid": "Missing entity_ref, unresolved required_link_id, wrong requiring endpoint, incompatible Link type/role/target or malformed required_link_ref makes the declared canonical Link invalid.",
-    "derived_forbidden": "Derived/projected Links cannot carry required_link_ref."
+    "current_effective_match": "When required_link_ref resolves an effective Required Link in the applicable specification context, the Link must place entity_ref in that Required Link self_role and satisfy its link_type_ref plus declared opposite-endpoint constraints before contributing to readiness.",
+    "non_effective_binding": "If the referenced requirement is not effective in the applicable current specification, the canonical required_link_ref is preserved, contributes zero to current readiness, is not rebound, and does not by itself invalidate the underlying semantic Link.",
+    "historical_interpretation": "Whether the preserved binding represented valid historical satisfaction is determined only by evaluating the historical canonical state against the historical specification version in which that requirement was effective.",
+    "invalid": "Malformed required_link_ref, contradictory endpoint identity, or a binding that resolves an effective requirement in the applicable context but contradicts that requirement's Link type, role or endpoint constraints is invalid. Non-effectiveness in a later specification version is not by itself semantic Link invalidity.",
+    "derived_forbidden": "Derived/projected Links cannot carry required_link_ref.",
+    "silent_rebind_forbidden": true,
+    "silent_migration_forbidden": true
   },
   "required_link_evaluation": {
-    "principle": "Every concrete Required Link requirement instance is independently mandatory. Evaluation is conjunctive across requiring Entity id + effective Required Link id pairs.",
+    "principle": "Every concrete Required Link requirement instance effective in the applicable specification context is independently mandatory. Evaluation is conjunctive across requiring Entity id + effective Required Link id pairs.",
     "steps": [
-      "resolve Entity NodeType and effective inheritance closure",
+      "resolve the explicit applicable specification version/set",
+      "resolve Entity NodeType and effective inheritance closure in that context",
       "collect effective Required Links by stable requirement id without deduplicating equal link_type_ref values",
       "form each concrete requirement identity as requiring Entity id plus Required Link id",
       "collect canonical Link Properties whose value.required_link_ref exactly equals that concrete requirement identity",
-      "validate each bound Link against the requirement's Link Ruleset, self_role and endpoint constraints",
-      "exclude Input boundary exposure itself from requirement satisfaction",
+      "validate each bound Link against the requirement's Link Ruleset, self_role and endpoint constraints in that specification context",
+      "ignore preserved bindings to requirements that are not effective in the applicable specification context for readiness contribution",
       "compare the number of distinct valid bound canonical Link Properties against that requirement's min/max",
-      "emit readiness findings for every unsatisfied requirement without inventing canonical Links"
+      "emit readiness findings for every unsatisfied effective requirement without inventing canonical Links"
     ],
     "same_link_type": "Multiple concrete requirement identities may use the same link_type_ref and self_role. They remain distinct mandatory requirements and must not be collapsed into one set membership test.",
     "one_link_one_requirement": "Within canonical data, one Link Property contributes to at most the one concrete requirement identity named by its required_link_ref.",
     "unbound_match_does_not_count": "A Link that would structurally match a requirement but has no matching required_link_ref remains an ordinary Link and does not satisfy that requirement.",
+    "superseded_binding_does_not_count": "A Link bound to a requirement from another specification version does not satisfy a new or superseding current requirement, regardless of semantic similarity.",
     "cardinality": "Within one concrete Required Link requirement identity, min=N requires N distinct valid canonical Link Properties carrying that same required_link_ref.",
     "event_targets": "Event-related Required Links may contain multiple mandatory target requirements. Every Event target requirement must be satisfied independently; shared Event socket projection never collapses or satisfies their canonical multiplicity.",
-    "all_must_pass": "The Entity is resolved with respect to Required Links only when every concrete requirement identity on that Entity satisfies its minimum.",
-    "unresolved_origin": "If any requirement fails, its requiring Entity is UNRESOLVED and is the bright-orange projection origin.",
+    "all_must_pass": "The Entity is resolved with respect to Required Links only when every concrete requirement identity effective on that Entity in the applicable specification context satisfies its minimum.",
+    "unresolved_origin": "If any effective requirement fails, its requiring Entity is UNRESOLVED and is the bright-orange projection origin.",
     "derived_exclusion": "Derived/projected relationships do not count because Required Links require explicit bound canonical Link Properties."
   },
   "required_link_authoring": {
-    "candidate_resolution": "After Link type, endpoint roles and target compatibility are known, Structure resolves currently unsatisfied concrete Required Link requirement identities compatible with the new Link.",
+    "candidate_resolution": "After Link type, endpoint roles and target compatibility are known, Structure resolves currently unsatisfied concrete Required Link requirement identities compatible with the new Link in the current applicable specification context.",
     "zero_candidates": "The Link may be authored as an ordinary valid canonical Link with no required_link_ref.",
     "one_candidate": "Structure may assign that one concrete required_link_ref automatically as part of the explicit Link-authoring operation.",
     "multiple_candidates": "Structure MUST require explicit user choice of exactly one concrete requirement identity before commit. It must not choose by order, geometry, label, color or Link type equality.",
     "choice_identity": "A chooser selection resolves both requiring Entity id and Required Link id.",
-    "post_commit": "Readiness is recomputed from canonical required_link_ref bindings after commit."
+    "historical_bindings": "Existing required_link_ref values are never silently migrated, substituted or rebound by authoring merely because the specification changed.",
+    "post_commit": "Readiness is recomputed from canonical required_link_ref bindings under the current applicable specification context after commit."
+  },
+  "historical_vs_current_readiness": {
+    "core_principle": "Historical satisfaction != current readiness.",
+    "historical_formula": "historical canonical state + historical specification context = historical readiness",
+    "current_formula": "current canonical state + current specification context = current readiness",
+    "preserve_binding": "A historical required_link_ref remains canonical data unless explicitly edited by a canonical operation.",
+    "semantic_similarity": "Semantic similarity between an old and new requirement has no satisfaction effect.",
+    "explicit_migration_only": "A requirement binding may change only through an explicit canonical migration/edit operation if such an operation is separately defined and performed."
+  },
+  "adversarial_requirement_mutation": {
+    "T1": {
+      "specification": "SPEC_V1",
+      "effective_requirement": "R1",
+      "link_binding": "L1 -> {A, R1}",
+      "result": "R1 satisfied; A READY"
+    },
+    "T3": {
+      "specification": "SPEC_V2",
+      "effective_requirement": "R2",
+      "preserved_binding": "L1 -> {A, R1}",
+      "R1_current_contribution": 0,
+      "R2_satisfied": false,
+      "semantic_link": "L1 may remain semantically valid independently of its historical satisfaction binding",
+      "result": "A UNREADY"
+    },
+    "forbidden": [
+      "silent R1 -> R2 rebinding",
+      "silent mutation of L1",
+      "retroactive rewrite of T1 readiness",
+      "invented satisfaction of R2",
+      "evaluating T1 with SPEC_V2",
+      "collapsing historical satisfaction and current readiness"
+    ]
   },
   "unresolved_chain_evaluation": {
-    "principle": "UNRESOLVED propagates only in the semantic impact direction defined by the governing Ruleset/contract.",
+    "principle": "UNRESOLVED propagates only in the semantic impact direction defined by the governing Ruleset/contract in the applicable specification context.",
     "chain_definition": "A semantic chain is a Ruleset-resolved directed route/path whose members participate in the same semantic dependency or causal route. It is not an arbitrary visual or graph connected component.",
     "trigger": "If a required member, required relationship or explicit boundary requirement is unresolved, propagation starts at that unresolved point and follows only edges whose governing semantics declare that the unresolved condition affects the next member.",
     "direction": "Propagation is one-way per semantic impact direction. It MUST NOT automatically propagate both upstream and downstream.",
@@ -87,11 +142,11 @@
     "branches": "Only branches reached in the declared impact direction and dependent on the unresolved member inherit unresolved status. Independent sibling or parallel routes remain resolved.",
     "recovery": "When the unresolved origin resolves, propagated findings caused solely by that origin disappear from the affected direction.",
     "canonical_mutation": false,
-    "no_guessing": "Impact direction and chain membership are derived only from declared canonical Links, Required Links and governing Ruleset/contract semantics; endpoint field names, geometry, colors and visual arrows are never used as fallback semantics."
+    "no_guessing": "Impact direction and chain membership are derived only from declared canonical Links, Required Links and governing Ruleset/contract semantics in the applicable specification context; endpoint field names, geometry, colors and visual arrows are never used as fallback semantics."
   },
   "abstraction_boundary_evaluation": {
     "rule": "Every crossing canonical reference must resolve an explicit governing boundary behavior before abstraction creation can commit.",
-    "input_requirement": "Input boundary exposure preserves the concrete unresolved requirement identity and does not satisfy it.",
+    "input_requirement": "A projected Abstraction input preserves the concrete unresolved Required Link identity and does not itself satisfy it.",
     "output": "Output boundary exposure creates no inbound requirement.",
     "events": "Cross-boundary Event/causal behavior follows the governing causal Link Ruleset and explicit boundary policy.",
     "chain_propagation": "An unresolved Abstraction boundary requirement propagates only in the governing semantic impact direction across the projected boundary route; it does not automatically color both sides.",
@@ -101,8 +156,8 @@
     "unresolved ruleset_ref in declared canonical Property",
     "Ruleset/property type mismatch",
     "unresolved declared Link endpoint",
-    "malformed or unresolved Link.value.required_link_ref",
-    "required_link_ref pointing to an incompatible requiring endpoint or Required Link declaration",
+    "malformed Link.value.required_link_ref",
+    "required_link_ref resolving an effective requirement but contradicting its requiring endpoint, Link type, semantic role or endpoint constraints",
     "duplicate canonical identity",
     "duplicate directed semantics embedded in Event/Effect/Link values",
     "invalid causal endpoint kind",
@@ -112,19 +167,27 @@
   ],
   "unready_examples": [
     "missing required Property",
-    "any concrete Required Link requirement below its minimum",
+    "any concrete Required Link requirement effective in the applicable specification context below its minimum",
+    "new R2 requirement unsatisfied while an existing Link still preserves a historical binding to superseded R1",
     "one of multiple mandatory Event target requirements missing",
-    "Abstraction Input exposing an unsatisfied Required Link",
+    "Abstraction input projecting an unsatisfied Required Link",
     "a semantic route member reached in the declared unresolved impact direction"
   ],
   "invariants": [
     "UNRESOLVED does not mean INVALID.",
     "UNRESOLVED does not mean guessed.",
+    "Every readiness evaluation uses an explicit applicable specification version/set.",
+    "Specification evolution changes evaluation context, not historical canonical truth.",
+    "Historical readiness is reconstructed only with the historical specification context.",
+    "A newer specification context is never substituted for historical evaluation.",
+    "Historical satisfaction and current readiness are independent evaluation results.",
+    "Existing required_link_ref values are never silently rebound, migrated or substituted to satisfy another requirement.",
+    "A preserved binding to a non-effective requirement contributes zero to current readiness and does not by itself invalidate the underlying semantic Link.",
     "Specific canonical semantic relationships are evaluated before structural dependencies derived from them.",
     "Derived dependency evaluation never creates duplicate independent semantic authority.",
     "Derived dependencies are locked/read-only consequences of their canonical causes.",
-    "Required Link evaluation is AND across all concrete requirement identities.",
-    "Concrete Required Link identity is requiring Entity id plus Required Link id.",
+    "Required Link evaluation is AND across all concrete requirement identities effective in the applicable specification context.",
+    "Concrete Required Link identity is requiring Entity id plus Required Link id; specification version remains evaluation context.",
     "Equal Link types do not cause Required Link requirements to be deduplicated.",
     "Only explicit canonical required_link_ref bindings satisfy Required Links.",
     "One canonical Link Property cannot satisfy two distinct concrete Required Link requirements.",
