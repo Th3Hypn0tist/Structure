@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.3.1",
+  "spec_version": "2.3.2",
   "title": "NodeTypes and Rulesets",
   "code_refs": ["server/nodetypes.py", "server/semantics.py"],
   "node_types": {
@@ -14,13 +14,18 @@
     "rule": "NodeTypes declare Entity-local Property expectations and Required Link minima; they do not create a second type Property or own Link semantics."
   },
   "required_links": {
-    "purpose": "Declare required canonical relationships at NodeType/readiness level using one generic Required Links mechanism.",
+    "purpose": "Declare which canonical Link types must be attached to an Entity through its effective NodeType.",
+    "declaration_scope": "Required Links are internal NodeType requirement definitions. They are not canonical Link Properties, projection objects or inferred semantic relations.",
     "required_fields": ["id", "link_type_ref", "self_role", "min"],
     "optional_fields": ["max", "other_endpoint", "description"],
     "other_endpoint_fields": ["entity_nodetype_ref", "property_type_ref"],
-    "resolution": "link_type_ref selects the governing Link Ruleset; self_role resolves against that Ruleset's semantic roles; endpoint constraints and cardinality are then evaluated against actual canonical Links.",
-    "missing_minimum": "UNRESOLVED/unready, not INVALID.",
-    "boundary_rule": "An Input boundary that exposes a Required Link does not increment the satisfaction count for that Required Link."
+    "resolution": "link_type_ref selects the governing Link Ruleset; self_role resolves against that Ruleset's semantic roles; endpoint constraints and cardinality are evaluated only against attached canonical Link Properties.",
+    "satisfaction_source": "Only canonical Link Properties attached according to the governing Ruleset count toward Required Link cardinality.",
+    "derived_relationships": "Derived or projected relationships, including locked derived dependencies, do not satisfy Required Links because they are not attached canonical Link Properties.",
+    "no_auto_attach": "Structure MUST NOT create or attach a canonical Link automatically merely to satisfy a Required Link.",
+    "missing_minimum": "If the required minimum is not satisfied, the requiring Entity is UNRESOLVED/unready, not INVALID.",
+    "projection": "The requiring Entity is the unresolved origin and is projected bright orange while its Required Link minimum is unsatisfied. Any further orange propagation follows only the governing semantic impact direction.",
+    "boundary_rule": "An Input boundary that exposes a Required Link does not itself increment satisfaction count for that Required Link."
   },
   "boundary_node_types": {
     "single_mechanism": true,
@@ -110,7 +115,10 @@
     "Ruleset semantic roles are interpretation metadata, not duplicated endpoint storage.",
     "Every Link Property is stored on the Entity resolved by its Ruleset property_owner semantic role.",
     "Link ownership is never inferred from UI authoring direction, array position, visual source/target orientation or current storage location.",
-    "Required Links declare minima but never create missing canonical Links automatically.",
+    "Required Links contain only Link types that must be attached as canonical Link Properties.",
+    "Derived or projected relationships never satisfy a Required Link.",
+    "Missing Required Links make the requiring Entity UNRESOLVED and bright orange; they do not make it INVALID.",
+    "Required Links never create missing canonical Links automatically.",
     "Unresolved chain propagation is directional according to governing semantics and never implicitly bidirectional.",
     "There is exactly one generic canonical Input NodeType and one generic canonical Output NodeType for abstraction boundaries.",
     "Event boundaries use those same generic input/output NodeTypes; no event-specific boundary NodeType exists.",
