@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.2.3",
+  "spec_version": "2.3.0",
   "title": "NodeTypes and Rulesets",
   "code_refs": ["server/nodetypes.py", "server/semantics.py"],
   "node_types": {
@@ -10,6 +10,7 @@
     "extended_registry_fields": ["extends", "property_cardinality", "required_links", "description"],
     "default_ids": ["generic", "system", "component", "static_file", "database", "api", "stream_source", "derived_output"],
     "boundary_ids": ["input", "output"],
+    "special_ids": ["binding"],
     "rule": "NodeTypes declare Entity-local Property expectations and Required Link minima; they do not create a second type Property or own Link semantics."
   },
   "required_links": {
@@ -24,10 +25,34 @@
   "boundary_node_types": {
     "single_mechanism": true,
     "input": "The one canonical inbound boundary NodeType. Every inbound abstraction boundary, including Event, Data, Function, Authority, dependency requirement and future supported semantics, uses an Entity whose entity_type_ref is exactly input.",
-    "output": "The one canonical outbound boundary NodeType. Every outbound abstraction boundary, including Event, Data, Function, Authority and future supported semantics, uses an Entity whose entity_type_ref is exactly output.",
-    "transported_semantics": "Input/Output NodeTypes do not encode the transported semantic type. The semantic type/signature is derived only from the explicit canonical binding or exposed Required Link.",
+    "output": "The one canonical outbound boundary NodeType. Every outbound abstraction boundary, including Event, Data, Function, Authority, dependency requirement, Binding retrieval and future supported semantics, uses an Entity whose entity_type_ref is exactly output.",
+    "transported_semantics": "Input/Output NodeTypes do not encode the transported semantic type. The semantic type/signature is derived only from the explicit canonical binding, selected Binding identity or exposed Required Link.",
     "event_rule": "Event boundaries MUST use the same generic input/output NodeTypes. Event-specific input/output NodeTypes, Event-specific boundary Entity classes, or copied Event boundary types are forbidden.",
     "projection": "A resolved Event binding may project through the normal Event IN/OUT visual sockets, but those sockets are representation only and are not canonical input/output Entities."
+  },
+  "binding_node_type": {
+    "id": "binding",
+    "purpose": "Provide one named canonical Binding that can receive semantics from a source Link and be selected elsewhere through generic Output nodes without requiring a physically drawn cross-model Link route. This can represent global variables, shared values, named signals or equivalent named bindings without introducing a separate graph model.",
+    "identity": "The Binding Entity canonical id is the authoritative identity used by consumers.",
+    "name": {
+      "authority": "For an Entity whose entity_type_ref is binding, Entity.name is a machine-significant binding symbol as explicitly defined by this NodeType contract.",
+      "constraint": "The name MUST be valid as a variable/identifier name and MUST be unique within the Binding lookup scope.",
+      "display_and_lookup": "The same canonical Binding name is displayed and searched by Output selectors; a second copied binding-name field is forbidden."
+    },
+    "input": {
+      "cardinality": "exactly one resolved incoming semantic source at a time; absence is UNRESOLVED rather than INVALID while authoring",
+      "link_types": "The input may accept any canonical Link type whose governing Ruleset permits the Binding Entity in that endpoint role. Binding does not define a new universal Link type and does not bypass Ruleset validation.",
+      "typing": "The Binding semantic type/signature is derived from the connected canonical source endpoint and governing Ruleset. Binding MUST NOT store an independently editable copied type/signature."
+    },
+    "output_consumption": {
+      "consumer_node_type": "output",
+      "ui": "An Output node that consumes a Binding provides a searchable selection list of available Binding Entities.",
+      "selection": "Selecting an item resolves and stores the selected Binding canonical identity, not a free-text name.",
+      "typing": "The consuming Output derives its semantic type/signature from the selected Binding canonical identity and that Binding's resolved source semantics.",
+      "multiplicity": "Any number of Output nodes may select the same Binding.",
+      "location": "Binding lookup is non-spatial; the Binding may be consumed from any Output node within the applicable canonical lookup scope."
+    },
+    "no_dual_truth": "Binding name, identity and transported semantic signature each have one authority only: Entity.name for the explicitly contracted binding symbol, Binding Entity id for identity/reference, and the resolved source/binding Ruleset path for semantic signature."
   },
   "rulesets": {
     "property_types": ["mount", "link", "event", "effect", "data", "function"],
@@ -69,6 +94,11 @@
     "Event boundaries use those same generic input/output NodeTypes; no event-specific boundary NodeType exists.",
     "Input/Output boundary nodes never copy transported semantic type as a second authority.",
     "Visible Event IN/OUT sockets are projection and MUST NOT be interpreted as canonical boundary Entities.",
+    "Binding is a NodeType, not a new Property type or parallel Link graph.",
+    "Binding accepts source semantics only through ordinary canonical Links validated by their governing Rulesets.",
+    "Binding semantic type/signature is derived from its resolved source and is never independently copied.",
+    "Output Binding selection stores canonical Binding identity; free-text names are not canonical references.",
+    "Binding lookup is searchable and non-spatial.",
     "UNRESOLVED does not mean INVALID."
   ]
 }
