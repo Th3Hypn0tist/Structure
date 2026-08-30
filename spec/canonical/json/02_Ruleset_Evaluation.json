@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.3.0",
+  "spec_version": "2.3.1",
   "title": "Ruleset Evaluation and Validation",
   "code_refs": ["server/semantics.py", "server/workspace.py", "tests/modules/test_cw_conformance.py", "tests/modules/cw_oracle.py"],
   "model": {
@@ -37,17 +37,28 @@
     "removal": "A derived dependency is removed only when no remaining canonical cause implies it.",
     "no_guessing": "Dependency-forming use must be explicitly declared by the governing semantic contract or Ruleset. Cross-owner references are not universally assumed to be dependencies without that declaration."
   },
-  "required_link_evaluation": [
-    "resolve Entity NodeType and effective inheritance closure",
-    "collect effective Required Links by stable requirement id",
-    "resolve exactly one Link Ruleset by link_type_ref",
-    "resolve self_role against the Ruleset semantic roles",
-    "find active canonical Links where the Entity occupies that role",
-    "resolve and constrain the opposite endpoint by NodeType or Property type where declared",
-    "exclude Input boundary exposure itself from requirement satisfaction",
-    "compare matching canonical Link count against min/max",
-    "emit readiness findings without inventing canonical Links"
-  ],
+  "required_link_evaluation": {
+    "principle": "Every effective Required Link entry is independently mandatory. Evaluation is conjunctive across entries.",
+    "steps": [
+      "resolve Entity NodeType and effective inheritance closure",
+      "collect effective Required Links by stable requirement id without deduplicating equal link_type_ref values",
+      "resolve exactly one Link Ruleset by link_type_ref for each requirement id",
+      "resolve self_role against the Ruleset semantic roles",
+      "find attached canonical Link Properties where the Entity occupies that role",
+      "resolve and constrain the opposite endpoint by NodeType or Property type where declared",
+      "exclude Input boundary exposure itself from requirement satisfaction",
+      "allocate matching canonical Link Properties to requirement ids without reusing one Link Property for two distinct requirement ids",
+      "compare each requirement id's allocated matching Link count against its own min/max",
+      "emit readiness findings for every unsatisfied requirement without inventing canonical Links"
+    ],
+    "same_link_type": "Multiple requirement ids may use the same link_type_ref and self_role. They remain distinct mandatory requirements and must not be collapsed into one set membership test.",
+    "one_link_one_requirement": "Within one Entity evaluation, one canonical Link Property may satisfy at most one distinct Required Link id.",
+    "cardinality": "Within one Required Link id, min=N requires N distinct matching canonical Link Properties.",
+    "event_targets": "Event-related Required Links may contain multiple mandatory target requirements. Every Event target requirement must be satisfied independently; one Event Link cannot satisfy multiple distinct target requirements.",
+    "all_must_pass": "The Entity is resolved with respect to Required Links only when every effective Required Link entry satisfies its minimum.",
+    "unresolved_origin": "If any entry fails, the requiring Entity is UNRESOLVED and is the bright-orange projection origin.",
+    "derived_exclusion": "Derived/projected relationships do not count because Required Links require attached canonical Link Properties."
+  },
   "unresolved_chain_evaluation": {
     "principle": "UNRESOLVED propagates only in the semantic impact direction defined by the governing Ruleset/contract.",
     "chain_definition": "A semantic chain is a Ruleset-resolved directed route/path whose members participate in the same semantic dependency or causal route. It is not an arbitrary visual or graph connected component.",
@@ -81,7 +92,8 @@
   ],
   "unready_examples": [
     "missing required Property",
-    "Required Link count below minimum",
+    "any Required Link entry below its minimum",
+    "one of multiple mandatory Event target requirements missing",
     "Required Link endpoint target unresolved",
     "Abstraction Input exposing an unsatisfied Required Link",
     "a semantic route member reached in the declared unresolved impact direction"
@@ -92,6 +104,10 @@
     "Specific canonical semantic relationships are evaluated before structural dependencies derived from them.",
     "Derived dependency evaluation never creates duplicate independent semantic authority.",
     "Derived dependencies are locked/read-only consequences of their canonical causes.",
+    "Required Link evaluation is AND across all effective requirement ids.",
+    "Equal Link types do not cause Required Link requirements to be deduplicated.",
+    "One canonical Link Property cannot satisfy two distinct Required Link ids in the same Entity evaluation.",
+    "All Event target requirements declared in Required Links must be independently satisfied.",
     "Unresolved propagation is directional and governed by semantics.",
     "An unresolved member never makes both directions unresolved unless the governing semantics explicitly define impact in both directions.",
     "The non-affected side of an unresolved point remains resolved unless independently unresolved.",
