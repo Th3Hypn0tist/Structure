@@ -1,155 +1,120 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.3.4",
+  "spec_version": "2.4.0",
   "title": "NodeTypes and Rulesets",
   "code_refs": ["server/nodetypes.py", "server/semantics.py"],
   "node_types": {
     "authority": "Entity.entity_type_ref",
-    "untyped": null,
     "registry_fields": ["id", "name", "required_property_types", "owned_property_types"],
     "extended_registry_fields": ["extends", "property_cardinality", "required_links", "description"],
-    "default_ids": ["generic", "system", "component", "static_file", "database", "api", "stream_source", "derived_output"],
-    "boundary_ids": ["input", "output"],
-    "special_ids": ["binding"],
-    "rule": "NodeTypes declare Entity-local Property expectations and Required Link minima; they do not create a second type Property or own Link semantics."
+    "rule": "NodeTypes declare Entity-local Property expectations and Required Link requirements. Rulesets own Link semantics, endpoint roles, Link Property ownership and semantic impact direction."
   },
   "required_links": {
-    "purpose": "Declare which canonical Link attachments are mandatory for an Entity through its effective NodeType.",
-    "declaration_scope": "Required Links are internal NodeType requirement definitions. They are not canonical Link Properties, projection objects or inferred semantic relations.",
+    "purpose": "Declare canonical Link attachments mandatory for Entity readiness.",
     "required_fields": ["id", "link_type_ref", "self_role", "min"],
     "optional_fields": ["max", "other_endpoint", "description"],
     "other_endpoint_fields": ["entity_nodetype_ref", "property_type_ref"],
-    "conjunction": "Every effective Required Link entry is mandatory. The effective required_links list is evaluated as AND, never OR.",
-    "stable_identity": "Each Required Link declaration has its own stable id through NodeType inheritance and remains an independent requirement even when another declaration uses the same link_type_ref and self_role.",
-    "instance_identity": "For evaluation on a concrete Entity, the requirement identity is the pair of requiring Entity canonical id plus effective Required Link id. Required Link id alone is not sufficient to identify a requirement instance across multiple Entities of the same NodeType.",
-    "duplicate_link_types": "Multiple Required Link entries MAY require the same canonical Link type. They MUST NOT be deduplicated merely because link_type_ref is identical.",
-    "resolution": "link_type_ref selects the governing Link Ruleset; self_role resolves against that Ruleset's semantic roles; endpoint constraints and cardinality are evaluated only against attached canonical Link Properties.",
-    "satisfaction_source": "Only canonical Link Properties explicitly bound to the concrete requirement instance count toward Required Link cardinality.",
-    "satisfaction_binding": {
-      "field": "value.required_link_ref",
-      "shape": {"entity_ref": "requiring Entity canonical id", "required_link_id": "effective Required Link id"},
-      "rule": "The reference binds one canonical Link attachment to exactly one concrete Required Link requirement instance.",
-      "no_bare_id": "A bare required_link_id without the requiring Entity identity is forbidden as requirement-satisfaction authority because it becomes ambiguous when multiple Entity instances share the same NodeType requirement id."
+    "conjunction": "Every effective Required Link entry is independently mandatory; evaluation is AND, never OR.",
+    "duplicate_link_types": "Multiple Required Link entries may use the same link_type_ref and self_role and MUST NOT be deduplicated.",
+    "concrete_identity": {
+      "entity_ref": "requiring Entity canonical id",
+      "required_link_id": "Required Link semantic identity"
     },
-    "exclusive_matching": "A single canonical Link Property may satisfy at most one concrete Required Link requirement instance. A Link bound to one required_link_ref is not reused to satisfy another.",
-    "cardinality": "min/max apply inside one concrete Required Link requirement instance. If one requirement has min=3, three distinct canonical Link Properties bound to the same required_link_ref are required.",
-    "multiple_targets": "Multiple Required Link declarations may represent multiple mandatory targets, including multiple Event targets. Every requirement instance must be satisfied independently.",
-    "derived_relationships": "Derived or projected relationships, including locked derived dependencies, do not satisfy Required Links because they are not attached canonical Link Properties bound to required_link_ref.",
-    "unbound_links": "An otherwise valid canonical Link without required_link_ref is an ordinary Link and does not satisfy any Required Link requirement.",
-    "no_auto_attach": "Structure MUST NOT create a canonical Link automatically merely to satisfy a Required Link. During explicit Link authoring Structure may automatically bind the authored Link to a requirement only when exactly one compatible unsatisfied requirement instance exists.",
-    "missing_minimum": "If any concrete Required Link requirement instance does not satisfy its minimum, the requiring Entity is UNRESOLVED/unready, not INVALID.",
-    "projection": "The requiring Entity is the unresolved origin and is projected bright orange while any Required Link minimum is unsatisfied. Any further orange propagation follows only the governing semantic impact direction.",
-    "boundary_rule": "An Input boundary that exposes a Required Link does not itself increment satisfaction count for that Required Link."
+    "binding": {
+      "field": "Link.value.required_link_ref",
+      "shape": {"entity_ref": "requiring Entity canonical id", "required_link_id": "Required Link semantic identity"},
+      "one_requirement_per_link": true,
+      "only_explicit_bindings_count": true,
+      "unbound_links_count": false,
+      "derived_links_count": false
+    },
+    "cardinality": "min/max are evaluated per concrete requirement identity. min=N requires N distinct valid canonical Links explicitly bound to that same identity.",
+    "missing_minimum": "Missing effective Required Link minimum makes the requiring Entity UNRESOLVED/unready, not INVALID.",
+    "projection_origin": "The requiring Entity is the unresolved origin; any propagation follows only governing semantic impact direction."
   },
-  "boundary_node_types": {
-    "single_mechanism": true,
-    "input": "The one canonical inbound boundary NodeType. Every inbound abstraction boundary, including Event, Data, Function, Authority, dependency requirement and future supported semantics, uses an Entity whose entity_type_ref is exactly input.",
-    "output": "The one canonical outbound boundary NodeType. Every outbound abstraction boundary, including Event, Data, Function, Authority, dependency requirement, Binding-derived output and future supported semantics, uses an Entity whose entity_type_ref is exactly output.",
-    "transported_semantics": "Input/Output NodeTypes do not encode the transported semantic type. The semantic type/signature is derived only from the explicit canonical binding, selected abstraction-local Binding identity or exposed Required Link.",
-    "event_rule": "Event boundaries MUST use the same generic input/output NodeTypes. Event-specific input/output NodeTypes, Event-specific boundary Entity classes, or copied Event boundary types are forbidden.",
-    "projection": "A resolved Event binding may project through the normal Event visual socket, but that socket is representation only and is not a canonical input/output Entity."
+  "required_link_identity_lineage": {
+    "rule": "Within one specification lineage, a Required Link id is a semantically immutable identity.",
+    "reuse_for_different_requirement": false,
+    "removed_id_remains_reserved": true,
+    "semantic_change": "A requirement whose identity-defining semantics change receives a new Required Link id in a new specification version.",
+    "identity_defining_semantics": ["link_type_ref", "self_role", "other_endpoint", "requirement meaning"],
+    "reason": "An old id must never acquire new semantics that could make an unchanged historical required_link_ref appear to satisfy a different requirement."
+  },
+  "specification_versioning": {
+    "principle": "Specification evolution changes evaluation context, not historical canonical truth.",
+    "versioned_artifact": true,
+    "mutation_rule": "Changing effective NodeType inheritance or Required Link definitions produces a new specification version rather than rewriting an earlier version.",
+    "historical_evaluation": "Historical readiness MUST use the specification version/set applicable to the historical state.",
+    "current_evaluation": "Current readiness MUST use the currently applicable specification version/set.",
+    "newer_spec_substitution_for_historical_evaluation": false,
+    "required_link_ref_contains_spec_version": false,
+    "no_implicit_migration": true,
+    "no_implicit_rebinding": true
+  },
+  "required_link_reference_resolution": {
+    "case_effective_matching": {
+      "result": "eligible_for_satisfaction",
+      "readiness_contribution": "counts subject to min/max"
+    },
+    "case_non_effective_in_applicable_spec": {
+      "result": "preserved_historical_binding",
+      "readiness_contribution": 0,
+      "semantic_link_invalidated": false,
+      "implicit_rebind": false
+    },
+    "case_effective_but_incompatible": {
+      "result": "INVALID",
+      "readiness_contribution": 0
+    }
+  },
+  "abstraction_required_inputs": {
+    "source": "unsatisfied concrete Required Link requirement instance",
+    "projection": "derived inbound interface item/socket on the Abstraction Entity",
+    "canonical_input_entity_required": false,
+    "intermediate_boundary_link_required": false,
+    "identity_preserved": "requiring Entity id + Required Link id",
+    "type_authority": "Derived from the Required Link declaration and governing Link Ruleset; never copied onto the projected socket.",
+    "satisfaction": "A compatible external canonical Link satisfies the original internal requirement only by carrying the same explicit required_link_ref.",
+    "resolved_projection": "When the original minimum is satisfied, its unresolved input projection disappears."
+  },
+  "explicit_input_output_nodes": {
+    "input": "The generic input NodeType remains available only when a model explicitly needs a canonical inbound semantic Entity. It is not created merely to expose a Required Link.",
+    "output": "The generic output NodeType is an explicit canonical outbound semantic Entity when required by the model.",
+    "event_specializations_forbidden": true,
+    "copied_transported_type_forbidden": true
   },
   "binding_node_type": {
     "id": "binding",
-    "purpose": "Provide an abstraction-local named routing/clarification mechanism that receives semantics once and allows those semantics to be selected elsewhere inside the same Abstraction without drawing persistent long-distance canonical Link routes.",
-    "scope": {
-      "container": "exactly one Abstraction semantic source",
-      "same_abstraction_only": true,
-      "top_level_workspace_use": false,
-      "cross_abstraction_lookup": false,
-      "cross_boundary_identity": false,
-      "rule": "A Binding Entity and every consumer that selects it MUST belong to the same Abstraction source. Binding identity itself never becomes part of the parent-level Abstraction interface."
-    },
-    "identity": "The Binding Entity canonical id is the authoritative identity used by consumers inside its Abstraction.",
-    "name": {
-      "authority": "For an Entity whose entity_type_ref is binding, Entity.name is a machine-significant binding symbol as explicitly defined by this NodeType contract.",
-      "constraint": "The name MUST be valid as a variable/identifier name and MUST be unique among Binding Entities within the same Abstraction.",
-      "display_and_lookup": "The same canonical Binding name is displayed and searched by Output selectors; a second copied binding-name field is forbidden."
-    },
-    "input": {
-      "cardinality": "exactly one resolved incoming semantic source at a time; absence is UNRESOLVED rather than INVALID while authoring",
-      "link_types": "The input may accept any canonical Link type whose governing Ruleset permits the Binding Entity in that endpoint role. Binding does not define a new universal Link type and does not bypass Ruleset validation.",
-      "typing": "The Binding semantic type/signature is derived from the connected canonical source endpoint and governing Ruleset. Binding MUST NOT store an independently editable copied type/signature."
-    },
-    "output_consumption": {
-      "consumer_node_type": "output",
-      "ui": "An Output node that consumes a Binding provides a searchable selection list containing only Binding Entities in the same Abstraction.",
-      "selection": "Selecting an item resolves the selected Binding canonical identity; free-text Binding references are forbidden.",
-      "typing": "The consuming Output derives its semantic type/signature from the selected Binding canonical identity and that Binding's resolved source semantics.",
-      "multiplicity": "Any number of Output nodes inside the same Abstraction may select the same Binding.",
-      "location": "Binding lookup is non-spatial inside the Abstraction; geometric distance does not affect lookup.",
-      "boundary_output": "If an abstraction boundary Output derives semantics from a Binding, the external interface exposes only the Output's resolved transported semantics. The Binding identity remains internal and is not addressable from outside the Abstraction."
-    },
-    "trace_projection": {
-      "action": "Each Binding provides a user action/button for temporarily showing its routing.",
-      "render": "When activated, Structure draws clear temporary visual lines from the Binding input representation to every Output node in the same Abstraction that currently selects that Binding.",
-      "source_of_targets": "Targets are resolved from canonical Binding references held by Output consumers; line geometry never determines membership.",
-      "visual_weight": "Binding trace lines SHOULD be substantially thicker and more visually dominant than ordinary Link lines because their purpose is immediate temporary explanation rather than persistent graph structure.",
-      "exact_width_ratio_locked": false,
-      "canonical_mutation": false,
-      "persistent": false,
-      "canonical_link": false,
-      "validation_effect": false,
-      "readiness_effect": false,
-      "meaning": "The temporary lines are explanatory projection only and do not create, replace or imply additional canonical Links."
-    },
-    "no_dual_truth": "Binding name, identity and transported semantic signature each have one authority only: Entity.name for the explicitly contracted Binding symbol, Binding Entity id for internal identity/reference, and the resolved source/binding Ruleset path for semantic signature."
+    "scope": "exactly one Abstraction semantic source",
+    "top_level_workspace_use": false,
+    "cross_abstraction_lookup": false,
+    "identity": "Binding Entity canonical id",
+    "name": "Entity.name is the machine-significant Binding symbol and is unique among Bindings in the same Abstraction.",
+    "input": "Exactly one resolved incoming canonical semantic source at a time; absence while authoring is UNRESOLVED.",
+    "typing": "Derived from the connected canonical source endpoint and governing Ruleset; copied type/signature is forbidden.",
+    "output_consumption": "Output consumers use an explicit canonical binding_consume Link to the Binding Entity identity within the same Abstraction.",
+    "trace": "Temporary trace lines are explanatory projection only; canonical traversal follows canonical Links, never trace geometry."
   },
   "rulesets": {
-    "property_types": ["mount", "link", "event", "effect", "data", "function"],
-    "non_link_rulesets": ["RULESET_MOUNT", "RULESET_EVENT", "RULESET_EFFECT", "RULESET_DATA", "RULESET_FUNCTION"],
     "link_contract": {
       "required_fields": ["id", "name", "property_type_ref", "link_type_ref", "semantic_roles", "property_owner", "color_space_ref"],
-      "property_owner": "The semantic role that owns the Link Property. It MUST resolve exactly one endpoint field through semantic_roles; the Link Property is stored on the Entity that owns that endpoint identity. If the endpoint is a Property, its owning Entity owns the Link Property.",
-      "semantic_roles": "parent_ref and child_ref roles define direction and interpretation",
-      "boundary_policy": "A Link Ruleset may additionally define how that semantic relationship behaves when it crosses an Abstraction boundary. Missing boundary policy must not be guessed.",
-      "unresolved_impact_direction": "Where unresolved readiness may propagate through this semantic relation, the governing Ruleset/contract must explicitly determine the semantic impact direction. Evaluation MUST NOT assume bidirectional propagation and MUST NOT infer impact direction from geometry, color, endpoint field names or visual arrow orientation."
-    },
-    "default_property_owner_roles": {
-      "dependency": "dependent",
-      "ownership": "owned",
-      "authority": "governed",
-      "containment": "contained",
-      "architecture_parent": "architecture_child",
-      "relation": "relation_child",
-      "event_read": "event",
-      "event_input": "event",
-      "event_output": "event",
-      "event_effect": "event",
-      "event_cause": "event",
-      "event_condition": "event",
-      "effect_target": "effect"
-    },
-    "link_types": ["dependency", "ownership", "authority", "containment", "architecture_parent", "relation", "event_read", "event_input", "event_output", "event_effect", "event_cause", "event_condition", "effect_target"]
+      "property_owner": "A semantic role resolving exactly one endpoint. If that endpoint is a Property, its owning Entity stores the Link Property.",
+      "semantic_roles": "parent_ref and child_ref interpretation is defined by the Ruleset.",
+      "unresolved_impact_direction": "Any readiness propagation direction must be explicit in governing semantics; geometry, color and visual arrows are not semantic authority."
+    }
   },
   "invariants": [
-    "Every declared Property resolves exactly one matching Ruleset through ruleset_ref.",
-    "Entity type and Property type are separate authorities.",
-    "A Link value.link_type_ref must match its Ruleset link_type_ref.",
-    "Ruleset semantic roles are interpretation metadata, not duplicated endpoint storage.",
-    "Every Link Property is stored on the Entity resolved by its Ruleset property_owner semantic role.",
-    "Link ownership is never inferred from UI authoring direction, array position, visual source/target orientation or current storage location.",
-    "Required Links contain only Link attachments that must exist as canonical Link Properties.",
-    "Every effective Required Link entry is mandatory and independently identified.",
-    "A concrete Required Link requirement is identified by requiring Entity id plus Required Link id.",
-    "Multiple Required Link entries may use the same Link type and must not be deduplicated by type.",
-    "One canonical Link Property cannot satisfy more than one concrete Required Link requirement instance.",
-    "Only Links explicitly bound through value.required_link_ref satisfy Required Links.",
-    "Derived, projected and unbound ordinary Links never satisfy a Required Link.",
-    "Missing any Required Link minimum makes the requiring Entity UNRESOLVED and bright orange; it does not make it INVALID.",
-    "Required Links never create missing canonical Links automatically.",
-    "Unresolved chain propagation is directional according to governing semantics and never implicitly bidirectional.",
-    "There is exactly one generic canonical Input NodeType and one generic canonical Output NodeType for abstraction boundaries.",
-    "Event boundaries use those same generic input/output NodeTypes; no event-specific boundary NodeType exists.",
-    "Input/Output boundary nodes never copy transported semantic type as a second authority.",
-    "Visible Event IN/OUT sockets are projection and MUST NOT be interpreted as canonical boundary Entities.",
-    "Binding is an Abstraction-internal NodeType and MUST NOT be used at top-level Workspace scope or across Abstraction identities.",
-    "Binding accepts source semantics only through ordinary canonical Links validated by their governing Rulesets.",
-    "Binding semantic type/signature is derived from its resolved source and is never independently copied.",
-    "Output Binding selection resolves only Binding identities in the same Abstraction; free-text names are not canonical references.",
-    "Binding lookup is searchable and non-spatial only within its containing Abstraction.",
-    "Binding trace lines are temporary explanatory projection, not canonical Links, and may be substantially thicker than ordinary Link lines for immediate clarity.",
-    "Binding trace projection never mutates canonical data, validation or readiness.",
-    "UNRESOLVED does not mean INVALID."
+    "UNRESOLVED does not mean INVALID.",
+    "Required Link evaluation is AND across effective concrete requirement identities.",
+    "Concrete Required Link identity is requiring Entity id plus Required Link id.",
+    "Specification version is evaluation context and is not copied into required_link_ref.",
+    "Required Link ids are semantically immutable and never reused for different semantics within one specification lineage.",
+    "Only explicit canonical required_link_ref bindings satisfy Required Links.",
+    "One canonical Link never satisfies more than one concrete Required Link requirement.",
+    "A historical binding non-effective in the applicable specification contributes zero readiness and does not by itself invalidate the semantic Link.",
+    "A historical binding is never silently rebound to a newer requirement.",
+    "Abstraction Required inputs are direct projections of unsatisfied Required Link requirement instances, not intermediate canonical Input Entities.",
+    "Derived/projected relationships never satisfy Required Links.",
+    "Validation never enriches or rewrites canonical source to make it pass."
   ]
 }
