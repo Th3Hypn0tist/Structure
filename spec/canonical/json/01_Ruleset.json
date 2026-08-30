@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.2.2",
+  "spec_version": "2.2.3",
   "title": "NodeTypes and Rulesets",
   "code_refs": ["server/nodetypes.py", "server/semantics.py"],
   "node_types": {
@@ -34,10 +34,25 @@
     "non_link_rulesets": ["RULESET_MOUNT", "RULESET_EVENT", "RULESET_EFFECT", "RULESET_DATA", "RULESET_FUNCTION"],
     "link_contract": {
       "required_fields": ["id", "name", "property_type_ref", "link_type_ref", "semantic_roles", "property_owner", "color_space_ref"],
-      "property_owner": "ruleset_defined",
+      "property_owner": "The semantic role that owns the Link Property. It MUST resolve exactly one endpoint field through semantic_roles; the Link Property is stored on the Entity that owns that endpoint identity. If the endpoint is a Property, its owning Entity owns the Link Property.",
       "semantic_roles": "parent_ref and child_ref roles define direction and interpretation",
       "boundary_policy": "A Link Ruleset may additionally define how that semantic relationship behaves when it crosses an Abstraction boundary. Missing boundary policy must not be guessed.",
       "unresolved_impact_direction": "Where unresolved readiness may propagate through this semantic relation, the governing Ruleset/contract must explicitly determine the semantic impact direction. Evaluation MUST NOT assume bidirectional propagation and MUST NOT infer impact direction from geometry, color, endpoint field names or visual arrow orientation."
+    },
+    "default_property_owner_roles": {
+      "dependency": "dependent",
+      "ownership": "owned",
+      "authority": "governed",
+      "containment": "contained",
+      "architecture_parent": "architecture_child",
+      "relation": "relation_child",
+      "event_read": "event",
+      "event_input": "event",
+      "event_output": "event",
+      "event_effect": "event",
+      "event_cause": "event",
+      "event_condition": "event",
+      "effect_target": "effect"
     },
     "link_types": ["dependency", "ownership", "authority", "containment", "architecture_parent", "relation", "event_read", "event_input", "event_output", "event_effect", "event_cause", "event_condition", "effect_target"]
   },
@@ -46,6 +61,8 @@
     "Entity type and Property type are separate authorities.",
     "A Link value.link_type_ref must match its Ruleset link_type_ref.",
     "Ruleset semantic roles are interpretation metadata, not duplicated endpoint storage.",
+    "Every Link Property is stored on the Entity resolved by its Ruleset property_owner semantic role.",
+    "Link ownership is never inferred from UI authoring direction, array position, visual source/target orientation or current storage location.",
     "Required Links declare minima but never create missing canonical Links automatically.",
     "Unresolved chain propagation is directional according to governing semantics and never implicitly bidirectional.",
     "There is exactly one generic canonical Input NodeType and one generic canonical Output NodeType for abstraction boundaries.",
