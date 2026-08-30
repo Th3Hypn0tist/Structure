@@ -14,6 +14,7 @@ DEFAULT_NODE_TYPES: list[dict[str, Any]] = [
     {"id": "derived_output", "name": "Derived Output", "required_property_types": ["data"], "owned_property_types": ["data"]},
     {"id": "input", "name": "Input", "required_property_types": [], "owned_property_types": []},
     {"id": "output", "name": "Output", "required_property_types": [], "owned_property_types": []},
+    {"id": "binding", "name": "Binding", "required_property_types": [], "owned_property_types": []},
 ]
 
 
