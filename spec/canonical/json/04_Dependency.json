@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.2.0",
+  "spec_version": "2.3.0",
   "title": "Dependency and Generic Links",
   "code_refs": ["server/semantics.py", "static/link_authoring.js", "static/projection_visibility.js", "tests/modules/cw_oracle.py"],
   "generic_link_types": ["dependency", "ownership", "authority", "containment", "architecture_parent", "relation"],
@@ -11,6 +11,24 @@
     "child_ref_role": "dependent",
     "allowed_endpoint_identity": "any resolvable canonical Entity or Property identity unless a narrower contract applies",
     "duplicate_fields_forbidden": ["target_ref", "dependency_type"]
+  },
+  "derived_dependency": {
+    "purpose": "Expose an Entity-level dependency that is logically implied by another canonical semantic relationship, such as one Entity using an Event, Data, Function or other canonical Property owned by another Entity.",
+    "derivation": "If a canonical semantic relationship makes Entity A use a canonical endpoint owned by Entity B, and the governing contract declares that use dependency-forming, Structure derives B as dependency_target and A as dependent.",
+    "canonical_authority": "The canonical semantic relationship that caused the dependency remains the authority. Structure MUST NOT create a second independently authoritative dependency fact merely to make the dependency visible.",
+    "projection": "The derived dependency is projected directly as a normal dependency Link between the owning Entities so the dependency structure remains immediately visible.",
+    "locked": true,
+    "editing": {
+      "retarget": false,
+      "change_type": false,
+      "delete_directly": false,
+      "batch_edit": false,
+      "reason": "A derived dependency is a consequence of its canonical cause and cannot be edited independently without creating contradictory authority."
+    },
+    "removal": "The derived dependency disappears only when its canonical cause is removed, retargeted or otherwise ceases to imply the dependency.",
+    "multiplicity": "Multiple canonical causes may imply the same Entity-level dependency. Projection may aggregate them to one visible dependency Link while preserving every cause independently.",
+    "cause_visibility": "Inspection may expose the canonical cause or causes responsible for the locked derived dependency.",
+    "explicit_dependency": "A separately authored canonical dependency Link remains a distinct explicit contract. The locked rule in this section applies to derived dependencies, not to explicitly authored dependency Links unless another contract locks them."
   },
   "required_links": {
     "umbrella": "All required relationship minima use the generic NodeType Required Links mechanism rather than type-specific required_dependencies/required_authorities fields.",
@@ -23,7 +41,8 @@
     "Ruleset defines semantic direction and roles.",
     "Multiple canonical Links remain distinct even when projected as one visual aggregate.",
     "Identical canonical records are not multiplied by projection.",
-    "Visible socket geometry or color never defines Link semantics."
+    "Visible socket geometry or color never defines Link semantics.",
+    "A derived dependency is never independently editable from the canonical semantic relationship that caused it."
   ],
   "authoring": {
     "multi_select": "Link selection is runtime UI state only.",
@@ -33,11 +52,19 @@
     "single_valid_type": "If exactly one Link type/Ruleset is valid for the drag endpoints, Structure may create that canonical Link directly after validation.",
     "multiple_valid_types": "If more than one semantic Link type is valid, UI requests an explicit choice rather than inferring from geometry or color.",
     "invalid_target": "An incompatible drag target creates no canonical Link and may be represented as disabled/invalid hover state.",
-    "required_link_resolution": "Creating a matching canonical Link may resolve a Required Link finding; the unresolved projection is then rebuilt from canonical state and disappears when satisfied."
+    "required_link_resolution": "Creating a matching canonical Link may resolve a Required Link finding; the unresolved projection is then rebuilt from canonical state and disappears when satisfied.",
+    "derived_dependency": "A projected derived dependency appears in the dependency view/list as locked/read-only. Authoring controls that would retarget, retype or delete it are disabled or omitted."
   },
   "abstraction_boundary": {
     "rule": "Generic Links crossing an Abstraction boundary follow the governing Link Ruleset's explicit boundary policy.",
     "no_guessing": "Abstraction creation must not hard-code dependency/authority/relation-specific boundary behavior outside their governing contracts.",
     "projection": "Mounted Abstraction structural boundary sockets use the normal Structure top/bottom typed-port layout."
-  }
+  },
+  "invariants": [
+    "Cross-owner canonical semantic use may imply an Entity-level dependency only when the governing contract declares that semantic use dependency-forming.",
+    "A derived dependency is projected directly as a dependency Link but is not a second independently authoritative canonical dependency fact.",
+    "Derived dependency Links are locked from direct editing, retargeting, retyping, batch editing and deletion.",
+    "Removing a derived dependency requires changing or removing the canonical semantic cause that derives it.",
+    "Explicitly authored dependency Links remain distinct from derived dependencies."
+  ]
 }
