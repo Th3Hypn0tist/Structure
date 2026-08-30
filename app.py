@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server.abstraction_creation import analyze_abstraction_creation, compile_abstraction_creation
 from server.abstractions import AbstractionLibrary
+from server.derived_dependencies import evaluate_derived_dependencies
 from server.readiness import evaluate_readiness
 from server.test_runner import run_startup_suite
 from server.workspace import WORKSPACE_VERSION, WorkspaceStore, starting_workspace
@@ -44,6 +45,15 @@ def asset_content_type(path: str) -> str:
     if content_type and content_type.startswith("text/"):
         return f"{content_type}; charset=utf-8"
     return content_type or "application/octet-stream"
+
+
+def workspace_payload(workspace: dict) -> dict:
+    return {
+        "ok": True,
+        "workspace": workspace,
+        "readiness": evaluate_readiness(workspace),
+        "derived_dependencies": evaluate_derived_dependencies(workspace),
+    }
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -89,13 +99,17 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/health":
                 return self._json({"ok": True, "service": "Structure", "version": WORKSPACE_VERSION})
             if path == "/api/workspace":
-                return self._json({"ok": True, "workspace": STORE.load()})
+                return self._json(workspace_payload(STORE.load()))
             if path == "/api/readiness":
                 workspace = STORE.load()
-                return self._json({"ok": True, "readiness": evaluate_readiness(workspace)})
+                return self._json({
+                    "ok": True,
+                    "readiness": evaluate_readiness(workspace),
+                    "derived_dependencies": evaluate_derived_dependencies(workspace),
+                })
             if path == "/api/starting-scene":
                 workspace = STORE._validate(starting_workspace())
-                return self._json({"ok": True, "workspace": workspace, "readiness": evaluate_readiness(workspace)})
+                return self._json(workspace_payload(workspace))
             if path == "/api/abstractions":
                 return self._json({"ok": True, "abstractions": ABSTRACTIONS.list()})
             if path.startswith("/api/abstractions/"):
@@ -112,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/workspace":
                 workspace = STORE.save(self._body())
-                return self._json({"ok": True, "workspace": workspace, "readiness": evaluate_readiness(workspace)})
+                return self._json(workspace_payload(workspace))
             if path == "/api/abstractions/preview":
                 body = self._body()
                 workspace = body.get("workspace")
