@@ -6,7 +6,7 @@ import os
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from server.abstraction_creation import analyze_abstraction_creation
+from server.abstraction_creation import analyze_abstraction_creation, compile_abstraction_creation
 from server.abstractions import AbstractionLibrary
 from server.readiness import evaluate_readiness
 from server.test_runner import run_startup_suite
@@ -122,6 +122,21 @@ class Handler(BaseHTTPRequestHandler):
                 STORE._validate(workspace)
                 preview = analyze_abstraction_creation(workspace, selected_entity_ids)
                 return self._json({"ok": True, "preview": preview})
+            if path == "/api/abstractions/compile":
+                body = self._body()
+                workspace = body.get("workspace")
+                if not isinstance(workspace, dict):
+                    raise ValueError("abstraction compile requires workspace object")
+                STORE._validate(workspace)
+                result = compile_abstraction_creation(
+                    workspace,
+                    body.get("selected_entity_ids"),
+                    abstraction_id=body.get("abstraction_id"),
+                    abstraction_name=body.get("abstraction_name"),
+                    mount_position=body.get("mount_position"),
+                    required_input_positions=body.get("required_input_positions"),
+                )
+                return self._json({"ok": True, "result": result})
             if path == "/api/abstractions":
                 abstraction = ABSTRACTIONS.publish(self._body())
                 return self._json({"ok": True, "abstraction": abstraction}, 201)
