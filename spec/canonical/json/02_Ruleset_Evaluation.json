@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.3.1",
+  "spec_version": "2.3.2",
   "title": "Ruleset Evaluation and Validation",
   "code_refs": ["server/semantics.py", "server/workspace.py", "tests/modules/test_cw_conformance.py", "tests/modules/cw_oracle.py"],
   "model": {
@@ -22,7 +22,8 @@
     "Properties and canonical references",
     "dependency-forming semantic-use evaluation",
     "Required Property evaluation",
-    "Required Link evaluation",
+    "Required Link reference validation",
+    "Required Link readiness evaluation",
     "directional unresolved semantic-chain evaluation",
     "Abstraction boundary resolution where applicable",
     "camera and runtime/view settings"
@@ -37,27 +38,44 @@
     "removal": "A derived dependency is removed only when no remaining canonical cause implies it.",
     "no_guessing": "Dependency-forming use must be explicitly declared by the governing semantic contract or Ruleset. Cross-owner references are not universally assumed to be dependencies without that declaration."
   },
+  "required_link_reference_validation": {
+    "field": "Link.value.required_link_ref",
+    "shape": ["entity_ref", "required_link_id"],
+    "entity_ref": "Must resolve the requiring Entity whose effective NodeType contains required_link_id.",
+    "required_link_id": "Must resolve one effective Required Link declaration for entity_ref.",
+    "semantic_match": "The Link carrying required_link_ref must place entity_ref in the Required Link self_role and satisfy that requirement's link_type_ref plus declared opposite-endpoint constraints.",
+    "one_requirement_per_link": "One canonical Link may carry at most one required_link_ref.",
+    "invalid": "Missing entity_ref, unresolved required_link_id, wrong requiring endpoint, incompatible Link type/role/target or malformed required_link_ref makes the declared canonical Link invalid.",
+    "derived_forbidden": "Derived/projected Links cannot carry required_link_ref."
+  },
   "required_link_evaluation": {
-    "principle": "Every effective Required Link entry is independently mandatory. Evaluation is conjunctive across entries.",
+    "principle": "Every concrete Required Link requirement instance is independently mandatory. Evaluation is conjunctive across requiring Entity id + effective Required Link id pairs.",
     "steps": [
       "resolve Entity NodeType and effective inheritance closure",
       "collect effective Required Links by stable requirement id without deduplicating equal link_type_ref values",
-      "resolve exactly one Link Ruleset by link_type_ref for each requirement id",
-      "resolve self_role against the Ruleset semantic roles",
-      "find attached canonical Link Properties where the Entity occupies that role",
-      "resolve and constrain the opposite endpoint by NodeType or Property type where declared",
+      "form each concrete requirement identity as requiring Entity id plus Required Link id",
+      "collect canonical Link Properties whose value.required_link_ref exactly equals that concrete requirement identity",
+      "validate each bound Link against the requirement's Link Ruleset, self_role and endpoint constraints",
       "exclude Input boundary exposure itself from requirement satisfaction",
-      "allocate matching canonical Link Properties to requirement ids without reusing one Link Property for two distinct requirement ids",
-      "compare each requirement id's allocated matching Link count against its own min/max",
+      "compare the number of distinct valid bound canonical Link Properties against that requirement's min/max",
       "emit readiness findings for every unsatisfied requirement without inventing canonical Links"
     ],
-    "same_link_type": "Multiple requirement ids may use the same link_type_ref and self_role. They remain distinct mandatory requirements and must not be collapsed into one set membership test.",
-    "one_link_one_requirement": "Within one Entity evaluation, one canonical Link Property may satisfy at most one distinct Required Link id.",
-    "cardinality": "Within one Required Link id, min=N requires N distinct matching canonical Link Properties.",
-    "event_targets": "Event-related Required Links may contain multiple mandatory target requirements. Every Event target requirement must be satisfied independently; one Event Link cannot satisfy multiple distinct target requirements.",
-    "all_must_pass": "The Entity is resolved with respect to Required Links only when every effective Required Link entry satisfies its minimum.",
-    "unresolved_origin": "If any entry fails, the requiring Entity is UNRESOLVED and is the bright-orange projection origin.",
-    "derived_exclusion": "Derived/projected relationships do not count because Required Links require attached canonical Link Properties."
+    "same_link_type": "Multiple concrete requirement identities may use the same link_type_ref and self_role. They remain distinct mandatory requirements and must not be collapsed into one set membership test.",
+    "one_link_one_requirement": "Within canonical data, one Link Property contributes to at most the one concrete requirement identity named by its required_link_ref.",
+    "unbound_match_does_not_count": "A Link that would structurally match a requirement but has no matching required_link_ref remains an ordinary Link and does not satisfy that requirement.",
+    "cardinality": "Within one concrete Required Link requirement identity, min=N requires N distinct valid canonical Link Properties carrying that same required_link_ref.",
+    "event_targets": "Event-related Required Links may contain multiple mandatory target requirements. Every Event target requirement must be satisfied independently; shared Event socket projection never collapses or satisfies their canonical multiplicity.",
+    "all_must_pass": "The Entity is resolved with respect to Required Links only when every concrete requirement identity on that Entity satisfies its minimum.",
+    "unresolved_origin": "If any requirement fails, its requiring Entity is UNRESOLVED and is the bright-orange projection origin.",
+    "derived_exclusion": "Derived/projected relationships do not count because Required Links require explicit bound canonical Link Properties."
+  },
+  "required_link_authoring": {
+    "candidate_resolution": "After Link type, endpoint roles and target compatibility are known, Structure resolves currently unsatisfied concrete Required Link requirement identities compatible with the new Link.",
+    "zero_candidates": "The Link may be authored as an ordinary valid canonical Link with no required_link_ref.",
+    "one_candidate": "Structure may assign that one concrete required_link_ref automatically as part of the explicit Link-authoring operation.",
+    "multiple_candidates": "Structure MUST require explicit user choice of exactly one concrete requirement identity before commit. It must not choose by order, geometry, label, color or Link type equality.",
+    "choice_identity": "A chooser selection resolves both requiring Entity id and Required Link id.",
+    "post_commit": "Readiness is recomputed from canonical required_link_ref bindings after commit."
   },
   "unresolved_chain_evaluation": {
     "principle": "UNRESOLVED propagates only in the semantic impact direction defined by the governing Ruleset/contract.",
@@ -73,7 +91,7 @@
   },
   "abstraction_boundary_evaluation": {
     "rule": "Every crossing canonical reference must resolve an explicit governing boundary behavior before abstraction creation can commit.",
-    "input_requirement": "Input boundary exposure preserves an unresolved requirement and does not satisfy it.",
+    "input_requirement": "Input boundary exposure preserves the concrete unresolved requirement identity and does not satisfy it.",
     "output": "Output boundary exposure creates no inbound requirement.",
     "events": "Cross-boundary Event/causal behavior follows the governing causal Link Ruleset and explicit boundary policy.",
     "chain_propagation": "An unresolved Abstraction boundary requirement propagates only in the governing semantic impact direction across the projected boundary route; it does not automatically color both sides.",
@@ -83,6 +101,8 @@
     "unresolved ruleset_ref in declared canonical Property",
     "Ruleset/property type mismatch",
     "unresolved declared Link endpoint",
+    "malformed or unresolved Link.value.required_link_ref",
+    "required_link_ref pointing to an incompatible requiring endpoint or Required Link declaration",
     "duplicate canonical identity",
     "duplicate directed semantics embedded in Event/Effect/Link values",
     "invalid causal endpoint kind",
@@ -92,9 +112,8 @@
   ],
   "unready_examples": [
     "missing required Property",
-    "any Required Link entry below its minimum",
+    "any concrete Required Link requirement below its minimum",
     "one of multiple mandatory Event target requirements missing",
-    "Required Link endpoint target unresolved",
     "Abstraction Input exposing an unsatisfied Required Link",
     "a semantic route member reached in the declared unresolved impact direction"
   ],
@@ -104,10 +123,13 @@
     "Specific canonical semantic relationships are evaluated before structural dependencies derived from them.",
     "Derived dependency evaluation never creates duplicate independent semantic authority.",
     "Derived dependencies are locked/read-only consequences of their canonical causes.",
-    "Required Link evaluation is AND across all effective requirement ids.",
+    "Required Link evaluation is AND across all concrete requirement identities.",
+    "Concrete Required Link identity is requiring Entity id plus Required Link id.",
     "Equal Link types do not cause Required Link requirements to be deduplicated.",
-    "One canonical Link Property cannot satisfy two distinct Required Link ids in the same Entity evaluation.",
+    "Only explicit canonical required_link_ref bindings satisfy Required Links.",
+    "One canonical Link Property cannot satisfy two distinct concrete Required Link requirements.",
     "All Event target requirements declared in Required Links must be independently satisfied.",
+    "Multiple compatible unsatisfied Required Links require explicit user selection during Link authoring.",
     "Unresolved propagation is directional and governed by semantics.",
     "An unresolved member never makes both directions unresolved unless the governing semantics explicitly define impact in both directions.",
     "The non-affected side of an unresolved point remains resolved unless independently unresolved.",
