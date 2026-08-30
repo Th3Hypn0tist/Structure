@@ -1,86 +1,22 @@
 {
-  "document_type": "structure_spec",
-  "spec_version": "2.2.0",
-  "title": "Implementation and Library Boundaries",
-  "purpose": "Define the implementation responsibility boundary between Structure, S3D and WebGUI without changing canonical CW semantics.",
-  "layers": {
-    "structure": "Host application. Owns CW canonical semantics, project/workspace state, Ruleset evaluation, NodeType interpretation, abstraction creation/composition, editor workflows, persistence, library wiring and decisions about what user actions mean.",
-    "s3d_core": "Domain-independent structural 3D runtime. Owns reusable scene, object, math, rendering, picking, transform and generic interaction mechanics.",
-    "s3d_domains": "Reusable independently instantiable domain implementations built on S3D core. Domain terminology and domain behavior are allowed when the implementation remains usable without Structure.",
-    "webgui": "Concept-free structural DOM framework. Owns reusable DOM construction, controls, composition, mounting, lifecycle and theme plumbing; it owns no Structure or CW concepts."
+  "document_type": "legacy_structure_spec",
+  "title": "Implementation and Library Boundaries (superseded)",
+  "status": "superseded",
+  "canonical_authority_ref": "../Structure_Application_CW_v1.0.0.json",
+  "specification_set_ref": "../Structure_CW_Specification_Set_v1.0.0.json",
+  "authority": false,
+  "replacement": {
+    "core": "Structure Core owns canonical/application semantics and is renderer-independent.",
+    "projection": "Projection Layer derives representation from canonical state.",
+    "renderer": "Renderer Interface + Renderer Adapter isolate any concrete 3D engine.",
+    "outputs": "Harness, export, CLI/API and future consumers are optional edge adapters depending on Structure Machine Interface.",
+    "inputs": "Code, AIGMos and future sources enter through source adapters and StructureTree without making domain adapters core dependencies."
   },
-  "allowed_dependencies": [
-    "Structure -> S3D/core",
-    "Structure -> S3D/domains/*",
-    "Structure -> WebGUI",
-    "S3D/domains/* -> S3D/core"
-  ],
-  "forbidden_dependencies": [
-    "S3D/core -> Structure",
-    "S3D/domains/* -> Structure",
-    "WebGUI -> Structure",
-    "WebGUI -> S3D",
-    "S3D/core -> S3D/domains/*"
-  ],
-  "admission_rules": {
-    "structure": [
-      "CW-specific semantics remain in Structure unless represented through a host-independent domain contract.",
-      "Project state, workspace state, persistence, abstraction workflow and canonical mutation remain Structure responsibilities.",
-      "Structure may configure and compose S3D and WebGUI instances but must not make either library a second semantic authority."
-    ],
-    "s3d_core": [
-      "A new feature is admitted only when it is domain-independent and reusable without Structure.",
-      "Core may expose generic callbacks, hooks, metadata and interaction primitives but must not interpret CW, NodeType, Ruleset, dependency, Event, Effect or Structure workflow semantics."
-    ],
-    "s3d_domains": [
-      "Domain-specific terminology and behavior are allowed.",
-      "A domain module must be independently instantiable and usable without Structure or the application that first required it.",
-      "A domain module exposes explicit inputs, outputs, operations and lifecycle and owns no hidden Structure project state.",
-      "A reusable graph, structural-model, CAD, geospatial or similar 3D implementation may live here when its contract is host-independent.",
-      "Reusable node bodies, ports, Property marker docks, link visualization or graph-layout mechanics may live here when their behavior can be specified without CW semantic authority."
-    ],
-    "webgui": [
-      "A new feature is admitted only when it can be defined without Structure, CW or other host-domain concepts.",
-      "Reusable controls, structural composition and lifecycle mechanics belong here; RequiredLinksEditor, NodeTypeEditor and other CW-named widgets do not.",
-      "WebGUI receives values, callbacks and theme configuration from the host and does not own application state."
-    ]
-  },
-  "semantic_authority": {
-    "canonical": "Structure/CW canonical Entity + Property source and resolved NodeTypes/Rulesets.",
-    "s3d": "Representation and interaction implementation only; S3D object metadata, anchor types, colors, Property markers and geometry never become canonical semantic authority.",
-    "webgui": "DOM representation and interaction implementation only; control state is committed to canonical or workspace state only through explicit Structure-owned actions."
-  },
-  "projection_mapping": {
-    "rule": "Structure resolves canonical meaning first and supplies representation configuration to S3D/WebGUI second.",
-    "examples": [
-      "CW Entity -> S3D SceneObject or reusable S3D domain object",
-      "CW Link Property -> S3D Anchor-to-Anchor Link representation",
-      "CW Input/Output boundary node -> internal representation and derived mounted-Abstraction interface representation",
-      "CW Event Property -> normal Structure Event row while Event routes may share visual Event IN/OUT sockets",
-      "CW Property -> expanded Property row or collapsed Property marker representing the same canonical endpoint",
-      "CW semantic type -> Structure-resolved visual style or color configuration",
-      "CW Required Link gap -> Structure-resolved unresolved representation; the renderer does not invent the missing semantic relation",
-      "NodeType/Ruleset editor -> Structure semantics composed from generic WebGUI controls"
-    ]
-  },
-  "layout_boundary": {
-    "contract_ref": "10_Node_Projection_Layout.json",
-    "structure_role": "Determines from canonical semantics which Event rows, Property representations, structural ports and Abstraction boundary representations exist.",
-    "s3d_role": "May implement the reusable geometry, rendering and interaction mechanics of those representations without becoming semantic authority.",
-    "rule": "Visual layout may be reusable library behavior, but the existence, identity and meaning of represented items remain Structure/CW decisions."
-  },
-  "change_policy": [
-    "When Structure needs missing 3D mechanics, first determine whether the capability belongs in S3D core, a reusable S3D domain, or Structure host code.",
-    "When Structure needs missing DOM/UI mechanics, first determine whether the capability is concept-free enough for WebGUI; otherwise keep it in Structure.",
-    "Library additions required by Structure must preserve the target library's own contracts and remain reusable at that layer.",
-    "Structure-specific convenience is not sufficient justification for leaking host semantics into S3D or WebGUI.",
-    "No library extraction or reuse may create duplicated canonical truth."
-  ],
-  "invariants": [
-    "Structure owns meaning; libraries own reusable implementation mechanics.",
-    "S3D core remains domain-independent.",
-    "S3D domains may be domain-specific but never host-application-specific.",
-    "WebGUI remains concept-free.",
-    "Derived visual state never becomes canonical authority."
+  "rules": [
+    "No specific renderer engine is part of Structure semantic authority.",
+    "S3D/WebGUI may remain implementations or libraries where useful but are not required architecture identities.",
+    "A renderer may be replaced without changing CCF/CW semantics.",
+    "Structure remains standalone without any harness adapter.",
+    "The superseded content remains available in Git history."
   ]
 }
