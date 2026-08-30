@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.3.3",
+  "spec_version": "2.3.4",
   "title": "Abstraction Creation and Composition",
   "aligned_to": {"abstraction_version": "1.1.0"},
   "implementation_boundary_ref": "09_Implementation_Boundaries.json",
@@ -59,6 +59,7 @@
     "classify canonical references as internal, incoming boundary, outgoing boundary or unresolved boundary requirement",
     "resolve boundary behavior through the governing canonical contract or Ruleset",
     "construct explicit canonical Input/Output boundary nodes where required",
+    "preserve every unsatisfied concrete Required Link requirement identity without deduplicating equal Link types",
     "derive the minimal self-contained NodeType/Ruleset/ColorSpace semantic closure",
     "create one new dedicated parent-level Abstraction Entity with a fresh canonical identity",
     "attach Abstraction composition/reference to the new Abstraction Entity",
@@ -69,11 +70,22 @@
     "commit atomically to the active Structure model",
     "project only the new dedicated Abstraction Entity for the collapsed subgraph in the current parent view"
   ],
+  "required_link_composition": {
+    "principle": "Required Link requirements compose by concrete requirement identity, not by Link type set membership.",
+    "identity": "A concrete requirement is identified by its requiring internal Entity canonical id plus effective Required Link id.",
+    "aggregation": "When multiple internal Entities are encapsulated, their concrete Required Link requirements are accumulated. Equal link_type_ref values do not collapse requirement identities or cardinality.",
+    "internal_satisfaction": "A concrete requirement is satisfied internally only by canonical Link Properties explicitly bound to that same concrete requirement identity through value.required_link_ref and whose endpoints remain valid inside the Abstraction.",
+    "remaining_requirements": "Every concrete requirement that remains below its minimum after internal evaluation must remain represented as an unresolved boundary requirement.",
+    "multiple_event_targets": "Multiple mandatory Event-related requirements remain independent through abstraction creation even when their external visual Event socket is shared. Visual Event aggregation never deduplicates canonical requirement identities.",
+    "no_type_dedup": "Structure MUST NOT merge unresolved requirements solely because their link_type_ref, self_role or visual socket type is equal.",
+    "no_derived_satisfaction": "Derived/projected relationships do not satisfy concrete Required Link requirements during composition.",
+    "no_input_satisfaction": "Creating an Input boundary for an unresolved requirement exposes that requirement and does not satisfy it."
+  },
   "boundary_classification": {
     "internal": "Reference source and target both remain inside the encapsulated selected subgraph; canonical relation remains internal.",
     "incoming": "Canonical meaning enters the encapsulated subgraph from outside; expose through an Input boundary when the governing contract allows it.",
     "outgoing": "Canonical meaning leaves the encapsulated subgraph toward outside; expose through an Output boundary when the governing contract allows it.",
-    "required_unresolved": "A Required Link minimum is not satisfied internally after encapsulation; expose the unsatisfied requirement through an Input boundary rather than treating the Input as satisfaction.",
+    "required_unresolved": "A concrete Required Link requirement remains below its minimum after internal canonical Link evaluation; expose that specific requirement identity through an Input boundary rather than treating the Input as satisfaction.",
     "unknown_policy": "If a crossing canonical reference has no explicit governing boundary policy, Structure MUST NOT guess its abstraction behavior."
   },
   "boundary_nodes": {
@@ -84,6 +96,7 @@
       "meaning": "The one generic canonical inbound pass-through boundary used for all supported semantics, including Event, Data, Function, Authority, dependency requirements and future supported boundary semantics.",
       "satisfies_exposed_requirement": false,
       "type_authority": "Derived from the canonical internal binding or referenced Required Link; never copied as an independent transported-type authority.",
+      "required_identity": "When an Input exposes a concrete Required Link requirement, the exposed requirement identity remains the original requiring internal Entity id plus Required Link id. Multiple exposed requirements of the same Link type remain distinct.",
       "external_projection": "Each canonical Input boundary Entity contributes an inbound interface item/socket on the dedicated parent-level Abstraction Entity according to normal projection rules."
     },
     "output": {
@@ -99,7 +112,7 @@
       "no_port_catalog": true,
       "no_copied_signature": true,
       "identity": "A visible boundary socket is a derived representation of its internal canonical Input/Output boundary identity and never receives independent semantic authority.",
-      "event_visual_aggregation": "When multiple generic Input/Output boundary identities resolve to Event semantics, normal Event projection may aggregate them to one shared visual Event IN and/or Event OUT socket. This visual aggregation does not collapse their canonical boundary identities.",
+      "event_visual_aggregation": "When multiple generic Input/Output boundary identities resolve to Event semantics, normal Event projection may aggregate them to one shared visual Event IN and/or Event OUT socket. This visual aggregation does not collapse their canonical boundary or Required Link identities.",
       "event_socket_row": "The shared Event socket participates in the same normal directional socket row as other projected boundary sockets, is ordered first when present and is slightly larger than ordinary Link sockets."
     },
     "forbidden_specializations": [
@@ -117,6 +130,7 @@
     "exposure": "Only Events explicitly crossing or exposed through the Abstraction boundary are represented on the dedicated Abstraction Entity interface; internal Events do not leak outward automatically.",
     "input": "An externally supplied/triggered Event path uses a canonical boundary Entity whose entity_type_ref is exactly input. Event semantics derive from its explicit binding to the Event Property.",
     "output": "An internal Event offered outward uses a canonical boundary Entity whose entity_type_ref is exactly output. Event semantics derive from its explicit binding to the Event Property.",
+    "required_targets": "If multiple Event-related Required Link requirements are exposed, all concrete requirement identities remain independently mandatory even when projection presents one shared Event socket.",
     "no_separate_event_boundary": true,
     "causal_links": "Cross-boundary causal behavior follows the semantic direction and boundary policy of the governing causal Link Ruleset; Structure does not hard-code Event link types into abstraction creation.",
     "projection": "Generic Event-bound Input/Output boundaries resolve to the shared visual Event socket in the same normal directional socket row as other semantic sockets. Event is ordered first and visually slightly larger; the visible socket remains projection only and is not an additional canonical boundary Entity."
@@ -167,10 +181,15 @@
     "The Abstraction Entity has a fresh canonical identity and is never one of the selected source Entities.",
     "Every selected source Entity becomes internal and ceases to be separately projected at parent level.",
     "Internal source Entity and Property identities remain stable inside the Abstraction.",
+    "Concrete Required Link requirements preserve requiring Entity id plus Required Link id through abstraction composition.",
+    "Required Link requirements accumulate across internal Entities and are never deduplicated merely by equal Link type.",
+    "Only explicitly bound internal canonical Links satisfy concrete Required Link requirements.",
+    "Every remaining unsatisfied concrete Required Link requirement is exposed independently through the boundary mechanism.",
+    "Multiple Event Required targets remain independently mandatory even when represented by one shared visual Event socket.",
     "The dedicated Abstraction Entity has no independent canonical port/socket catalog.",
     "Every visible Abstraction boundary socket is derived from canonical internal Input/Output boundary Entities and their bindings.",
     "Input/Output transported semantics are never copied onto the visible socket as a second authority.",
-    "Event visual socket aggregation never collapses canonical Input/Output boundary identities.",
+    "Event visual socket aggregation never collapses canonical Input/Output or Required Link identities.",
     "Event sockets use the same directional socket rows as other semantic sockets, are ordered first and are slightly larger.",
     "Export serializes Abstraction JSON and never mutates the active model or library.",
     "Abstraction creation is structural encapsulation, not a Workspace snapshot operation.",
