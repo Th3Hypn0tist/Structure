@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.3.0",
+  "spec_version": "2.3.1",
   "title": "NodeTypes and Rulesets",
   "code_refs": ["server/nodetypes.py", "server/semantics.py"],
   "node_types": {
@@ -25,18 +25,26 @@
   "boundary_node_types": {
     "single_mechanism": true,
     "input": "The one canonical inbound boundary NodeType. Every inbound abstraction boundary, including Event, Data, Function, Authority, dependency requirement and future supported semantics, uses an Entity whose entity_type_ref is exactly input.",
-    "output": "The one canonical outbound boundary NodeType. Every outbound abstraction boundary, including Event, Data, Function, Authority, dependency requirement, Binding retrieval and future supported semantics, uses an Entity whose entity_type_ref is exactly output.",
-    "transported_semantics": "Input/Output NodeTypes do not encode the transported semantic type. The semantic type/signature is derived only from the explicit canonical binding, selected Binding identity or exposed Required Link.",
+    "output": "The one canonical outbound boundary NodeType. Every outbound abstraction boundary, including Event, Data, Function, Authority, dependency requirement, Binding-derived output and future supported semantics, uses an Entity whose entity_type_ref is exactly output.",
+    "transported_semantics": "Input/Output NodeTypes do not encode the transported semantic type. The semantic type/signature is derived only from the explicit canonical binding, selected abstraction-local Binding identity or exposed Required Link.",
     "event_rule": "Event boundaries MUST use the same generic input/output NodeTypes. Event-specific input/output NodeTypes, Event-specific boundary Entity classes, or copied Event boundary types are forbidden.",
-    "projection": "A resolved Event binding may project through the normal Event IN/OUT visual sockets, but those sockets are representation only and are not canonical input/output Entities."
+    "projection": "A resolved Event binding may project through the normal Event visual socket, but that socket is representation only and is not a canonical input/output Entity."
   },
   "binding_node_type": {
     "id": "binding",
-    "purpose": "Provide one named canonical Binding that can receive semantics from a source Link and be selected elsewhere through generic Output nodes without requiring a physically drawn cross-model Link route. This can represent global variables, shared values, named signals or equivalent named bindings without introducing a separate graph model.",
-    "identity": "The Binding Entity canonical id is the authoritative identity used by consumers.",
+    "purpose": "Provide an abstraction-local named routing/clarification mechanism that receives semantics once and allows those semantics to be selected elsewhere inside the same Abstraction without drawing persistent long-distance canonical Link routes.",
+    "scope": {
+      "container": "exactly one Abstraction semantic source",
+      "same_abstraction_only": true,
+      "top_level_workspace_use": false,
+      "cross_abstraction_lookup": false,
+      "cross_boundary_identity": false,
+      "rule": "A Binding Entity and every consumer that selects it MUST belong to the same Abstraction source. Binding identity itself never becomes part of the parent-level Abstraction interface."
+    },
+    "identity": "The Binding Entity canonical id is the authoritative identity used by consumers inside its Abstraction.",
     "name": {
       "authority": "For an Entity whose entity_type_ref is binding, Entity.name is a machine-significant binding symbol as explicitly defined by this NodeType contract.",
-      "constraint": "The name MUST be valid as a variable/identifier name and MUST be unique within the Binding lookup scope.",
+      "constraint": "The name MUST be valid as a variable/identifier name and MUST be unique among Binding Entities within the same Abstraction.",
       "display_and_lookup": "The same canonical Binding name is displayed and searched by Output selectors; a second copied binding-name field is forbidden."
     },
     "input": {
@@ -46,13 +54,27 @@
     },
     "output_consumption": {
       "consumer_node_type": "output",
-      "ui": "An Output node that consumes a Binding provides a searchable selection list of available Binding Entities.",
-      "selection": "Selecting an item resolves and stores the selected Binding canonical identity, not a free-text name.",
+      "ui": "An Output node that consumes a Binding provides a searchable selection list containing only Binding Entities in the same Abstraction.",
+      "selection": "Selecting an item resolves the selected Binding canonical identity; free-text Binding references are forbidden.",
       "typing": "The consuming Output derives its semantic type/signature from the selected Binding canonical identity and that Binding's resolved source semantics.",
-      "multiplicity": "Any number of Output nodes may select the same Binding.",
-      "location": "Binding lookup is non-spatial; the Binding may be consumed from any Output node within the applicable canonical lookup scope."
+      "multiplicity": "Any number of Output nodes inside the same Abstraction may select the same Binding.",
+      "location": "Binding lookup is non-spatial inside the Abstraction; geometric distance does not affect lookup.",
+      "boundary_output": "If an abstraction boundary Output derives semantics from a Binding, the external interface exposes only the Output's resolved transported semantics. The Binding identity remains internal and is not addressable from outside the Abstraction."
     },
-    "no_dual_truth": "Binding name, identity and transported semantic signature each have one authority only: Entity.name for the explicitly contracted binding symbol, Binding Entity id for identity/reference, and the resolved source/binding Ruleset path for semantic signature."
+    "trace_projection": {
+      "action": "Each Binding provides a user action/button for temporarily showing its routing.",
+      "render": "When activated, Structure draws clear temporary visual lines from the Binding input representation to every Output node in the same Abstraction that currently selects that Binding.",
+      "source_of_targets": "Targets are resolved from canonical Binding references held by Output consumers; line geometry never determines membership.",
+      "visual_weight": "Binding trace lines SHOULD be substantially thicker and more visually dominant than ordinary Link lines because their purpose is immediate temporary explanation rather than persistent graph structure.",
+      "exact_width_ratio_locked": false,
+      "canonical_mutation": false,
+      "persistent": false,
+      "canonical_link": false,
+      "validation_effect": false,
+      "readiness_effect": false,
+      "meaning": "The temporary lines are explanatory projection only and do not create, replace or imply additional canonical Links."
+    },
+    "no_dual_truth": "Binding name, identity and transported semantic signature each have one authority only: Entity.name for the explicitly contracted Binding symbol, Binding Entity id for internal identity/reference, and the resolved source/binding Ruleset path for semantic signature."
   },
   "rulesets": {
     "property_types": ["mount", "link", "event", "effect", "data", "function"],
@@ -94,11 +116,13 @@
     "Event boundaries use those same generic input/output NodeTypes; no event-specific boundary NodeType exists.",
     "Input/Output boundary nodes never copy transported semantic type as a second authority.",
     "Visible Event IN/OUT sockets are projection and MUST NOT be interpreted as canonical boundary Entities.",
-    "Binding is a NodeType, not a new Property type or parallel Link graph.",
+    "Binding is an Abstraction-internal NodeType and MUST NOT be used at top-level Workspace scope or across Abstraction identities.",
     "Binding accepts source semantics only through ordinary canonical Links validated by their governing Rulesets.",
     "Binding semantic type/signature is derived from its resolved source and is never independently copied.",
-    "Output Binding selection stores canonical Binding identity; free-text names are not canonical references.",
-    "Binding lookup is searchable and non-spatial.",
+    "Output Binding selection resolves only Binding identities in the same Abstraction; free-text names are not canonical references.",
+    "Binding lookup is searchable and non-spatial only within its containing Abstraction.",
+    "Binding trace lines are temporary explanatory projection, not canonical Links, and may be substantially thicker than ordinary Link lines for immediate clarity.",
+    "Binding trace projection never mutates canonical data, validation or readiness.",
     "UNRESOLVED does not mean INVALID."
   ]
 }
