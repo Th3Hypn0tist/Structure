@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.2.0",
+  "spec_version": "2.3.0",
   "title": "Structure Canonical Model",
   "aligned_to": {
     "main_commit": "d9f2b802f8f3a0b302637efe8767fd3480fc041d",
@@ -45,12 +45,19 @@
   "responsibility_boundaries": {
     "ccf": "Canonical Entity + Property data shape and canonical references.",
     "node_types": "Entity-local Property ownership, required-Property declarations and Required Links declarations; no Type Property dual authority.",
-    "rulesets": "Property interpretation, Link direction/semantic roles, required-Link evaluation and abstraction-boundary semantics.",
+    "rulesets": "Property interpretation, Link direction/semantic roles, required-Link evaluation, dependency-forming semantic-use declarations and abstraction-boundary semantics.",
+    "derived_semantics": "Higher-level structural views such as derived dependency graphs are evaluated from more specific canonical semantic relationships. Derived views never become a second semantic authority and never replace their canonical causes.",
     "projection": "Derived representation only; it may filter or aggregate display without mutating canonical source.",
-    "abstraction": "Canonical subgraph encapsulation with explicit Input/Output boundary; Create, Publish and Mount are distinct operations.",
+    "abstraction": "Canonical subgraph encapsulation with explicit Input/Output boundary; Create, Export, Publish and Mount are distinct operations.",
     "node_layout": "Normal Structure projection geometry is defined by 10_Node_Projection_Layout.json and is shared by ordinary nodes and mounted Abstractions.",
     "runtime_view": "camera and settings are Workspace runtime/view state and are excluded from semantic export.",
     "implementation": "See 09_Implementation_Boundaries.json for Structure, S3D/core, S3D/domains/* and WebGUI responsibilities."
+  },
+  "semantic_first_derivation": {
+    "principle": "Model the most specific canonical semantics first. Structural consequences that can be derived from those semantics, including dependency relationships, are evaluated downstream rather than authored as duplicate canonical facts.",
+    "dependency": "When a governing contract declares a semantic use dependency-forming, Structure derives and projects the corresponding Entity-level dependency from the canonical semantic relationship.",
+    "authority": "The specific canonical semantic relationship remains authoritative. The derived dependency is a locked consequence and cannot be edited independently.",
+    "explicit_dependency": "An explicit canonical dependency Link remains valid when dependency itself is the primary fact and no more specific canonical semantic relationship is its authority."
   },
   "invariants": [
     "Missing meaning is never guessed from names, layout or visual proximity.",
@@ -58,6 +65,8 @@
     "UNRESOLVED does not mean INVALID.",
     "Directed semantic authority is expressed by canonical Link Properties rather than duplicated endpoint fields.",
     "Required Links never create missing canonical Links automatically.",
+    "Specific canonical semantic relationships are authoritative over structural consequences derived from them.",
+    "A dependency derived from another canonical semantic relationship is a locked projection/evaluation result, not a second independently editable canonical fact.",
     "Save/load and semantic export do not silently migrate, enrich or infer canonical semantics.",
     "Projection, collapsed/expanded Property representation and playback never become canonical authority.",
     "Mounted Abstractions use the same normal Structure node layout as ordinary nodes.",
