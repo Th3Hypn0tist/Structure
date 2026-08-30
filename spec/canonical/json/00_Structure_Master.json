@@ -1,84 +1,15 @@
 {
-  "document_type": "structure_spec",
-  "spec_version": "2.3.0",
-  "title": "Structure Canonical Model",
-  "aligned_to": {
-    "main_commit": "d9f2b802f8f3a0b302637efe8767fd3480fc041d",
-    "workspace_version": "0.4.0",
-    "abstraction_version": "1.1.0",
-    "code_refs": [
-      "server/workspace.py",
-      "server/semantics.py",
-      "server/nodetypes.py",
-      "server/spatial.py",
-      "server/abstractions.py",
-      "tests/modules/cw_oracle.py"
-    ]
-  },
-  "canonical_model": {
-    "semantic_source": ["entities", "node_types", "rulesets", "color_spaces"],
-    "entity": {
-      "required": ["id", "name", "entity_type_ref", "position", "properties"],
-      "optional": ["coordinate_space_ref", "description", "contract", "status"],
-      "entity_type_ref": "null or non-empty NodeType ref; null is explicitly untyped",
-      "position": "canonical [x,y,z] world-space vector",
-      "coordinate_space_ref": "optional Entity ref; recursive chains must resolve and remain acyclic in Workspace validation"
-    },
-    "property": {
-      "required": ["id", "property_type_ref", "ruleset_ref", "value"],
-      "supported_types": ["mount", "link", "event", "effect", "data", "function"],
-      "identity": "Property ids share the canonical identity namespace with Entity ids"
-    },
-    "references": "Canonical refs resolve to Entity or Property identities unless a narrower contract requires a specific kind."
-  },
-  "contract_refs": {
-    "rulesets_and_nodetypes": "01_Ruleset.json",
-    "ruleset_evaluation": "02_Ruleset_Evaluation.json",
-    "event_effect": "03_Event_Effect.json",
-    "links": "04_Dependency.json",
-    "projection": "06_Projection.json",
-    "abstraction": "07_Abstraction.json",
-    "spatial": "08_Spatial.json",
-    "implementation_boundaries": "09_Implementation_Boundaries.json",
-    "node_projection_layout": "10_Node_Projection_Layout.json"
-  },
-  "responsibility_boundaries": {
-    "ccf": "Canonical Entity + Property data shape and canonical references.",
-    "node_types": "Entity-local Property ownership, required-Property declarations and Required Links declarations; no Type Property dual authority.",
-    "rulesets": "Property interpretation, Link direction/semantic roles, required-Link evaluation, dependency-forming semantic-use declarations and abstraction-boundary semantics.",
-    "derived_semantics": "Higher-level structural views such as derived dependency graphs are evaluated from more specific canonical semantic relationships. Derived views never become a second semantic authority and never replace their canonical causes.",
-    "projection": "Derived representation only; it may filter or aggregate display without mutating canonical source.",
-    "abstraction": "Canonical subgraph encapsulation with explicit Input/Output boundary; Create, Export, Publish and Mount are distinct operations.",
-    "node_layout": "Normal Structure projection geometry is defined by 10_Node_Projection_Layout.json and is shared by ordinary nodes and mounted Abstractions.",
-    "runtime_view": "camera and settings are Workspace runtime/view state and are excluded from semantic export.",
-    "implementation": "See 09_Implementation_Boundaries.json for Structure, S3D/core, S3D/domains/* and WebGUI responsibilities."
-  },
-  "semantic_first_derivation": {
-    "principle": "Model the most specific canonical semantics first. Structural consequences that can be derived from those semantics, including dependency relationships, are evaluated downstream rather than authored as duplicate canonical facts.",
-    "dependency": "When a governing contract declares a semantic use dependency-forming, Structure derives and projects the corresponding Entity-level dependency from the canonical semantic relationship.",
-    "authority": "The specific canonical semantic relationship remains authoritative. The derived dependency is a locked consequence and cannot be edited independently.",
-    "explicit_dependency": "An explicit canonical dependency Link remains valid when dependency itself is the primary fact and no more specific canonical semantic relationship is its authority."
-  },
-  "invariants": [
-    "Missing meaning is never guessed from names, layout or visual proximity.",
-    "Malformed declared semantics are invalid; optional or required-but-unsatisfied semantics may remain explicitly unresolved according to their governing contract.",
-    "UNRESOLVED does not mean INVALID.",
-    "Directed semantic authority is expressed by canonical Link Properties rather than duplicated endpoint fields.",
-    "Required Links never create missing canonical Links automatically.",
-    "Specific canonical semantic relationships are authoritative over structural consequences derived from them.",
-    "A dependency derived from another canonical semantic relationship is a locked projection/evaluation result, not a second independently editable canonical fact.",
-    "Save/load and semantic export do not silently migrate, enrich or infer canonical semantics.",
-    "Projection, collapsed/expanded Property representation and playback never become canonical authority.",
-    "Mounted Abstractions use the same normal Structure node layout as ordinary nodes.",
-    "S3D and WebGUI are implementation dependencies, never canonical semantic authorities."
-  ],
-  "removed_legacy_claims": [
-    "structure_semantics pseudo-Property",
-    "hard_gates / hard_fail evaluation model",
-    "RULESET_MINDMAP and RULESET_CW runtime catalogs",
-    "Rulesets external to Abstraction semantic source",
-    "position treated as presentation-only state",
-    "Abstraction creation treated as full Workspace snapshot publishing",
-    "Abstraction-specific visual node layout"
+  "document_type": "legacy_structure_spec",
+  "title": "Structure Canonical Model (superseded)",
+  "status": "superseded",
+  "canonical_authority_ref": "../Structure_Application_CW_v1.0.0.json",
+  "specification_set_ref": "../Structure_CW_Specification_Set_v1.0.0.json",
+  "contract_index_ref": "../Structure_Contract_Index.json",
+  "authority": false,
+  "purpose": "Historical pointer retained so old references fail visibly into the new canonical contract instead of creating dual truth.",
+  "rules": [
+    "This file is not semantic authority.",
+    "Do not use legacy structure_spec documents as fallback semantics.",
+    "The superseded content remains available in Git history."
   ]
 }
