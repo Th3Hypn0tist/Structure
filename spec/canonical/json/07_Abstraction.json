@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.3.1",
+  "spec_version": "2.3.2",
   "title": "Abstraction Creation and Composition",
   "aligned_to": {"abstraction_version": "1.1.0"},
   "implementation_boundary_ref": "09_Implementation_Boundaries.json",
@@ -44,6 +44,7 @@
     "source_membership": "The dedicated parent Abstraction Entity is not one of the encapsulated source Entities.",
     "position": "Its parent-level position is determined by an explicit deterministic Create operation; geometry is never semantic authority.",
     "composition": "It owns the Mount/Abstraction composition Property that references the canonical Abstraction source.",
+    "interface": "Its visible interface is derived exclusively from canonical internal input/output boundary Entities and their explicit bindings. The Abstraction Entity has no independent canonical port/socket catalog.",
     "normal_projection": true
   },
   "abstraction_shape": {
@@ -61,6 +62,7 @@
     "derive the minimal self-contained NodeType/Ruleset/ColorSpace semantic closure",
     "create one new dedicated parent-level Abstraction Entity with a fresh canonical identity",
     "attach Abstraction composition/reference to the new Abstraction Entity",
+    "derive the Abstraction Entity visible sockets/interface from internal Input/Output boundary Entities",
     "rewrite parent boundary references without duplicating semantic authority",
     "remove all selected source Entities from parent-level membership/projection while preserving them inside the Abstraction source",
     "validate both Abstraction source and parent result",
@@ -81,21 +83,31 @@
       "entity_type_ref": "input",
       "meaning": "The one generic canonical inbound pass-through boundary used for all supported semantics, including Event, Data, Function, Authority, dependency requirements and future supported boundary semantics.",
       "satisfies_exposed_requirement": false,
-      "type_authority": "Derived from the canonical internal binding or referenced Required Link; never copied as an independent transported-type authority."
+      "type_authority": "Derived from the canonical internal binding or referenced Required Link; never copied as an independent transported-type authority.",
+      "external_projection": "Each canonical Input boundary Entity contributes an inbound interface item/socket on the dedicated parent-level Abstraction Entity according to normal projection rules."
     },
     "output": {
       "kind": "canonical internal Entity",
       "entity_type_ref": "output",
       "meaning": "The one generic canonical outbound pass-through boundary used for all supported semantics, including Event, Data, Function, Authority and future supported boundary semantics.",
       "creates_requirement": false,
-      "type_authority": "Derived from the canonical internal binding; never copied as an independent transported-type authority."
+      "type_authority": "Derived from the canonical internal binding; never copied as an independent transported-type authority.",
+      "external_projection": "Each canonical Output boundary Entity contributes an outbound interface item/socket on the dedicated parent-level Abstraction Entity according to normal projection rules."
+    },
+    "interface_derivation": {
+      "source": "canonical internal input/output Entities plus their explicit canonical bindings and governing Rulesets",
+      "no_port_catalog": true,
+      "no_copied_signature": true,
+      "identity": "A visible boundary socket is a derived representation of its internal canonical Input/Output boundary identity and never receives independent semantic authority.",
+      "event_visual_aggregation": "When multiple generic Input/Output boundary identities resolve to Event semantics, normal Event projection may aggregate them to the one shared visual Event IN and/or Event OUT socket. This visual aggregation does not collapse their canonical boundary identities."
     },
     "forbidden_specializations": [
       "event_input NodeType",
       "event_output NodeType",
       "data_input NodeType created only for boundary specialization",
       "data_output NodeType created only for boundary specialization",
-      "semantic-specific boundary Entity classes that duplicate the generic input/output mechanism"
+      "semantic-specific boundary Entity classes that duplicate the generic input/output mechanism",
+      "independent Abstraction port/socket registry that duplicates internal Input/Output semantics"
     ],
     "projection": "External boundary sockets/items are derived from canonical internal Input/Output nodes and never become independent canonical identities or semantic authority."
   },
@@ -106,7 +118,7 @@
     "output": "An internal Event offered outward uses a canonical boundary Entity whose entity_type_ref is exactly output. Event semantics derive from its explicit binding to the Event Property.",
     "no_separate_event_boundary": true,
     "causal_links": "Cross-boundary causal behavior follows the semantic direction and boundary policy of the governing causal Link Ruleset; Structure does not hard-code Event link types into abstraction creation.",
-    "projection": "The generic Event-bound Input/Output boundary resolves to the normal visual Event IN/OUT projection defined by 10_Node_Projection_Layout.json. Those visible sockets are projection only and are not additional canonical boundary Entities."
+    "projection": "The generic Event-bound Input/Output boundary resolves to the normal shared visual Event IN/OUT projection defined by 10_Node_Projection_Layout.json. Those visible sockets are projection only and are not additional canonical boundary Entities."
   },
   "properties": {
     "canonical_identity": "Property identities remain canonical and are not replaced by projection rows, collapsed markers or abstraction-interface copies.",
@@ -136,7 +148,7 @@
   "layout": {
     "special_abstraction_layout": false,
     "abstraction_node": "The dedicated Abstraction Entity is projected with the exact normal Structure node layout.",
-    "rule": "Abstraction semantics define which interface items/sockets exist. 10_Node_Projection_Layout.json defines where they are rendered."
+    "rule": "Internal Input/Output boundary semantics define which derived interface sockets exist. 10_Node_Projection_Layout.json defines where they are rendered."
   },
   "library_boundary": {
     "structure": "Owns abstraction semantics, creation, dedicated Abstraction Entity creation, mount resolution, canonical mutation, Required Links evaluation, export and editor workflow.",
@@ -154,6 +166,10 @@
     "The Abstraction Entity has a fresh canonical identity and is never one of the selected source Entities.",
     "Every selected source Entity becomes internal and ceases to be separately projected at parent level.",
     "Internal source Entity and Property identities remain stable inside the Abstraction.",
+    "The dedicated Abstraction Entity has no independent canonical port/socket catalog.",
+    "Every visible Abstraction boundary socket is derived from canonical internal Input/Output boundary Entities and their bindings.",
+    "Input/Output transported semantics are never copied onto the visible socket as a second authority.",
+    "Event visual socket aggregation never collapses canonical Input/Output boundary identities.",
     "Export serializes Abstraction JSON and never mutates the active model or library.",
     "Abstraction creation is structural encapsulation, not a Workspace snapshot operation.",
     "Every canonical reference crossing the boundary is handled by an explicit governing contract or Ruleset; Structure never guesses boundary semantics.",
