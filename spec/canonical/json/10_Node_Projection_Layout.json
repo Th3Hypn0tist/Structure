@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "1.0.4",
+  "spec_version": "1.0.5",
   "title": "Structure Node Projection Layout",
   "purpose": "Lock the normal Structure 3D node projection geometry used by ordinary Entities and mounted Abstractions. This contract defines representation only and creates no canonical semantic authority.",
   "authority": {
@@ -51,6 +51,16 @@
     "incoming_region": "below Property/Event-I-O representation",
     "semantic_rule": "Socket position, geometry and color are projection only and may never be used to infer canonical Link semantics."
   },
+  "abstraction_interface_projection": {
+    "source": "Canonical internal input/output boundary Entities and their explicit canonical bindings.",
+    "input_rule": "Each internal Entity whose entity_type_ref is input contributes the corresponding inbound derived interface item/socket to the parent-level dedicated Abstraction Entity.",
+    "output_rule": "Each internal Entity whose entity_type_ref is output contributes the corresponding outbound derived interface item/socket to the parent-level dedicated Abstraction Entity.",
+    "no_independent_port_catalog": true,
+    "signature": "Socket semantic type/signature is derived from the internal Input/Output binding and governing Ruleset and is never independently stored on the socket.",
+    "identity": "The visible socket is representation of the internal boundary Entity identity, not a second canonical object.",
+    "event_aggregation": "Multiple Event-semantic generic Input/Output boundary Entities may share the normal single visual Event IN/OUT sockets. Aggregation is visual only and preserves each canonical boundary identity.",
+    "normal_layout": "Derived abstraction interface sockets use the same normal node projection regions and ordering rules as ordinary Structure semantics; there is no abstraction-only side-port layout."
+  },
   "unresolved_projection": {
     "color": "bright orange",
     "purpose": "Make unresolved Required Links and other explicitly unresolved boundary/readiness gaps immediately distinguishable from resolved semantic links and sockets.",
@@ -67,8 +77,8 @@
   },
   "abstraction_rule": {
     "special_layout": false,
-    "rule": "A mounted Abstraction is projected as a normal Structure node and MUST use this identical node, Event, Property and structural-port layout.",
-    "boundary_semantics": "Abstraction semantics determine which derived boundary representations exist; this layout contract determines where they are rendered.",
+    "rule": "A mounted or newly created dedicated Abstraction Entity is projected as a normal Structure node and MUST use this identical node, Event, Property and structural-port layout.",
+    "boundary_semantics": "Internal canonical Input/Output boundary Entities determine which derived boundary representations exist; this layout contract determines where they are rendered.",
     "generic_boundary_node_types": "All Abstraction boundary semantics, including Events, resolve through the same canonical input/output NodeTypes before projection."
   },
   "invariants": [
@@ -76,6 +86,10 @@
     "Event IN is left of the Property representation and Event OUT is right of it.",
     "Event IN/OUT are visual sockets only; they are never Event-specific canonical boundary NodeTypes or Entities.",
     "Event abstraction boundaries use the same generic canonical input/output NodeTypes as all other abstraction boundaries.",
+    "Every visible Abstraction interface socket derives from a canonical internal input/output boundary Entity.",
+    "The Abstraction Entity has no independent canonical port/socket catalog.",
+    "Socket type/signature is never copied as a second authority.",
+    "Event socket sharing is visual aggregation only and does not merge canonical boundary identities.",
     "Collapsing Properties never erases the visible fact that a canonical Property is being touched.",
     "Structural incoming ports remain below the full Property/Event-I-O footprint.",
     "UNRESOLVED propagates only in the governing semantic impact direction.",
