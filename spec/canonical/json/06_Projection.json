@@ -1,78 +1,13 @@
 {
-  "document_type": "structure_spec",
-  "spec_version": "2.2.2",
-  "title": "Projection Boundary",
-  "code_refs": ["static/projection_visibility.js", "static/link_projection.js", "static/causal_projection.js", "static/scene_ui_3d.js", "tests/modules/test_architecture.py"],
-  "implementation_boundary_ref": "09_Implementation_Boundaries.json",
-  "node_layout_ref": "10_Node_Projection_Layout.json",
-  "boundary": {
-    "canonical_semantic_source": ["entities", "node_types", "rulesets", "color_spaces"],
-    "projection_state": "derived only",
-    "world_space": "Entity/Event/Property scene representation is 3D projection, not DOM application state",
-    "dom_role": "application/editor chrome only",
-    "s3d_role": "S3D provides reusable 3D implementation mechanics and optional reusable domain implementations; it does not own CW semantic authority.",
-    "webgui_role": "WebGUI provides concept-free DOM construction and controls; it does not own CW semantic authority or Structure application state."
+  "document_type": "legacy_structure_spec",
+  "title": "Projection Boundary (superseded)",
+  "status": "superseded",
+  "canonical_authority_ref": "../Structure_Application_CW_v1.0.0.json",
+  "specification_set_ref": "../Structure_CW_Specification_Set_v1.0.0.json",
+  "authority": false,
+  "replacement": {
+    "architecture_entities": ["STRUCTURE_PROJECTION_LAYER","STRUCTURE_PROJECTION_ENGINE","STRUCTURE_PROJECTION_MODEL","STRUCTURE_RENDERER_INTERFACE","STRUCTURE_RENDERER_ADAPTER","STRUCTURE_RENDERER_IMPLEMENTATION"],
+    "rule": "Projection and rendering are renderer-neutral derived representation. No specific engine or library is semantic authority."
   },
-  "projection_rules": [
-    "Projection may filter by Ruleset or hidden link type without mutating canonical Properties.",
-    "Generic visual aggregation key retains parent Entity, child Entity and link type.",
-    "Multiple canonical Links may share one visual aggregate while canonical Link identities remain distinct.",
-    "Event and Props representations derive from canonical property_type_ref.",
-    "Event IO is one tiny shared point pair per Entity layout, independent of Event count.",
-    "Transient causal traces derive only from canonical causal Links.",
-    "Structure resolves semantic meaning before configuring S3D or WebGUI representations.",
-    "S3D Anchor, Link, metadata, colors, geometry or domain objects are representations only and may not become canonical semantic authority.",
-    "WebGUI control values become canonical or workspace state only through explicit Structure-owned actions.",
-    "Input/Output abstraction ports are derived external projections of canonical internal boundary nodes; no external port becomes a second canonical source.",
-    "Required Link gaps may be shown as derived unresolved slots or ports, but projection must not invent the missing canonical Link.",
-    "Unresolved styling propagates only in the semantic impact direction defined by the governing Ruleset/contract.",
-    "Projection MUST NOT color both sides of an unresolved point unless the governing semantics explicitly define impact in both directions.",
-    "The non-affected side of an unresolved point retains normal styling unless independently unresolved.",
-    "A mounted Abstraction is projected as an ordinary Structure node and MUST NOT introduce a special abstraction-only node or port layout.",
-    "Derived Abstraction boundary representations use the exact normal Structure node Event, Property and structural-port layout defined by 10_Node_Projection_Layout.json.",
-    "Abstraction semantics determine which boundary representations exist and what they mean; projection determines where those representations are rendered."
-  ],
-  "event_projection": {
-    "list": "Event rows attach to the node's left edge with a small scale-relative margin.",
-    "input": "One shared Event IN socket is positioned on the left edge of the Property representation.",
-    "output": "One shared Event OUT socket is positioned on the right edge of the Property representation.",
-    "identity": "Shared Event sockets never replace the canonical identity of individual Event Properties."
-  },
-  "property_projection": {
-    "expanded": "Property rows are projected below the node.",
-    "collapsed": "Rows become distinct larger Property markers rather than disappearing.",
-    "collapsed_identity": "Each marker continues to represent the same canonical Property and preserves visible Property-level touches.",
-    "event_io": "Event IN/OUT remain on the left/right edges of the Property representation in both expanded and collapsed modes."
-  },
-  "unresolved_projection": {
-    "style": "bright orange",
-    "origin": "The unresolved requirement/member itself is bright orange.",
-    "propagation": "From the unresolved origin, bright-orange styling follows only the governing semantic impact direction.",
-    "direction_source": "Governing Ruleset/contract semantics; never geometry, endpoint field names or visual arrow direction.",
-    "opposite_direction": "Members on the non-affected side retain their normal Ruleset/ColorSpace styling unless independently unresolved.",
-    "branches": "Only dependent branches reached in the declared impact direction inherit unresolved styling.",
-    "members": "Entities, Properties, canonical Links, derived slots/sockets and abstraction boundary representations reached in that affected direction.",
-    "recovery": "Restore normal Ruleset/ColorSpace projection to members whose propagated unresolved cause has resolved.",
-    "authority": "Derived readiness/projection only; never canonical semantic authority."
-  },
-  "abstraction_projection": {
-    "node_layout": "normal_structure_node_layout",
-    "special_abstraction_layout": false,
-    "boundary_port_source": "canonical internal Input/Output boundary nodes and exposed canonical Events/Properties resolved through abstraction semantics",
-    "boundary_port_layout": "10_Node_Projection_Layout.json",
-    "boundary_port_style": "resolved Ruleset and ColorSpace projection unless directional unresolved-chain styling applies",
-    "semantic_rule": "Abstraction defines boundary semantics only; it does not define a separate visual port layout."
-  },
-  "non_semantic_runtime_state": [
-    "camera",
-    "settings.view_defaults",
-    "selection",
-    "collapsed editor sections",
-    "hidden link types",
-    "playback traces",
-    "animation progress",
-    "S3D selection and gizmo state",
-    "WebGUI transient control state before Structure commit"
-  ],
-  "spatial_note": "Entity.position and optional coordinate_space_ref are canonical spatial data. Screen coordinates, camera state and projection layout are not canonical semantic authority."
+  "rules": ["Renderer objects are projection instances only.","The renderer scene is rebuildable from canonical plus projection state without semantic loss.","Instancing, batching, aggregation, culling and LOD never alter canonical multiplicity.","The superseded content remains available in Git history."]
 }
