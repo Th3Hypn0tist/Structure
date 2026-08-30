@@ -1,33 +1,10 @@
 {
-  "document_type": "structure_spec",
-  "spec_version": "2.0.0",
-  "title": "Progressive Formalization and Authoring",
-  "code_refs": ["server/workspace.py", "static/entity_create_dialog.js", "static/entity_editor.js", "static/event_rule_editor.js", "static/link_authoring.js", "tests/modules/test_cw_capabilities.py"],
-  "entity_creation": {
-    "required_at_creation": ["name"],
-    "entity_type_ref_default": null,
-    "description_optional": true,
-    "position": "created explicitly by Structure in current camera/world context",
-    "properties_initial": []
-  },
-  "authoring_paths": {
-    "entity_type": "NodeTypes registry through Entity.entity_type_ref",
-    "data": "Entity editor",
-    "function": "Entity editor",
-    "event": "Add Event + Event Rule Editor",
-    "effect": "Event Rule Editor",
-    "link": "Link Authoring",
-    "mount": "Abstraction Library mount"
-  },
-  "formalization_rule": "Optional meaning may be added incrementally, but every declared semantic claim must satisfy the active canonical validators. There is no separate mindmap-vs-CW runtime mode.",
-  "human_machine_contract": {
-    "direction": "human-readable -> machine-readable",
-    "machine_statuses": ["not_generated", "needs_generation", "synchronized"],
-    "synchronized_rule": "generated_from_human_revision must equal current human_revision"
-  },
-  "invariants": [
-    "No raw JSON editor is required as the only authoring path for a supported Property primitive.",
-    "Missing optional semantics are not fabricated.",
-    "Declared malformed semantics are rejected rather than silently repaired."
-  ]
+  "document_type": "legacy_structure_spec",
+  "title": "Progressive Formalization and Authoring (superseded)",
+  "status": "superseded",
+  "canonical_authority_ref": "../Structure_Application_CW_v1.0.0.json",
+  "specification_set_ref": "../Structure_CW_Specification_Set_v1.0.0.json",
+  "authority": false,
+  "replacement": "Canonical authoring validity and readiness semantics resolve from the pinned CCF/CW specification closure. Structure application architecture is defined by the canonical application CW.",
+  "rules": ["Missing meaning is never fabricated.","StructureTree observations are not canonical authority.","The superseded content remains available in Git history."]
 }
