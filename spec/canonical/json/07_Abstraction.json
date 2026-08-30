@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.3.2",
+  "spec_version": "2.3.3",
   "title": "Abstraction Creation and Composition",
   "aligned_to": {"abstraction_version": "1.1.0"},
   "implementation_boundary_ref": "09_Implementation_Boundaries.json",
@@ -99,7 +99,8 @@
       "no_port_catalog": true,
       "no_copied_signature": true,
       "identity": "A visible boundary socket is a derived representation of its internal canonical Input/Output boundary identity and never receives independent semantic authority.",
-      "event_visual_aggregation": "When multiple generic Input/Output boundary identities resolve to Event semantics, normal Event projection may aggregate them to the one shared visual Event IN and/or Event OUT socket. This visual aggregation does not collapse their canonical boundary identities."
+      "event_visual_aggregation": "When multiple generic Input/Output boundary identities resolve to Event semantics, normal Event projection may aggregate them to one shared visual Event IN and/or Event OUT socket. This visual aggregation does not collapse their canonical boundary identities.",
+      "event_socket_row": "The shared Event socket participates in the same normal directional socket row as other projected boundary sockets, is ordered first when present and is slightly larger than ordinary Link sockets."
     },
     "forbidden_specializations": [
       "event_input NodeType",
@@ -118,7 +119,7 @@
     "output": "An internal Event offered outward uses a canonical boundary Entity whose entity_type_ref is exactly output. Event semantics derive from its explicit binding to the Event Property.",
     "no_separate_event_boundary": true,
     "causal_links": "Cross-boundary causal behavior follows the semantic direction and boundary policy of the governing causal Link Ruleset; Structure does not hard-code Event link types into abstraction creation.",
-    "projection": "The generic Event-bound Input/Output boundary resolves to the normal shared visual Event IN/OUT projection defined by 10_Node_Projection_Layout.json. Those visible sockets are projection only and are not additional canonical boundary Entities."
+    "projection": "Generic Event-bound Input/Output boundaries resolve to the shared visual Event socket in the same normal directional socket row as other semantic sockets. Event is ordered first and visually slightly larger; the visible socket remains projection only and is not an additional canonical boundary Entity."
   },
   "properties": {
     "canonical_identity": "Property identities remain canonical and are not replaced by projection rows, collapsed markers or abstraction-interface copies.",
@@ -148,7 +149,7 @@
   "layout": {
     "special_abstraction_layout": false,
     "abstraction_node": "The dedicated Abstraction Entity is projected with the exact normal Structure node layout.",
-    "rule": "Internal Input/Output boundary semantics define which derived interface sockets exist. 10_Node_Projection_Layout.json defines where they are rendered."
+    "rule": "Internal Input/Output boundary semantics define which derived interface sockets exist. 10_Node_Projection_Layout.json defines their shared directional rows, ordering and visual emphasis."
   },
   "library_boundary": {
     "structure": "Owns abstraction semantics, creation, dedicated Abstraction Entity creation, mount resolution, canonical mutation, Required Links evaluation, export and editor workflow.",
@@ -170,6 +171,7 @@
     "Every visible Abstraction boundary socket is derived from canonical internal Input/Output boundary Entities and their bindings.",
     "Input/Output transported semantics are never copied onto the visible socket as a second authority.",
     "Event visual socket aggregation never collapses canonical Input/Output boundary identities.",
+    "Event sockets use the same directional socket rows as other semantic sockets, are ordered first and are slightly larger.",
     "Export serializes Abstraction JSON and never mutates the active model or library.",
     "Abstraction creation is structural encapsulation, not a Workspace snapshot operation.",
     "Every canonical reference crossing the boundary is handled by an explicit governing contract or Ruleset; Structure never guesses boundary semantics.",
