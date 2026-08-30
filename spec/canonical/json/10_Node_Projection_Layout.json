@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "1.0.5",
+  "spec_version": "1.1.0",
   "title": "Structure Node Projection Layout",
   "purpose": "Lock the normal Structure 3D node projection geometry used by ordinary Entities and mounted Abstractions. This contract defines representation only and creates no canonical semantic authority.",
   "authority": {
@@ -12,21 +12,32 @@
     "node": "Primary Entity body at the layout center.",
     "event_list": "Event rows are attached along the node's left edge with only a small scale-relative visual margin.",
     "properties": "The Property list or its collapsed Property markers are centered below the node.",
-    "event_input": "One shared visual Event input socket is placed at the left edge of the Property representation.",
-    "event_output": "One shared visual Event output socket is placed at the right edge of the Property representation.",
-    "structural_output": "Structural outgoing typed sockets are projected above the node.",
-    "structural_input": "Structural incoming typed sockets are projected below the complete Property/Event-I/O representation."
+    "output_socket_row": "All projected outgoing semantic sockets, including the shared Event OUT socket, occupy the same normal outgoing socket row above the node.",
+    "input_socket_row": "All projected incoming semantic sockets, including the shared Event IN socket, occupy the same normal incoming socket row below the complete Property representation.",
+    "no_separate_event_io_region": true
+  },
+  "socket_rows": {
+    "grouping": "Sockets are grouped deterministically by resolved semantic Link type and direction.",
+    "ordering": "Event has first ordering priority within each directional socket row when an Event socket is present; remaining socket groups follow deterministic Ruleset-defined ordering.",
+    "event_size": "The Event socket marker is visibly slightly larger than ordinary Link sockets to preserve Event salience without creating a separate layout mechanism.",
+    "exact_event_scale_locked": false,
+    "style": "Resolved semantic sockets use styling derived from their governing Ruleset and ColorSpace unless an explicit projection-status override applies.",
+    "outgoing_region": "above node",
+    "incoming_region": "below Property representation",
+    "semantic_rule": "Socket order, size, geometry and color are projection only and may never be used to infer canonical semantics."
   },
   "event_projection": {
     "rows": "Each projected Event is represented in the Event list attached to the node's left side.",
     "left_margin": "A small scale-relative margin separates the Event list from the node body; the list must read as attached to the node rather than as a free-floating panel.",
     "shared_io": true,
-    "shared_io_rule": "Event count does not create additional physical Event input/output sockets. The node uses one shared visual Event IN socket and one shared visual Event OUT socket.",
-    "flow_orientation": "Event IN is on the left and Event OUT is on the right.",
+    "shared_io_rule": "Event count does not create additional physical Event input/output sockets. A node may use one shared visual Event IN socket and one shared visual Event OUT socket.",
+    "row_integration": "Event IN/OUT sockets use the same normal directional socket rows as all other projected semantic sockets; there is no Event-specific side-socket region.",
+    "ordering_priority": "When present, Event is the first socket group in the corresponding directional row.",
+    "visual_emphasis": "The Event socket is slightly larger than ordinary Link sockets. This size difference is visual emphasis only.",
     "boundary_node_type_rule": "When an Abstraction exposes Event semantics, the canonical boundary still uses the same generic input/output NodeTypes used by every other boundary semantic. Event IN/OUT is only the resolved visual projection of those generic Event-bound boundary semantics.",
     "not_canonical_boundary_entities": true,
     "forbidden_interpretation": "Visible Event IN/OUT sockets MUST NOT be implemented or interpreted as event_input/event_output NodeTypes, Event-specific boundary Entity classes, or additional canonical Input/Output Entities.",
-    "canonical_rule": "The shared visual sockets do not replace the canonical identity of individual Event Properties, their causal Link endpoints, or the generic canonical Input/Output boundary Entities used by Abstractions."
+    "canonical_rule": "Shared visual Event sockets do not replace canonical identity of individual Event Properties, their causal Link endpoints, or generic canonical Input/Output boundary Entities used by Abstractions."
   },
   "property_projection": {
     "expanded": {
@@ -36,20 +47,11 @@
     "collapsed": {
       "representation": "The expanded Property rows are replaced by a compact horizontal Property-marker dock below the node.",
       "markers": "Projected Properties retain distinct markers sufficient to preserve visible Property-level touches and endpoint identity.",
-      "marker_size": "Property markers are visibly larger than normal Link/Event sockets.",
+      "marker_size": "Property markers are visibly larger than ordinary Link sockets.",
       "order": "Marker order follows the same deterministic Property ordering used by the expanded Property list.",
-      "event_input": "The shared visual Event IN socket remains at the left edge of the collapsed marker dock.",
-      "event_output": "The shared visual Event OUT socket remains at the right edge of the collapsed marker dock.",
       "semantic_equivalence": "Collapse changes representation only. A Property row and its collapsed marker represent the same canonical Property endpoint.",
       "interaction": "A collapsed Property marker must remain selectable/inspectable as the represented Property and may be used as the visual endpoint for Property-level relations."
     }
-  },
-  "structural_ports": {
-    "grouping": "Ports are grouped and ordered deterministically by resolved Link type and direction.",
-    "style": "Resolved canonical Links use styling derived from the resolved Ruleset and ColorSpace.",
-    "outgoing_region": "above node",
-    "incoming_region": "below Property/Event-I-O representation",
-    "semantic_rule": "Socket position, geometry and color are projection only and may never be used to infer canonical Link semantics."
   },
   "abstraction_interface_projection": {
     "source": "Canonical internal input/output boundary Entities and their explicit canonical bindings.",
@@ -58,8 +60,9 @@
     "no_independent_port_catalog": true,
     "signature": "Socket semantic type/signature is derived from the internal Input/Output binding and governing Ruleset and is never independently stored on the socket.",
     "identity": "The visible socket is representation of the internal boundary Entity identity, not a second canonical object.",
-    "event_aggregation": "Multiple Event-semantic generic Input/Output boundary Entities may share the normal single visual Event IN/OUT sockets. Aggregation is visual only and preserves each canonical boundary identity.",
-    "normal_layout": "Derived abstraction interface sockets use the same normal node projection regions and ordering rules as ordinary Structure semantics; there is no abstraction-only side-port layout."
+    "event_aggregation": "Multiple Event-semantic generic Input/Output boundary Entities may share the normal visual Event IN/OUT sockets. Aggregation is visual only and preserves each canonical boundary identity.",
+    "event_row_rule": "An aggregated Event boundary socket participates in the same normal directional socket row as other boundary sockets, is ordered first, and is slightly larger.",
+    "normal_layout": "Derived abstraction interface sockets use the same normal node projection regions and ordering rules as ordinary Structure semantics; there is no abstraction-only or Event-only side-port layout."
   },
   "unresolved_projection": {
     "color": "bright orange",
@@ -77,13 +80,15 @@
   },
   "abstraction_rule": {
     "special_layout": false,
-    "rule": "A mounted or newly created dedicated Abstraction Entity is projected as a normal Structure node and MUST use this identical node, Event, Property and structural-port layout.",
+    "rule": "A mounted or newly created dedicated Abstraction Entity is projected as a normal Structure node and MUST use this identical node, Event, Property and socket-row layout.",
     "boundary_semantics": "Internal canonical Input/Output boundary Entities determine which derived boundary representations exist; this layout contract determines where they are rendered.",
     "generic_boundary_node_types": "All Abstraction boundary semantics, including Events, resolve through the same canonical input/output NodeTypes before projection."
   },
   "invariants": [
-    "Event list is attached to the node's left edge with only a small visual margin.",
-    "Event IN is left of the Property representation and Event OUT is right of it.",
+    "Event list remains attached to the node's left edge with only a small visual margin.",
+    "Event IN/OUT share the same directional socket rows as other semantic sockets and never use a separate Event-specific side region.",
+    "Event has first ordering priority within a directional socket row when present.",
+    "Event socket markers are slightly larger than ordinary Link sockets; the exact scale is an implementation detail.",
     "Event IN/OUT are visual sockets only; they are never Event-specific canonical boundary NodeTypes or Entities.",
     "Event abstraction boundaries use the same generic canonical input/output NodeTypes as all other abstraction boundaries.",
     "Every visible Abstraction interface socket derives from a canonical internal input/output boundary Entity.",
@@ -91,7 +96,7 @@
     "Socket type/signature is never copied as a second authority.",
     "Event socket sharing is visual aggregation only and does not merge canonical boundary identities.",
     "Collapsing Properties never erases the visible fact that a canonical Property is being touched.",
-    "Structural incoming ports remain below the full Property/Event-I-O footprint.",
+    "Incoming socket rows remain below the complete Property representation.",
     "UNRESOLVED propagates only in the governing semantic impact direction.",
     "An unresolved point does not color both sides of a chain unless semantics explicitly require bidirectional impact.",
     "Independent semantic routes are not colored orange merely because another route is unresolved.",
