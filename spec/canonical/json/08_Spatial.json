@@ -1,27 +1,10 @@
 {
-  "document_type": "structure_spec",
-  "spec_version": "2.0.0",
-  "title": "Spatial Semantics",
-  "code_refs": ["server/spatial.py", "server/workspace.py", "tests/modules/test_cw_integration.py"],
-  "entity_spatial_fields": {
-    "position": "required canonical [x,y,z] vector",
-    "coordinate_space_ref": "optional ref to another Entity"
-  },
-  "coordinate_spaces": {
-    "parallel_catalog": false,
-    "identity_namespace": "ordinary Entity identity namespace",
-    "nesting": "recursive",
-    "resolution": "Entity only",
-    "self_reference": false,
-    "cycles": false
-  },
-  "projection_boundary": {
-    "canonical": ["position", "coordinate_space_ref"],
-    "derived": ["screen coordinates", "camera transform", "projected label position", "render scale"]
-  },
-  "invariants": [
-    "Coordinate-space chains may be arbitrarily deep but must resolve and remain acyclic.",
-    "A Property identity cannot act as coordinate_space_ref.",
-    "Spatial canonical data does not imply domain semantics."
-  ]
+  "document_type": "legacy_structure_spec",
+  "title": "Spatial Semantics (superseded)",
+  "status": "superseded",
+  "canonical_authority_ref": "../Structure_Application_CW_v1.0.0.json",
+  "specification_set_ref": "../Structure_CW_Specification_Set_v1.0.0.json",
+  "authority": false,
+  "replacement": "Spatial meaning belongs to canonical CCF/CW data when explicitly modeled. Screen coordinates, camera transforms, renderer ordering and projection layout remain non-authoritative representation state.",
+  "rules": ["No renderer-specific spatial state becomes canonical semantic authority.","The superseded content remains available in Git history."]
 }
