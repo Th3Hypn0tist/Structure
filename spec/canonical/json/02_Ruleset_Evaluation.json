@@ -1,12 +1,13 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.2.2",
+  "spec_version": "2.3.0",
   "title": "Ruleset Evaluation and Validation",
   "code_refs": ["server/semantics.py", "server/workspace.py", "tests/modules/test_cw_conformance.py", "tests/modules/cw_oracle.py"],
   "model": {
     "runtime_validation": "Declared canonical semantics are validated directly against current Workspace, NodeType, Ruleset, ColorSpace, Property and spatial contracts.",
     "readiness": "Required Properties and Required Links are evaluated separately from malformed canonical semantics. Missing required minima make an Entity unresolved/unready rather than invalid.",
     "unresolved": "Absence of optional semantics or unsatisfied declared minima may remain explicit and unresolved; malformed or contradictory declared semantics are rejected.",
+    "derived_semantics": "Structural consequences such as derived Entity-level dependencies are evaluated from more specific canonical relationships when their governing contracts declare that derivation. These results are read-only consequences, not duplicate canonical authority.",
     "no_status_catalog": true,
     "no_candidate_evidence_runtime_model": true,
     "no_silent_migration": true
@@ -19,12 +20,23 @@
     "ColorSpaces",
     "Rulesets",
     "Properties and canonical references",
+    "dependency-forming semantic-use evaluation",
     "Required Property evaluation",
     "Required Link evaluation",
     "directional unresolved semantic-chain evaluation",
     "Abstraction boundary resolution where applicable",
     "camera and runtime/view settings"
   ],
+  "derived_dependency_evaluation": {
+    "source": "canonical semantic relationships whose governing contract declares cross-owner use dependency-forming",
+    "owner_resolution": "Resolve the Entity owner of the used canonical endpoint and the Entity owner/context of the consuming semantic endpoint.",
+    "direction": "used owner = dependency_target; consumer owner = dependent",
+    "output": "Produce a derived dependency record/projection between the owning Entities without creating a second independently authoritative canonical dependency Link Property.",
+    "locked": true,
+    "aggregation": "Multiple canonical causes may yield one visible Entity-level dependency while each canonical cause remains distinct and inspectable.",
+    "removal": "A derived dependency is removed only when no remaining canonical cause implies it.",
+    "no_guessing": "Dependency-forming use must be explicitly declared by the governing semantic contract or Ruleset. Cross-owner references are not universally assumed to be dependencies without that declaration."
+  },
   "required_link_evaluation": [
     "resolve Entity NodeType and effective inheritance closure",
     "collect effective Required Links by stable requirement id",
@@ -77,6 +89,9 @@
   "invariants": [
     "UNRESOLVED does not mean INVALID.",
     "UNRESOLVED does not mean guessed.",
+    "Specific canonical semantic relationships are evaluated before structural dependencies derived from them.",
+    "Derived dependency evaluation never creates duplicate independent semantic authority.",
+    "Derived dependencies are locked/read-only consequences of their canonical causes.",
     "Unresolved propagation is directional and governed by semantics.",
     "An unresolved member never makes both directions unresolved unless the governing semantics explicitly define impact in both directions.",
     "The non-affected side of an unresolved point remains resolved unless independently unresolved.",
