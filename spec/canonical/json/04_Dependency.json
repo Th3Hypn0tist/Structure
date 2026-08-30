@@ -1,6 +1,6 @@
 {
   "document_type": "structure_spec",
-  "spec_version": "2.3.1",
+  "spec_version": "2.3.2",
   "title": "Dependency and Generic Links",
   "code_refs": ["server/semantics.py", "static/link_authoring.js", "static/projection_visibility.js", "tests/modules/cw_oracle.py"],
   "generic_link_types": ["dependency", "ownership", "authority", "containment", "architecture_parent", "relation"],
@@ -13,16 +13,18 @@
     "duplicate_fields_forbidden": ["target_ref", "dependency_type"]
   },
   "required_link_binding": {
-    "field": "required_link_id",
+    "field": "required_link_ref",
     "location": "optional field in canonical Link Property value",
-    "meaning": "When present, required_link_id explicitly identifies the single effective Required Link entry that this canonical Link attachment satisfies for the requiring Entity.",
-    "authority": "The Required Link declaration identified by required_link_id remains the requirement authority; the canonical Link remains the relationship authority. required_link_id only binds the Link attachment to one requirement identity.",
+    "shape": {"entity_ref": "requiring Entity canonical id", "required_link_id": "effective Required Link id"},
+    "meaning": "When present, required_link_ref explicitly identifies the single concrete Required Link requirement instance that this canonical Link attachment satisfies.",
+    "authority": "The Required Link declaration remains the requirement authority; the requiring Entity id selects the concrete requirement instance; the canonical Link remains the relationship authority.",
     "optional": true,
     "one_requirement_per_link": true,
-    "no_inference_when_ambiguous": "If more than one currently unsatisfied Required Link entry is compatible with the authored Link, Structure MUST NOT choose between them implicitly.",
-    "validation": "If required_link_id is present it must resolve to an effective Required Link id on the requiring endpoint, and the Link must satisfy that requirement's link_type_ref, self_role, endpoint constraints and cardinality rules.",
-    "invalid_reference": "A present required_link_id that does not resolve or does not match the Link semantics is invalid canonical data.",
-    "derived_links": "Derived/projected Links never carry required_link_id and never satisfy Required Links."
+    "no_bare_id": "A bare required_link_id is forbidden as requirement-satisfaction authority because identical NodeType requirement ids may exist on multiple Entity instances.",
+    "no_inference_when_ambiguous": "If more than one currently unsatisfied concrete Required Link requirement is compatible with the authored Link, Structure MUST NOT choose between them implicitly.",
+    "validation": "If required_link_ref is present, entity_ref must resolve the requiring endpoint, required_link_id must resolve an effective Required Link declaration on that Entity, and the Link must satisfy the declaration's link_type_ref, self_role, endpoint constraints and cardinality rules.",
+    "invalid_reference": "A present required_link_ref that is malformed, unresolved or semantically incompatible is invalid canonical data.",
+    "derived_links": "Derived/projected Links never carry required_link_ref and never satisfy Required Links."
   },
   "derived_dependency": {
     "purpose": "Expose an Entity-level dependency that is logically implied by another canonical semantic relationship, such as one Entity using an Event, Data, Function or other canonical Property owned by another Entity.",
@@ -54,7 +56,7 @@
     "Multiple canonical Links remain distinct even when projected as one visual aggregate.",
     "Identical canonical records are not multiplied by projection.",
     "Visible socket geometry or color never defines Link semantics.",
-    "A canonical Link may explicitly satisfy at most one Required Link id through value.required_link_id.",
+    "A canonical Link may explicitly satisfy at most one concrete Required Link requirement through value.required_link_ref.",
     "A derived dependency is never independently editable from the canonical semantic relationship that caused it."
   ],
   "authoring": {
@@ -64,18 +66,19 @@
     "direct_socket_creation": "Every visible Link socket may act as a direct drag authoring affordance. Structure resolves valid Link Rulesets and endpoint roles from canonical context before commit.",
     "single_valid_type": "If exactly one Link type/Ruleset is valid for the drag endpoints, Structure may select that Link type directly after validation.",
     "multiple_valid_types": "If more than one semantic Link type is valid, UI requests an explicit Link-type choice rather than inferring from geometry or color.",
-    "required_choice_zero": "If the chosen Link type matches no currently unsatisfied Required Link entry on the requiring endpoint, the Link may still be authored as an ordinary canonical Link when otherwise valid; required_link_id is absent.",
-    "required_choice_one": "If exactly one currently unsatisfied Required Link entry is compatible with the chosen Link, Structure may bind the new Link to that requirement automatically by storing its required_link_id.",
-    "required_choice_many": "If two or more currently unsatisfied Required Link entries are compatible with the chosen Link, UI MUST require the user to choose which Required Link id this Link satisfies before commit.",
-    "required_choice_display": "The chooser must distinguish requirement identities using their declared requirement metadata/target constraints; it must not collapse choices merely because link_type_ref is equal.",
+    "required_choice_zero": "If the chosen Link type matches no currently unsatisfied concrete Required Link requirement on either valid requiring endpoint, the Link may be authored as an ordinary canonical Link when otherwise valid; required_link_ref is absent.",
+    "required_choice_one": "If exactly one currently unsatisfied concrete Required Link requirement is compatible with the chosen Link, Structure may bind the new Link to that requirement automatically by storing its required_link_ref.",
+    "required_choice_many": "If two or more currently unsatisfied concrete Required Link requirements are compatible with the chosen Link, UI MUST require the user to choose which requirement this Link satisfies before commit.",
+    "required_choice_identity": "The chooser selection resolves both requiring Entity id and Required Link id.",
+    "required_choice_display": "The chooser must distinguish concrete requirement identities using their requiring Entity and declared requirement metadata/target constraints; it must not collapse choices merely because link_type_ref is equal.",
     "invalid_target": "An incompatible drag target creates no canonical Link and may be represented as disabled/invalid hover state.",
-    "required_link_resolution": "Creating a canonical Link bound to required_link_id contributes only to that requirement's cardinality. Readiness is then rebuilt from canonical state.",
+    "required_link_resolution": "Creating a canonical Link bound to required_link_ref contributes only to that concrete requirement's cardinality. Readiness is then rebuilt from canonical state.",
     "derived_dependency": "A projected derived dependency appears in the dependency view/list as locked/read-only. Authoring controls that would retarget, retype or delete it are disabled or omitted."
   },
   "abstraction_boundary": {
     "rule": "Generic Links crossing an Abstraction boundary follow the governing Link Ruleset's explicit boundary policy.",
     "no_guessing": "Abstraction creation must not hard-code dependency/authority/relation-specific boundary behavior outside their governing contracts.",
-    "projection": "Mounted Abstraction structural boundary sockets use the normal Structure top/bottom typed-port layout."
+    "projection": "Mounted Abstraction structural boundary sockets use the normal Structure directional socket layout."
   },
   "invariants": [
     "Cross-owner canonical semantic use may imply an Entity-level dependency only when the governing contract declares that semantic use dependency-forming.",
@@ -83,7 +86,8 @@
     "Derived dependency Links are locked from direct editing, retargeting, retyping, batch editing and deletion.",
     "Removing a derived dependency requires changing or removing the canonical semantic cause that derives it.",
     "Explicitly authored dependency Links remain distinct from derived dependencies.",
-    "When multiple compatible Required Link entries are unsatisfied, authoring a matching Link requires explicit selection of exactly one required_link_id.",
-    "A canonical Link never satisfies more than one Required Link id."
+    "When multiple compatible Required Link requirements are unsatisfied, authoring a matching Link requires explicit selection of exactly one concrete required_link_ref.",
+    "A canonical Link never satisfies more than one concrete Required Link requirement.",
+    "A bare Required Link id is insufficient for canonical satisfaction binding; requiring Entity identity is part of the reference."
   ]
 }
