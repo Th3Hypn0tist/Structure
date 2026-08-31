@@ -1,96 +1,57 @@
 {
-  "format": {"contract_format":"CANONICAL_CONTRACT","format_version":"2.1"},
-  "identity": {"id":"STRUCTURE_PROJECTION_CONTRACT","name":"Structure Projection Contract","type":"projection_contract","version":"1.0.0"},
-  "specification_ref": "github:Th3Hypn0tist/Structure@d012b8d45e2dff067e7e4d53bb2ec47888c24ccd:spec/canonical/Structure_CW_Specification_Set_v1.0.0.json",
-  "status": "locked",
-  "purpose": "Define the canonical-to-3D projection behavior of Structure independently of any renderer implementation.",
-  "entities": [
-    {"id":"STRUCTURE_PROJECTION_CONTRACT_SYSTEM","name":"Projection Contract System","entity_type_ref":"system","status":"locked","properties":[]},
-    {"id":"STRUCTURE_NODE_PROJECTION","name":"Node Projection","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_NODE_PROJECTION","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_PROJECTION_CONTRACT_SYSTEM","child_ref":"STRUCTURE_NODE_PROJECTION","properties":{}}}]},
-    {"id":"STRUCTURE_EVENT_PROJECTION","name":"Event Projection","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_EVENT_PROJECTION","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_PROJECTION_CONTRACT_SYSTEM","child_ref":"STRUCTURE_EVENT_PROJECTION","properties":{}}}]},
-    {"id":"STRUCTURE_PROPERTY_PROJECTION","name":"Property Projection","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_PROPERTY_PROJECTION","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_PROJECTION_CONTRACT_SYSTEM","child_ref":"STRUCTURE_PROPERTY_PROJECTION","properties":{}}}]},
-    {"id":"STRUCTURE_SOCKET_PROJECTION","name":"Socket Projection","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_SOCKET_PROJECTION","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_PROJECTION_CONTRACT_SYSTEM","child_ref":"STRUCTURE_SOCKET_PROJECTION","properties":{}}}]},
-    {"id":"STRUCTURE_LINK_PROJECTION","name":"Link Projection","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_LINK_PROJECTION","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_PROJECTION_CONTRACT_SYSTEM","child_ref":"STRUCTURE_LINK_PROJECTION","properties":{}}}]},
-    {"id":"STRUCTURE_UNRESOLVED_PROJECTION","name":"Unresolved Projection","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_UNRESOLVED_PROJECTION","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_PROJECTION_CONTRACT_SYSTEM","child_ref":"STRUCTURE_UNRESOLVED_PROJECTION","properties":{}}}]},
-    {"id":"STRUCTURE_ABSTRACTION_PROJECTION","name":"Abstraction Projection","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_ABSTRACTION_PROJECTION","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_PROJECTION_CONTRACT_SYSTEM","child_ref":"STRUCTURE_ABSTRACTION_PROJECTION","properties":{}}}]}
-  ],
-  "projection_profiles": {
-    "normal_node_layout": {
-      "entity_body": "center",
-      "events": "vertical column on the left side of the node body",
-      "properties": "vertical column on the right side of the node body",
-      "outgoing_socket_row": "above node body",
-      "incoming_socket_row": "below node body",
-      "event_and_property_side_columns_do_not_imply_pairing": true
-    },
-    "side_item_instance": {
-      "one_projection_instance_per_canonical_identity": true,
-      "expanded": "same instance, label visible, expanded width and height",
-      "collapsed": "same instance, label hidden, compact width and height",
-      "depth_changes": false,
-      "replacement_object_on_collapse": false,
-      "canonical_identity_changes": false
-    },
-    "event_projection": {
-      "side": "left",
-      "shared_visual_event_in_per_node": 1,
-      "shared_visual_event_out_per_node": 1,
-      "additional_events_create_side_items_not_additional_physical_event_sockets": true,
-      "socket_row_integration": "Event IN/OUT use normal directional socket rows",
-      "socket_order_priority": "first when present",
-      "socket_size": "slightly larger than ordinary Link sockets",
-      "shared_socket_never_replaces_event_identity": true
-    },
-    "property_projection": {
-      "side": "right",
-      "collapsed_marker_preserves_property_identity": true,
-      "collapsed_marker_remains_selectable_and_valid_visual_endpoint": true
-    },
-    "socket_projection": {
-      "grouping": "deterministic by resolved semantic Link type and direction",
-      "semantic_source": "governing Ruleset and canonical context",
-      "geometry_is_semantic_authority": false,
-      "color_is_semantic_authority": false
-    },
-    "link_projection": {
-      "canonical_links_remain_distinct": true,
-      "visual_aggregation_allowed": true,
-      "aggregation_must_not_change_canonical_multiplicity": true,
-      "derived_dependency_is_locked_projection": true,
-      "direct_edit_of_derived_dependency": false
-    },
-    "unresolved_projection": {
-      "style": "bright orange",
-      "origin": "unresolved requirement/member itself",
-      "propagation": "only along governing semantic impact direction",
-      "bidirectional_default": false,
-      "canonical_mutation": false
-    },
-    "abstraction_projection": {
-      "special_abstraction_layout": false,
-      "mounted_abstraction_uses_normal_node_layout": true,
-      "visible_interface_source": "canonical internal Input/Output boundary identities and explicit bindings, plus direct Required Link gap projection where defined by current CW semantics",
-      "independent_port_catalog": false,
-      "event_boundary_visual_aggregation_preserves_canonical_boundary_identities": true
-    },
-    "renderer_boundary": {
-      "renderer_object_role": "projection instance only",
-      "canonical_ref_allowed": true,
-      "canonical_semantics_stored_only_in_renderer": false,
-      "full_scene_rebuild_without_semantic_loss": true,
-      "renderer_specific_object_types_are_not_part_of_this_contract": true
-    }
+  "format": {
+    "contract_format": "CANONICAL_CONTRACT",
+    "format_version": "2.1"
   },
+  "identity": {
+    "id": "STRUCTURE_PROJECTION_CONTRACT",
+    "name": "Structure Projection Contract",
+    "type": "projection_contract",
+    "version": "1.1.0"
+  },
+  "specification_ref": "github:Th3Hypn0tist/Structure@4c0635081313271748ea63ef33b78d5213fb4289:spec/canonical/Structure_CW_Specification_Set_v1.1.0.json",
+  "status": "locked",
+  "purpose": "Define Structure's renderer-neutral projection behavior and 3D node representation rules while preserving canonical semantic authority in CCF/CW.",
+  "scope": {
+    "owns": ["canonical-to-projection derivation","normal node projection layout","Event and Property side-item representation","semantic socket-row projection","unresolved projection styling","abstraction interface projection","renderer-neutral projection identity mapping"],
+    "does_not_own": ["canonical Entity or Property semantics","NodeType or Ruleset semantics","renderer-engine scene graph semantics","runtime selection or camera state","authoring commit semantics"]
+  },
+  "entities": [
+    {"id":"STRUCTURE_PROJECTION_SYSTEM","name":"Structure Projection","entity_type_ref":"system","status":"locked","properties":[]},
+    {"id":"STRUCTURE_PROJECTION_ENGINE","name":"Projection Engine","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_PROJECTION_ENGINE","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_PROJECTION_SYSTEM","child_ref":"STRUCTURE_PROJECTION_ENGINE","properties":{}}},{"id":"FUNCTION_DERIVE_STRUCTURE_PROJECTION","property_type_ref":"function","ruleset_ref":"RULESET_FUNCTION","status":"locked","value":{"function_type_ref":"derive_projection","properties":{"canonical_mutation":false,"geometry_is_semantic_authority":false,"projection_is_rebuildable":true}}}]},
+    {"id":"STRUCTURE_NORMAL_NODE_LAYOUT","name":"Normal Node Layout","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_NORMAL_NODE_LAYOUT","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_PROJECTION_SYSTEM","child_ref":"STRUCTURE_NORMAL_NODE_LAYOUT","properties":{}}}]},
+    {"id":"STRUCTURE_EVENT_SIDE_ITEMS","name":"Event Side Items","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_EVENT_SIDE_ITEMS","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_NORMAL_NODE_LAYOUT","child_ref":"STRUCTURE_EVENT_SIDE_ITEMS","properties":{}}}]},
+    {"id":"STRUCTURE_PROPERTY_SIDE_ITEMS","name":"Property Side Items","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_PROPERTY_SIDE_ITEMS","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_NORMAL_NODE_LAYOUT","child_ref":"STRUCTURE_PROPERTY_SIDE_ITEMS","properties":{}}}]},
+    {"id":"STRUCTURE_SOCKET_ROWS","name":"Directional Socket Rows","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_SOCKET_ROWS","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_NORMAL_NODE_LAYOUT","child_ref":"STRUCTURE_SOCKET_ROWS","properties":{}}}]},
+    {"id":"STRUCTURE_UNRESOLVED_PROJECTION","name":"Unresolved Projection","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_UNRESOLVED_PROJECTION","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_PROJECTION_SYSTEM","child_ref":"STRUCTURE_UNRESOLVED_PROJECTION","properties":{}}}]},
+    {"id":"STRUCTURE_ABSTRACTION_INTERFACE_PROJECTION","name":"Abstraction Interface Projection","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_ABSTRACTION_INTERFACE_PROJECTION","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_PROJECTION_SYSTEM","child_ref":"STRUCTURE_ABSTRACTION_INTERFACE_PROJECTION","properties":{}}}]},
+    {"id":"STRUCTURE_RENDERER_INTERFACE","name":"Renderer Interface","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_RENDERER_INTERFACE","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_PROJECTION_SYSTEM","child_ref":"STRUCTURE_RENDERER_INTERFACE","properties":{}}},{"id":"DEP_RENDERER_INTERFACE_ON_PROJECTION_ENGINE","property_type_ref":"link","ruleset_ref":"RULESET_LINK_DEPENDENCY","status":"locked","value":{"link_type_ref":"dependency","parent_ref":"STRUCTURE_PROJECTION_ENGINE","child_ref":"STRUCTURE_RENDERER_INTERFACE","properties":{}}}]}
+  ],
   "constraints": {
     "invariants": [
-      {"id":"STRUCTURE_PROJECTION_NOT_AUTHORITY","rule":"Projection geometry, renderer objects, labels, colors, aggregation and animation MUST NOT become canonical semantic authority."},
-      {"id":"STRUCTURE_EVENTS_LEFT_PROPERTIES_RIGHT","rule":"Normal Structure node projection places Event side items on the left and Property side items on the right."},
-      {"id":"STRUCTURE_DIRECTIONAL_SOCKET_ROWS","rule":"Outgoing semantic sockets are projected above the node and incoming semantic sockets below the node; Event sockets use these same rows."},
-      {"id":"STRUCTURE_SAME_INSTANCE_COLLAPSE","rule":"Expand/collapse of Event and Property side items MUST reuse the same projected 3D instance and change label visibility plus width/height only."},
-      {"id":"STRUCTURE_EVENT_SOCKET_VISUAL_ONLY","rule":"Shared Event IN/OUT sockets are projection-only and MUST NOT replace individual Event identities or canonical boundary identities."},
-      {"id":"STRUCTURE_UNRESOLVED_ORANGE_DIRECTIONAL","rule":"Bright-orange unresolved styling starts at the unresolved origin and propagates only in the governing semantic impact direction."},
-      {"id":"STRUCTURE_ABSTRACTION_NORMAL_LAYOUT","rule":"Mounted and newly created Abstractions use the normal Structure node layout; no abstraction-only visual node layout is allowed."},
-      {"id":"STRUCTURE_RENDERER_REBUILDABLE","rule":"The renderer scene MUST be rebuildable from canonical and projection state without semantic loss."}
+      {"id":"PROJECTION_CANONICAL_AUTHORITY","rule":"Projection derives from canonical CCF/CW semantics and MUST NOT become a second semantic authority."},
+      {"id":"PROJECTION_NODE_LAYOUT","rule":"The primary Entity body is central; Event side items are projected in a vertical column on the left and Property side items in a vertical column on the right."},
+      {"id":"PROJECTION_DIRECTIONAL_ROWS","rule":"Outgoing semantic sockets occupy the normal row above the node body and incoming semantic sockets occupy the normal row below the node body."},
+      {"id":"PROJECTION_EVENT_SOCKET_INTEGRATION","rule":"Event IN/OUT sockets use the same directional socket rows as other semantic sockets; Event is ordered first when present and is visually slightly larger than ordinary Link sockets."},
+      {"id":"PROJECTION_EVENT_SOCKET_AGGREGATION","rule":"A node may project one shared Event IN and one shared Event OUT socket. Visual aggregation MUST NOT collapse canonical Event, boundary or Required Link identities."},
+      {"id":"PROJECTION_SIDE_ITEM_IDENTITY","rule":"Each projected Event or Property side item represents one canonical identity and uses one persistent 3D representation instance for expanded and collapsed presentation states."},
+      {"id":"PROJECTION_COLLAPSE_MECHANISM","rule":"Expand/collapse hides or shows the label and scales width and height of the same side-item instance. Depth, ordered slot and represented canonical identity remain unchanged."},
+      {"id":"PROJECTION_NO_DUPLICATE_COLLAPSE_OBJECT","rule":"Expand/collapse MUST NOT create a replacement or hidden duplicate 3D object for the same projected Event or Property identity."},
+      {"id":"PROJECTION_UNRESOLVED_COLOR","rule":"Explicit unresolved origins are projected bright orange. Propagation follows only the semantic impact direction defined by the governing Ruleset/contract and never geometry or visual arrow direction."},
+      {"id":"PROJECTION_REQUIRED_LINK_INPUT","rule":"An unsatisfied concrete Required Link projects directly as an inbound Abstraction interface item/socket carrying the original requirement identity. The projection is not a canonical Input Entity or boundary_input Link."},
+      {"id":"PROJECTION_ABSTRACTION_NORMAL_LAYOUT","rule":"Mounted or newly created Abstraction Entities use the same normal Structure node layout; no abstraction-only node layout exists."},
+      {"id":"PROJECTION_OUTPUT_INTERFACE","rule":"Outbound Abstraction interface representation derives from canonical internal Output semantics and its one resolved source relation; no copied semantic signature becomes a second authority."},
+      {"id":"PROJECTION_RENDER_OBJECT_REF","rule":"Renderer objects may carry canonical_ref for interaction mapping, but canonical identity MUST NOT live solely in renderer state."},
+      {"id":"PROJECTION_REBUILD_SAFE","rule":"The complete renderer scene may be destroyed and recreated from canonical plus projection/runtime state without semantic loss."},
+      {"id":"PROJECTION_VISUAL_OPTIMIZATION","rule":"Batching, instancing, LOD, culling and visual aggregation MAY change representation multiplicity but MUST NOT change canonical Entity, Property or Link multiplicity."},
+      {"id":"PROJECTION_NO_GEOMETRY_INFERENCE","rule":"Position, color, size, side, proximity or rendered geometry MUST NOT be used to infer canonical meaning."}
     ]
-  }
+  },
+  "references": [
+    {"id":"REF_APPLICATION_CONTRACT","target_ref":"STRUCTURE_APPLICATION_ARCHITECTURE","purpose":"Structure application architecture consuming the projection boundary."},
+    {"id":"REF_RUNTIME_VIEW_CONTRACT","target_ref":"STRUCTURE_RUNTIME_VIEW_CONTRACT","purpose":"Runtime/view state consumed by projection without becoming canonical authority."}
+  ],
+  "gaps": [],
+  "prose": {"summary":"Structure projection is a replaceable representation layer over canonical CCF/CW semantics. It defines the locked human-facing 3D layout and representation behavior without owning semantic truth.","notes":"Exact pixel/metric sizes, engine-specific object classes and renderer implementation details are intentionally outside canonical semantic authority unless separately contracted."},
+  "architecture": {"root_ref":"STRUCTURE_PROJECTION_SYSTEM"}
 }
