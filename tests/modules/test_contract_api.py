@@ -1,0 +1,27 @@
+from __future__ import annotations
+
+import unittest
+
+from app import current_contract_payload
+
+
+class ContractApiTests(unittest.TestCase):
+    def test_payload_contains_only_current_indexed_authority_set(self):
+        payload = current_contract_payload()
+        self.assertEqual(
+            set(payload["contracts"]),
+            {"application_architecture", "interaction", "projection", "runtime_view"},
+        )
+        self.assertEqual(payload["index"]["version"], "1.1.0")
+        self.assertEqual(payload["specification_set"]["version"], "1.1.0")
+        self.assertEqual(payload["specification_ref"], payload["contracts"]["interaction"]["specification_ref"])
+
+    def test_payload_does_not_expose_legacy_documents_as_contracts(self):
+        payload = current_contract_payload()
+        self.assertNotIn("legacy_documents", payload["contracts"])
+        self.assertFalse(payload["index"]["legacy_documents"]["authority"])
+        self.assertFalse(payload["index"]["ruleset_mapping"]["authority"])
+
+
+if __name__ == "__main__":
+    unittest.main()
