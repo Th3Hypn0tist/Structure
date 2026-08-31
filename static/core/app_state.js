@@ -1,9 +1,11 @@
 // Transient Structure browser state.
-// Canonical Workspace data lives in state.workspace. Selection, hover, camera
-// binding and authoring gestures are runtime/UI state only.
+// Canonical Workspace data lives in state.workspace. Derived renderer-neutral
+// projection input lives separately in state.projectionModel. Selection, hover,
+// camera binding and authoring gestures are runtime/UI state only.
 
 const state = {
   workspace: null,
+  projectionModel: null,
   selected: new Set(),
   activeEntityId: null,
   lookAtEntityId: null,
