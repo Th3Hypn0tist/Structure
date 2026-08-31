@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-"""Executable CW test oracle.
+"""Executable Structure/CW conformance test oracle.
 
-This module is deliberately *not* the authoritative CW specification. The
-project conversations remain authoritative. This file only centralizes the
-locked rules that the automated test suite currently proves, so individual
-unit tests cannot silently invent incompatible assumptions.
+This module is deliberately not canonical authority. Authority is the locked
+Structure contract set selected by spec/canonical/Structure_Contract_Index.json
+plus the immutable CCF/CW specification closure pinned by each artifact's
+specification_ref. This module only centralizes assertions currently exercised
+by automated implementation-conformance tests.
 """
 
 import copy
@@ -19,7 +20,7 @@ CW_REQUIREMENTS = {
     "CW-001": "Entity and Property identities share one canonical namespace.",
     "CW-002": "Missing meaning is unresolved/incomplete, never guessed from names or shape.",
     "CW-003": "Every declared Property has an explicit Property type and matching Ruleset.",
-    "CW-004": "CW supports Mount, Link, Event, Effect, Data and Function Properties.",
+    "CW-004": "CW supports Mount, Link, Event, Effect, Data and Function Properties in the current transitional runtime mapping.",
     "CW-005": "Every canonical reference used by a contract resolves to a canonical identity.",
     "CW-006": "Directed semantics have one authority: Link Properties, not embedded duplicate references.",
     "CW-007": "Link semantic roles and direction are defined by Rulesets.",
@@ -28,9 +29,9 @@ CW_REQUIREMENTS = {
     "CW-010": "Mount composes by abstraction reference; it does not copy authoritative source.",
     "CW-011": "Ruleset and ColorSpace identities resolve and malformed catalogs are rejected.",
     "CW-012": "Technical invalidity is rejected while missing optional semantics may remain incomplete.",
-    "CW-013": "Save/load preserves canonical semantic identity and content without migration or inference.",
-    "CW-014": "Semantic export contains canonical semantic source only, not camera/view/runtime authority.",
-    "CW-015": "Abstraction publish/get preserves semantic source and rejects view/runtime authority.",
+    "CW-013": "Save/load preserves canonical semantic identity, provenance and content without migration or inference.",
+    "CW-014": "Semantic export contains canonical semantic source and specification provenance only, not camera/view/runtime authority.",
+    "CW-015": "Abstraction publish/get preserves semantic source and specification provenance while rejecting view/runtime authority.",
     "CW-016": "Projection is derived representation and must not mutate or multiply canonical semantics.",
     "CW-017": "Multiple canonical Links may aggregate visually while remaining distinct canonical contracts.",
     "CW-018": "Scene Event/Props representation is derived from canonical Property types.",
@@ -43,14 +44,18 @@ CW_REQUIREMENTS = {
     "CW-025": "Human-readable contract is source; synchronized machine-readable form must match its revision.",
     "CW-026": "Legacy/parallel semantic fields and silent compatibility migration are rejected loudly.",
     "CW-027": "All browser modules referenced by Structure are served by the application.",
-    "CW-028": "Normal CW authoring has explicit UI paths for every supported CW Property primitive.",
+    "CW-028": "Normal CW authoring has explicit UI paths for every supported runtime Property primitive.",
     "CW-029": "Canonical Event editing writes canonical Event/Effect/Link Properties, never a parallel Event model.",
-    "CW-030": "Canonical semantic source is Entity + Properties + NodeTypes + Rulesets; visual state never becomes semantic authority.",
+    "CW-030": "Canonical semantic source is Entity + Properties with its pinned interpretation provenance; visual state never becomes semantic authority.",
     "CW-031": "Entity positions may reference recursively nested Entity coordinate spaces; explicit spatial refs resolve and remain acyclic.",
     "CW-032": "Canonical deletion never leaves dangling references; destructive edits preflight surviving refs and cascade only explicit incident Links.",
-    "CW-033": "Entity type is entity_type_ref resolved through NodeTypes; null is an explicit untyped Entity state.",
+    "CW-033": "Entity type is entity_type_ref resolved through the pinned NodeTypes registry; null is an explicit untyped Entity state.",
+    "CW-034": "A reconstructable canonical snapshot carries root specification_ref; readiness provenance is not supplied only by runtime assumptions.",
 }
 
+# These catalogs describe the current transitional implementation mapping and
+# its existing tests. They are not claims about the complete pinned CW_RULESETS
+# artifact; the provider/conformance work replaces this mapping incrementally.
 CW_PROPERTY_TYPES = frozenset({"mount", "link", "event", "effect", "data", "function"})
 CW_CAUSAL_LINK_TYPES = frozenset({"event_read", "event_input", "event_output", "event_effect", "event_cause", "event_condition", "effect_target"})
 CW_GENERIC_LINK_TYPES = frozenset({"dependency", "ownership", "authority", "containment", "architecture_parent", "relation"})
@@ -82,7 +87,7 @@ CW_VALUE_TYPE_FIELDS = {
 CW_EVENT_FORBIDDEN_DIRECTED_FIELDS = frozenset({"reads", "inputs", "outputs", "effects", "causes", "conditions", "targets"})
 CW_EFFECT_FORBIDDEN_DIRECTED_FIELDS = frozenset({"target_ref", "targets"})
 CW_LINK_FORBIDDEN_DUPLICATE_FIELDS = frozenset({"target_ref", "dependency_type"})
-CW_SEMANTIC_EXPORT_KEYS = frozenset({"version", "entities", "node_types", "rulesets", "color_spaces"})
+CW_SEMANTIC_EXPORT_KEYS = frozenset({"version", "specification_ref", "entities", "node_types", "rulesets", "color_spaces"})
 CW_VIEW_RUNTIME_KEYS = frozenset({"camera", "settings", "view", "runtime", "projection", "playback"})
 CW_SCENE_PROPERTY_TYPES = frozenset({"effect", "data", "function", "mount"})
 CW_EVENT_IO_POINT_SCALE = 0.10
