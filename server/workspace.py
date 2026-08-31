@@ -7,14 +7,16 @@ import tempfile
 from typing import Any
 
 from server.nodetypes import DEFAULT_NODE_TYPES, validate_node_types
+from server.provenance import current_structure_specification_ref, validate_snapshot_specification_ref
 from server.semantics import DEFAULT_COLOR_SPACES, DEFAULT_RULESETS, validate_color_spaces, validate_properties, validate_rulesets
 from server.spatial import validate_spatial_entities
 from server.starting_scene import starting_entities
 
-WORKSPACE_VERSION = "0.4.0"
+WORKSPACE_VERSION = "0.5.0"
 
 DEFAULT_WORKSPACE: dict[str, Any] = {
     "version": WORKSPACE_VERSION,
+    "specification_ref": current_structure_specification_ref(),
     "entities": [],
     "node_types": copy.deepcopy(DEFAULT_NODE_TYPES),
     "rulesets": copy.deepcopy(DEFAULT_RULESETS),
@@ -207,6 +209,7 @@ class WorkspaceStore:
         if data.get("version") != WORKSPACE_VERSION:
             raise ValueError(f"workspace.version must be exactly {WORKSPACE_VERSION}; no legacy migration is performed")
 
+        validate_snapshot_specification_ref(data.get("specification_ref"))
         entities = _require_array(data, "entities", "workspace")
         node_types = _require_array(data, "node_types", "workspace")
         rulesets = _require_array(data, "rulesets", "workspace")
