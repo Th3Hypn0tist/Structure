@@ -4,6 +4,7 @@ import {
   viewSettings, cameraSettings, linkSettings, eventSettings, gridSize,
   rulesetMap, linkProperties, entityForCanonicalRef, nextId, fetchJson, maybeService,
   setSelection, clearSelection, toggleSelection as toggleSelectionState,
+  installProjectionModel, projectionModel, ProjectionSource,
 } from './structure_runtime.js';
 import {
   viewForward, fitWorkspaceToView, cameraReference, syncCameraAnglesToActive,
@@ -131,8 +132,17 @@ async function loadStartingScene() {
   updateButtons();
   status('starter scene loaded · fit to view');
 }
+async function loadStructureSelfProjection() {
+  const model = (await fetchJson('/api/contracts/projection')).projection;
+  installProjectionModel(model);
+  if (projectionModel() !== model) throw new Error('projection model installation failed');
+  return model;
+}
 async function saveWorkspace() {
-  state.workspace = (await fetchJson('/api/workspace', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(assertWorkspace()) })).workspace;
+  const workspace = assertWorkspace();
+  const projection = projectionModel();
+  if (projection) ProjectionSource.assertNotWorkspace(projection, workspace);
+  state.workspace = (await fetchJson('/api/workspace', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(workspace) })).workspace;
   assertWorkspace();
   syncCatalog();
   syncSettings();
@@ -230,6 +240,7 @@ export {
   syncSettings,
   syncProjectionUi,
   loadStartingScene,
+  loadStructureSelfProjection,
   saveWorkspace,
   loadWorkspace,
   reportUiError,
