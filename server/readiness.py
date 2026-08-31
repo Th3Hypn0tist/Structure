@@ -10,13 +10,20 @@ from server.nodetypes import (
     node_type_is_a,
     validate_node_types,
 )
+from server.provenance import validate_snapshot_specification_ref
 from server.semantics import validate_color_spaces, validate_properties, validate_rulesets
+from server.specification_provider import (
+    ImmutableArtifactProvider,
+    SpecificationResolutionError,
+    resolve_current_pinned_closure,
+)
 
 
 RESULT_INVALID_SPECIFICATION = "INVALID_SPECIFICATION"
 RESULT_INVALID_MODEL = "INVALID_MODEL"
 RESULT_UNREADY = "UNREADY"
 RESULT_READY = "READY"
+RESULT_IMPLEMENTATION_FAILURE = "IMPLEMENTATION_FAILURE"
 
 
 def _canonical_index(entities: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -311,7 +318,14 @@ def _required_link_findings(
     return findings
 
 
-def evaluate_readiness(workspace: dict[str, Any]) -> dict[str, Any]:
+def evaluate_readiness_against_resolved_registry(workspace: dict[str, Any]) -> dict[str, Any]:
+    """Evaluate a model only after the caller has selected its registry context.
+
+    This low-level function intentionally trusts the supplied workspace registry
+    arrays as the already-resolved evaluation context. It is useful for focused
+    implementation tests and adapters, but is not by itself a reconstructable
+    canonical snapshot evaluation claim.
+    """
     try:
         node_type_index = validate_node_types(workspace["node_types"])
         color_index = validate_color_spaces(workspace["color_spaces"])
@@ -373,3 +387,64 @@ def evaluate_readiness(workspace: dict[str, Any]) -> dict[str, Any]:
     else:
         status = RESULT_READY
     return {"status": status, "findings": findings}
+
+
+# Backward-compatible implementation-test entry point. It intentionally names
+# no canonical provenance claim; new canonical callers should use
+# evaluate_current_canonical_readiness instead.
+evaluate_readiness = evaluate_readiness_against_resolved_registry
+
+
+def evaluate_current_canonical_readiness(
+    snapshot: dict[str, Any],
+    provider: ImmutableArtifactProvider,
+) -> dict[str, Any]:
+    """Resolve the current Structure closure before any canonical READY claim.
+
+    At this stage the host proves immutable closure availability and provenance
+    coherence. Full 1.15.1/3.7.1 registry adaptation is implemented separately;
+    therefore this function deliberately returns IMPLEMENTATION_FAILURE after a
+    successful closure resolution rather than pretending the transitional
+    workspace registries are equivalent to the pinned CW registries.
+    """
+    try:
+        snapshot_ref = validate_snapshot_specification_ref(snapshot.get("specification_ref"))
+    except Exception as exc:
+        return {
+            "status": RESULT_INVALID_MODEL,
+            "findings": [{"kind": "provenance", "reason": str(exc)}],
+        }
+
+    try:
+        closure = resolve_current_pinned_closure(provider)
+    except SpecificationResolutionError as exc:
+        return {
+            "status": RESULT_IMPLEMENTATION_FAILURE,
+            "findings": [{"kind": "specification_resolution", "reason": str(exc)}],
+        }
+    except Exception as exc:
+        return {
+            "status": RESULT_INVALID_SPECIFICATION,
+            "findings": [{"kind": "specification", "reason": str(exc)}],
+        }
+
+    if snapshot_ref != closure["specification_ref"]:
+        return {
+            "status": RESULT_IMPLEMENTATION_FAILURE,
+            "findings": [{
+                "kind": "specification_resolution",
+                "reason": "snapshot specification_ref does not match the current evaluator closure",
+                "snapshot_specification_ref": snapshot_ref,
+                "resolved_specification_ref": closure["specification_ref"],
+            }],
+        }
+
+    return {
+        "status": RESULT_IMPLEMENTATION_FAILURE,
+        "findings": [{
+            "kind": "implementation_conformance",
+            "reason": "full CW_NODETYPES@1.15.1 / CW_RULESETS@3.7.1 registry adapter is not yet active; canonical READY is withheld",
+        }],
+        "resolved_specification_ref": closure["specification_ref"],
+        "resolved_member_digests": closure["digests"],
+    }
