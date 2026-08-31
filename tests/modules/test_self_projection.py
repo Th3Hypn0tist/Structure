@@ -5,6 +5,7 @@ import unittest
 
 from server.self_projection import PROJECTION_SCOPES, build_structure_self_projection
 from server.specification import load_current_structure_contracts
+from server.structure_tree import canonical_contract_to_structure_tree
 
 
 class StructureSelfProjectionTests(unittest.TestCase):
@@ -78,6 +79,24 @@ class StructureSelfProjectionTests(unittest.TestCase):
         for node in projection["nodes"]:
             self.assertNotIn("selected", node)
             self.assertNotIn("hover", node)
+
+    def test_self_projection_is_built_through_structure_tree_boundary(self):
+        resolved = load_current_structure_contracts()
+        projection = build_structure_self_projection()
+        projected_documents = {document["scope"]: document for document in projection["documents"]}
+        for scope in PROJECTION_SCOPES:
+            expected_tree = canonical_contract_to_structure_tree(resolved["contracts"][scope])
+            projected = projected_documents[scope]
+            self.assertEqual(projected["source_kind"], "canonical_contract")
+            self.assertEqual(projected["source_digest"], expected_tree["source_digest"])
+
+    def test_self_projection_does_not_expose_structure_tree_as_semantic_authority(self):
+        projection = build_structure_self_projection()
+        self.assertNotIn("structure_tree", projection)
+        self.assertNotIn("source_snapshot", projection)
+        for document in projection["documents"]:
+            self.assertNotIn("source_snapshot", document)
+            self.assertNotIn("nodes", document)
 
 
 if __name__ == "__main__":
