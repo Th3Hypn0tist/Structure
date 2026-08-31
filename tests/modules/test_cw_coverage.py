@@ -43,6 +43,7 @@ CW_TEST_COVERAGE = {
     "CW-031": {"test_coordinate_space_ref_resolves_to_entity_and_preserves_xyz", "test_coordinate_space_ref_must_resolve_to_entity_not_property", "test_coordinate_space_ref_rejects_self_reference_and_cycles", "test_recursive_coordinate_spaces_support_nested_site_building_abstraction", "test_workspace_validation_enforces_spatial_contract"},
     "CW-032": {"test_entity_deletion_preflights_before_mutating_entities", "test_surviving_function_and_coordinate_space_refs_block_deletion", "test_event_deletion_removes_incident_links_only_after_preflight", "test_direct_link_delete_does_not_rewrite_other_canonical_semantics", "test_ui_delete_actions_call_the_single_canonical_service"},
     "CW-033": {"test_entity_type_ref_is_canonical_and_null_is_untyped", "test_entity_type_authoring_uses_nodetypes_registry", "test_entity_type_ref_is_the_only_type_authority"},
+    "CW-034": {"test_publish_requires_root_specification_provenance", "test_semantic_export_boundary_excludes_view_and_runtime_authority"},
 }
 
 
