@@ -24,7 +24,7 @@
     {"id":"STRUCTURE_LEFT_PANEL_UI","name":"Left Panel","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_LEFT_PANEL_UI","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_INTERACTION_SYSTEM","child_ref":"STRUCTURE_LEFT_PANEL_UI","properties":{}}}]},
     {"id":"STRUCTURE_ABSTRACTION_UI","name":"Abstraction UI","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_ABSTRACTION_UI","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_INTERACTION_SYSTEM","child_ref":"STRUCTURE_ABSTRACTION_UI","properties":{}}}]},
     {"id":"STRUCTURE_SETTINGS_UI","name":"Settings UI","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_SETTINGS_UI","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_INTERACTION_SYSTEM","child_ref":"STRUCTURE_SETTINGS_UI","properties":{}}}]},
-    {"id":"STRUCTURE_BROWSER_TEST_DIALOG","name":"Browser Tests Dialog","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_BROWSER_TEST_DIALOG","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_SETTINGS_UI","child_ref":"STRUCTURE_BROWSER_TEST_DIALOG","properties":{}}}]}
+    {"id":"STRUCTURE_UI_TEST_DIALOG","name":"UI Tests Dialog","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_UI_TEST_DIALOG","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_SETTINGS_UI","child_ref":"STRUCTURE_UI_TEST_DIALOG","properties":{}}}]}
   ],
   "interaction_profiles": {
     "selection": {
@@ -76,8 +76,8 @@
       "commit_atomic": true
     },
     "settings": {
-      "browser_tests_location": "Settings",
-      "browser_tests_result_surface": "dialog",
+      "ui_tests_location": "Settings",
+      "ui_tests_result_surface": "dialog",
       "diagnostic_result_is_canonical": false
     }
   },
