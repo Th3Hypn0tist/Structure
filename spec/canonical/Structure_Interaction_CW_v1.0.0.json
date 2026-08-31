@@ -1,11 +1,18 @@
 {
-  "format":{"contract_format":"CANONICAL_CONTRACT","format_version":"2.1"},
-  "identity":{"id":"STRUCTURE_INTERACTION_CONTRACT","name":"Structure Interaction Contract","type":"interaction_contract","version":"1.1.0"},
-  "specification_ref":"github:Th3Hypn0tist/Structure@4c0635081313271748ea63ef33b78d5213fb4289:spec/canonical/Structure_CW_Specification_Set_v1.1.0.json",
-  "status":"locked",
-  "purpose":"Define Structure GUI interaction behavior without making UI state, widgets or renderer controls semantic authority.",
-  "scope":{"owns":["selection interaction","link authoring interaction","multi-link batch editing","Entity/Event/Link deletion interaction","node merge workflow","left-panel interaction","abstraction interaction","Settings UI","UI Tests result dialog"],"does_not_own":["canonical CCF/CW semantics","Ruleset semantics","runtime/view state authority","renderer geometry semantics","test implementation internals"]},
-  "entities":[
+  "format": {
+    "contract_format": "CANONICAL_CONTRACT",
+    "format_version": "2.1"
+  },
+  "identity": {
+    "id": "STRUCTURE_INTERACTION_CONTRACT",
+    "name": "Structure Interaction Contract",
+    "type": "interaction_contract",
+    "version": "1.0.0"
+  },
+  "specification_ref": "github:Th3Hypn0tist/Structure@d012b8d45e2dff067e7e4d53bb2ec47888c24ccd:spec/canonical/Structure_CW_Specification_Set_v1.0.0.json",
+  "status": "locked",
+  "purpose": "Define Structure GUI interaction behavior without making UI state or controls semantic authority.",
+  "entities": [
     {"id":"STRUCTURE_INTERACTION_SYSTEM","name":"Interaction System","entity_type_ref":"system","status":"locked","properties":[]},
     {"id":"STRUCTURE_SELECTION_CONTROLLER","name":"Selection Controller","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_SELECTION_CONTROLLER","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_INTERACTION_SYSTEM","child_ref":"STRUCTURE_SELECTION_CONTROLLER","properties":{}}}]},
     {"id":"STRUCTURE_LINK_AUTHORING_UI","name":"Link Authoring UI","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_LINK_AUTHORING_UI","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_INTERACTION_SYSTEM","child_ref":"STRUCTURE_LINK_AUTHORING_UI","properties":{}}}]},
@@ -19,36 +26,24 @@
     {"id":"STRUCTURE_SETTINGS_UI","name":"Settings UI","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_SETTINGS_UI","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_INTERACTION_SYSTEM","child_ref":"STRUCTURE_SETTINGS_UI","properties":{}}}]},
     {"id":"STRUCTURE_UI_TEST_DIALOG","name":"UI Tests Dialog","entity_type_ref":"component","status":"locked","properties":[{"id":"ARCH_STRUCTURE_UI_TEST_DIALOG","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_SETTINGS_UI","child_ref":"STRUCTURE_UI_TEST_DIALOG","properties":{}}}]}
   ],
-  "constraints":{"invariants":[
-    {"id":"INTERACTION_UI_NOT_AUTHORITY","rule":"GUI controls, widget state, panel state, selection and dialogs MUST NOT become canonical semantic authority."},
-    {"id":"INTERACTION_CANONICAL_ID_TARGETING","rule":"Canonical edits initiated by GUI actions address canonical identities and are committed only through Structure-owned authoring and validation operations."},
-    {"id":"INTERACTION_CTRL_NODE_TOGGLE","rule":"Ctrl + node interaction toggles that node in the runtime selection set."},
-    {"id":"INTERACTION_CTRL_BOX_TOGGLE","rule":"Ctrl + drag from empty space performs box selection and toggles every node inside the box; box selection does not replace the existing selection by default."},
-    {"id":"INTERACTION_SELECTION_NON_CANONICAL","rule":"Selection is runtime/view state and never changes semantic meaning by itself."},
-    {"id":"INTERACTION_LINK_DISABLED_WITHOUT_SELECTION","rule":"The Link action is disabled or a no-op when zero source nodes are selected."},
-    {"id":"INTERACTION_LINK_SELECTED_SOURCE_SET","rule":"When one or more nodes are selected, the selected nodes form the source working set for Link authoring."},
-    {"id":"INTERACTION_LINK_TYPE_FIRST","rule":"Direct socket authoring resolves valid Link Ruleset/type semantics before Required Link satisfaction. If multiple valid Link types exist, the user MUST explicitly choose the Link type."},
-    {"id":"INTERACTION_REQUIRED_LINK_CHOICE","rule":"After Link semantics resolve, zero compatible unsatisfied Required Links creates an ordinary valid Link; one compatible requirement may auto-bind; multiple compatible requirements require explicit selection of exactly one concrete requirement identity before commit."},
-    {"id":"INTERACTION_NO_GEOMETRY_SEMANTICS","rule":"No interaction may infer Link type, Required Link identity, ownership, causality or other canonical meaning from position, color, screen side, visual arrow direction or proximity."},
-    {"id":"INTERACTION_LINK_MULTI_SELECT","rule":"The Links list supports selecting multiple canonical Links for one batch edit operation."},
-    {"id":"INTERACTION_BATCH_PREFLIGHT","rule":"Batch canonical edits MUST be validated as a batch before commit and MUST NOT leave a partially committed canonical mutation on failure."},
-    {"id":"INTERACTION_LINK_DELETE","rule":"Links may be deleted from the Links UI, including deletion of a selected Link set, subject to canonical-reference validation."},
-    {"id":"INTERACTION_EVENT_DELETE","rule":"Events may be selected and deleted from the Events UI subject to canonical-reference validation."},
-    {"id":"INTERACTION_ENTITY_DELETE","rule":"Entity deletion runs canonical-reference preflight and MUST NOT leave invalid dangling canonical references."},
-    {"id":"INTERACTION_ENTITY_CREATE_MINIMUM","rule":"Entity creation requires only name as user input; entity_type_ref may remain explicitly null while the Entity is progressively formalized."},
-    {"id":"INTERACTION_OWNERSHIP_RULESET_DRIVEN","rule":"Ownership authoring follows the governing canonical ownership Ruleset/cardinality and replacement semantics. The UI MUST NOT maintain a hidden parallel ownership model."},
-    {"id":"INTERACTION_NODE_MERGE","rule":"Node merge requires at least two selected Entities, an explicit canonical survivor, reference rewrite, conflict handling, validation and atomic commit."},
-    {"id":"INTERACTION_MERGE_MULTIPLICITY","rule":"Merge MUST preserve canonical Required Link bindings and semantically meaningful Link/Event multiplicity. Similar appearance or equal labels alone are insufficient for deduplication."},
-    {"id":"INTERACTION_ABSTRACTION_OPERATIONS","rule":"Create, Export, Publish and Mount are distinct Abstraction operations; Create uses preflight and atomic canonical commit."},
-    {"id":"INTERACTION_UI_TESTS_LOCATION","rule":"UI Tests are exposed under Settings."},
-    {"id":"INTERACTION_UI_TESTS_RESULT_DIALOG","rule":"UI Tests present their result in a dialog; the diagnostic result is implementation/test state and does not become canonical semantic authority."}
-  ]},
-  "references":[
-    {"id":"REF_APPLICATION_CONTRACT","target_ref":"STRUCTURE_APPLICATION_ARCHITECTURE","purpose":"Application services invoked by GUI interactions."},
-    {"id":"REF_PROJECTION_CONTRACT","target_ref":"STRUCTURE_PROJECTION_CONTRACT","purpose":"Projection identities and visual interaction surfaces used by GUI interaction."},
-    {"id":"REF_RUNTIME_VIEW_CONTRACT","target_ref":"STRUCTURE_RUNTIME_VIEW_CONTRACT","purpose":"Selection and transient UI state owned outside canonical semantics."}
-  ],
-  "gaps":[],
-  "prose":{"summary":"Structure GUI interaction is a controlled authoring surface over canonical CCF/CW state. User actions may change canonical data only through Structure-owned operations; view and widget state remain non-authoritative.","notes":"The contract intentionally specifies observable interaction semantics rather than DOM framework, browser, engine or widget implementation details."},
-  "architecture":{"root_ref":"STRUCTURE_INTERACTION_SYSTEM"}
+  "interaction_profiles": {
+    "selection": {"state_kind":"runtime_view_state","node_toggle":"Ctrl + node interaction toggles that node in selection.","box_toggle":"Ctrl + drag from empty space performs box selection and toggles every node inside the box.","box_replaces_selection":false,"purpose":"Selection can be sculpted repeatedly with boxes and individual node toggles."},
+    "link_authoring": {"zero_selected_nodes":"Link action is disabled/no-op.","selected_nodes":"Selected nodes form the source working set.","direct_socket_authoring":"Resolve valid Link type/Ruleset first; if more than one is valid require explicit choice.","required_link_binding":"After Link semantics are resolved, bind zero/one/many compatible Required Link identities according to the pinned CW authoring rules; many requires explicit user choice.","geometry_inference":false},
+    "link_batch_editing": {"multi_select":true,"preflight_before_commit":true,"editable_shared_fields":["ruleset_ref","parent_ref","child_ref"],"delete_selected_links":true},
+    "left_panel": {"links":["list","select","multi-select","batch edit","delete","delete selected"],"events":["list","select","delete"]},
+    "deletion": {"entity":"Delete through canonical-reference preflight; dangling canonical references are forbidden.","link":"Delete canonical Link through the Links UI.","event":"Delete canonical Event through the Events UI."},
+    "entity_creation": {"minimum_user_input":["name"],"entity_type_ref_may_start_null":true,"progressive_formalization":true},
+    "ownership_authoring": {"rule":"UI follows governing canonical ownership cardinality and replacement semantics and MUST NOT create hidden ownership rules of its own."},
+    "node_merge": {"available":true,"minimum_selected_nodes":2,"workflow":["choose canonical survivor","resolve property conflicts","rewrite references","validate result","commit atomically"],"multiplicity_rule":"Distinct canonical Links/Events are not automatically collapsed merely because projection or labels look equal. Any deduplication must be explicitly proven safe under current canonical identity, Required Link and multiplicity semantics."},
+    "abstraction": {"create_export_publish_mount_are_distinct":true,"create_requires_preflight":true,"commit_atomic":true},
+    "settings": {"ui_tests_location":"Settings","ui_tests_result_surface":"dialog","diagnostic_result_is_canonical":false}
+  },
+  "constraints": {"invariants":[
+    {"id":"STRUCTURE_UI_NOT_SEMANTIC_AUTHORITY","rule":"GUI controls, widget state, panel state, selection and dialogs MUST NOT become canonical semantic authority."},
+    {"id":"STRUCTURE_UI_CANONICAL_IDENTITY_TARGETING","rule":"Canonical edits initiated by GUI actions address canonical identities and are committed only through Structure-owned authoring/validation operations."},
+    {"id":"STRUCTURE_SELECTION_NON_CANONICAL","rule":"Selection is runtime/view state and never changes semantic meaning by itself."},
+    {"id":"STRUCTURE_BATCH_ATOMICITY","rule":"Batch canonical edits MUST be validated as a batch before commit and MUST NOT leave a partially committed canonical mutation on failure."},
+    {"id":"STRUCTURE_NO_GEOMETRY_SEMANTICS","rule":"No interaction may infer Link type, Required Link identity, ownership, causality or other semantic meaning from position, color, screen side or visual proximity."},
+    {"id":"STRUCTURE_MERGE_PRESERVES_CONTRACTS","rule":"Node merge MUST preserve canonical reference validity, explicit Required Link bindings and semantically meaningful multiplicity; ambiguous conflicts remain explicit rather than guessed."}
+  ]}
 }
