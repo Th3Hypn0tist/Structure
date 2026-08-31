@@ -401,6 +401,10 @@ Run the conformance and architecture tests:
 python -m unittest discover -s tests/modules -p 'test_*.py'
 ```
 
+Run the browser interaction tests from **Settings → Browser tests**. The
+results open in a dialog, and the tests use an isolated Structure instance so
+the active workspace, selection and camera are not modified.
+
 ---
 
 **Structure — Simple, yet so powerful.**

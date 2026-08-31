@@ -224,9 +224,7 @@ window.addEventListener('keydown', event => state.keys.add(event.key.toLowerCase
 window.addEventListener('keyup', event => state.keys.delete(event.key.toLowerCase()));
 
 let previousFrame = performance.now();
-function tick(time) {
-  const dt = Math.min(.05, (time - previousFrame) / 1000);
-  previousFrame = time;
+function updateKeyboardCamera(dt) {
   if (state.workspace) {
     const speed = WorkspaceRead.requiredNumber(cameraSettings(), 'movement_speed', 'settings.camera_defaults') * dt;
     const forward = viewForward();
@@ -240,7 +238,12 @@ function tick(time) {
     if (state.keys.has('e')) { assertWorkspace().camera.position[1] += speed; moved = true; }
     if (moved) syncCameraAnglesToActive();
   }
+}
+function tick(time) {
+  const dt = Math.min(.05, (time - previousFrame) / 1000);
+  previousFrame = time;
+  updateKeyboardCamera(dt);
   requestAnimationFrame(tick);
 }
 
-export { entitiesInSelectionBox, beginOrbit, updateOrbit, beginAxisDrag, tick };
+export { entitiesInSelectionBox, beginOrbit, updateOrbit, beginAxisDrag, updateKeyboardCamera, tick };
