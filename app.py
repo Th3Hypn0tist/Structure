@@ -7,6 +7,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server.abstractions import AbstractionLibrary
+from server.self_projection import build_structure_self_projection
 from server.specification import load_current_structure_contracts
 from server.test_runner import run_startup_suite
 from server.workspace import WORKSPACE_VERSION, WorkspaceStore, starting_workspace
@@ -99,6 +100,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "service": "Structure", "version": WORKSPACE_VERSION})
             if path == "/api/contracts":
                 return self._json({"ok": True, **current_contract_payload()})
+            if path == "/api/contracts/projection":
+                return self._json({"ok": True, "projection": build_structure_self_projection()})
             if path == "/api/workspace":
                 return self._json({"ok": True, "workspace": STORE.load()})
             if path == "/api/starting-scene":
