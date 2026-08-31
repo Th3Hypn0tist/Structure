@@ -206,6 +206,7 @@ class CWConformanceTests(unittest.TestCase):
             "version": ABSTRACTION_VERSION,
             "id": "CW_TEST",
             "name": "CW test",
+            "specification_ref": workspace["specification_ref"],
             "entities": copy.deepcopy(workspace["entities"]),
             "node_types": copy.deepcopy(workspace["node_types"]),
             "rulesets": copy.deepcopy(workspace["rulesets"]),
@@ -220,6 +221,7 @@ class CWConformanceTests(unittest.TestCase):
         workspace = workspace_fixture()
         document = {
             "version": workspace["version"],
+            "specification_ref": workspace["specification_ref"],
             "entities": copy.deepcopy(workspace["entities"]),
             "node_types": copy.deepcopy(workspace["node_types"]),
             "rulesets": copy.deepcopy(workspace["rulesets"]),
