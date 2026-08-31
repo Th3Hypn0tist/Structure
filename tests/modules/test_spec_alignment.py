@@ -1,50 +1,58 @@
 from __future__ import annotations
 
-import json
 import unittest
-from pathlib import Path
 
-from server.abstractions import ABSTRACTION_VERSION
-from server.nodetypes import DEFAULT_NODE_TYPES
-from server.semantics import DEFAULT_RULESETS
-from server.workspace import WORKSPACE_VERSION
-
-ROOT = Path(__file__).resolve().parents[2]
-SPEC = ROOT / "spec"
-
-
-def load(path: str):
-    return json.loads((SPEC / path).read_text(encoding="utf-8"))
+from server.specification import (
+    PINNED_BASELINE,
+    REQUIRED_CONTRACT_SCOPES,
+    load_current_structure_contracts,
+)
 
 
 class SpecAlignmentTests(unittest.TestCase):
-    def test_master_spec_tracks_current_versions_and_semantic_source(self):
-        master = load("canonical/json/00_Structure_Master.json")
-        self.assertEqual(master["aligned_to"]["workspace_version"], WORKSPACE_VERSION)
-        self.assertEqual(master["aligned_to"]["abstraction_version"], ABSTRACTION_VERSION)
-        self.assertEqual(master["canonical_model"]["semantic_source"], ["entities", "node_types", "rulesets", "color_spaces"])
-        self.assertEqual(master["canonical_model"]["property"]["supported_types"], ["mount", "link", "event", "effect", "data", "function"])
+    def setUp(self):
+        self.resolved = load_current_structure_contracts()
 
-    def test_nodetype_spec_tracks_runtime_catalog(self):
-        spec = load("canonical/json/01_Ruleset.json")
-        self.assertEqual(spec["node_types"]["default_ids"], [item["id"] for item in DEFAULT_NODE_TYPES])
-        self.assertEqual(set(spec["rulesets"]["property_types"]), {item["property_type_ref"] for item in DEFAULT_RULESETS})
+    def test_contract_index_is_the_current_authority(self):
+        index = self.resolved["index"]
+        self.assertEqual(index["status"], "locked")
+        self.assertEqual(index["baseline"], PINNED_BASELINE)
+        self.assertFalse(index["legacy_documents"]["authority"])
+        self.assertFalse(index["ruleset_mapping"]["authority"])
 
-    def test_ruleset_catalog_is_exact_runtime_catalog(self):
-        catalog = load("rulesets/Structure_Ruleset_v2.0.0.json")
-        documented = catalog["link_rulesets"] + catalog["property_rulesets"]
-        self.assertEqual(documented, DEFAULT_RULESETS)
+    def test_pinned_specification_set_matches_index_baseline(self):
+        spec_set = self.resolved["specification_set"]
+        self.assertEqual(spec_set["status"], "locked")
+        self.assertEqual(spec_set["validation_dispatch"]["canonical_contract_format_version"], "2.1")
+        self.assertEqual(spec_set["validation_dispatch"]["validation_contract_ref"], "CANONICAL_CONTRACT_FORMAT@2.4.2")
+        members = {member["id"]: member["version"] for member in spec_set["members"]}
+        self.assertEqual(
+            members,
+            {
+                "CANONICAL_CONTRACT_FORMAT": "2.4.2",
+                "CW_NODETYPES": "1.15.1",
+                "CW_RULESETS": "3.7.1",
+            },
+        )
 
-    def test_abstraction_spec_matches_current_boundary(self):
-        abstraction = load("canonical/json/07_Abstraction.json")
-        self.assertEqual(abstraction["aligned_to"]["abstraction_version"], ABSTRACTION_VERSION)
-        self.assertEqual(abstraction["abstraction_shape"]["semantic_source"], ["entities", "node_types", "rulesets", "color_spaces"])
-        self.assertIn("settings", abstraction["abstraction_shape"]["excluded_runtime_view"])
+    def test_all_current_contracts_share_one_immutable_specification_ref(self):
+        contracts = self.resolved["contracts"]
+        self.assertEqual(set(contracts), set(REQUIRED_CONTRACT_SCOPES))
+        refs = {contract["specification_ref"] for contract in contracts.values()}
+        self.assertEqual(refs, {self.resolved["specification_ref"]})
+        self.assertRegex(
+            self.resolved["specification_ref"],
+            r"^github:Th3Hypn0tist/Structure@[0-9a-f]{40}:spec/canonical/Structure_CW_Specification_Set_v1\.1\.0\.json$",
+        )
 
-    def test_refreshed_specs_do_not_reintroduce_removed_legacy_model(self):
-        text = "\n".join(path.read_text(encoding="utf-8") for path in SPEC.rglob("*.json"))
-        for legacy in ('"structure_semantics"', '"hard_gates"', '"hard_fail"', '"RULESET_MINDMAP"', '"RULESET_CW"'):
-            self.assertNotIn(legacy, text)
+    def test_current_contracts_are_locked_ccf_2_1_artifacts(self):
+        for scope, contract in self.resolved["contracts"].items():
+            with self.subTest(scope=scope):
+                self.assertEqual(contract["status"], "locked")
+                self.assertEqual(contract["format"]["contract_format"], "CANONICAL_CONTRACT")
+                self.assertEqual(contract["format"]["format_version"], "2.1")
+                self.assertIsInstance(contract["identity"]["id"], str)
+                self.assertTrue(contract["identity"]["id"])
 
 
 if __name__ == "__main__":
