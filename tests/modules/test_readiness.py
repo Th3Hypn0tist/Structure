@@ -235,6 +235,48 @@ class ReadinessTests(unittest.TestCase):
             for finding in result["findings"]
         ))
 
+    def test_required_link_ref_with_unknown_entity_is_invalid_model(self):
+        entities = [
+            entity("SOURCE", "source", [data_property("DATA")]),
+            entity("CONSUMER", "consumer", [
+                dependency_link(
+                    "DEP",
+                    "SOURCE",
+                    "CONSUMER",
+                    {"entity_ref": "MISSING", "required_link_id": "SOURCE_A"},
+                )
+            ]),
+        ]
+        result = evaluate_readiness(workspace(BASE_NODE_TYPES, entities))
+        self.assertEqual(result["status"], RESULT_INVALID_MODEL)
+        self.assertTrue(any(
+            finding.get("reason") == "required_link_entity_ref_unresolved"
+            for finding in result["findings"]
+        ))
+
+    def test_required_link_ref_shape_is_exact(self):
+        entities = [
+            entity("SOURCE", "source", [data_property("DATA")]),
+            entity("CONSUMER", "consumer", [
+                dependency_link(
+                    "DEP",
+                    "SOURCE",
+                    "CONSUMER",
+                    {
+                        "entity_ref": "CONSUMER",
+                        "required_link_id": "SOURCE_A",
+                        "legacy_extra": True,
+                    },
+                )
+            ]),
+        ]
+        result = evaluate_readiness(workspace(BASE_NODE_TYPES, entities))
+        self.assertEqual(result["status"], RESULT_INVALID_MODEL)
+        self.assertTrue(any(
+            finding.get("reason") == "required_link_ref_wrong_shape"
+            for finding in result["findings"]
+        ))
+
     def test_historical_non_effective_binding_does_not_satisfy_current_requirement(self):
         entities = [
             entity("SOURCE", "source", [data_property("DATA")]),
