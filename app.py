@@ -7,6 +7,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server.abstractions import AbstractionLibrary
+from server.specification import load_current_structure_contracts
 from server.test_runner import run_startup_suite
 from server.workspace import WORKSPACE_VERSION, WorkspaceStore, starting_workspace
 
@@ -17,6 +18,16 @@ HOST = os.environ.get("STRUCTURE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("STRUCTURE_PORT", "8765"))
 STORE = WorkspaceStore(os.path.join(BASE_DIR, "workspace.json"))
 ABSTRACTIONS = AbstractionLibrary(os.path.join(BASE_DIR, "library", "abstractions"))
+
+
+def current_contract_payload() -> dict:
+    resolved = load_current_structure_contracts()
+    return {
+        "specification_ref": resolved["specification_ref"],
+        "specification_set": resolved["specification_set"],
+        "contracts": resolved["contracts"],
+        "index": resolved["index"],
+    }
 
 
 def safe_asset_path(root: str, relative_path: str) -> str:
@@ -86,6 +97,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._file_path(safe_asset_path(IMAGES_DIR, path.removeprefix("/images/")))
             if path == "/api/health":
                 return self._json({"ok": True, "service": "Structure", "version": WORKSPACE_VERSION})
+            if path == "/api/contracts":
+                return self._json({"ok": True, **current_contract_payload()})
             if path == "/api/workspace":
                 return self._json({"ok": True, "workspace": STORE.load()})
             if path == "/api/starting-scene":
