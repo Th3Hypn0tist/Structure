@@ -3,6 +3,7 @@
 import { SDOM } from './webgui/sdom.js';
 import { Vec3, Mat4 } from './webgui/s3d.js';
 import { WorkspaceRead } from './core/workspace.js';
+import { ProjectionSource } from './core/projection_source.js';
 import { AppState } from './core/app_state.js';
 import { Selection } from './core/selection.js';
 
@@ -16,6 +17,12 @@ function $(selector) {
 }
 function status(text) { $('#status').textContent = String(text); }
 function assertWorkspace() { return WorkspaceRead.assertWorkspace(state.workspace); }
+function projectionModel() { return ProjectionSource.current(state); }
+function installProjectionModel(model) {
+  ProjectionSource.assertNotWorkspace(model, state.workspace);
+  return ProjectionSource.install(state, model);
+}
+function clearProjectionModel() { ProjectionSource.clear(state); }
 function viewSettings() { return WorkspaceRead.viewSettings(assertWorkspace()); }
 function cameraSettings() { return WorkspaceRead.cameraSettings(assertWorkspace()); }
 function linkSettings() { return WorkspaceRead.linkSettings(assertWorkspace()); }
@@ -109,10 +116,14 @@ export {
   Vec3,
   Mat4,
   WorkspaceRead,
+  ProjectionSource,
   state,
   $,
   status,
   assertWorkspace,
+  projectionModel,
+  installProjectionModel,
+  clearProjectionModel,
   viewSettings,
   cameraSettings,
   linkSettings,
