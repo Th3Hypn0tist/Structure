@@ -82,7 +82,10 @@ def _other_endpoint_matches(
     return True
 
 
-def _all_links(entities: list[dict[str, Any]], ruleset_index: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+def _all_links(
+    entities: list[dict[str, Any]],
+    ruleset_index: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     for owner in entities:
         for prop in owner["properties"]:
@@ -97,7 +100,51 @@ def _all_links(entities: list[dict[str, Any]], ruleset_index: dict[str, dict[str
     return result
 
 
-def _property_findings(entity: dict[str, Any], node_type_ref: str, node_type_index: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+def _binding_shape_finding(link: dict[str, Any], entity_ids: set[str]) -> dict[str, Any] | None:
+    required_link_ref = link["value"].get("required_link_ref")
+    if required_link_ref is None:
+        return None
+    link_ref = link["property"]["id"]
+    if not isinstance(required_link_ref, dict):
+        return {
+            "kind": "required_link_binding",
+            "link_ref": link_ref,
+            "status": RESULT_INVALID_MODEL,
+            "reason": "required_link_ref_not_object",
+        }
+    if set(required_link_ref) != {"entity_ref", "required_link_id"}:
+        return {
+            "kind": "required_link_binding",
+            "link_ref": link_ref,
+            "status": RESULT_INVALID_MODEL,
+            "reason": "required_link_ref_wrong_shape",
+        }
+    entity_ref = required_link_ref.get("entity_ref")
+    requirement_id = required_link_ref.get("required_link_id")
+    if not isinstance(entity_ref, str) or not entity_ref or entity_ref not in entity_ids:
+        return {
+            "kind": "required_link_binding",
+            "link_ref": link_ref,
+            "status": RESULT_INVALID_MODEL,
+            "reason": "required_link_entity_ref_unresolved",
+            "entity_ref": entity_ref,
+        }
+    if not isinstance(requirement_id, str) or not requirement_id:
+        return {
+            "kind": "required_link_binding",
+            "link_ref": link_ref,
+            "entity_ref": entity_ref,
+            "status": RESULT_INVALID_MODEL,
+            "reason": "required_link_id_invalid",
+        }
+    return None
+
+
+def _property_findings(
+    entity: dict[str, Any],
+    node_type_ref: str,
+    node_type_index: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     counts = Counter(prop["property_type_ref"] for prop in entity["properties"])
 
@@ -153,46 +200,24 @@ def _required_link_findings(
         requirement["id"]: requirement
         for requirement in effective_required_links(node_type_ref, node_type_index)
     }
-    matches_by_requirement: dict[str, list[str]] = {requirement_id: [] for requirement_id in effective}
+    matches_by_requirement: dict[str, list[str]] = {
+        requirement_id: [] for requirement_id in effective
+    }
 
     for link in links:
         required_link_ref = link["value"].get("required_link_ref")
-        if required_link_ref is None:
-            continue
         if not isinstance(required_link_ref, dict):
-            findings.append({
-                "kind": "required_link_binding",
-                "link_ref": link["property"]["id"],
-                "status": RESULT_INVALID_MODEL,
-                "reason": "required_link_ref_not_object",
-            })
-            continue
-        if set(required_link_ref) != {"entity_ref", "required_link_id"}:
-            findings.append({
-                "kind": "required_link_binding",
-                "link_ref": link["property"]["id"],
-                "status": RESULT_INVALID_MODEL,
-                "reason": "required_link_ref_wrong_shape",
-            })
             continue
         if required_link_ref.get("entity_ref") != entity["id"]:
             continue
-
         requirement_id = required_link_ref.get("required_link_id")
         if not isinstance(requirement_id, str) or not requirement_id:
-            findings.append({
-                "kind": "required_link_binding",
-                "link_ref": link["property"]["id"],
-                "entity_ref": entity["id"],
-                "status": RESULT_INVALID_MODEL,
-                "reason": "required_link_id_invalid",
-            })
             continue
 
         requirement = effective.get(requirement_id)
         if requirement is None:
-            # Historical/non-effective bindings are preserved canonical evidence but
-            # contribute zero to current readiness.
+            # A binding valid only in an earlier pinned NodeType context remains
+            # historical canonical evidence and contributes zero to current readiness.
             continue
 
         ruleset = rulesets_by_type.get(requirement["link_type_ref"])
@@ -200,7 +225,10 @@ def _required_link_findings(
             raise ValueError(
                 f"Required Link {requirement_id} link_type_ref does not resolve exactly one Link Ruleset"
             )
-        if link["ruleset"]["id"] != ruleset["id"] or link["value"].get("link_type_ref") != requirement["link_type_ref"]:
+        if (
+            link["ruleset"]["id"] != ruleset["id"]
+            or link["value"].get("link_type_ref") != requirement["link_type_ref"]
+        ):
             findings.append({
                 "kind": "required_link_binding",
                 "link_ref": link["property"]["id"],
@@ -235,7 +263,11 @@ def _required_link_findings(
                 "reason": "opposite_endpoint_unresolved",
             })
             continue
-        if not _other_endpoint_matches(endpoint, requirement.get("other_endpoint"), node_type_index):
+        if not _other_endpoint_matches(
+            endpoint,
+            requirement.get("other_endpoint"),
+            node_type_index,
+        ):
             findings.append({
                 "kind": "required_link_binding",
                 "link_ref": link["property"]["id"],
@@ -302,7 +334,12 @@ def evaluate_readiness(workspace: dict[str, Any]) -> dict[str, Any]:
 
     canonical_index = _canonical_index(entities)
     links = _all_links(entities, ruleset_index)
-    findings: list[dict[str, Any]] = []
+    entity_ids = {entity["id"] for entity in entities}
+    findings = [
+        finding
+        for link in links
+        if (finding := _binding_shape_finding(link, entity_ids)) is not None
+    ]
 
     for entity in entities:
         node_type_ref = entity.get("entity_type_ref")
