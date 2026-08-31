@@ -4,6 +4,10 @@ import copy
 from typing import Any
 
 from server.specification import load_current_structure_contracts
+from server.structure_tree import (
+    canonical_contract_to_structure_tree,
+    canonicalize_structure_tree,
+)
 
 
 PROJECTION_SCOPES = (
@@ -41,6 +45,20 @@ def _property_projection_kind(prop: dict[str, Any]) -> str:
     return "property_side_item"
 
 
+def _canonical_projection_source(document: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Pass a canonical contract through the shared StructureTree boundary.
+
+    Structure's self-view intentionally uses the same canonical-source adapter
+    and canonicalizer boundary as other canonical inputs. StructureTree is
+    disposable derived IR; projection never reads around that boundary.
+    """
+    tree = canonical_contract_to_structure_tree(document)
+    canonical = canonicalize_structure_tree(tree)
+    if canonical != document:
+        raise AssertionError("StructureTree canonical round trip changed self-view contract")
+    return canonical, tree
+
+
 def build_structure_self_projection() -> dict[str, Any]:
     """Create a renderer-neutral derived view of Structure's own CW contracts.
 
@@ -58,13 +76,16 @@ def build_structure_self_projection() -> dict[str, Any]:
     links: list[dict[str, Any]] = []
 
     for scope_index, scope in enumerate(PROJECTION_SCOPES):
-        document = source_contracts[scope]
+        source_document = source_contracts[scope]
+        document, structure_tree = _canonical_projection_source(source_document)
         document_ref = _document_identity(document)
         documents.append({
             "scope": scope,
             "contract_ref": document_ref,
             "contract_version": document["identity"].get("version"),
             "specification_ref": document.get("specification_ref"),
+            "source_kind": structure_tree["source_kind"],
+            "source_digest": structure_tree["source_digest"],
         })
 
         entities = document.get("entities")
