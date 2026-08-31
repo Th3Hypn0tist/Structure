@@ -7,6 +7,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server.abstractions import AbstractionLibrary
+from server.canonical_state import apply_canonical_state, extract_canonical_state
 from server.self_projection import build_structure_self_projection
 from server.specification import load_current_structure_contracts
 from server.test_runner import run_startup_suite
@@ -102,6 +103,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **current_contract_payload()})
             if path == "/api/contracts/projection":
                 return self._json({"ok": True, "projection": build_structure_self_projection()})
+            if path == "/api/canonical-state":
+                return self._json({"ok": True, "canonical_state": extract_canonical_state(STORE.load())})
             if path == "/api/workspace":
                 return self._json({"ok": True, "workspace": STORE.load()})
             if path == "/api/starting-scene":
@@ -120,6 +123,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         path = urllib.parse.urlparse(self.path).path
         try:
+            if path == "/api/canonical-state":
+                current = STORE.load()
+                canonical_state = self._body()
+                workspace = STORE.save(apply_canonical_state(current, canonical_state))
+                return self._json({
+                    "ok": True,
+                    "canonical_state": extract_canonical_state(workspace),
+                })
             if path == "/api/workspace":
                 workspace = STORE.save(self._body())
                 return self._json({"ok": True, "workspace": workspace})
