@@ -7,9 +7,10 @@ import tempfile
 from typing import Any
 
 from server.nodetypes import validate_node_types
+from server.provenance import validate_snapshot_specification_ref
 from server.semantics import validate_color_spaces, validate_properties, validate_rulesets
 
-ABSTRACTION_VERSION = "1.1.0"
+ABSTRACTION_VERSION = "1.2.0"
 _ID = re.compile(r"^[A-Z][A-Z0-9_]{0,127}$")
 
 
@@ -32,7 +33,11 @@ class AbstractionLibrary:
             path = os.path.join(self.directory, filename)
             with open(path, "r", encoding="utf-8") as fh:
                 abstraction = self._validate(json.load(fh))
-            result.append({"id": abstraction["id"], "name": abstraction["name"], "version": abstraction["version"]})
+            result.append({
+                "id": abstraction["id"],
+                "name": abstraction["name"],
+                "version": abstraction["version"],
+            })
         return result
 
     def get(self, abstraction_id: str) -> dict[str, Any]:
@@ -69,7 +74,18 @@ class AbstractionLibrary:
         name = abstraction.get("name")
         if not isinstance(name, str) or not name.strip():
             raise ValueError(f"abstraction {abstraction_id} requires non-empty name")
-        allowed = {"version", "id", "name", "entities", "node_types", "rulesets", "color_spaces"}
+        validate_snapshot_specification_ref(abstraction.get("specification_ref"))
+
+        allowed = {
+            "version",
+            "id",
+            "name",
+            "specification_ref",
+            "entities",
+            "node_types",
+            "rulesets",
+            "color_spaces",
+        }
         extra = set(abstraction) - allowed
         if extra:
             raise ValueError(f"abstraction {abstraction_id} has unsupported fields: {sorted(extra)}")
@@ -102,10 +118,16 @@ class AbstractionLibrary:
             if "entity_type_ref" not in entity:
                 raise ValueError(f"entity {entity_id} requires entity_type_ref")
             entity_type_ref = entity["entity_type_ref"]
-            if entity_type_ref is not None and (not isinstance(entity_type_ref, str) or not entity_type_ref.strip()):
+            if entity_type_ref is not None and (
+                not isinstance(entity_type_ref, str) or not entity_type_ref.strip()
+            ):
                 raise ValueError(f"entity {entity_id}.entity_type_ref must be null or non-empty string")
             position = entity.get("position")
-            if not (isinstance(position, list) and len(position) == 3 and all(isinstance(value, (int, float)) for value in position)):
+            if not (
+                isinstance(position, list)
+                and len(position) == 3
+                and all(isinstance(value, (int, float)) for value in position)
+            ):
                 raise ValueError(f"entity {entity_id} position must be [x,y,z]")
             if not isinstance(entity.get("properties"), list):
                 raise ValueError(f"entity {entity_id} properties must be an array")
