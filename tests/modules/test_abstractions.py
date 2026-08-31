@@ -16,6 +16,7 @@ class AbstractionLibraryTests(unittest.TestCase):
             "version": ABSTRACTION_VERSION,
             "id": "AUTHENTICATION",
             "name": "Authentication",
+            "specification_ref": workspace["specification_ref"],
             "entities": [entity_record("AUTH", entity_type_ref="component", properties=[data_property()])],
             "node_types": copy.deepcopy(workspace["node_types"]),
             "rulesets": copy.deepcopy(workspace["rulesets"]),
@@ -43,6 +44,14 @@ class AbstractionLibraryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             library = AbstractionLibrary(str(Path(directory) / "abstractions"))
             with self.assertRaisesRegex(ValueError, "node_types"):
+                library.publish(abstraction)
+
+    def test_publish_requires_root_specification_provenance(self):
+        abstraction = self.abstraction()
+        del abstraction["specification_ref"]
+        with tempfile.TemporaryDirectory() as directory:
+            library = AbstractionLibrary(str(Path(directory) / "abstractions"))
+            with self.assertRaisesRegex(ValueError, "specification_ref"):
                 library.publish(abstraction)
 
     def test_publish_rejects_view_runtime_authority(self):
