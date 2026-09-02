@@ -83,7 +83,7 @@ def _find_main_map(parsed: list[dict[str, Any]]) -> tuple[str, dict[str, Any]] |
     return matches[0] if len(matches) == 1 else None
 
 
-def _projection_tree(main_map: dict[str, Any]) -> tuple[str, dict[str, list[str]], list[str]]:
+def _projection_tree(main_map: dict[str, Any]) -> tuple[str, dict[str, list[str]], list[str], set[str]]:
     projection = main_map.get("structure_projection")
     if not isinstance(projection, dict):
         raise ValueError("AIGMos Main Abstraction Map requires structure_projection")
@@ -98,11 +98,19 @@ def _projection_tree(main_map: dict[str, Any]) -> tuple[str, dict[str, list[str]
             raise ValueError(f"AIGMos tree children must be string arrays: {parent}")
         tree[parent] = list(children)
 
-    # The reconciled map keeps Universal member lists as explicit structured data
-    # under AIGMos.Meta rather than duplicating them in tree_projection.
+    # Mirrors tools/semantic_graph_linter.py: Universal family heads and the
+    # Composition MetaModules grouping are explicit abstraction heads even
+    # though their member/detail data is stored outside tree_projection.
+    explicit_abstraction_heads: set[str] = set()
     meta = main_map.get("AIGMos", {}).get("Meta", {})
     for entry in meta.get("children", []) if isinstance(meta, dict) else []:
-        if not isinstance(entry, dict) or entry.get("id") != "Universal MetaModules":
+        if not isinstance(entry, dict):
+            continue
+        entry_id = entry.get("id")
+        if entry_id == "Composition MetaModules":
+            explicit_abstraction_heads.add("Composition MetaModules")
+            continue
+        if entry_id != "Universal MetaModules":
             continue
         nested = entry.get("children")
         if not isinstance(nested, dict):
@@ -113,6 +121,7 @@ def _projection_tree(main_map: dict[str, Any]) -> tuple[str, dict[str, list[str]
             if not isinstance(members, list) or not all(isinstance(member, str) and member for member in members):
                 raise ValueError(f"AIGMos Universal family members must be string arrays: {family}")
             tree[family] = list(members)
+            explicit_abstraction_heads.add(family)
 
     root = main_map.get("ecosystem_projection", {}).get("root")
     if not isinstance(root, str) or not root or root not in tree:
@@ -120,7 +129,7 @@ def _projection_tree(main_map: dict[str, Any]) -> tuple[str, dict[str, list[str]
     cross = projection.get("cross_cutting_outside_tree", [])
     if not isinstance(cross, list) or not all(isinstance(item, str) and item for item in cross):
         raise ValueError("AIGMos cross_cutting_outside_tree must be a string array")
-    return root, tree, list(cross)
+    return root, tree, list(cross), explicit_abstraction_heads
 
 
 def _depths(root: str, tree: dict[str, list[str]]) -> dict[str, int]:
@@ -148,16 +157,14 @@ def build_aigmos_repository_projection(
     if main_map_match is None:
         return None
     main_map_path, main_map = main_map_match
-    root, tree, cross_cutting = _projection_tree(main_map)
+    root, tree, cross_cutting, explicit_abstraction_heads = _projection_tree(main_map)
 
     labels: set[str] = set(tree)
     for children in tree.values():
         labels.update(children)
     labels.update(cross_cutting)
 
-    # Same rule as the canonical linter: explicit tree parents plus Universal
-    # family heads are abstractions; the ecosystem navigation root is not.
-    abstraction_heads = set(tree)
+    abstraction_heads = set(tree) | explicit_abstraction_heads
     abstraction_heads.discard(root)
 
     order: list[str] = []
@@ -214,6 +221,15 @@ def build_aigmos_repository_projection(
     if not isinstance(default_visible_child_count, int) or default_visible_child_count < 0:
         raise ValueError("AIGMos default_visible_child_count must be a non-negative integer")
 
+    semantic_node_count: int | str = len(nodes)
+    if any(
+        isinstance(gap, dict)
+        and gap.get("id") == "GAP_STRUCTURE_NODE_RECOUNT"
+        and gap.get("status") == "open"
+        for gap in main_map.get("gaps", [])
+    ):
+        semantic_node_count = "UNRESOLVED"
+
     return {
         "kind": "repository_projection_model",
         "source_id": source_id,
@@ -234,12 +250,8 @@ def build_aigmos_repository_projection(
             "projected_nodes": len(nodes),
             "projected_links": len(links),
             "declared_abstractions": len(abstraction_heads),
-            "semantic_node_count": "UNRESOLVED" if any(
-                isinstance(gap, dict)
-                and gap.get("id") == "GAP_STRUCTURE_NODE_RECOUNT"
-                and gap.get("status") == "open"
-                for gap in main_map.get("gaps", [])
-            ) else len(nodes),
+            "abstractions_including_ecosystem_root": len(abstraction_heads) + 1,
+            "semantic_node_count": semantic_node_count,
             "source_kinds": source_kinds,
         },
     }
