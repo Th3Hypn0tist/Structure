@@ -128,7 +128,10 @@ class Handler(BaseHTTPRequestHandler):
                 payload = self._body()
                 return self._json({
                     "ok": True,
-                    "projection": build_repository_projection(payload.get("files")),
+                    "projection": build_repository_projection(
+                        payload.get("files"),
+                        source_id=payload.get("source_id"),
+                    ),
                 })
             if path == "/api/canonical-state":
                 current = STORE.load()
