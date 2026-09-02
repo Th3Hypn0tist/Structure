@@ -10,6 +10,7 @@ import {
   viewForward, selectionCentroid, gizmoAxisHit, pickEntity,
 } from './scene_view.js';
 import { inspect, updateButtons, toggleSelection } from './ui_controller.js';
+import { StructureRenderBatch } from './structure_render_batch.js';
 
 function selectionBoxElement() { return $('#selectionBox'); }
 function updateSelectionBoxOverlay(box) {
@@ -41,6 +42,28 @@ function entitiesInSelectionBox(box) {
     const center = project(entity.position, vp);
     return center && center[0] >= left && center[0] <= right && center[1] >= top && center[1] <= bottom;
   });
+}
+function clearProjectionSelection() {
+  if (!state.selectedProjectionIds?.size && !state.activeProjectionId) return;
+  state.selectedProjectionIds.clear();
+  state.activeProjectionId = null;
+  StructureRenderBatch.invalidate('projection_selection_cleared');
+}
+function selectProjectionNode(node, toggle = false) {
+  if (!node?.projection_id) throw new Error('projection selection requires projection_id');
+  clearSelection();
+  inspect();
+  updateButtons();
+  if (toggle) {
+    if (state.selectedProjectionIds.has(node.projection_id)) state.selectedProjectionIds.delete(node.projection_id);
+    else state.selectedProjectionIds.add(node.projection_id);
+  } else {
+    state.selectedProjectionIds.clear();
+    state.selectedProjectionIds.add(node.projection_id);
+  }
+  state.activeProjectionId = state.selectedProjectionIds.has(node.projection_id) ? node.projection_id : (state.selectedProjectionIds.values().next().value ?? null);
+  StructureRenderBatch.invalidate('projection_selection_changed');
+  status(`${state.selectedProjectionIds.size} source node${state.selectedProjectionIds.size === 1 ? '' : 's'} selected · ${node.canonical_ref || node.label || node.projection_id}`);
 }
 function beginOrbit(clientX, clientY) {
   const target = cameraReference();
@@ -118,10 +141,16 @@ canvas.addEventListener('mousedown', event => {
   if (event.button === 2) { beginOrbit(event.clientX, event.clientY); return; }
   if (event.button !== 0) return;
   const entity = pickEntity(event.clientX, event.clientY);
+  const sourceNode = entity ? null : maybeService('workspaceSources', 'pickNodeAt', event.clientX, event.clientY);
   // Modifier clicks are unambiguously selection gestures. Give them priority
   // over a gizmo axis that may overlap a selected Entity in screen space.
   if (!state.linkSource && entity && (event.ctrlKey || event.shiftKey)) {
+    clearProjectionSelection();
     toggleSelection(entity.id);
+    return;
+  }
+  if (!state.linkSource && sourceNode) {
+    selectProjectionNode(sourceNode, event.ctrlKey || event.shiftKey);
     return;
   }
   const axis = gizmoAxisHit(event.clientX, event.clientY);
@@ -147,6 +176,7 @@ canvas.addEventListener('mousedown', event => {
     state.lastPointer = [event.clientX, event.clientY];
     return;
   }
+  clearProjectionSelection();
   setSelection([entity.id]);
   inspect();
   updateButtons();
@@ -160,7 +190,10 @@ window.addEventListener('mouseup', event => {
     clearSelectionBoxOverlay();
     if (event.button === 0) {
       const ids = entitiesInSelectionBox(box).map(entity => entity.id);
-      if (ids.length) toggleSelection(ids);
+      if (ids.length) {
+        clearProjectionSelection();
+        toggleSelection(ids);
+      }
       status(`box toggled ${ids.length} nodes`);
     }
     return;
@@ -170,6 +203,7 @@ window.addEventListener('mouseup', event => {
     state.pan = null;
     if (click && event.button === 0 && !event.ctrlKey && !event.shiftKey && !state.linkSource) {
       clearSelection();
+      clearProjectionSelection();
       inspect();
       updateButtons();
     }
@@ -253,4 +287,4 @@ function tick(time) {
   requestAnimationFrame(tick);
 }
 
-export { entitiesInSelectionBox, beginOrbit, updateOrbit, beginAxisDrag, tick };
+export { entitiesInSelectionBox, beginOrbit, updateOrbit, beginAxisDrag, clearProjectionSelection, selectProjectionNode, tick };
