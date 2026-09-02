@@ -7,11 +7,18 @@ from typing import Any
 
 from server.repository_projection import MAX_FILE_CHARS, RepositoryProjectionError
 
-CODE_SUFFIXES = {
-    ".py", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx",
-    ".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh",
-    ".cs", ".java", ".kt", ".kts", ".go", ".rs", ".php", ".hgi",
+TARGET_LANG_BY_SUFFIX = {
+    ".py": "python",
+    ".js": "js", ".mjs": "js", ".cjs": "js", ".jsx": "jsx",
+    ".ts": "ts", ".tsx": "tsx",
+    ".html": "html", ".htm": "html", ".css": "css",
+    ".c": "c", ".h": "c_header",
+    ".cc": "cpp", ".cpp": "cpp", ".cxx": "cpp", ".hpp": "cpp_header", ".hh": "cpp_header",
+    ".cs": "csharp",
+    ".java": "java", ".kt": "kotlin", ".kts": "kotlin",
+    ".go": "go", ".rs": "rust", ".php": "php", ".hgi": "hgi",
 }
+CODE_SUFFIXES = set(TARGET_LANG_BY_SUFFIX)
 MAX_CODEBASE_FILES = 5000
 
 
@@ -39,6 +46,14 @@ def _id(source_id: str, kind: str, value: str) -> str:
     return f"source:{source_id}:code:{kind}:{digest}"
 
 
+def _target_lang(path: str) -> str:
+    suffix = PurePosixPath(path).suffix.lower()
+    value = TARGET_LANG_BY_SUFFIX.get(suffix)
+    if value is None:
+        raise RepositoryProjectionError(f"unsupported code target language for {path}")
+    return value
+
+
 def _function_events(path: str, text: str) -> list[dict[str, Any]]:
     suffix = PurePosixPath(path).suffix.lower()
     patterns: list[tuple[str, re.Pattern[str]]] = []
@@ -60,9 +75,7 @@ def _function_events(path: str, text: str) -> list[dict[str, Any]]:
             ("function", re.compile(r"^\s*(?:async\s+)?function\s+([A-Za-z_]\w*)\s*\(", re.MULTILINE)),
             ("python_def", re.compile(r"^\s*(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(", re.MULTILINE)),
         ]
-    else:
-        # Mechanical C-family declaration/definition detector. It intentionally
-        # excludes control-flow keywords and does not infer domain semantics.
+    elif suffix not in {".html", ".htm", ".css"}:
         patterns = [("c_family_function", re.compile(
             r"^\s*(?!(?:if|for|while|switch|catch)\s*\()"
             r"(?:(?:public|protected|private|static|virtual|override|final|abstract|async|extern|inline|constexpr|synchronized)\s+)*"
@@ -86,6 +99,7 @@ def _function_events(path: str, text: str) -> list[dict[str, Any]]:
                 "materialized": True,
                 "line": line,
                 "syntax": syntax,
+                "target_lang": _target_lang(path),
                 "provenance": path,
             })
     events.sort(key=lambda item: (item["line"], item["label"]))
@@ -115,6 +129,11 @@ def _import_specs(path: str, text: str) -> list[tuple[str, str, int]]:
         collect("go_import", re.compile(r"^\s*import\s+[\"`]([^\"`]+)[\"`]", re.MULTILINE))
     elif suffix == ".php":
         collect("php_include", re.compile(r"\b(?:include|include_once|require|require_once)\s*\(?\s*[\"']([^\"']+)[\"']", re.IGNORECASE))
+    elif suffix in {".html", ".htm"}:
+        collect("html_script_src", re.compile(r"<script[^>]+src=[\"']([^\"']+)[\"']", re.IGNORECASE))
+        collect("html_stylesheet_href", re.compile(r"<link[^>]+href=[\"']([^\"']+)[\"'][^>]*>", re.IGNORECASE))
+    elif suffix == ".css":
+        collect("css_import", re.compile(r"@import\s+(?:url\()?\s*[\"']([^\"']+)[\"']", re.IGNORECASE))
     return specs
 
 
@@ -170,7 +189,7 @@ def _resolve_import(importer: str, spec: str, available: set[str]) -> str | None
             module_path = PurePosixPath(*[part for part in module.split(".") if part])
             add(module_path)
             candidates.append(str(module_path / "__init__.py"))
-    elif suffix in {".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh", ".php"}:
+    elif suffix in {".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh", ".php", ".html", ".htm", ".css"}:
         add(parent / spec)
         add(PurePosixPath(spec))
     elif suffix in {".java", ".kt", ".kts"}:
@@ -255,10 +274,13 @@ def build_codebase_projection(files: Any, *, source_id: str) -> dict[str, Any]:
         })
 
     function_count = 0
+    language_counts: dict[str, int] = {}
     for order, (path, content) in enumerate(normalized):
         projection_id = _id(source_id, "file", path)
         projection_by_path[path] = projection_id
         parts = PurePosixPath(path).parts
+        target_lang = _target_lang(path)
+        language_counts[target_lang] = language_counts.get(target_lang, 0) + 1
         event_surfaces = _function_events(path, content)
         function_count += len(event_surfaces)
         nodes.append({
@@ -271,6 +293,8 @@ def build_codebase_projection(files: Any, *, source_id: str) -> dict[str, Any]:
             "structural_kind": "code_entity",
             "semantic_status": "code",
             "semantic_node": True,
+            "target_lang": target_lang,
+            "properties": {"target_lang": target_lang},
             "event_coverage": "MATERIALIZED",
             "event_surfaces": event_surfaces,
             "layout_slot": {"group": top_groups[parts[0]], "depth": len(parts), "order": order},
@@ -280,12 +304,11 @@ def build_codebase_projection(files: Any, *, source_id: str) -> dict[str, Any]:
             "source_kind": "code_file",
             "canonical": False,
             "contract_format": None,
+            "target_lang": target_lang,
             "unresolved_count": 0,
             "function_events": len(event_surfaces),
         })
 
-    # Source-tree containment is structural evidence for code organization. It
-    # affects hierarchy/placement but does not create canonical domain semantics.
     for directory in directories:
         parent = str(PurePosixPath(directory).parent)
         if parent not in {"", "."} and parent in projection_by_path:
@@ -351,6 +374,8 @@ def build_codebase_projection(files: Any, *, source_id: str) -> dict[str, Any]:
             "directory_is_structural_hierarchy": True,
             "function_is_event_property": True,
             "import_is_dependency_link": True,
+            "target_lang_is_per_file": True,
+            "mixed_language_codebases_supported": True,
             "no_domain_inference": True,
         },
         "summary": {
@@ -365,6 +390,7 @@ def build_codebase_projection(files: Any, *, source_id: str) -> dict[str, Any]:
             "unresolved_imports": unresolved_imports,
             "event_surfaces": function_count,
             "declared_abstractions": 0,
+            "target_languages": language_counts,
             "source_kinds": {"code_file": len(files_out), "code_directory": len(directories)},
         },
     }
