@@ -90,7 +90,7 @@ const settings = h('aside', { id: 'settings', hidden: true }, [
   label('FOV ', [input({ id: 'fov', type: 'range', min: '15', max: '170', value: '60' }), output({ id: 'fovValue', value: '60°', text: '60°' })]),
   label('Move speed ', input({ id: 'moveSpeed', type: 'number', min: '0.1', step: '0.1', value: '6' })),
   label('Mouse sensitivity ', input({ id: 'mouseSensitivity', type: 'number', min: '0.0001', step: '0.0001', value: '0.0025' })),
-  label('Wheel zoom speed ', input({ id: 'wheelZoomSpeed', type: 'number', min: '0.01', step: '0.01', value: '0.15' })),
+  label('Wheel zoom speed ', input({ id: 'wheelZoomSpeed', type: 'number', min: '0.001', step: '0.001', value: '0.015' })),
   label('Drag reference speed ', input({ id: 'dragPanSpeed', type: 'number', min: '0.001', step: '0.001', value: '0.01' })),
   button('Set current camera as default', { id: 'setCameraDefault' }),
   button('Reset to default camera', { id: 'resetCamera' }),
