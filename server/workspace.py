@@ -38,7 +38,7 @@ DEFAULT_WORKSPACE: dict[str, Any] = {
             "fov": 60.0,
             "movement_speed": 6.0,
             "mouse_sensitivity": 0.0025,
-            "wheel_zoom_speed": 0.05,
+            "wheel_zoom_speed": 0.015,
             "drag_pan_speed": 0.01,
             "near_clip": 0.05,
             "far_clip": 1000.0,
