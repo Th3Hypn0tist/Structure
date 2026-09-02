@@ -70,30 +70,30 @@ async function loadDirectory(fileList) {
 function installControls() {
   const toolbar = $('#toolbar');
   const loadButton = SDOM.button('Load Repo', { id: 'loadRepo', title: 'Read .json and .md files from a repository directory' });
-  const exitButton = SDOM.button('Workspace', { id: 'exitRepo', hidden: true, title: 'Return to canonical workspace view' });
+  const exitButton = SDOM.button('Exit Repo', { id: 'exitRepo', title: 'Return to canonical workspace view' });
   const picker = SDOM.input({
     id: 'repoDirectory',
     type: 'file',
     multiple: true,
-    hidden: true,
     attrs: { webkitdirectory: '', directory: '', accept: '.json,.md,application/json,text/markdown' },
   });
-  const settings = $('#settingsButton');
-  toolbar.insertBefore(loadButton, settings);
-  toolbar.insertBefore(exitButton, settings);
+
+  const exportButton = $('#exportCw');
+  toolbar.insertBefore(loadButton, exportButton);
+  toolbar.insertBefore(exitButton, exportButton);
   toolbar.appendChild(picker);
+  exitButton.hidden = true;
+  picker.hidden = true;
 
   loadButton.onclick = () => picker.click();
   exitButton.onclick = () => {
     deactivate();
     exitButton.hidden = true;
-    loadButton.hidden = false;
   };
   picker.onchange = async () => {
     try {
       if (!picker.files?.length) return;
       await loadDirectory(picker.files);
-      loadButton.hidden = true;
       exitButton.hidden = false;
     } catch (error) {
       reportStructureError(error, { type: 'repository_load' });
