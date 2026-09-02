@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+from pathlib import PurePosixPath
+from typing import Any
+
+from server.aigmos_repository_adapter import build_aigmos_repository_projection
+from server.repository_projection import (
+    MAX_FILES,
+    SUPPORTED_SUFFIXES,
+    RepositoryProjectionError,
+    build_repository_projection as build_generic_repository_projection,
+)
+
+
+def _safe_path(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise RepositoryProjectionError("repository file path must be a non-empty string")
+    normalized = value.replace("\\", "/").strip()
+    path = PurePosixPath(normalized)
+    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+        raise RepositoryProjectionError(f"repository file path must be relative and normalized: {value!r}")
+    return str(path)
+
+
+def build_repository_projection(files: Any, *, source_id: str) -> dict[str, Any]:
+    if not isinstance(files, list):
+        raise RepositoryProjectionError("repository projection requires files array")
+    if len(files) > MAX_FILES:
+        raise RepositoryProjectionError(f"repository projection supports at most {MAX_FILES} files per load")
+
+    normalized: list[tuple[str, str]] = []
+    skipped: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for item in files:
+        if not isinstance(item, dict):
+            raise RepositoryProjectionError("repository file entry must be an object")
+        path = _safe_path(item.get("path"))
+        if path in seen:
+            raise RepositoryProjectionError(f"duplicate repository file path: {path}")
+        seen.add(path)
+        suffix = PurePosixPath(path).suffix.lower()
+        if suffix not in SUPPORTED_SUFFIXES:
+            skipped.append({"path": path, "reason": "unsupported_file_type"})
+            continue
+        content = item.get("content")
+        if not isinstance(content, str):
+            raise RepositoryProjectionError(f"repository file {path} content must be text")
+        normalized.append((path, content))
+    normalized.sort(key=lambda item: item[0].lower())
+
+    aigmos = build_aigmos_repository_projection(
+        normalized,
+        source_id=source_id,
+        selected_files=len(files),
+        skipped=skipped,
+    )
+    if aigmos is not None:
+        return aigmos
+    return build_generic_repository_projection(files, source_id=source_id)
