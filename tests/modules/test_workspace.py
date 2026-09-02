@@ -35,6 +35,48 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(saved, original)
         self.assertEqual(loaded, original)
 
+    def test_workspace_sources_are_persisted_as_descriptors_only(self):
+        workspace = workspace_fixture()
+        workspace["sources"] = [{
+            "id": "repo:aigmos-docs",
+            "name": "AIGMos_docs",
+            "source_type": "repository",
+            "adapter": "repository-auto",
+            "read_only": True,
+            "visible": True,
+        }]
+        validated = self.validate(workspace)
+        self.assertEqual(validated["sources"], workspace["sources"])
+        self.assertNotIn("files", validated["sources"][0])
+        self.assertNotIn("projection", validated["sources"][0])
+        self.assertNotIn("path", validated["sources"][0])
+
+    def test_workspace_supports_multiple_repository_sources(self):
+        workspace = workspace_fixture()
+        workspace["sources"] = [
+            {"id": "repo:a", "name": "A", "source_type": "repository", "adapter": "repository-auto", "read_only": True, "visible": True},
+            {"id": "repo:b", "name": "B", "source_type": "repository", "adapter": "repository-auto", "read_only": True, "visible": False},
+        ]
+        validated = self.validate(workspace)
+        self.assertEqual([source["id"] for source in validated["sources"]], ["repo:a", "repo:b"])
+
+    def test_workspace_source_registry_has_no_legacy_shapes(self):
+        workspace = workspace_fixture()
+        workspace["sources"] = [{"id": "repo:a", "name": "A", "source_type": "repository", "adapter": "repository-auto", "read_only": True, "visible": True, "projection": {}}]
+        with self.assertRaisesRegex(ValueError, "unsupported fields"):
+            self.validate(workspace)
+        workspace = workspace_fixture()
+        del workspace["sources"]
+        with self.assertRaisesRegex(ValueError, "workspace.sources"):
+            self.validate(workspace)
+
+    def test_duplicate_workspace_source_ids_are_invalid(self):
+        workspace = workspace_fixture()
+        source = {"id": "repo:a", "name": "A", "source_type": "repository", "adapter": "repository-auto", "read_only": True, "visible": True}
+        workspace["sources"] = [source, copy.deepcopy(source)]
+        with self.assertRaisesRegex(ValueError, "duplicate workspace source id"):
+            self.validate(workspace)
+
     def test_save_validation_does_not_infer_or_enrich_semantics(self):
         workspace = workspace_fixture()
         workspace["entities"] = [entity_record("ORDER_SERVICE", "Order Service")]
