@@ -1,5 +1,6 @@
 // Read-only renderer for repository projections mounted into a Workspace.
 import { Drawing } from './drawing.js';
+import { state } from './structure_runtime.js';
 
 function slotPosition(slot, groupOffset = 0) {
   if (!slot || typeof slot !== 'object') throw new Error('repository projection node requires layout_slot');
@@ -14,6 +15,7 @@ function slotPosition(slot, groupOffset = 0) {
 }
 
 function nodeColor(node) {
+  if (state.selectedProjectionIds?.has(node.projection_id)) return [.95, .82, .18];
   if (node.semantic_status === 'unresolved') return [.95, .45, .08];
   if (node.structural_kind === 'file') return [.28, .33, .42];
   if (node.semantic_status === 'canonical') return [.16, .42, .68];
