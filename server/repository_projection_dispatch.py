@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 from typing import Any
 
+from server.aigmos_coverage_projection import apply_coverage_sweep_abstraction_evidence
 from server.aigmos_repository_adapter import build_aigmos_repository_projection
 from server.repository_projection import (
     MAX_FILES,
@@ -55,5 +56,5 @@ def build_repository_projection(files: Any, *, source_id: str) -> dict[str, Any]
         skipped=skipped,
     )
     if aigmos is not None:
-        return aigmos
+        return apply_coverage_sweep_abstraction_evidence(aigmos, normalized)
     return build_generic_repository_projection(files, source_id=source_id)
