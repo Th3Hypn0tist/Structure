@@ -12,12 +12,13 @@ from server.semantics import DEFAULT_COLOR_SPACES, DEFAULT_RULESETS, validate_co
 from server.spatial import validate_spatial_entities
 from server.starting_scene import starting_entities
 
-WORKSPACE_VERSION = "0.5.0"
+WORKSPACE_VERSION = "0.6.0"
 
 DEFAULT_WORKSPACE: dict[str, Any] = {
     "version": WORKSPACE_VERSION,
     "specification_ref": current_structure_specification_ref(),
     "entities": [],
+    "sources": [],
     "node_types": copy.deepcopy(DEFAULT_NODE_TYPES),
     "rulesets": copy.deepcopy(DEFAULT_RULESETS),
     "color_spaces": copy.deepcopy(DEFAULT_COLOR_SPACES),
@@ -101,6 +102,39 @@ def _require_vector(parent: dict[str, Any], field: str, context: str) -> list[fl
     if not (isinstance(value, list) and len(value) == 3 and all(isinstance(item, (int, float)) for item in value)):
         raise ValueError(f"{context}.{field} must be [x,y,z]")
     return [float(item) for item in value]
+
+
+def _validate_sources(sources: list[Any]) -> None:
+    allowed_fields = {"id", "name", "source_type", "adapter", "read_only", "visible"}
+    required_fields = allowed_fields
+    seen: set[str] = set()
+    for source in sources:
+        if not isinstance(source, dict):
+            raise ValueError("workspace.sources entries must be objects")
+        missing = required_fields - set(source)
+        if missing:
+            raise ValueError(f"workspace source missing required fields: {sorted(missing)}")
+        extra = set(source) - allowed_fields
+        if extra:
+            raise ValueError(f"workspace source has unsupported fields: {sorted(extra)}")
+        source_id = source["id"]
+        if not isinstance(source_id, str) or not source_id:
+            raise ValueError("workspace source id must be a non-empty string")
+        if source_id in seen:
+            raise ValueError(f"duplicate workspace source id: {source_id}")
+        seen.add(source_id)
+        name = source["name"]
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"workspace source {source_id}.name must be a non-empty string")
+        if source["source_type"] != "repository":
+            raise ValueError(f"workspace source {source_id}.source_type is unsupported: {source['source_type']}")
+        adapter = source["adapter"]
+        if not isinstance(adapter, str) or not adapter.strip():
+            raise ValueError(f"workspace source {source_id}.adapter must be a non-empty string")
+        if source["read_only"] is not True:
+            raise ValueError(f"workspace source {source_id}.read_only must be true")
+        if not isinstance(source["visible"], bool):
+            raise ValueError(f"workspace source {source_id}.visible must be boolean")
 
 
 def _validate_entity(entity: dict[str, Any]) -> None:
@@ -211,6 +245,7 @@ class WorkspaceStore:
 
         validate_snapshot_specification_ref(data.get("specification_ref"))
         entities = _require_array(data, "entities", "workspace")
+        sources = _require_array(data, "sources", "workspace")
         node_types = _require_array(data, "node_types", "workspace")
         rulesets = _require_array(data, "rulesets", "workspace")
         color_spaces = _require_array(data, "color_spaces", "workspace")
@@ -219,6 +254,7 @@ class WorkspaceStore:
         if "view" in data:
             raise ValueError("workspace.view is removed; active projection belongs to settings.view_defaults.ruleset_ref")
 
+        _validate_sources(sources)
         validate_node_types(node_types)
         seen: set[str] = set()
         for entity in entities:
