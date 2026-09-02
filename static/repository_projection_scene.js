@@ -1,4 +1,4 @@
-// Read-only renderer for repository projections mounted into a Workspace.
+// Read-only renderer for repository and codebase projections mounted into a Workspace.
 import { Drawing } from './drawing.js';
 import { state } from './structure_runtime.js';
 
@@ -12,6 +12,13 @@ function slotPosition(slot, groupOffset = 0) {
   const row = Math.floor(order / 9);
   const lane = order % 9;
   return [(group + groupOffset) * 12 + depth * 2.6, 2.2 + lane * 1.35, -row * 2.1];
+}
+
+function projectionPosition(node, groupOffset = 0) {
+  const base = slotPosition(node.layout_slot, groupOffset);
+  const offset = state.projectionPositionOffsets?.get(node.projection_id) || [0, 0, 0];
+  if (!Array.isArray(offset) || offset.length !== 3 || !offset.every(Number.isFinite)) throw new Error(`invalid projection position offset: ${node.projection_id}`);
+  return [base[0] + offset[0], base[1] + offset[1], base[2] + offset[2]];
 }
 
 function nodeColor(node) {
@@ -41,12 +48,16 @@ function textWidth(text, height) {
 
 function buildScene(model, groupOffset = 0) {
   if (!model || model.kind !== 'repository_projection_model') throw new Error('repository renderer requires repository_projection_model');
-  const nodes = model.nodes.map(node => ({
-    ...node,
-    render_id: node.projection_id,
-    position: slotPosition(node.layout_slot, groupOffset),
-    half_size: node.structural_kind === 'file' ? [.95, .42, .18] : [.72, .34, .16],
-  }));
+  const nodes = model.nodes.map(node => {
+    const position = projectionPosition(node, groupOffset);
+    state.selectedProjectionPositions?.set(node.projection_id, position);
+    return {
+      ...node,
+      render_id: node.projection_id,
+      position,
+      half_size: node.structural_kind === 'file' ? [.95, .42, .18] : [.72, .34, .16],
+    };
+  });
   const byId = new Map(nodes.map(node => [node.projection_id, node]));
   const links = model.links.map(link => {
     const source = byId.get(link.source_projection_id);
@@ -99,4 +110,4 @@ function drawProjectionModel(model, groupOffset = 0) {
   return drawScene(buildScene(model, groupOffset));
 }
 
-export const RepositoryProjectionScene = Object.freeze({ buildScene, drawScene, drawProjectionModel, slotPosition, textWidth, linkColor, eventColor });
+export const RepositoryProjectionScene = Object.freeze({ buildScene, drawScene, drawProjectionModel, slotPosition, projectionPosition, textWidth, linkColor, eventColor });
