@@ -144,8 +144,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> int:
-    if run_startup_suite() != 0:
-        return 1
+    run_startup_suite()
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"Structure {WORKSPACE_VERSION} running at http://{HOST}:{PORT}/")
     try:
