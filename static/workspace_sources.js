@@ -1,5 +1,5 @@
 // Workspace source registry: 0..N read-only repository sources mounted beside the editable local model.
-import { SDOM, $, status, fetchJson, assertWorkspace } from './structure_runtime.js';
+import { SDOM, $, status, fetchJson, assertWorkspace, state } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 import { RepositoryProjectionScene } from './repository_projection_scene.js';
@@ -9,6 +9,7 @@ const SUPPORTED = new Set(['.json', '.md']);
 const projections = new Map();
 const attachedFiles = new Map();
 let pickerTargetSourceId = null;
+let observedWorkspace = null;
 
 function suffix(path) {
   const dot = path.lastIndexOf('.');
@@ -203,16 +204,33 @@ function sourceRow(source) {
 
 function renderSourcesPanel() {
   const list = $('#workspaceSourcesList');
-  if (!list) return;
+  if (!list || !state.workspace) return;
   const sources = assertWorkspace().sources;
   SDOM.replace(list, sources.length ? sources.map(sourceRow) : SDOM.h('div', { text: 'No workspace sources' }));
   const stats = sourceStats();
   $('#workspaceSourcesSummary').textContent = `${stats.total} sources · ${stats.attached} attached · ${stats.visible} visible · ${stats.nodes} nodes · ${stats.abstractions} abstractions`;
 }
 
+function resetTransientSourcesForWorkspace(workspace) {
+  observedWorkspace = workspace;
+  projections.clear();
+  attachedFiles.clear();
+  StructureRenderBatch.invalidate('workspace_sources_workspace_replaced');
+  renderSourcesPanel();
+}
+
+function observeWorkspace() {
+  if (!state.workspace || state.workspace === observedWorkspace) return;
+  resetTransientSourcesForWorkspace(state.workspace);
+}
+
 function installUi() {
+  observedWorkspace = state.workspace;
   const toolbar = $('#toolbar');
   const exportButton = $('#exportCw');
+  const loadWorkspace = $('#load');
+  loadWorkspace.textContent = 'Load Workspace';
+  loadWorkspace.title = 'Load a saved Structure Workspace';
   const addButton = SDOM.button('Add Repo', { id: 'addRepositorySource', title: 'Add a repository as a read-only Workspace source' });
   const sourcesButton = SDOM.button('Sources', { id: 'workspaceSourcesButton', title: 'Manage Workspace sources' });
   const picker = SDOM.input({ id: 'workspaceSourcePicker', type: 'file', multiple: true, hidden: true, attrs: { webkitdirectory: '', directory: '', accept: '.json,.md,application/json,text/markdown' } });
@@ -255,13 +273,7 @@ function installUi() {
   renderSourcesPanel();
 }
 
-function workspaceReplaced() {
-  projections.clear();
-  attachedFiles.clear();
-  StructureRenderBatch.invalidate('workspace_sources_workspace_replaced');
-  renderSourcesPanel();
-}
-
+StructureRenderPipeline.addBeforeFrame('workspace-source-lifecycle', observeWorkspace, -100);
 StructureRenderPipeline.addPass('workspace-sources', drawSources, 100);
 window.addEventListener('load', installUi, { once: true });
 
@@ -272,7 +284,7 @@ export const WorkspaceSources = Object.freeze({
   setSourceVisible,
   fitSourcesToView,
   renderSourcesPanel,
-  workspaceReplaced,
+  resetTransientSourcesForWorkspace,
   stats: sourceStats,
   projections,
 });
