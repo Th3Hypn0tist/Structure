@@ -103,12 +103,14 @@ canvas.addEventListener('dblclick', event => {
 canvas.addEventListener('wheel', event => {
   if (!state.workspace) return;
   event.preventDefault();
-  const step = Math.sign(event.deltaY) * WorkspaceRead.requiredNumber(cameraSettings(), 'wheel_zoom_speed', 'settings.camera_defaults');
+  const zoomSpeed = WorkspaceRead.requiredNumber(cameraSettings(), 'wheel_zoom_speed', 'settings.camera_defaults');
   const target = cameraReference();
   const offset = V.sub(assertWorkspace().camera.position, target);
   const distance = V.length(offset);
   if (distance <= 1e-6) throw new Error('camera cannot zoom from its reference point');
-  assertWorkspace().camera.position = V.add(target, V.mul(V.norm(offset), Math.max(.25, distance + step)));
+  const direction = Math.sign(event.deltaY);
+  const nextDistance = Math.max(.25, distance * Math.exp(direction * zoomSpeed));
+  assertWorkspace().camera.position = V.add(target, V.mul(V.norm(offset), nextDistance));
   syncCameraAnglesToActive();
 }, { passive: false });
 canvas.addEventListener('mousedown', event => {
