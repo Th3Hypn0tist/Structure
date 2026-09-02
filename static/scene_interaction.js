@@ -97,10 +97,23 @@ function beginAxisDrag(axis, clientX, clientY) {
   const dy = (tip[1] - origin[1]) / density;
   const pixels = Math.hypot(dx, dy);
   if (pixels < 2) { status(`axis ${axis.toUpperCase()} is nearly point-on; rotate camera to drag`); return; }
+
+  const projectionStarts = new Map();
+  const projectionStartOffsets = new Map();
+  for (const id of state.selectedProjectionIds || []) {
+    const position = state.selectedProjectionPositions?.get(id);
+    if (!Array.isArray(position) || position.length !== 3) continue;
+    projectionStarts.set(id, [...position]);
+    const offset = state.projectionPositionOffsets?.get(id) || [0, 0, 0];
+    projectionStartOffsets.set(id, [...offset]);
+  }
+
   state.dragAxis = {
     axisIndex: { x: 0, y: 1, z: 2 }[axis], total: 0,
     screenDirection: [dx / pixels, dy / pixels], worldPerPixel: 1 / pixels,
     startPositions: new Map(assertWorkspace().entities.filter(entity => state.selected.has(entity.id)).map(entity => [entity.id, [...entity.position]])),
+    projectionStarts,
+    projectionStartOffsets,
   };
   state.lastPointer = [clientX, clientY];
 }
@@ -149,14 +162,14 @@ canvas.addEventListener('mousedown', event => {
     toggleSelection(entity.id);
     return;
   }
-  if (!state.linkSource && sourceNode) {
-    selectProjectionNode(sourceNode, event.ctrlKey || event.shiftKey);
-    return;
-  }
   const axis = gizmoAxisHit(event.clientX, event.clientY);
-  if (axis && state.selected.size) {
+  if (axis && (state.selected.size || state.selectedProjectionIds?.size)) {
     if (state.lookAtEntityId && state.selected.has(state.lookAtEntityId)) detachLookAtReference();
     beginAxisDrag(axis, event.clientX, event.clientY);
+    return;
+  }
+  if (!state.linkSource && sourceNode) {
+    selectProjectionNode(sourceNode, event.ctrlKey || event.shiftKey);
     return;
   }
   if (state.linkSource) {
@@ -244,7 +257,7 @@ window.addEventListener('mousemove', event => {
     state.hovered = null;
     return;
   }
-  if (state.dragAxis && state.selected.size) {
+  if (state.dragAxis && (state.selected.size || state.selectedProjectionIds?.size)) {
     const dx = event.clientX - state.lastPointer[0];
     const dy = event.clientY - state.lastPointer[1];
     const screenDelta = dx * state.dragAxis.screenDirection[0] + dy * state.dragAxis.screenDirection[1];
@@ -256,8 +269,17 @@ window.addEventListener('mousemove', event => {
       const raw = start[state.dragAxis.axisIndex] + state.dragAxis.total;
       entity.position[state.dragAxis.axisIndex] = viewSettings().snap_to_grid ? Math.round(raw / spacing) * spacing : raw;
     }
+    for (const [id, start] of state.dragAxis.projectionStarts || []) {
+      const startOffset = state.dragAxis.projectionStartOffsets.get(id) || [0, 0, 0];
+      const raw = start[state.dragAxis.axisIndex] + state.dragAxis.total;
+      const desired = viewSettings().snap_to_grid ? Math.round(raw / spacing) * spacing : raw;
+      const nextOffset = [...startOffset];
+      nextOffset[state.dragAxis.axisIndex] = startOffset[state.dragAxis.axisIndex] + (desired - start[state.dragAxis.axisIndex]);
+      state.projectionPositionOffsets.set(id, nextOffset);
+    }
     state.lastPointer = [event.clientX, event.clientY];
-    inspect();
+    StructureRenderBatch.invalidate('selection_axis_drag');
+    if (state.selected.size) inspect();
     return;
   }
   if (event.target !== canvas) { state.hovered = null; return; }
