@@ -184,7 +184,7 @@ class WorkspaceStore:
 
     def load(self) -> dict[str, Any]:
         if not os.path.exists(self.path):
-            raise FileNotFoundError(f"workspace not found: {self.path}")
+            return self._validate(starting_workspace())
         with open(self.path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
         return self._validate(data)
