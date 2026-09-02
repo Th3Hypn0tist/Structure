@@ -8,6 +8,8 @@ const state = {
   projectionModel: null,
   selected: new Set(),
   activeEntityId: null,
+  selectedProjectionIds: new Set(),
+  activeProjectionId: null,
   lookAtEntityId: null,
   hovered: null,
   keys: new Set(),
