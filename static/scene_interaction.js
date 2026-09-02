@@ -86,11 +86,19 @@ canvas.addEventListener('contextmenu', event => event.preventDefault());
 canvas.addEventListener('dblclick', event => {
   if (!state.workspace || event.button !== 0) return;
   const entity = pickEntity(event.clientX, event.clientY);
-  if (!entity) return;
-  state.lookAtEntityId = entity.id;
-  assertWorkspace().camera.reference = [...entity.position];
+  if (entity) {
+    state.lookAtEntityId = entity.id;
+    assertWorkspace().camera.reference = [...entity.position];
+    syncCameraAnglesToActive();
+    status(`lookAt: ${entity.id}`);
+    return;
+  }
+  const sourceNode = maybeService('workspaceSources', 'pickNodeAt', event.clientX, event.clientY);
+  if (!sourceNode) return;
+  state.lookAtEntityId = null;
+  assertWorkspace().camera.reference = [...sourceNode.position];
   syncCameraAnglesToActive();
-  status(`lookAt: ${entity.id}`);
+  status(`lookAt: ${sourceNode.canonical_ref || sourceNode.label || sourceNode.projection_id}`);
 });
 canvas.addEventListener('wheel', event => {
   if (!state.workspace) return;
