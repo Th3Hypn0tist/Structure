@@ -4,6 +4,7 @@ import {
   SDOM, $, status, fetchJson, installProjectionModel, clearProjectionModel, assertWorkspace,
 } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
+import { StructureRenderBatch } from './structure_render_batch.js';
 import { RepositoryProjectionScene } from './repository_projection_scene.js';
 import { reportStructureError } from './ui_shell.js';
 
@@ -35,18 +36,32 @@ function fitRepositoryScene(model) {
   camera.position = [center[0] + span * .55, center[1] + span * .42, center[2] + span * 1.25];
 }
 
+function repositoryRenderBackend(context) {
+  return StructureRenderBatch.backend({
+    ...context,
+    renderContent: () => RepositoryProjectionScene.drawProjectionModel(activeModel),
+  });
+}
+
 function activate(model) {
   activeModel = installProjectionModel(model);
   fitRepositoryScene(activeModel);
-  StructureRenderPipeline.setBackend('repository-projection', () => RepositoryProjectionScene.drawProjectionModel(activeModel));
+  StructureRenderBatch.invalidate('repository_projection_activated');
+  StructureRenderPipeline.setBackend('repository-projection', repositoryRenderBackend);
   return activeModel;
 }
 
 function deactivate() {
   activeModel = null;
   clearProjectionModel();
-  StructureRenderPipeline.clearBackend('repository-projection');
+  StructureRenderBatch.invalidate('repository_projection_deactivated');
+  StructureRenderPipeline.setBackend('s3d-batch', StructureRenderBatch.backend);
   status('workspace view');
+}
+
+async function abstractionCount() {
+  const payload = await fetchJson('/api/abstractions');
+  return Array.isArray(payload.abstractions) ? payload.abstractions.length : 0;
 }
 
 async function loadDirectory(fileList) {
@@ -62,8 +77,8 @@ async function loadDirectory(fileList) {
     body: JSON.stringify({ files: payloadFiles }),
   });
   const model = activate(payload.projection);
-  const summary = model.summary;
-  status(`repo · ${summary.loaded_files} files · ${summary.projected_nodes} nodes · read-only`);
+  const [summary, abstractions] = [model.summary, await abstractionCount()];
+  status(`repo · ${summary.loaded_files} files · ${summary.projected_nodes} nodes · ${abstractions} abstractions · read-only`);
   return model;
 }
 
@@ -106,4 +121,11 @@ function installControls() {
 
 window.addEventListener('load', installControls, { once: true });
 
-export const RepositoryLoader = Object.freeze({ loadDirectory, activate, deactivate, fitRepositoryScene });
+export const RepositoryLoader = Object.freeze({
+  loadDirectory,
+  activate,
+  deactivate,
+  fitRepositoryScene,
+  repositoryRenderBackend,
+  abstractionCount,
+});
