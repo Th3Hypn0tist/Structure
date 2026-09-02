@@ -5,6 +5,7 @@ from typing import Any
 
 from server.aigmos_coverage_projection import apply_coverage_sweep_abstraction_evidence
 from server.aigmos_repository_adapter import build_aigmos_repository_projection
+from server.codebase_comment_projection import apply_code_comment_evidence
 from server.codebase_projection import build_codebase_projection
 from server.repository_projection import (
     MAX_FILES,
@@ -26,7 +27,10 @@ def _safe_path(value: Any) -> str:
 
 def build_repository_projection(files: Any, *, source_id: str) -> dict[str, Any]:
     if isinstance(source_id, str) and source_id.startswith("code:"):
-        return build_codebase_projection(files, source_id=source_id)
+        return apply_code_comment_evidence(
+            build_codebase_projection(files, source_id=source_id),
+            files,
+        )
 
     if not isinstance(files, list):
         raise RepositoryProjectionError("repository projection requires files array")
