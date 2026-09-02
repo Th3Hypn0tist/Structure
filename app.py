@@ -87,7 +87,7 @@ class Handler(BaseHTTPRequestHandler):
             parsed = urllib.parse.urlsplit(self.path)
             path = parsed.path
             if path == "/":
-                return self._serve_file(os.path.join(STATIC_DIR, "index.html"))
+                return self._serve_file(os.path.join(STATIC_DIR, "structure.html"))
             if path == "/api/workspace":
                 return self._json({"ok": True, "workspace": STORE.load()})
             if path == "/api/contracts/current":
