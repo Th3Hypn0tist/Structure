@@ -19,6 +19,10 @@ function nodeColor(node) {
   return [.34, .4, .5];
 }
 
+function textWidth(text, height) {
+  return Math.max(.7, Math.min(5.5, String(text ?? '').length * height * .58));
+}
+
 function buildScene(model) {
   if (!model || model.kind !== 'repository_projection_model') {
     throw new Error('repository renderer requires repository_projection_model');
@@ -46,11 +50,13 @@ function drawScene(scene) {
   for (const node of scene.nodes) {
     Drawing.box(node.position, node.half_size, nodeColor(node));
     const label = node.preview ? `${node.label} · ${node.preview}` : node.label;
+    const height = .16;
     Drawing.billboardText(
-      [node.position[0], node.position[1] + node.half_size[1] + .16, node.position[2]],
       label,
+      [node.position[0], node.position[1] + node.half_size[1] + .16, node.position[2]],
+      textWidth(label, height),
+      height,
       [.92, .94, .98],
-      .16,
     );
   }
   return scene;
@@ -60,4 +66,4 @@ function drawProjectionModel(model) {
   return drawScene(buildScene(model));
 }
 
-export const RepositoryProjectionScene = Object.freeze({ buildScene, drawScene, drawProjectionModel, slotPosition });
+export const RepositoryProjectionScene = Object.freeze({ buildScene, drawScene, drawProjectionModel, slotPosition, textWidth });
