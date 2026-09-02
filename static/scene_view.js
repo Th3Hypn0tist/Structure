@@ -96,8 +96,14 @@ function visibleEntityIds() {
 }
 function selectionCentroid() {
   const entities = assertWorkspace().entities.filter(entity => state.selected.has(entity.id));
-  if (!entities.length) return null;
-  return [0, 1, 2].map(axis => entities.reduce((sum, entity) => sum + entity.position[axis], 0) / entities.length);
+  if (entities.length) {
+    return [0, 1, 2].map(axis => entities.reduce((sum, entity) => sum + entity.position[axis], 0) / entities.length);
+  }
+  const positions = [...(state.selectedProjectionIds || [])]
+    .map(id => state.selectedProjectionPositions?.get(id))
+    .filter(position => Array.isArray(position) && position.length === 3 && position.every(Number.isFinite));
+  if (!positions.length) return null;
+  return [0, 1, 2].map(axis => positions.reduce((sum, position) => sum + position[axis], 0) / positions.length);
 }
 function gizmoTips(center) {
   const length = 1.7 * Math.max(.75, nodeMasterSize());
