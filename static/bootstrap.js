@@ -19,3 +19,4 @@ import './workspace_actions.js';
 import './structure_benchmark.js';
 import './benchmark_panel.js';
 import './repository_loader.js';
+import './workspace_load_guard.js';
