@@ -1,10 +1,11 @@
 // Workspace source registry: 0..N read-only repository sources mounted beside the editable local model.
 import {
-  SDOM, $, status, fetchJson, assertWorkspace, state, WorkspaceRead, cameraSettings,
+  SDOM, $, status, fetchJson, assertWorkspace, state, WorkspaceRead, cameraSettings, registerService,
 } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 import { RepositoryProjectionScene } from './repository_projection_scene.js';
+import { project, viewProjection } from './scene_view.js';
 import { reportStructureError } from './ui_shell.js';
 
 const SUPPORTED = new Set(['.json', '.md']);
@@ -166,6 +167,50 @@ function sourceScenes() {
     groupOffset += Math.max(1, model.files.length) + 2;
   }
   return scenes;
+}
+
+function sourceNodeScreenBounds(node, vp = viewProjection()) {
+  const points = [];
+  for (const x of [-node.half_size[0], node.half_size[0]]) {
+    for (const y of [-node.half_size[1], node.half_size[1]]) {
+      for (const z of [-node.half_size[2], node.half_size[2]]) {
+        const screen = project([node.position[0] + x, node.position[1] + y, node.position[2] + z], vp);
+        if (screen) points.push(screen);
+      }
+    }
+  }
+  if (!points.length) return null;
+  return {
+    minX: Math.min(...points.map(point => point[0])),
+    maxX: Math.max(...points.map(point => point[0])),
+    minY: Math.min(...points.map(point => point[1])),
+    maxY: Math.max(...points.map(point => point[1])),
+    depth: Math.min(...points.map(point => point[2])),
+  };
+}
+
+function pickNodeAt(clientX, clientY) {
+  const density = devicePixelRatio || 1;
+  const x = clientX * density;
+  const y = clientY * density;
+  const vp = viewProjection();
+  let winner = null;
+  let bestDepth = Infinity;
+  for (const scene of sourceScenes()) {
+    for (const node of scene.nodes) {
+      const bounds = sourceNodeScreenBounds(node, vp);
+      if (!bounds) continue;
+      if (
+        x >= bounds.minX - 4 * density && x <= bounds.maxX + 4 * density
+        && y >= bounds.minY - 4 * density && y <= bounds.maxY + 4 * density
+        && bounds.depth < bestDepth
+      ) {
+        winner = node;
+        bestDepth = bounds.depth;
+      }
+    }
+  }
+  return winner;
 }
 
 function length3(vector) {
@@ -348,7 +393,7 @@ StructureRenderPipeline.addBeforeFrame('workspace-source-lifecycle', observeWork
 StructureRenderPipeline.addPass('workspace-sources', drawSources, 100);
 window.addEventListener('load', installUi, { once: true });
 
-export const WorkspaceSources = Object.freeze({
+const WorkspaceSources = Object.freeze({
   addRepository,
   reloadSource,
   removeSource,
@@ -356,6 +401,11 @@ export const WorkspaceSources = Object.freeze({
   fitSourcesToView,
   renderSourcesPanel,
   resetTransientSourcesForWorkspace,
+  pickNodeAt,
+  sourceNodeScreenBounds,
   stats: sourceStats,
   projections,
 });
+
+registerService('workspaceSources', WorkspaceSources);
+export { WorkspaceSources };
