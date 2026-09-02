@@ -70,7 +70,7 @@ def _other_endpoint_matches(
     endpoint: dict[str, Any],
     constraint: dict[str, Any] | None,
     node_type_index: dict[str, dict[str, Any]],
-) -> bool:
+) -> bool | None:
     if not constraint:
         return True
     entity_nodetype_ref = constraint.get("entity_nodetype_ref")
@@ -78,13 +78,18 @@ def _other_endpoint_matches(
         if endpoint["kind"] != "entity":
             return False
         actual = endpoint["object"].get("entity_type_ref")
-        if not isinstance(actual, str) or not node_type_is_a(actual, entity_nodetype_ref, node_type_index):
+        if not isinstance(actual, str) or not actual or actual not in node_type_index:
+            return None
+        if not node_type_is_a(actual, entity_nodetype_ref, node_type_index):
             return False
     property_type_ref = constraint.get("property_type_ref")
     if property_type_ref is not None:
         if endpoint["kind"] != "property":
             return False
-        if endpoint["object"].get("property_type_ref") != property_type_ref:
+        actual_property_type = endpoint["object"].get("property_type_ref")
+        if not isinstance(actual_property_type, str) or not actual_property_type:
+            return None
+        if actual_property_type != property_type_ref:
             return False
     return True
 
@@ -272,11 +277,23 @@ def _required_link_findings(
                 "reason": "opposite_endpoint_unresolved",
             })
             continue
-        if not _other_endpoint_matches(
+        endpoint_match = _other_endpoint_matches(
             endpoint,
             requirement.get("other_endpoint"),
             node_type_index,
-        ):
+        )
+        if endpoint_match is None:
+            findings.append({
+                "kind": "required_link_binding",
+                "link_ref": link["property"]["id"],
+                "entity_ref": entity["id"],
+                "requirement_id": requirement_id,
+                "status": RESULT_UNREADY,
+                "reason": "unresolved_nodetype",
+                "opposite_endpoint_ref": other_ref,
+            })
+            continue
+        if endpoint_match is False:
             findings.append({
                 "kind": "required_link_binding",
                 "link_ref": link["property"]["id"],
