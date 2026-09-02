@@ -79,82 +79,89 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
-    def _error(self, exc: Exception, status: int = 400) -> None:
-        self._json({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, status)
-
-    def do_GET(self) -> None:
-        try:
-            parsed = urllib.parse.urlsplit(self.path)
-            path = parsed.path
-            if path == "/":
-                return self._serve_file(os.path.join(STATIC_DIR, "structure.html"))
-            if path == "/api/workspace":
-                return self._json({"ok": True, "workspace": STORE.load()})
-            if path == "/api/contracts/current":
-                return self._json({"ok": True, **current_contract_payload()})
-            if path == "/api/abstractions":
-                return self._json({"ok": True, "abstractions": ABSTRACTIONS.list()})
-            if path == "/api/self-projection":
-                return self._json({"ok": True, "projection": build_structure_self_projection(current_contract_payload())})
-            if path.startswith("/static/"):
-                return self._serve_file(safe_asset_path(STATIC_DIR, path[len("/static/"):]))
-            if path.startswith("/images/"):
-                return self._serve_file(safe_asset_path(IMAGES_DIR, path[len("/images/"):]))
-            return self._json({"ok": False, "error": "not found"}, 404)
-        except FileNotFoundError as exc:
-            self._error(exc, 404)
-        except Exception as exc:
-            self._error(exc)
-
-    def do_POST(self) -> None:
-        try:
-            parsed = urllib.parse.urlsplit(self.path)
-            path = parsed.path
-            payload = self._body()
-            if path == "/api/workspace":
-                workspace = payload.get("workspace")
-                return self._json({"ok": True, "workspace": STORE.save(workspace)})
-            if path == "/api/workspace/new":
-                return self._json({"ok": True, "workspace": starting_workspace()})
-            if path == "/api/canonical-state/apply":
-                workspace = payload.get("workspace")
-                canonical_state = payload.get("canonical_state")
-                return self._json({"ok": True, "workspace": apply_canonical_state(workspace, canonical_state)})
-            if path == "/api/canonical-state/extract":
-                workspace = payload.get("workspace")
-                return self._json({"ok": True, "canonical_state": extract_canonical_state(workspace)})
-            if path == "/api/repository/projection":
-                files = payload.get("files")
-                source_id = payload.get("source_id")
-                return self._json({"ok": True, "projection": build_repository_projection(files, source_id=source_id)})
-            return self._json({"ok": False, "error": "not found"}, 404)
-        except FileNotFoundError as exc:
-            self._error(exc, 404)
-        except Exception as exc:
-            self._error(exc)
-
-    def _serve_file(self, path: str) -> None:
+    def _file_path(self, path: str, content_type: str | None = None) -> None:
         with open(path, "rb") as fh:
             raw = fh.read()
         self.send_response(200)
-        self.send_header("Content-Type", asset_content_type(path))
+        self.send_header("Content-Type", content_type or asset_content_type(path))
         self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(raw)
 
+    def do_GET(self) -> None:
+        path = urllib.parse.urlparse(self.path).path
+        try:
+            if path == "/":
+                return self._file_path(safe_asset_path(STATIC_DIR, "structure.html"))
+            if path.startswith("/static/"):
+                return self._file_path(safe_asset_path(STATIC_DIR, path.removeprefix("/static/")))
+            if path.startswith("/images/"):
+                return self._file_path(safe_asset_path(IMAGES_DIR, path.removeprefix("/images/")))
+            if path == "/api/health":
+                return self._json({"ok": True, "service": "Structure", "version": WORKSPACE_VERSION})
+            if path == "/api/contracts":
+                return self._json({"ok": True, **current_contract_payload()})
+            if path == "/api/contracts/projection":
+                return self._json({"ok": True, "projection": build_structure_self_projection(current_contract_payload())})
+            if path == "/api/canonical-state":
+                return self._json({"ok": True, "canonical_state": extract_canonical_state(STORE.load())})
+            if path == "/api/workspace":
+                return self._json({"ok": True, "workspace": STORE.load()})
+            if path == "/api/starting-scene":
+                return self._json({"ok": True, "workspace": STORE._validate(starting_workspace())})
+            if path == "/api/abstractions":
+                return self._json({"ok": True, "abstractions": ABSTRACTIONS.list()})
+            if path.startswith("/api/abstractions/"):
+                abstraction_id = urllib.parse.unquote(path.removeprefix("/api/abstractions/"))
+                return self._json({"ok": True, "abstraction": ABSTRACTIONS.get(abstraction_id)})
+            return self._json({"ok": False, "error": "not_found"}, 404)
+        except FileNotFoundError as exc:
+            return self._json({"ok": False, "error": str(exc)}, 404)
+        except Exception as exc:
+            return self._json({"ok": False, "error": str(exc)}, 400)
 
-def main() -> int:
+    def do_POST(self) -> None:
+        path = urllib.parse.urlparse(self.path).path
+        try:
+            if path == "/api/repository/projection":
+                payload = self._body()
+                return self._json({
+                    "ok": True,
+                    "projection": build_repository_projection(
+                        payload.get("files"),
+                        source_id=payload.get("source_id"),
+                    ),
+                })
+            if path == "/api/canonical-state":
+                current = STORE.load()
+                canonical_state = self._body()
+                workspace = STORE.save(apply_canonical_state(current, canonical_state))
+                return self._json({
+                    "ok": True,
+                    "canonical_state": extract_canonical_state(workspace),
+                })
+            if path == "/api/workspace":
+                workspace = STORE.save(self._body())
+                return self._json({"ok": True, "workspace": workspace})
+            if path == "/api/abstractions":
+                abstraction = ABSTRACTIONS.publish(self._body())
+                return self._json({"ok": True, "abstraction": abstraction}, 201)
+            return self._json({"ok": False, "error": "not_found"}, 404)
+        except FileExistsError as exc:
+            return self._json({"ok": False, "error": str(exc)}, 409)
+        except Exception as exc:
+            return self._json({"ok": False, "error": str(exc)}, 400)
+
+    def log_message(self, fmt: str, *args) -> None:
+        print(f"[structure] {self.address_string()} {fmt % args}")
+
+
+def main() -> None:
     run_startup_suite()
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
-    print(f"Structure {WORKSPACE_VERSION} running at http://{HOST}:{PORT}/")
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
-    return 0
+    print(f"Structure {WORKSPACE_VERSION} -> http://{HOST}:{PORT}")
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
