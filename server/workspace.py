@@ -126,11 +126,13 @@ def _validate_sources(sources: list[Any]) -> None:
         name = source["name"]
         if not isinstance(name, str) or not name.strip():
             raise ValueError(f"workspace source {source_id}.name must be a non-empty string")
-        if source["source_type"] != "repository":
-            raise ValueError(f"workspace source {source_id}.source_type is unsupported: {source['source_type']}")
+        source_type = source["source_type"]
+        if source_type not in {"repository", "codebase"}:
+            raise ValueError(f"workspace source {source_id}.source_type is unsupported: {source_type}")
         adapter = source["adapter"]
-        if not isinstance(adapter, str) or not adapter.strip():
-            raise ValueError(f"workspace source {source_id}.adapter must be a non-empty string")
+        expected_adapter = {"repository": "repository-auto", "codebase": "pure-codebase"}[source_type]
+        if adapter != expected_adapter:
+            raise ValueError(f"workspace source {source_id}.adapter must be {expected_adapter!r} for source_type {source_type!r}")
         if source["read_only"] is not True:
             raise ValueError(f"workspace source {source_id}.read_only must be true")
         if not isinstance(source["visible"], bool):
