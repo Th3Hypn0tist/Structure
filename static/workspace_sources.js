@@ -1,5 +1,7 @@
 // Workspace source registry: 0..N read-only repository sources mounted beside the editable local model.
-import { SDOM, $, status, fetchJson, assertWorkspace, state } from './structure_runtime.js';
+import {
+  SDOM, $, status, fetchJson, assertWorkspace, state, WorkspaceRead, cameraSettings,
+} from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 import { RepositoryProjectionScene } from './repository_projection_scene.js';
@@ -166,20 +168,89 @@ function sourceScenes() {
   return scenes;
 }
 
+function length3(vector) {
+  return Math.hypot(vector[0], vector[1], vector[2]);
+}
+
+function normalize3(vector) {
+  const length = length3(vector);
+  if (length <= 1e-9) return [0, 0, 1];
+  return vector.map(value => value / length);
+}
+
+function cross3(a, b) {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+function dot3(a, b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
 function fitSourcesToView() {
   const nodes = sourceScenes().flatMap(scene => scene.nodes);
   if (!nodes.length) return;
+  const canvas = $('#scene');
+  const width = Math.max(1, canvas.width || canvas.clientWidth || 1);
+  const height = Math.max(1, canvas.height || canvas.clientHeight || 1);
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];
   for (const node of nodes) for (let axis = 0; axis < 3; axis++) {
     min[axis] = Math.min(min[axis], node.position[axis] - node.half_size[axis]);
     max[axis] = Math.max(max[axis], node.position[axis] + node.half_size[axis]);
   }
+
   const center = [0, 1, 2].map(axis => (min[axis] + max[axis]) / 2);
-  const span = Math.max(8, max[0] - min[0], max[1] - min[1], max[2] - min[2]);
   const camera = assertWorkspace().camera;
+  const backward = normalize3([
+    camera.position[0] - camera.reference[0],
+    camera.position[1] - camera.reference[1],
+    camera.position[2] - camera.reference[2],
+  ]);
+  const forward = backward.map(value => -value);
+  let right = cross3(forward, [0, 1, 0]);
+  right = length3(right) <= 1e-9 ? [1, 0, 0] : normalize3(right);
+  const up = normalize3(cross3(right, forward));
+  const verticalHalfFov = camera.fov * Math.PI / 360;
+  const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * (width / height));
+  const tanVertical = Math.tan(verticalHalfFov);
+  const tanHorizontal = Math.tan(horizontalHalfFov);
+  if (tanVertical <= 0 || tanHorizontal <= 0) throw new Error('source fit requires a valid camera FOV');
+
+  let distance = 0;
+  let nearestOffset = -Infinity;
+  let farthestOffset = Infinity;
+  for (const x of [min[0], max[0]]) for (const y of [min[1], max[1]]) for (const z of [min[2], max[2]]) {
+    const offset = [x - center[0], y - center[1], z - center[2]];
+    const lateral = Math.abs(dot3(offset, right));
+    const vertical = Math.abs(dot3(offset, up));
+    const towardCamera = dot3(offset, backward);
+    distance = Math.max(distance, towardCamera + lateral / tanHorizontal, towardCamera + vertical / tanVertical);
+    nearestOffset = Math.max(nearestOffset, towardCamera);
+    farthestOffset = Math.min(farthestOffset, towardCamera);
+  }
+
+  const settings = cameraSettings();
+  const nearClip = WorkspaceRead.requiredNumber(settings, 'near_clip', 'settings.camera_defaults');
+  const currentFarClip = WorkspaceRead.requiredNumber(settings, 'far_clip', 'settings.camera_defaults');
+  distance = Math.max(distance * 1.18, nearestOffset + nearClip * 2);
+  const requiredFarClip = Math.max(100, (distance - farthestOffset) * 1.15);
+  if (currentFarClip < requiredFarClip) settings.far_clip = Math.ceil(requiredFarClip);
+
+  state.lookAtEntityId = null;
   camera.reference = center;
-  camera.position = [center[0] + span * .55, center[1] + span * .42, center[2] + span * 1.25];
+  camera.position = [
+    center[0] + backward[0] * distance,
+    center[1] + backward[1] * distance,
+    center[2] + backward[2] * distance,
+  ];
+  camera.yaw = Math.atan2(forward[0], -forward[2]);
+  camera.pitch = Math.asin(Math.max(-1, Math.min(1, forward[1])));
+  StructureRenderBatch.invalidate('workspace_sources_fit');
+  return { center, distance, far_clip: settings.far_clip, node_count: nodes.length };
 }
 
 function sourceRow(source) {
@@ -249,7 +320,7 @@ function installUi() {
   addButton.onclick = () => { pickerTargetSourceId = null; picker.click(); };
   sourcesButton.onclick = () => { panel.hidden = false; renderSourcesPanel(); };
   $('#closeWorkspaceSources').onclick = () => { panel.hidden = true; };
-  $('#fitWorkspaceSources').onclick = () => { fitSourcesToView(); StructureRenderBatch.invalidate('workspace_sources_fit'); };
+  $('#fitWorkspaceSources').onclick = () => fitSourcesToView();
   $('#workspaceSourcesList').addEventListener('click', event => {
     const button = event.target.closest('button[data-source-action]');
     if (!button) return;
