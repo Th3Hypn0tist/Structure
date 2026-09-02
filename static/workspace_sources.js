@@ -1,4 +1,4 @@
-// Workspace source registry: 0..N read-only repository sources mounted beside the editable local model.
+// Workspace source registry: 0..N read-only sources mounted beside the editable local model.
 import {
   SDOM, $, status, fetchJson, assertWorkspace, state, WorkspaceRead, cameraSettings, registerService,
 } from './structure_runtime.js';
@@ -8,10 +8,16 @@ import { RepositoryProjectionScene } from './repository_projection_scene.js';
 import { project, viewProjection } from './scene_view.js';
 import { reportStructureError } from './ui_shell.js';
 
-const SUPPORTED = new Set(['.json', '.md']);
+const REPOSITORY_SUFFIXES = new Set(['.json', '.md']);
+const CODEBASE_SUFFIXES = new Set([
+  '.py', '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.html', '.htm', '.css',
+  '.c', '.h', '.cc', '.cpp', '.cxx', '.hpp', '.hh', '.cs', '.java', '.kt', '.kts',
+  '.go', '.rs', '.php', '.hgi',
+]);
 const projections = new Map();
 const attachedFiles = new Map();
 let pickerTargetSourceId = null;
+let pickerMode = 'repository';
 let observedWorkspace = null;
 
 function suffix(path) {
@@ -23,19 +29,20 @@ function relativePath(file) {
   return (file.webkitRelativePath || file.name || '').replace(/\\/g, '/');
 }
 
-function repositoryName(files) {
+function sourceName(files, fallback = 'Source') {
   const relative = relativePath(files[0]);
   const first = relative.split('/')[0];
-  return first || 'Repository';
+  return first || fallback;
 }
 
 function slug(value) {
-  return String(value).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'repo';
+  return String(value).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'source';
 }
 
-function nextSourceId(name) {
+function nextSourceId(name, sourceType) {
   const used = new Set(assertWorkspace().sources.map(source => source.id));
-  const base = `repo:${slug(name)}`;
+  const prefix = sourceType === 'codebase' ? 'code' : 'repo';
+  const base = `${prefix}:${slug(name)}`;
   if (!used.has(base)) return base;
   let index = 2;
   while (used.has(`${base}:${index}`)) index += 1;
@@ -44,6 +51,24 @@ function nextSourceId(name) {
 
 function descriptor(sourceId) {
   return assertWorkspace().sources.find(source => source.id === sourceId) || null;
+}
+
+function profileForSource(source) {
+  if (!source) throw new Error('workspace source descriptor is required');
+  if (source.source_type === 'codebase' || source.adapter === 'pure-codebase') {
+    return {
+      mode: 'codebase',
+      suffixes: CODEBASE_SUFFIXES,
+      emptyError: 'selected codebase contains no supported source files',
+      noun: 'codebase',
+    };
+  }
+  return {
+    mode: 'repository',
+    suffixes: REPOSITORY_SUFFIXES,
+    emptyError: 'selected repository contains no .json or .md files',
+    noun: 'repository',
+  };
 }
 
 function visibleMountedSources() {
@@ -78,9 +103,12 @@ function updateStatus(prefix = 'workspace') {
 }
 
 async function projectFiles(sourceId, files) {
-  const supported = [...files].filter(file => SUPPORTED.has(suffix(relativePath(file))));
-  if (!supported.length) throw new Error('selected repository contains no .json or .md files');
-  status(`reading ${descriptor(sourceId)?.name || 'repository'} · ${supported.length} files`);
+  const source = descriptor(sourceId);
+  if (!source) throw new Error(`workspace source not found: ${sourceId}`);
+  const profile = profileForSource(source);
+  const supported = [...files].filter(file => profile.suffixes.has(suffix(relativePath(file))));
+  if (!supported.length) throw new Error(profile.emptyError);
+  status(`reading ${source.name || profile.noun} · ${supported.length} files`);
   const payloadFiles = [];
   for (const file of supported) payloadFiles.push({ path: relativePath(file), content: await file.text() });
   const payload = await fetchJson('/api/repository/projection', {
@@ -92,26 +120,27 @@ async function projectFiles(sourceId, files) {
   attachedFiles.set(sourceId, [...files]);
   StructureRenderBatch.invalidate(`workspace_source_loaded:${sourceId}`);
   renderSourcesPanel();
-  updateStatus(`source ${descriptor(sourceId)?.name || sourceId} loaded`);
+  updateStatus(`source ${source.name || sourceId} loaded`);
   return payload.projection;
 }
 
-async function addRepository(files) {
-  const name = repositoryName(files);
-  const sourceId = nextSourceId(name);
-  assertWorkspace().sources.push({
+async function addSource(files, sourceType) {
+  const name = sourceName(files, sourceType === 'codebase' ? 'Codebase' : 'Repository');
+  const sourceId = nextSourceId(name, sourceType);
+  const source = {
     id: sourceId,
     name,
-    source_type: 'repository',
-    adapter: 'repository-auto',
+    source_type: sourceType,
+    adapter: sourceType === 'codebase' ? 'pure-codebase' : 'repository-auto',
     read_only: true,
     visible: true,
-  });
+  };
+  assertWorkspace().sources.push(source);
   try {
     await projectFiles(sourceId, files);
     fitSourcesToView();
   } catch (error) {
-    assertWorkspace().sources = assertWorkspace().sources.filter(source => source.id !== sourceId);
+    assertWorkspace().sources = assertWorkspace().sources.filter(item => item.id !== sourceId);
     projections.delete(sourceId);
     attachedFiles.delete(sourceId);
     throw error;
@@ -119,11 +148,26 @@ async function addRepository(files) {
   return sourceId;
 }
 
+async function addRepository(files) {
+  return addSource(files, 'repository');
+}
+
+async function addCodebase(files) {
+  return addSource(files, 'codebase');
+}
+
+function pickerForSource(source) {
+  return source.source_type === 'codebase' ? $('#workspaceCodebasePicker') : $('#workspaceSourcePicker');
+}
+
 async function reloadSource(sourceId) {
+  const source = descriptor(sourceId);
+  if (!source) throw new Error(`workspace source not found: ${sourceId}`);
   const files = attachedFiles.get(sourceId);
   if (!files) {
     pickerTargetSourceId = sourceId;
-    $('#workspaceSourcePicker').click();
+    pickerMode = profileForSource(source).mode;
+    pickerForSource(source).click();
     return;
   }
   await projectFiles(sourceId, files);
@@ -133,6 +177,10 @@ function removeSource(sourceId) {
   assertWorkspace().sources = assertWorkspace().sources.filter(source => source.id !== sourceId);
   projections.delete(sourceId);
   attachedFiles.delete(sourceId);
+  if (state.activeProjectionId && state.selectedProjectionIds?.has(state.activeProjectionId)) {
+    state.selectedProjectionIds.clear();
+    state.activeProjectionId = null;
+  }
   StructureRenderBatch.invalidate(`workspace_source_removed:${sourceId}`);
   renderSourcesPanel();
   updateStatus('source removed');
@@ -305,9 +353,17 @@ function sourceRow(source) {
   checkbox.onchange = () => setSourceVisible(source.id, checkbox.checked);
   const reload = SDOM.button(mounted ? 'Reload' : 'Attach', { dataset: { sourceAction: 'reload', sourceId: source.id } });
   const remove = SDOM.button('Remove', { dataset: { sourceAction: 'remove', sourceId: source.id } });
-  const detail = mounted
-    ? `${model.summary.loaded_files} files · ${model.summary.projected_nodes} nodes · ${model.summary.declared_abstractions || 0} abstractions`
-    : 'detached · attach repository directory';
+  let detail = source.source_type === 'codebase' ? 'detached codebase' : 'detached repository';
+  if (mounted) {
+    detail = `${model.summary.loaded_files} files · ${model.summary.projected_nodes} nodes`;
+    if (source.source_type === 'codebase') {
+      const langs = Object.entries(model.summary.target_languages || {}).map(([lang, count]) => `${lang}:${count}`).join(' ');
+      detail += ` · ${model.summary.event_surfaces || 0} events · ${model.summary.projected_dependencies || 0} deps`;
+      if (langs) detail += ` · ${langs}`;
+    } else {
+      detail += ` · ${model.summary.declared_abstractions || 0} abstractions`;
+    }
+  }
   return SDOM.h('div', { className: 'workspace-source-row' }, [
     checkbox,
     SDOM.h('strong', { text: source.name }),
@@ -331,6 +387,8 @@ function resetTransientSourcesForWorkspace(workspace) {
   observedWorkspace = workspace;
   projections.clear();
   attachedFiles.clear();
+  state.selectedProjectionIds?.clear();
+  state.activeProjectionId = null;
   StructureRenderBatch.invalidate('workspace_sources_workspace_replaced');
   renderSourcesPanel();
 }
@@ -347,9 +405,12 @@ function installUi() {
   const loadWorkspace = $('#load');
   loadWorkspace.textContent = 'Load Workspace';
   loadWorkspace.title = 'Load a saved Structure Workspace';
-  const addButton = SDOM.button('Add Repo', { id: 'addRepositorySource', title: 'Add a repository as a read-only Workspace source' });
+
+  const addRepoButton = SDOM.button('Add Repo', { id: 'addRepositorySource', title: 'Add canonical/JSON/Markdown repository source' });
+  const addCodebaseButton = SDOM.button('Add Codebase', { id: 'addCodebaseSource', title: 'Add source code as a pure codebase projection' });
   const sourcesButton = SDOM.button('Sources', { id: 'workspaceSourcesButton', title: 'Manage Workspace sources' });
-  const picker = SDOM.input({ id: 'workspaceSourcePicker', type: 'file', multiple: true, hidden: true, attrs: { webkitdirectory: '', directory: '', accept: '.json,.md,application/json,text/markdown' } });
+  const repoPicker = SDOM.input({ id: 'workspaceSourcePicker', type: 'file', multiple: true, hidden: true, attrs: { webkitdirectory: '', directory: '', accept: '.json,.md,application/json,text/markdown' } });
+  const codePicker = SDOM.input({ id: 'workspaceCodebasePicker', type: 'file', multiple: true, hidden: true, attrs: { webkitdirectory: '', directory: '', accept: [...CODEBASE_SUFFIXES].join(',') } });
   const panel = SDOM.h('aside', { id: 'workspaceSourcesPanel', hidden: true, className: 'workspace-sources-panel' }, [
     SDOM.h('h3', { text: 'Workspace Sources' }),
     SDOM.h('div', { id: 'workspaceSourcesSummary', className: 'muted' }),
@@ -357,12 +418,23 @@ function installUi() {
     SDOM.button('Fit Sources', { id: 'fitWorkspaceSources' }),
     SDOM.button('Close', { id: 'closeWorkspaceSources' }),
   ]);
-  toolbar.insertBefore(addButton, exportButton);
+  toolbar.insertBefore(addRepoButton, exportButton);
+  toolbar.insertBefore(addCodebaseButton, exportButton);
   toolbar.insertBefore(sourcesButton, exportButton);
-  toolbar.appendChild(picker);
+  toolbar.appendChild(repoPicker);
+  toolbar.appendChild(codePicker);
   document.body.appendChild(panel);
 
-  addButton.onclick = () => { pickerTargetSourceId = null; picker.click(); };
+  addRepoButton.onclick = () => {
+    pickerTargetSourceId = null;
+    pickerMode = 'repository';
+    repoPicker.click();
+  };
+  addCodebaseButton.onclick = () => {
+    pickerTargetSourceId = null;
+    pickerMode = 'codebase';
+    codePicker.click();
+  };
   sourcesButton.onclick = () => { panel.hidden = false; renderSourcesPanel(); };
   $('#closeWorkspaceSources').onclick = () => { panel.hidden = true; };
   $('#fitWorkspaceSources').onclick = () => fitSourcesToView();
@@ -373,19 +445,24 @@ function installUi() {
     if (button.dataset.sourceAction === 'remove') removeSource(sourceId);
     else reloadSource(sourceId).catch(error => reportStructureError(error, { type: 'workspace_source_reload', source_id: sourceId }));
   });
-  picker.onchange = async () => {
+
+  const handlePicker = async (picker, mode) => {
     try {
       if (!picker.files?.length) return;
       if (pickerTargetSourceId) await projectFiles(pickerTargetSourceId, picker.files);
+      else if (mode === 'codebase') await addCodebase(picker.files);
       else await addRepository(picker.files);
     } catch (error) {
-      reportStructureError(error, { type: 'workspace_source_load' });
+      reportStructureError(error, { type: mode === 'codebase' ? 'workspace_codebase_load' : 'workspace_source_load' });
       status(`source error: ${error.message}`);
     } finally {
       pickerTargetSourceId = null;
+      pickerMode = 'repository';
       picker.value = '';
     }
   };
+  repoPicker.onchange = () => handlePicker(repoPicker, 'repository');
+  codePicker.onchange = () => handlePicker(codePicker, 'codebase');
   renderSourcesPanel();
 }
 
@@ -395,6 +472,7 @@ window.addEventListener('load', installUi, { once: true });
 
 const WorkspaceSources = Object.freeze({
   addRepository,
+  addCodebase,
   reloadSource,
   removeSource,
   setSourceVisible,
