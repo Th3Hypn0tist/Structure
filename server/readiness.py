@@ -361,14 +361,21 @@ def evaluate_readiness_against_resolved_registry(workspace: dict[str, Any]) -> d
 
     for entity in entities:
         node_type_ref = entity.get("entity_type_ref")
-        if node_type_ref is None:
+        if not isinstance(node_type_ref, str) or not node_type_ref:
+            findings.append({
+                "kind": "entity_type",
+                "entity_ref": entity["id"],
+                "status": RESULT_UNREADY,
+                "reason": "unresolved_nodetype",
+                "entity_type_ref": node_type_ref,
+            })
             continue
         if node_type_ref not in node_type_index:
             findings.append({
                 "kind": "entity_type",
                 "entity_ref": entity["id"],
                 "status": RESULT_UNREADY,
-                "reason": "entity_type_ref_unresolved",
+                "reason": "unresolved_nodetype",
                 "entity_type_ref": node_type_ref,
             })
             continue
