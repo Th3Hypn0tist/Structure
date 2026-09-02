@@ -9,6 +9,8 @@ const state = {
   selected: new Set(),
   activeEntityId: null,
   selectedProjectionIds: new Set(),
+  selectedProjectionPositions: new Map(),
+  projectionPositionOffsets: new Map(),
   activeProjectionId: null,
   lookAtEntityId: null,
   hovered: null,
