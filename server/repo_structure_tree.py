@@ -70,7 +70,6 @@ def _json_contract_format(content: str) -> str | None:
 
 
 def _json_is_explicit_specification(content: str) -> bool:
-    """Use recognized structured metadata/schema identity, never prose or filename similarity."""
     value = _json_document(content)
     if value is None:
         return False
@@ -311,8 +310,30 @@ def _semantic_spec_projection(source_id: str, normalized: list[dict[str, str]]) 
 
 
 def _demote_implementation_dependency_evidence(model: dict[str, Any]) -> None:
-    """Keep observed imports/includes as evidence without manufacturing CW dependency truth."""
+    """Normalize implementation imports/includes as evidence, never CW dependency truth."""
     evidence: list[dict[str, Any]] = []
+
+    # New base-reader contract: import/include relations are evidence from birth.
+    for relation in model.pop("implementation_relations", []):
+        if not isinstance(relation, dict) or relation.get("relation_kind") != "import":
+            continue
+        evidence.append({
+            "evidence_id": relation.get("relation_id"),
+            "source_entity_ref": relation.get("source_file_ref"),
+            "target_entity_ref": relation.get("target_file_ref"),
+            "target_reference": relation.get("target_reference"),
+            "resolution_status": relation.get("resolution_status") or "UNRESOLVED",
+            "import_kind": relation.get("import_kind"),
+            "import_spec": relation.get("target_reference"),
+            "line": relation.get("line"),
+            "provenance": relation.get("provenance"),
+            "evidence_kind": "implementation_import",
+            "canonical_dependency_status": "UNRESOLVED",
+        })
+
+    # Transitional compatibility: older parser output may still expose import
+    # evidence as dependency-shaped links. Demote it rather than treating it as
+    # canonical dependency truth.
     retained: list[dict[str, Any]] = []
     for link in model.get("links", []):
         if not isinstance(link, dict):
@@ -322,6 +343,8 @@ def _demote_implementation_dependency_evidence(model: dict[str, Any]) -> None:
                 "evidence_id": link.get("projection_id"),
                 "source_entity_ref": link.get("source_entity_ref"),
                 "target_entity_ref": link.get("target_entity_ref"),
+                "target_reference": link.get("import_spec"),
+                "resolution_status": "RESOLVED" if link.get("target_entity_ref") else "UNRESOLVED",
                 "import_kind": link.get("import_kind"),
                 "import_spec": link.get("import_spec"),
                 "line": link.get("line"),
@@ -334,16 +357,16 @@ def _demote_implementation_dependency_evidence(model: dict[str, Any]) -> None:
     model["links"] = retained
 
     unresolved = model.pop("unresolved_dependencies", [])
-    unresolved_evidence = [
-        {
+    for item in unresolved:
+        if not isinstance(item, dict):
+            continue
+        evidence.append({
             **item,
             "evidence_kind": "implementation_import",
             "canonical_dependency_status": "UNRESOLVED",
-        }
-        for item in unresolved
-        if isinstance(item, dict)
-    ]
-    model["implementation_dependency_evidence"] = [*evidence, *unresolved_evidence]
+        })
+
+    model["implementation_dependency_evidence"] = evidence
     model.setdefault("projection_policy", {}).update({
         "implementation_import_is_not_canonical_dependency": True,
         "implementation_import_may_validate_canonical_dependency": True,
@@ -413,9 +436,6 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
     spec_projection = _semantic_spec_projection(source_id, normalized)
     model["semantic_projections"] = [spec_projection] if spec_projection else []
 
-    # Physical organization is established first. Explicit code-authored Entity
-    # declarations are then attached beneath their exact FILE Entity; they never
-    # replace FILE identity or DIR hierarchy truth.
     model = apply_directory_hierarchy_authority(model)
     model = apply_codebase_literal_entity_projection(model, code_files)
     model["adapter"] = "structure-tree"
