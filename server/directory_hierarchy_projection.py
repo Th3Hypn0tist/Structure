@@ -96,7 +96,6 @@ def apply_directory_hierarchy_authority(model: dict[str, Any]) -> dict[str, Any]
             directory_nodes[directory] = node
         node["abstraction_id"] = _dir_ref(directory)
         node["structural_ref"] = _dir_ref(directory)
-        node["identity_ref"] = _dir_ref(directory)
         node["is_abstraction"] = True
         node["abstraction_kind"] = "directory"
         node["semantic_node"] = False
@@ -127,7 +126,7 @@ def apply_directory_hierarchy_authority(model: dict[str, Any]) -> dict[str, Any]
         node["structural_ref"] = member_ref
         node["identity_ref"] = member_ref
         node["observed_entity_ref"] = member_ref
-        node["file_identity_authority"] = "repository_hierarchy"
+        node["file_identity_authority"] = "file_entity_inventory"
         memberships.append({
             "membership_id": f"{hierarchy_id}::{member_ref}",
             "member_ref": member_ref,
@@ -148,7 +147,7 @@ def apply_directory_hierarchy_authority(model: dict[str, Any]) -> dict[str, Any]
         record["structural_ref"] = identity
         record["identity_ref"] = identity
         record["observed_entity_ref"] = identity
-        record["file_identity_authority"] = "repository_hierarchy"
+        record["file_identity_authority"] = "file_entity_inventory"
 
     links[:] = [
         link for link in links
@@ -191,20 +190,22 @@ def apply_directory_hierarchy_authority(model: dict[str, Any]) -> dict[str, Any]
         "label": "Directory Structure",
         "kind": "directory",
         "default": True,
-        "authority": "canonical_structural_source_of_truth",
+        "authority": "highest_structural_truth_within_structure_tree",
         "memberships": memberships,
     }
     model["hierarchies"] = [authoritative, *previous]
     model["active_hierarchy_id"] = hierarchy_id
     model["directory_hierarchy_id"] = hierarchy_id
-    model["directory_hierarchy_authority"] = "canonical_structural_source_of_truth"
+    model["directory_hierarchy_authority"] = "highest_structural_truth_within_structure_tree"
 
     policy = model.setdefault("projection_policy", {})
     policy.update({
         "directory_is_abstraction": True,
         "directory_identity_format": "DIR::<normalized relative path>",
-        "file_identity_format": "#FILE:<repo-relative path segments joined by ':'>",
-        "file_identity_authority": "repository_hierarchy",
+        "file_identity_format": "FILE::<normalized relative path>",
+        "file_identity_authority": "file_entity_inventory",
+        "directory_is_file_identity_namespace_parent": False,
+        "directory_participates_in_implementation_ref_resolution": False,
         "directory_hierarchy_is_structural_authority": True,
         "derived_hierarchies_map_to_directory_hierarchy": True,
         "derived_hierarchies_must_not_override_directory_membership": True,
