@@ -1,8 +1,14 @@
 // Renderer-neutral Projection Abstraction view modes.
-// Views transform occurrence geometry only. They never change StructureTree
-// identity, hierarchy membership, root, depth or semantic links.
+// View mode selects representation semantics; dimensionality selects whether the
+// same representation is flattened to 2D or allowed to use Z for readability.
+// Neither changes StructureTree identity or source truth.
 
-const TWO_D = Object.freeze([
+const DIMENSIONALITIES = Object.freeze([
+  Object.freeze({ id: '2d', label: '2D' }),
+  Object.freeze({ id: '3d', label: '3D' }),
+]);
+
+const MODES = Object.freeze([
   ['structure', 'Canonical Tree'],
   ['semantic_map', 'Semantic Map'],
   ['structure_lens', 'Structure Lens'],
@@ -16,23 +22,25 @@ const TWO_D = Object.freeze([
   ['dependencies', 'Dependency View'],
   ['behavior', 'Behavior View'],
   ['contract_matrix', 'Contract Matrix'],
-].map(([id, label]) => Object.freeze({ id, label, dimensionality: '2d' })));
-
-const THREE_D = Object.freeze([
   ['semantic_space', 'Semantic Space'],
   ['layer_stack', 'Layer Stack'],
   ['semantic_columns', 'Semantic Columns'],
   ['dimensional_fan', 'Dimensional Fan'],
   ['path_space', 'Path Space'],
-].map(([id, label]) => Object.freeze({ id, label, dimensionality: '3d' })));
+].map(([id, label]) => Object.freeze({ id, label })));
 
-const MODES = Object.freeze([...TWO_D, ...THREE_D]);
 const MODE_BY_ID = new Map(MODES.map(mode => [mode.id, mode]));
+const DIMENSIONALITY_IDS = new Set(DIMENSIONALITIES.map(item => item.id));
 
 function requireMode(id) {
   const mode = MODE_BY_ID.get(id);
   if (!mode) throw new Error(`unknown Projection view mode: ${id}`);
   return mode;
+}
+function requireDimensionality(id) {
+  const value = String(id || '').toLowerCase();
+  if (!DIMENSIONALITY_IDS.has(value)) throw new Error(`unknown Projection dimensionality: ${id}`);
+  return value;
 }
 function centroid(nodes) {
   if (!nodes.length) return [0, 0, 0];
@@ -177,32 +185,73 @@ function pathSpace(nodes, depths) {
     return [Math.cos(angle) * radius, depth * 3.0, Math.sin(angle) * radius];
   }));
 }
-function applyViewMode(scene, modeId = 'semantic_space') {
+function siblingZOffsets(scene, topology) {
+  const result = new Map();
+  const groups = new Map();
+  for (const node of scene.nodes) {
+    const parent = topology.parent.get(node.projection_id) || '__ROOT__';
+    if (!groups.has(parent)) groups.set(parent, []);
+    groups.get(parent).push(node);
+  }
+  for (const group of groups.values()) {
+    group.sort((a, b) => String(a.label || '').localeCompare(String(b.label || '')));
+    group.forEach((node, index) => result.set(node.projection_id, (index - (group.length - 1) / 2) * .72));
+  }
+  return result;
+}
+function applyDimensionality(scene, positions, dimensionality, topology) {
+  const dimension = requireDimensionality(dimensionality);
+  const sourceCenter = centroid(scene.nodes);
+  if (dimension === '2d') {
+    for (const [id, point] of positions) positions.set(id, [point[0], point[1], sourceCenter[2]]);
+    return positions;
+  }
+
+  // 3D is the same projection, not a different semantic mode. Z is used as a
+  // readability channel: preserve intentional Z geometry and separate siblings
+  // that would otherwise overlap in a flat representation.
+  const siblingOffsets = siblingZOffsets(scene, topology);
+  const kinds = [...new Set(scene.nodes.map(node => String(node.structural_kind || 'entity')))].sort();
+  const kindLane = new Map(kinds.map((kind, index) => [kind, (index - (kinds.length - 1) / 2) * .38]));
+  const zValues = [...positions.values()].map(point => point[2]);
+  const hasNativeZ = zValues.length && Math.max(...zValues) - Math.min(...zValues) > .2;
+  for (const node of scene.nodes) {
+    const point = positions.get(node.projection_id) || [...node.position];
+    const sibling = siblingOffsets.get(node.projection_id) || 0;
+    const lane = kindLane.get(String(node.structural_kind || 'entity')) || 0;
+    positions.set(node.projection_id, [point[0], point[1], (hasNativeZ ? point[2] : sourceCenter[2]) + sibling + lane]);
+  }
+  return positions;
+}
+function basePositions(scene, modeId, topology, depths) {
+  if (modeId === 'semantic_space') return new Map(scene.nodes.map(node => [node.projection_id, [...node.position]]));
+  if (modeId === 'structure_lens' || modeId === 'radial_structure' || modeId === 'semantic_map') return branchRadial(scene, false) || columns(scene.nodes, depths);
+  if (modeId === 'dimensional_fan') return branchRadial(scene, true) || columns(scene.nodes, depths);
+  if (modeId === 'layer_stack') return layerStack(scene.nodes);
+  if (modeId === 'semantic_columns' || ['structure', 'containment', 'relations', 'ownership', 'authority', 'dependencies', 'behavior'].includes(modeId)) return columns(scene.nodes, depths);
+  if (modeId === 'path_space') return pathSpace(scene.nodes, depths);
+  if (['structural_matrix', 'adjacency_matrix', 'contract_matrix'].includes(modeId)) return matrix(scene.nodes, depths);
+  return columns(scene.nodes, depths);
+}
+function applyViewMode(scene, modeId = 'semantic_space', dimensionality = '3d') {
   const mode = requireMode(modeId);
-  if (!scene?.nodes?.length) return { ...scene, view_mode: mode.id, view_dimensionality: mode.dimensionality };
-  if (mode.id === 'semantic_space') return { ...scene, view_mode: mode.id, view_dimensionality: mode.dimensionality };
+  const dimension = requireDimensionality(dimensionality);
+  if (!scene?.nodes?.length) return { ...scene, view_mode: mode.id, view_dimensionality: dimension };
 
   const sourceCenter = centroid(scene.nodes);
   const topology = hierarchyTopology(scene);
   const depths = hierarchyDepthMap(scene, topology);
-  let positions;
-  if (mode.id === 'structure_lens' || mode.id === 'radial_structure') positions = branchRadial(scene, false) || columns(scene.nodes, depths);
-  else if (mode.id === 'dimensional_fan') positions = branchRadial(scene, true) || columns(scene.nodes, depths);
-  else if (mode.id === 'layer_stack') positions = layerStack(scene.nodes);
-  else if (mode.id === 'semantic_columns') positions = columns(scene.nodes, depths);
-  else if (mode.id === 'path_space') positions = pathSpace(scene.nodes, depths);
-  else if (['structural_matrix', 'adjacency_matrix', 'contract_matrix'].includes(mode.id)) positions = matrix(scene.nodes, depths);
-  else positions = columns(scene.nodes, depths);
-
+  const positions = basePositions(scene, mode.id, topology, depths);
   recenter(positions, sourceCenter);
+  applyDimensionality(scene, positions, dimension, topology);
   const nodes = scene.nodes.map(node => ({ ...node, position: positions.get(node.projection_id) || node.position }));
-  return { ...scene, nodes, view_mode: mode.id, view_dimensionality: mode.dimensionality };
+  return { ...scene, nodes, view_mode: mode.id, view_dimensionality: dimension };
 }
 
 export const ProjectionViewModes = Object.freeze({
   modes: MODES,
-  twoDimensional: TWO_D,
-  threeDimensional: THREE_D,
+  dimensionalities: DIMENSIONALITIES,
   requireMode,
+  requireDimensionality,
   apply: applyViewMode,
 });
