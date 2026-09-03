@@ -50,6 +50,26 @@ function buildRenderState(scene) {
   const functionFolds = new Map(nodes.map(node => [node.projection_id, ProjectionLanguage.functionFoldLayout(node, node.function_surfaces || [], state.functionTouchRefs)]));
   return { ...scene, nodes, links, ports, functionFolds };
 }
+function drawProjectionSphere(node) {
+  const radius = Math.max(...node.half_size) * 1.42;
+  const segments = 32;
+  const color = ProjectionLanguage.colors.structural;
+  const ringPoint = (plane, angle) => {
+    const c = Math.cos(angle) * radius;
+    const s = Math.sin(angle) * radius;
+    if (plane === 'xy') return [node.position[0] + c, node.position[1] + s, node.position[2]];
+    if (plane === 'xz') return [node.position[0] + c, node.position[1], node.position[2] + s];
+    return [node.position[0], node.position[1] + c, node.position[2] + s];
+  };
+  for (const plane of ['xy', 'xz', 'yz']) {
+    let previous = ringPoint(plane, 0);
+    for (let index = 1; index <= segments; index++) {
+      const current = ringPoint(plane, index / segments * Math.PI * 2);
+      Drawing.line(previous, current, color);
+      previous = current;
+    }
+  }
+}
 function drawFunctionFold(node, fold) {
   if (!fold) return;
   const touched = fold.expanded;
@@ -68,6 +88,7 @@ function drawFunctionFold(node, fold) {
 }
 function drawNode(node, functionFold) {
   const selected = ProjectionLanguage.selectionStateForProjection(node.projection_id); const unresolved = node.semantic_status === 'unresolved';
+  drawProjectionSphere(node);
   const color = ProjectionLanguage.nodeColor({ selected, unresolved }); Drawing.box(node.position, node.half_size, color);
   if (selected) { const edge = node.half_size.map(value => value + .01 * nodeMasterSize()); Drawing.box(node.position, edge, ProjectionLanguage.colors.node.activeOutline, true); }
   const label = node.preview ? `${node.label} · ${node.preview}` : node.label; const height = .16 * nodeMasterSize();
@@ -98,4 +119,4 @@ function drawScene(scene, time = performance.now()) {
   return render;
 }
 
-export const RepositoryProjectionRenderer = Object.freeze({ buildRenderState, drawScene, projectedLinkDirection, phases, functionTouchRuntime: FunctionTouchRuntime });
+export const RepositoryProjectionRenderer = Object.freeze({ buildRenderState, drawScene, projectedLinkDirection, drawProjectionSphere, phases, functionTouchRuntime: FunctionTouchRuntime });
