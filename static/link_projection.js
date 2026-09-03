@@ -6,8 +6,6 @@ import {
 import { drawLine, drawBox } from './scene_view.js';
 import { ProjectionVisibility } from './projection_visibility.js';
 import { ProjectionLanguage } from './projection_language.js';
-import { propertyGroups, propsListLayout } from './causal_projection.js';
-import { canonicalIndex } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 
 const linkProjection = { ports: new Map(), phases: new Map() };
@@ -37,13 +35,6 @@ function linkTypeOrder(types) {
     if (!order.has(left) || !order.has(right)) throw new Error(`Link type order unresolved: ${left}, ${right}`);
     return order.get(left) - order.get(right);
   });
-}
-function propertyBoxBottom(entity) {
-  let bottom = entity.position[1] - nodeHalfSize();
-  const items = propertyGroups(canonicalIndex()).get(entity.id) ?? [];
-  if (!items.length) return bottom;
-  const layout = propsListLayout(entity, items);
-  return Math.min(bottom, layout.attachmentCenter[1] - layout.attachmentHeight / 2);
 }
 function linkSlots() {
   const links = ProjectionVisibility.activeLinkProperties();
@@ -82,7 +73,7 @@ function linkSlots() {
     const typed = byEntity.get(entity.id);
     if (!typed) continue;
     placeRow(entity, typed.top, entity.position[1] + nodeHalfSize() + gap);
-    placeRow(entity, typed.bottom, propertyBoxBottom(entity) - gap);
+    placeRow(entity, typed.bottom, entity.position[1] - nodeHalfSize() - gap);
   }
   const slots = new Map();
   for (const { property } of links) {
