@@ -5,6 +5,7 @@ import {
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 import { RepositoryProjectionScene } from './repository_projection_scene.js';
+import { ProjectionVisibility } from './projection_visibility.js';
 import { project, viewProjection } from './scene_view.js';
 import { reportStructureError } from './ui_shell.js';
 
@@ -168,12 +169,20 @@ function setSourceVisible(sourceId, visible) {
   updateStatus('Repo visibility changed');
 }
 
+function applySharedProjectionVisibility(scene) {
+  return {
+    ...scene,
+    links: scene.links.filter(link => ProjectionVisibility.isProjectedLinkVisible(link.link_kind, link.ruleset_ref || null)),
+  };
+}
+
 function drawSources() {
   let groupOffset = 0;
   for (const source of assertWorkspace().sources) {
     const model = projections.get(source.id);
     if (!source.visible || !model) continue;
-    RepositoryProjectionScene.drawProjectionModel(model, groupOffset);
+    const scene = RepositoryProjectionScene.buildScene(model, groupOffset);
+    RepositoryProjectionScene.drawScene(applySharedProjectionVisibility(scene));
     groupOffset += Math.max(1, model.files?.length || 1) + 2;
   }
 }
@@ -357,6 +366,7 @@ const WorkspaceSources = Object.freeze({
   reloadSource,
   removeSource,
   setSourceVisible,
+  applySharedProjectionVisibility,
   fitSourcesToView,
   renderSourcesPanel,
   resetTransientSourcesForWorkspace,
