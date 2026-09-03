@@ -64,24 +64,82 @@ function relativeDepths(nodes) {
     return [node.projection_id, level.get(y) || 0];
   }));
 }
-function radial(nodes, depths, fan = false) {
-  const byDepth = new Map();
-  for (const node of nodes) {
-    const depth = depths.get(node.projection_id) || 0;
-    if (!byDepth.has(depth)) byDepth.set(depth, []);
-    byDepth.get(depth).push(node);
+function hierarchyTopology(scene) {
+  const nodeIds = new Set(scene.nodes.map(node => node.projection_id));
+  const children = new Map(scene.nodes.map(node => [node.projection_id, []]));
+  const parent = new Map();
+  for (const link of scene.links || []) {
+    if (link.link_kind !== 'hierarchy') continue;
+    if (!nodeIds.has(link.source_projection_id) || !nodeIds.has(link.target_projection_id)) continue;
+    children.get(link.source_projection_id).push(link.target_projection_id);
+    parent.set(link.target_projection_id, link.source_projection_id);
   }
+  const labelById = new Map(scene.nodes.map(node => [node.projection_id, String(node.label || node.source_path || node.projection_id)]));
+  for (const group of children.values()) group.sort((a, b) => labelById.get(a).localeCompare(labelById.get(b)));
+  const roots = scene.nodes.map(node => node.projection_id).filter(id => !parent.has(id));
+  return { children, parent, roots };
+}
+function hierarchyDepthMap(scene, topology) {
+  const result = new Map();
+  const queue = topology.roots.map(id => ({ id, depth: 0 }));
+  while (queue.length) {
+    const current = queue.shift();
+    if (!current || result.has(current.id)) continue;
+    result.set(current.id, current.depth);
+    for (const child of topology.children.get(current.id) || []) queue.push({ id: child, depth: current.depth + 1 });
+  }
+  const fallback = relativeDepths(scene.nodes);
+  for (const node of scene.nodes) if (!result.has(node.projection_id)) result.set(node.projection_id, fallback.get(node.projection_id) || 0);
+  return result;
+}
+function subtreeWeights(topology) {
+  const memo = new Map();
+  function weight(id, active = new Set()) {
+    if (memo.has(id)) return memo.get(id);
+    if (active.has(id)) return 1;
+    active.add(id);
+    const descendants = topology.children.get(id) || [];
+    const value = descendants.length ? descendants.reduce((sum, child) => sum + weight(child, active), 0) : 1;
+    active.delete(id);
+    memo.set(id, Math.max(1, value));
+    return memo.get(id);
+  }
+  for (const root of topology.roots) weight(root);
+  return memo;
+}
+function branchRadial(scene, fan = false) {
+  const topology = hierarchyTopology(scene);
+  if (!topology.roots.length || !(scene.links || []).some(link => link.link_kind === 'hierarchy')) return null;
+  const depths = hierarchyDepthMap(scene, topology);
+  const weights = subtreeWeights(topology);
   const positions = new Map();
-  for (const [depth, group] of byDepth) {
-    group.sort((a, b) => String(a.label || '').localeCompare(String(b.label || '')));
+  const totalSpan = fan ? Math.PI * .88 : Math.PI * 2;
+  const startAngle = fan ? -totalSpan / 2 : -Math.PI;
+  const rootWeight = topology.roots.reduce((sum, id) => sum + (weights.get(id) || 1), 0) || 1;
+
+  function place(id, start, end) {
+    const depth = depths.get(id) || 0;
+    const angle = (start + end) / 2;
     const radius = depth === 0 ? 0 : depth * 3.0;
-    group.forEach((node, index) => {
-      const span = fan ? Math.PI * .85 : Math.PI * 2;
-      const start = fan ? -span / 2 : 0;
-      const denominator = fan ? Math.max(1, group.length - 1) : Math.max(1, group.length);
-      const angle = group.length <= 1 ? 0 : start + span * index / denominator;
-      positions.set(node.projection_id, [Math.cos(angle) * radius, depth * 2.6, Math.sin(angle) * radius]);
-    });
+    positions.set(id, [Math.cos(angle) * radius, depth * 2.65, Math.sin(angle) * radius]);
+    const children = topology.children.get(id) || [];
+    if (!children.length) return;
+    const total = children.reduce((sum, child) => sum + (weights.get(child) || 1), 0) || 1;
+    let cursor = start;
+    for (const child of children) {
+      const fraction = (weights.get(child) || 1) / total;
+      const next = cursor + (end - start) * fraction;
+      place(child, cursor, next);
+      cursor = next;
+    }
+  }
+
+  let cursor = startAngle;
+  for (const root of topology.roots) {
+    const fraction = (weights.get(root) || 1) / rootWeight;
+    const next = cursor + totalSpan * fraction;
+    place(root, cursor, next);
+    cursor = next;
   }
   return positions;
 }
@@ -125,10 +183,11 @@ function applyViewMode(scene, modeId = 'semantic_space') {
   if (mode.id === 'semantic_space') return { ...scene, view_mode: mode.id, view_dimensionality: mode.dimensionality };
 
   const sourceCenter = centroid(scene.nodes);
-  const depths = relativeDepths(scene.nodes);
+  const topology = hierarchyTopology(scene);
+  const depths = hierarchyDepthMap(scene, topology);
   let positions;
-  if (mode.id === 'structure_lens' || mode.id === 'radial_structure') positions = radial(scene.nodes, depths, false);
-  else if (mode.id === 'dimensional_fan') positions = radial(scene.nodes, depths, true);
+  if (mode.id === 'structure_lens' || mode.id === 'radial_structure') positions = branchRadial(scene, false) || columns(scene.nodes, depths);
+  else if (mode.id === 'dimensional_fan') positions = branchRadial(scene, true) || columns(scene.nodes, depths);
   else if (mode.id === 'layer_stack') positions = layerStack(scene.nodes);
   else if (mode.id === 'semantic_columns') positions = columns(scene.nodes, depths);
   else if (mode.id === 'path_space') positions = pathSpace(scene.nodes, depths);
