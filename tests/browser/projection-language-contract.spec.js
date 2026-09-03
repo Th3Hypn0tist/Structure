@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('shared projection language keeps Events left, Properties right and Event sockets on directional rows', async ({ page }) => {
+test('shared projection language keeps Events left, Properties right and Event OUT below / IN above', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#status')).toContainText('starter scene loaded');
 
@@ -31,7 +31,7 @@ test('shared projection language keeps Events left, Properties right and Event s
   expect(result.propertyCollapsed).toBe(true);
   expect(result.propertyCollapsedCenter[0]).toBeGreaterThan(result.node.position[0] + result.node.half_size[0]);
   expect(result.propertyExpandedCenter[0]).toBeGreaterThan(result.node.position[0] + result.node.half_size[0]);
-  expect(result.outY).toBeGreaterThan(result.node.position[1] + result.node.half_size[1]);
-  expect(result.inY).toBeLessThan(result.node.position[1] - result.node.half_size[1]);
+  expect(result.outY).toBeLessThan(result.node.position[1] - result.node.half_size[1]);
+  expect(result.inY).toBeGreaterThan(result.node.position[1] + result.node.half_size[1]);
   expect(result.eventSocketRadius).toBeGreaterThan(0);
 });
