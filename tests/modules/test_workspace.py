@@ -35,13 +35,13 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(saved, original)
         self.assertEqual(loaded, original)
 
-    def test_workspace_sources_are_persisted_as_descriptors_only(self):
+    def test_workspace_sources_are_persisted_as_repo_transport_descriptors_only(self):
         workspace = workspace_fixture()
         workspace["sources"] = [{
             "id": "repo:aigmos-docs",
             "name": "AIGMos_docs",
-            "source_type": "repository",
-            "adapter": "repository-auto",
+            "transport": "github",
+            "origin": "Th3Hypn0tist/AIGMos_docs",
             "read_only": True,
             "visible": True,
         }]
@@ -49,20 +49,21 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(validated["sources"], workspace["sources"])
         self.assertNotIn("files", validated["sources"][0])
         self.assertNotIn("projection", validated["sources"][0])
-        self.assertNotIn("path", validated["sources"][0])
+        self.assertNotIn("source_type", validated["sources"][0])
+        self.assertNotIn("adapter", validated["sources"][0])
 
-    def test_workspace_supports_multiple_repository_sources(self):
+    def test_workspace_supports_multiple_repo_transports(self):
         workspace = workspace_fixture()
         workspace["sources"] = [
-            {"id": "repo:a", "name": "A", "source_type": "repository", "adapter": "repository-auto", "read_only": True, "visible": True},
-            {"id": "repo:b", "name": "B", "source_type": "repository", "adapter": "repository-auto", "read_only": True, "visible": False},
+            {"id": "repo:a", "name": "A", "transport": "directory", "origin": "A", "read_only": True, "visible": True},
+            {"id": "repo:b", "name": "B", "transport": "url", "origin": "https://example.invalid/b", "read_only": True, "visible": False},
         ]
         validated = self.validate(workspace)
         self.assertEqual([source["id"] for source in validated["sources"]], ["repo:a", "repo:b"])
 
-    def test_workspace_source_registry_has_no_legacy_shapes(self):
+    def test_workspace_source_registry_has_no_legacy_semantic_source_shapes(self):
         workspace = workspace_fixture()
-        workspace["sources"] = [{"id": "repo:a", "name": "A", "source_type": "repository", "adapter": "repository-auto", "read_only": True, "visible": True, "projection": {}}]
+        workspace["sources"] = [{"id": "repo:a", "name": "A", "transport": "directory", "origin": "A", "read_only": True, "visible": True, "source_type": "codebase"}]
         with self.assertRaisesRegex(ValueError, "unsupported fields"):
             self.validate(workspace)
         workspace = workspace_fixture()
@@ -70,9 +71,15 @@ class WorkspaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "workspace.sources"):
             self.validate(workspace)
 
+    def test_workspace_rejects_unknown_repo_transport(self):
+        workspace = workspace_fixture()
+        workspace["sources"] = [{"id": "repo:a", "name": "A", "transport": "codebase", "origin": "A", "read_only": True, "visible": True}]
+        with self.assertRaisesRegex(ValueError, "transport is unsupported"):
+            self.validate(workspace)
+
     def test_duplicate_workspace_source_ids_are_invalid(self):
         workspace = workspace_fixture()
-        source = {"id": "repo:a", "name": "A", "source_type": "repository", "adapter": "repository-auto", "read_only": True, "visible": True}
+        source = {"id": "repo:a", "name": "A", "transport": "directory", "origin": "A", "read_only": True, "visible": True}
         workspace["sources"] = [source, copy.deepcopy(source)]
         with self.assertRaisesRegex(ValueError, "duplicate workspace source id"):
             self.validate(workspace)
@@ -119,7 +126,7 @@ class WorkspaceTests(unittest.TestCase):
 
     def test_old_workspace_version_is_not_silently_migrated(self):
         workspace = workspace_fixture()
-        workspace["version"] = "0.3.0"
+        workspace["version"] = "0.6.0"
         with self.assertRaisesRegex(ValueError, f"exactly {WORKSPACE_VERSION}"):
             self.validate(workspace)
 
