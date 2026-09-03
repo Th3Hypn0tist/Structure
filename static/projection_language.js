@@ -99,7 +99,7 @@ function functionFoldLayout(node, surfaces, touchedRefs = new Set(), scale = 1) 
   const rowHeight = metrics.functionRowHeight;
   const rowsHeight = visibleFunctions.length ? visibleFunctions.length * rowHeight + Math.max(0, visibleFunctions.length - 1) * metrics.functionRowGap : 0;
   const height = expanded ? rowsHeight : metrics.functionFoldHeight;
-  const bottomEdge = node.position[1] + node.half_size[1] + metrics.gap;
+  const bottomEdge = node.position[1] + node.half_size[1] + .62 * metrics.master;
   const center = [node.position[0], bottomEdge + height / 2, node.position[2]];
   const rows = visibleFunctions.map((surface, index) => ({
     surface,
