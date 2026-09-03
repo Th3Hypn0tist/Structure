@@ -18,7 +18,10 @@ let leftButton = null;
 let rightButton = null;
 
 function workspaceSources() { return service('workspaceSources', false); }
-function activeContext() { return workspaceSources()?.activeProjectionContext() || null; }
+function activeContext() {
+  if (!state.workspace) return null;
+  return workspaceSources()?.activeProjectionContext() || null;
+}
 function activeSourceModel() {
   const context = activeContext();
   if (!context?.instance || !context?.model) return null;
