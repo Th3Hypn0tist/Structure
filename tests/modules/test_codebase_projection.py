@@ -6,7 +6,7 @@ from server.repository_projection_dispatch import build_repository_projection
 
 
 class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
-    def test_mixed_language_repo_projects_code_dependencies_and_comments_without_promoting_functions_to_events(self):
+    def test_mixed_language_repo_keeps_imports_as_implementation_evidence_and_functions_as_behavior(self):
         projection = build_repository_projection(
             [
                 {
@@ -35,8 +35,7 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
         self.assertEqual(projection["available_hierarchies"][0]["hierarchy_id"], "repository_structure")
         self.assertEqual(projection["summary"]["semantic_nodes"], 4)
         self.assertEqual(projection["summary"]["semantic_node_count"], 4)
-        self.assertEqual(projection["summary"]["projected_nodes"], 4)
-        self.assertGreater(projection["summary"]["rendered_objects"], 4)
+        self.assertGreater(projection["summary"]["projected_nodes"], 4)
         self.assertEqual(projection["summary"]["event_surfaces"], 0)
         self.assertEqual(projection["summary"]["detected_functions"], 2)
 
@@ -53,20 +52,19 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
         self.assertEqual(files["server/main.py"]["event_surfaces"], [])
         self.assertEqual([item["label"] for item in files["web/app.js"]["implementation_functions"]], ["start()"])
         self.assertEqual([item["label"] for item in files["server/main.py"]["implementation_functions"]], ["run()"])
+        self.assertEqual(files["server/main.py"]["implementation_functions"][0]["logic"], "return 1")
         self.assertIn("Browser behavior", files["web/app.js"]["description"])
         self.assertIn("Server module", files["server/main.py"]["description"])
-        self.assertIn("Starts the UI", files["web/app.js"]["implementation_functions"][0]["description"])
 
+        # HTML imports/includes are implementation evidence. They do not manufacture
+        # canonical CW dependency Properties.
         dependencies = [link for link in projection["links"] if link.get("link_kind") == "dependency"]
-        specs = {link.get("import_spec") for link in dependencies}
+        self.assertEqual(dependencies, [])
+        evidence = projection["implementation_dependency_evidence"]
+        specs = {item.get("import_spec") for item in evidence}
         self.assertIn("./style.css", specs)
         self.assertIn("./app.js", specs)
-        self.assertEqual(len(dependencies), 2)
-        self.assertTrue(all(link["source_entity_ref"] == "FILE::web/index.html" for link in dependencies))
-        self.assertEqual(
-            {link["target_entity_ref"] for link in dependencies},
-            {"FILE::web/style.css", "FILE::web/app.js"},
-        )
+        self.assertTrue(all(item["canonical_dependency_status"] == "UNRESOLVED" for item in evidence))
 
         directories = [node for node in projection["nodes"] if node.get("is_abstraction") and node.get("abstraction_kind") == "directory"]
         self.assertTrue(directories)
@@ -75,17 +73,18 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
         self.assertTrue(projection["projection_policy"]["directory_is_abstraction"])
         self.assertTrue(projection["projection_policy"]["structure_tree_is_repo_abstraction"])
         self.assertFalse(projection["projection_policy"]["function_is_event_property"])
-        self.assertTrue(projection["projection_policy"]["event_requires_trigger_evidence"])
+        self.assertTrue(projection["projection_policy"]["event_requires_explicit_binding_evidence"])
         self.assertTrue(projection["projection_policy"]["event_target_required"])
         self.assertTrue(projection["projection_policy"]["target_lang_is_per_file"])
         self.assertTrue(projection["projection_policy"]["comments_are_descriptive_evidence"])
         self.assertTrue(projection["projection_policy"]["hierarchy_membership_does_not_duplicate_nodes"])
+        self.assertTrue(projection["projection_policy"]["implementation_import_is_not_canonical_dependency"])
 
         code_abstraction = next(item for item in projection["derived_abstractions"] if item["abstraction_kind"] == "code")
         self.assertEqual(len(code_abstraction["member_refs"]), 4)
         self.assertTrue(code_abstraction["maps_to_structure_tree"])
 
-    def test_method_qualification_and_external_import_are_preserved_without_inventing_nodes(self):
+    def test_method_qualification_and_import_evidence_do_not_invent_dependency_truth(self):
         projection = build_repository_projection(
             [
                 {
@@ -116,16 +115,14 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
         self.assertEqual(files["system/core/parser.py"]["event_surfaces"], [])
         self.assertEqual(files["system/core/event.py"]["event_surfaces"], [])
 
-        dependencies = [link for link in projection["links"] if link.get("link_kind") == "dependency"]
-        self.assertEqual(len(dependencies), 1)
-        self.assertEqual(dependencies[0]["source_entity_ref"], "FILE::system/core/event.py")
-        self.assertEqual(dependencies[0]["target_entity_ref"], "FILE::system/core/parser.py")
-
-        unresolved = projection["unresolved_dependencies"]
-        self.assertEqual(len(unresolved), 1)
-        self.assertEqual(unresolved[0]["source_entity_ref"], "FILE::system/core/event.py")
-        self.assertEqual(unresolved[0]["target_reference"], "requests")
-        self.assertEqual(unresolved[0]["resolution_status"], "UNRESOLVED")
+        self.assertEqual([link for link in projection["links"] if link.get("link_kind") == "dependency"], [])
+        evidence = projection["implementation_dependency_evidence"]
+        resolved = next(item for item in evidence if item.get("target_entity_ref") == "FILE::system/core/parser.py")
+        self.assertEqual(resolved["source_entity_ref"], "FILE::system/core/event.py")
+        unresolved = next(item for item in evidence if item.get("target_reference") == "requests")
+        self.assertEqual(unresolved["source_entity_ref"], "FILE::system/core/event.py")
+        self.assertEqual(unresolved["resolution_status"], "UNRESOLVED")
+        self.assertEqual(unresolved["canonical_dependency_status"], "UNRESOLVED")
 
         semantic_nodes = [node for node in projection["nodes"] if node.get("semantic_node")]
         self.assertEqual(len(semantic_nodes), 2)
@@ -134,7 +131,7 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
         self.assertEqual(projection["active_hierarchy_id"], "repository_structure")
         self.assertEqual(projection["available_hierarchies"][0]["hierarchy_id"], "repository_structure")
 
-    def test_external_trigger_creates_event_with_target_while_normal_calls_remain_interfaces_and_data_flow(self):
+    def test_runtime_binding_can_prove_event_but_function_syntax_does_not_define_data_semantics(self):
         projection = build_repository_projection(
             [
                 {
@@ -143,7 +140,7 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
                 },
                 {
                     "path": "core.py",
-                    "content": "def run(ctx: RuntimeContext) -> None:\n    return None\n",
+                    "content": "def run(ctx: RuntimeContext) -> None:\n    local = ctx\n    return None\n",
                 },
                 {
                     "path": "handlers.py",
@@ -169,8 +166,15 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
 
         self.assertEqual(files["bootstrap.py"]["event_surfaces"], [])
         self.assertEqual(files["core.py"]["event_surfaces"], [])
-        self.assertEqual([item["label"] for item in files["bootstrap.py"]["callable_surfaces"]], ["build_ctx()"])
-        self.assertEqual([item["label"] for item in files["core.py"]["callable_surfaces"]], ["run()"])
+        self.assertEqual([item["label"] for item in files["bootstrap.py"]["function_surfaces"]], ["build_ctx()"])
+        self.assertEqual([item["label"] for item in files["core.py"]["function_surfaces"]], ["run()"])
+        self.assertEqual(files["core.py"]["function_surfaces"][0]["logic"], "local = ctx\nreturn None")
+
+        # Parameter/local names remain implementation symbols. They do not create
+        # canonical schema, input/output, interface or data-flow Properties.
+        for forbidden in ("schemas", "interfaces", "interface_requirements", "external_calls", "data_flow"):
+            self.assertNotIn(forbidden, files["core.py"])
+            self.assertNotIn(forbidden, files["main.py"])
 
         handler_events = files["handlers.py"]["event_surfaces"]
         self.assertEqual([item["label"] for item in handler_events], ["on_select()"])
@@ -179,23 +183,12 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
         self.assertEqual(handler_events[0]["target"]["resolution_status"], "UNRESOLVED")
         self.assertTrue(handler_events[0]["trigger_evidence"])
 
-        flows = files["main.py"]["data_flow"]
-        self.assertEqual(len(flows), 1)
-        self.assertEqual(flows[0]["source_entity_ref"], "FILE::bootstrap.py")
-        self.assertEqual(flows[0]["source_interface"], "build_ctx")
-        self.assertEqual(flows[0]["target_entity_ref"], "FILE::core.py")
-        self.assertEqual(flows[0]["target_interface"], "run")
-        self.assertEqual(flows[0]["target_parameter"], "ctx")
-        self.assertEqual(flows[0]["schema"], "RuntimeContext")
-
-        closure = {item["source_entity_ref"]: item for item in projection["dependency_closure"]}
-        self.assertEqual(
-            set(closure["FILE::main.py"]["reachable_entity_refs"]),
-            {"FILE::bootstrap.py", "FILE::core.py"},
-        )
+        self.assertNotIn("dependency_closure", projection)
         self.assertEqual(projection["summary"]["event_surfaces"], 1)
-        self.assertGreaterEqual(projection["summary"]["callable_interfaces"], 2)
-        self.assertEqual(projection["summary"]["data_flows"], 1)
+        self.assertEqual(projection["summary"]["callable_interfaces"], 0)
+        self.assertEqual(projection["summary"]["data_flows"], 0)
+        self.assertTrue(projection["projection_policy"]["function_signature_does_not_define_node_inputs"])
+        self.assertTrue(projection["projection_policy"]["function_assignments_do_not_define_data_flow_links"])
 
 
 if __name__ == "__main__":
