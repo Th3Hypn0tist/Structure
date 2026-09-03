@@ -4,13 +4,19 @@ import hashlib
 from pathlib import PurePosixPath
 from typing import Any
 
+from server.aigmos_coverage_projection import apply_coverage_sweep_abstraction_evidence
+from server.aigmos_repository_adapter import build_aigmos_repository_projection
 from server.codebase_comment_projection import apply_code_comment_evidence
 from server.codebase_event_projection import finalize_codebase_event_projection
 from server.codebase_projection import CODE_SUFFIXES, build_codebase_projection
 from server.codebase_reader_rules import apply_codebase_cw_reader_rules
 from server.codebase_semantic_analysis import apply_codebase_semantic_analysis
 from server.directory_hierarchy_projection import apply_directory_hierarchy_authority
-from server.repository_projection import MAX_FILE_CHARS, RepositoryProjectionError
+from server.repository_projection import (
+    MAX_FILE_CHARS,
+    RepositoryProjectionError,
+    build_repository_projection as build_generic_spec_projection,
+)
 
 SPEC_SUFFIXES = {".json", ".md"}
 TEXT_SUFFIXES = CODE_SUFFIXES | SPEC_SUFFIXES
@@ -68,16 +74,13 @@ def _empty_model(source_id: str) -> dict[str, Any]:
         "source_id": source_id,
         "read_only": True,
         "adapter": "structure-tree",
-        "structure_tree": {
-            "kind": "structure_tree",
-            "abstraction_kind": "repo",
-            "source_id": source_id,
-        },
+        "structure_tree": {"kind": "structure_tree", "abstraction_kind": "repo", "source_id": source_id},
         "files": [],
         "nodes": [],
         "links": [],
         "skipped": [],
         "derived_abstractions": [],
+        "semantic_projections": [],
         "projection_policy": {
             "structure_tree_is_repo_abstraction": True,
             "source_transport_is_not_content_semantics": True,
@@ -159,24 +162,46 @@ def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[d
     for item in files:
         for classification in _classification(item["path"], item["content"]):
             buckets.setdefault(classification, []).append(_file_ref(item["path"]))
-    label = {
-        "code": "Code",
-        "specification": "Specifications",
-        "documentation": "Documentation",
-        "cw": "CW",
-        "unclassified": "Unclassified",
-    }
-    result = []
-    for kind, members in sorted(buckets.items()):
-        result.append({
+    label = {"code": "Code", "specification": "Specifications", "documentation": "Documentation", "cw": "CW", "unclassified": "Unclassified"}
+    return [
+        {
             "abstraction_id": f"ABSTRACTION::{source_id}::{kind.upper()}",
             "abstraction_kind": kind,
             "label": label.get(kind, kind.title()),
             "derived": True,
             "member_refs": sorted(set(members)),
             "maps_to_structure_tree": True,
-        })
-    return result
+        }
+        for kind, members in sorted(buckets.items())
+    ]
+
+
+def _semantic_spec_projection(source_id: str, normalized: list[dict[str, str]]) -> dict[str, Any] | None:
+    spec_files = [item for item in normalized if PurePosixPath(item["path"]).suffix.lower() in SPEC_SUFFIXES]
+    if not spec_files:
+        return None
+    tuples = [(item["path"], item["content"]) for item in spec_files]
+    aigmos = build_aigmos_repository_projection(
+        tuples,
+        source_id=source_id,
+        selected_files=len(spec_files),
+        skipped=[],
+    )
+    if aigmos is not None:
+        projection = apply_coverage_sweep_abstraction_evidence(aigmos, tuples)
+        return {
+            "projection_kind": "specification",
+            "reader": "aigmos-abstraction-coverage-sweep",
+            "maps_to_structure_tree": True,
+            "model": projection,
+        }
+    generic = build_generic_spec_projection(spec_files, source_id=source_id)
+    return {
+        "projection_kind": "specification",
+        "reader": "generic-specification",
+        "maps_to_structure_tree": True,
+        "model": generic,
+    }
 
 
 def _normalize_structure_hierarchy(model: dict[str, Any]) -> None:
@@ -231,8 +256,9 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
         "file_refs": sorted(_file_ref(item["path"]) for item in normalized),
     }
     model["derived_abstractions"] = _derived_abstractions(source_id, normalized)
+    spec_projection = _semantic_spec_projection(source_id, normalized)
+    model["semantic_projections"] = [spec_projection] if spec_projection else []
 
-    # Directory authority is computed over the complete mixed-content inventory.
     model = apply_directory_hierarchy_authority(model)
     model["adapter"] = "structure-tree"
     _normalize_structure_hierarchy(model)
@@ -244,6 +270,7 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
         "directory_hierarchy_is_structural_authority": True,
         "derived_abstractions_map_to_structure_tree": True,
         "mixed_repo_content_supported": True,
+        "semantic_reader_projection_does_not_replace_structure_tree": True,
     })
     summary = model.setdefault("summary", {})
     summary.update({
@@ -255,6 +282,7 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
         "projected_nodes": len(normalized),
         "rendered_objects": len(model.get("nodes", [])),
         "derived_abstractions": len(model["derived_abstractions"]),
+        "semantic_projections": len(model["semantic_projections"]),
         "hierarchies": len(model.get("hierarchies", [])),
         "content_classification": {
             abstraction["abstraction_kind"]: len(abstraction["member_refs"])
