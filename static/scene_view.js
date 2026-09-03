@@ -113,6 +113,23 @@ function gizmoTips(center) {
     z: [center[0], center[1], center[2] + length],
   };
 }
+function rotationHandleTip(center) {
+  const length = 1.9 * Math.max(.75, nodeMasterSize());
+  const diagonal = 1 / Math.sqrt(3);
+  return [
+    center[0] - length * diagonal,
+    center[1] - length * diagonal,
+    center[2] - length * diagonal,
+  ];
+}
+function drawRotationHandle(center) {
+  if (!state.selectedProjectionIds?.size || state.selected?.size) return;
+  const tip = rotationHandleTip(center);
+  const color = [.95, .68, .18];
+  drawLine(center, tip, color);
+  const head = .11 * Math.max(.8, nodeMasterSize());
+  drawBox(tip, [head, head, head], color);
+}
 function drawGizmo() {
   const center = selectionCentroid();
   for (const id of ['gizmoX', 'gizmoY', 'gizmoZ']) $(`#${id}`).style.display = 'none';
@@ -122,6 +139,7 @@ function drawGizmo() {
   drawBox([center[0] + length / 2, center[1], center[2]], [length / 2, thickness, thickness], [1,.15,.15]);
   drawBox([center[0], center[1] + length / 2, center[2]], [thickness, length / 2, thickness], [.15,1,.15]);
   drawBox([center[0], center[1], center[2] + length / 2], [thickness, thickness, length / 2], [.15,.4,1]);
+  drawRotationHandle(center);
   for (const [axis, point] of Object.entries(gizmoTips(center))) {
     const screen = project(point);
     if (!screen) continue;
@@ -276,6 +294,27 @@ function pickEntity(clientX, clientY) {
   }
   return winner;
 }
+function segmentHit(clientX, clientY, start, end, thresholdPx = 22) {
+  const density = devicePixelRatio || 1;
+  const x = clientX * density;
+  const y = clientY * density;
+  const a = project(start);
+  const b = project(end);
+  if (!a || !b) return false;
+  const vx = b[0] - a[0];
+  const vy = b[1] - a[1];
+  const wx = x - a[0];
+  const wy = y - a[1];
+  const denominator = vx * vx + vy * vy;
+  if (denominator < 1e-8) return false;
+  const t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / denominator));
+  return Math.hypot(x - (a[0] + vx * t), y - (a[1] + vy * t)) < thresholdPx * density;
+}
+function gizmoRotationHit(clientX, clientY) {
+  if (!state.selectedProjectionIds?.size || state.selected?.size) return false;
+  const center = selectionCentroid();
+  return center ? segmentHit(clientX, clientY, center, rotationHandleTip(center), 18) : false;
+}
 function gizmoAxisHit(clientX, clientY) {
   const center = selectionCentroid();
   if (!center) return null;
@@ -322,6 +361,7 @@ export {
   worldPixelsAt,
   visibleEntityIds,
   selectionCentroid,
+  rotationHandleTip,
   drawLine,
   drawBox,
   drawSceneText3D,
@@ -334,4 +374,5 @@ export {
   densePickEntity,
   pickEntity,
   gizmoAxisHit,
+  gizmoRotationHit,
 };
