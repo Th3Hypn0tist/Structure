@@ -22,6 +22,7 @@ const state = {
   boxSelection: null,
   lastPointer: [0, 0],
   dragAxis: null,
+  dragRotation: null,
   linkSource: null,
   linkTarget: null,
 };
