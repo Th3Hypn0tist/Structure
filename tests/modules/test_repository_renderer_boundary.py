@@ -43,11 +43,11 @@ class RepositoryRendererBoundaryTests(unittest.TestCase):
             self.assertIn(token, renderer)
         self.assertNotIn("pure-codebase", renderer)
 
-    def test_dependency_direction_is_one_observed_structuretree_semantic(self):
+    def test_dependency_direction_is_not_reinterpreted_by_structuretree_layout(self):
         scene = source("repository_projection_scene.js")
         renderer = source("repository_projection_renderer.js")
-        self.assertIn("const dependent = link.source_projection_id", scene)
-        self.assertIn("const dependency = link.target_projection_id", scene)
+        self.assertNotIn("const dependent = link.source_projection_id", scene)
+        self.assertNotIn("const dependency = link.target_projection_id", scene)
         self.assertIn("sourceId: link.source_projection_id", renderer)
         self.assertIn("targetId: link.target_projection_id", renderer)
         self.assertNotIn("model.adapter", scene)
