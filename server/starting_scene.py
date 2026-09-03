@@ -72,14 +72,14 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
         "CMS_ROOT",
         "Ultralight CMS",
         "system",
-        [0.0, 4.0, 0.0],
+        [0.0, 6.0, 0.0],
         [_event("EVENT_CMS_GET_PAGE", "get_page")],
     ),
     _entity(
         "JSON_SOURCE",
         "JSON Source",
         "static_file",
-        [-6.0, 0.0, 0.0],
+        [-4.0, 2.0, 0.0],
         [
             _link("LINK_CMS_JSON", "RULESET_LINK_CONTAINMENT", "containment", "CMS_ROOT", "JSON_SOURCE"),
         ],
@@ -88,7 +88,7 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
         "RENDERER",
         "Renderer",
         "component",
-        [2.0, 0.0, 0.0],
+        [0.0, -2.0, 0.0],
         [
             _event("EVENT_RENDERER_GET_PAGE", "get_page"),
             _effect("EFFECT_RENDER_PAGE", "render_page"),
@@ -105,7 +105,7 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
         "CSS_TEMPLATE",
         "CSS Template",
         "static_file",
-        [-2.0, 0.0, 0.0],
+        [4.0, 2.0, 0.0],
         [
             _link("LINK_CMS_CSS", "RULESET_LINK_CONTAINMENT", "containment", "CMS_ROOT", "CSS_TEMPLATE"),
             _link("LINK_CSS_RENDERER", "RULESET_LINK_DEPENDENCY", "dependency", "CSS_TEMPLATE", "RENDERER"),
@@ -115,7 +115,7 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
         "HTML_OUTPUT",
         "HTML Output",
         "derived_output",
-        [6.0, 0.0, 0.0],
+        [0.0, -6.0, 0.0],
         [
             _link("LINK_CMS_OUTPUT", "RULESET_LINK_CONTAINMENT", "containment", "CMS_ROOT", "HTML_OUTPUT"),
             _link("LINK_RENDERER_OUTPUT", "RULESET_LINK_DEPENDENCY", "dependency", "RENDERER", "HTML_OUTPUT"),
