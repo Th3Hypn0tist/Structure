@@ -37,23 +37,27 @@ class CanonicalMarkerReaderTests(unittest.TestCase):
         classes = [(item["marker_type"], item["marker_class"]) for item in markers]
         self.assertEqual(classes, [("CW", "provenance"), ("CWREV", "provenance"), ("EVENT", "semantic")])
 
-    def test_repo_code_keeps_observed_file_identity_separate_from_canonical_binding(self):
+    def test_repo_code_file_marker_resolves_only_against_file_inventory_identity(self):
         projection = build_repository_projection(
             [{"path": "runtime/dispatch.py", "content": "# #FILE:runtime:dispatcher\ndef dispatch():\n    return True\n"}],
             source_id="repo:marker",
         )
         node = next(node for node in projection["nodes"] if node.get("source_kind") == "code_file")
         self.assertEqual(node["observed_entity_ref"], "FILE::runtime/dispatch.py")
-        self.assertEqual(node["canonical_binding_ref"], "runtime:dispatcher")
-        self.assertEqual(node["canonical_binding_state"], "BOUND")
+        self.assertEqual(node["identity_ref"], "FILE::runtime/dispatch.py")
+        self.assertEqual(node["file_marker_identity_ref"], "FILE::runtime/dispatcher")
+        self.assertEqual(node["file_marker_identity_state"], "IDENTITY_CONFLICT")
         self.assertEqual(node["entity_id"], "FILE::runtime/dispatch.py")
+        self.assertNotIn("canonical_binding_ref", node)
+        self.assertNotIn("canonical_binding_state", node)
 
     def test_event_marker_does_not_turn_plain_callable_into_observed_event(self):
         projection = build_repository_projection(
-            [{"path": "runtime.py", "content": "# #FILE:runtime:file\n# #EVENT:runtime:dispatch\ndef dispatch():\n    return True\n"}],
+            [{"path": "runtime.py", "content": "# #FILE:runtime.py\n# #EVENT:runtime:dispatch\ndef dispatch():\n    return True\n"}],
             source_id="repo:event-marker",
         )
         node = next(node for node in projection["nodes"] if node.get("source_kind") == "code_file")
+        self.assertEqual(node["file_marker_identity_state"], "CONFIRMED")
         self.assertEqual(node["event_surfaces"], [])
         self.assertEqual(len(node["surface_marker_bindings"]), 1)
         self.assertEqual(node["surface_marker_bindings"][0]["marker_type"], "EVENT")
