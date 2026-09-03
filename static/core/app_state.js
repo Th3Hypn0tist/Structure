@@ -12,6 +12,7 @@ const state = {
   selectedProjectionPositions: new Map(),
   projectionPositionOffsets: new Map(),
   activeProjectionId: null,
+  activeProjectionInstanceId: null,
   functionTouchRefs: new Set(),
   lookAtEntityId: null,
   hovered: null,
