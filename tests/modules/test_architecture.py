@@ -155,14 +155,16 @@ class ArchitectureTests(unittest.TestCase):
         self.assertIn("ProjectionLanguage.eventSocketRowLayout", causal)
         socket_policy = projection.split("function eventSocketRowLayout", 1)[1].split("function typedSocketRows", 1)[0]
         for token in (
-            "outCenter: [node.position[0], topY",
-            "inCenter: [node.position[0], bottomY",
+            "inCenter: [node.position[0], topY",
+            "outCenter: [node.position[0], bottomY",
             "node.position[1] + node.half_size[1] + gap",
             "node.position[1] - node.half_size[1] - gap",
             "ordinary * 1.22",
             "ordering_priority: 0",
         ):
             self.assertIn(token, socket_policy)
+        self.assertNotIn("outCenter: [node.position[0], topY", socket_policy)
+        self.assertNotIn("inCenter: [node.position[0], bottomY", socket_policy)
         for token in ("drawSceneText3D('Event in'", "drawSceneText3D('Event out'", "row.inAnchor", "row.outAnchor", "propsCenter[1]"):
             self.assertNotIn(token, causal)
 
