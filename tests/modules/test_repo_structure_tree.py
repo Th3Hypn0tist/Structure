@@ -79,10 +79,15 @@ class RepoStructureTreeTests(unittest.TestCase):
             self.assertTrue(abstraction["maps_to_structure_tree"])
             self.assertTrue(abstraction["abstraction_id"].startswith("ABSTRACTION::repo:aigmos::"))
 
+        # Import syntax is implementation evidence. It must not manufacture the
+        # canonical dependency Property that CW owns.
         dependencies = [link for link in model["links"] if link.get("link_kind") == "dependency"]
-        self.assertEqual(len(dependencies), 1)
-        self.assertEqual(dependencies[0]["source_entity_ref"], "FILE::AIGMos.py")
-        self.assertEqual(dependencies[0]["target_entity_ref"], "FILE::system/core.py")
+        self.assertEqual(dependencies, [])
+        evidence = model["implementation_dependency_evidence"]
+        resolved = next(item for item in evidence if item.get("target_entity_ref") == "FILE::system/core.py")
+        self.assertEqual(resolved["source_entity_ref"], "FILE::AIGMos.py")
+        self.assertEqual(resolved["canonical_dependency_status"], "UNRESOLVED")
+        self.assertTrue(model["projection_policy"]["implementation_import_is_not_canonical_dependency"])
 
 
 if __name__ == "__main__":
