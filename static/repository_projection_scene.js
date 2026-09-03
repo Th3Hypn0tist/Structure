@@ -1,10 +1,9 @@
-// StructureTree layout/navigation scene. Visual semantics belong to the shared
-// RepositoryProjectionRenderer + ProjectionLanguage path, not this module.
+// StructureTree projection layout/navigation. A Projection Abstraction chooses
+// one hierarchy, one root member and a depth. Selection is not visibility state.
 import { state } from './structure_runtime.js';
 import { ProjectionLanguage } from './projection_language.js';
 
 const DEFAULT_HIERARCHY_LEVEL_COUNT = 4;
-const DEFAULT_SELECTION_DEPTH = 5;
 
 function slotPosition(slot, groupOffset = 0) {
   if (!slot || typeof slot !== 'object') throw new Error('repository projection node requires layout_slot');
@@ -51,6 +50,8 @@ function activeHierarchy(model) {
 function explicitNodeMemberRef(node) {
   if (typeof node?.canonical_ref === 'string' && node.canonical_ref) return node.canonical_ref;
   if (typeof node?.structural_ref === 'string' && node.structural_ref) return node.structural_ref;
+  if (typeof node?.observed_entity_ref === 'string' && node.observed_entity_ref) return node.observed_entity_ref;
+  if (typeof node?.entity_id === 'string' && node.entity_id) return node.entity_id;
   return null;
 }
 
@@ -59,13 +60,11 @@ function finalizeHierarchyIndex({ hierarchy, membershipByRef, nodeByRef, refByPr
   for (const children of childrenByParent.values()) {
     children.sort((a, b) => Number(a.order || 0) - Number(b.order || 0) || String(a.member_ref).localeCompare(String(b.member_ref)));
   }
-
   function depthOf(ref, activePath = new Set()) {
     if (depthByRef.has(ref)) return depthByRef.get(ref);
     if (activePath.has(ref)) throw new Error(`hierarchy membership cycle detected: ${ref}`);
     activePath.add(ref);
-    const membership = membershipByRef.get(ref);
-    const parentRef = membership?.parent_ref;
+    const parentRef = membershipByRef.get(ref)?.parent_ref;
     const depth = typeof parentRef === 'string' && parentRef && membershipByRef.has(parentRef)
       ? depthOf(parentRef, activePath) + 1
       : 0;
@@ -83,7 +82,6 @@ function explicitHierarchyIndex(model, hierarchy) {
   const nodeByRef = new Map();
   const refByProjectionId = new Map();
   const childrenByParent = new Map();
-
   for (const node of model.nodes || []) {
     const ref = explicitNodeMemberRef(node);
     if (!ref) continue;
@@ -101,69 +99,19 @@ function explicitHierarchyIndex(model, hierarchy) {
   return finalizeHierarchyIndex({ hierarchy, membershipByRef, nodeByRef, refByProjectionId, childrenByParent });
 }
 
-function hierarchyIndex(model) {
-  return explicitHierarchyIndex(model, activeHierarchy(model));
-}
-
-function projectionRef(index, projectionId) {
-  return index?.refByProjectionId.get(projectionId) || null;
-}
-
-function dependencyGraph(model) {
-  const up = new Map();
-  const down = new Map();
-  const add = (map, source, target) => {
-    if (!source || !target) return;
-    if (!map.has(source)) map.set(source, []);
-    map.get(source).push(target);
-  };
-  for (const link of model.links || []) {
-    if (!link || link.link_kind !== 'dependency') continue;
-    const dependent = link.source_projection_id;
-    const dependency = link.target_projection_id;
-    add(up, dependent, dependency);
-    add(down, dependency, dependent);
-  }
-  return { up, down };
-}
-
-function dependencyReach(model, projectionId) {
-  const graph = dependencyGraph(model);
-  const seen = new Set();
-  const stack = [...(graph.up.get(projectionId) || [])];
-  while (stack.length) {
-    const next = stack.pop();
-    if (!next || seen.has(next)) continue;
-    seen.add(next);
-    stack.push(...(graph.up.get(next) || []));
-  }
-  return seen.size;
-}
+function hierarchyIndex(model) { return explicitHierarchyIndex(model, activeHierarchy(model)); }
+function projectionRef(index, projectionId) { return index?.refByProjectionId.get(projectionId) || null; }
 
 function defaultHierarchyAnchor(model, index = hierarchyIndex(model)) {
   if (!index) return null;
-  const candidates = [];
-  for (const [ref, membership] of index.membershipByRef.entries()) {
-    if (index.depthByRef.get(ref) !== 0) continue;
-    const node = index.nodeByRef.get(ref);
-    if (!node) continue;
-    const isCodeFile = node.source_kind === 'code_file';
-    const isFile = node.structural_kind === 'file' || isCodeFile;
-    candidates.push({
-      projection_id: node.projection_id,
-      code_priority: isCodeFile ? 2 : (isFile ? 1 : 0),
-      reach: dependencyReach(model, node.projection_id),
-      order: Number(membership.order || 0),
-      label: String(node.label || ref),
-    });
+  const roots = [...index.membershipByRef.values()]
+    .filter(item => !(typeof item.parent_ref === 'string' && item.parent_ref && index.membershipByRef.has(item.parent_ref)))
+    .sort((a, b) => Number(a.order || 0) - Number(b.order || 0) || String(a.member_ref).localeCompare(String(b.member_ref)));
+  for (const membership of roots) {
+    const node = index.nodeByRef.get(membership.member_ref);
+    if (node?.projection_id) return node.projection_id;
   }
-  candidates.sort((a, b) =>
-    b.code_priority - a.code_priority
-    || b.reach - a.reach
-    || a.order - b.order
-    || a.label.localeCompare(b.label)
-  );
-  return candidates[0]?.projection_id || (model.nodes || [])[0]?.projection_id || null;
+  return (model.nodes || [])[0]?.projection_id || null;
 }
 
 function hierarchyView(model) {
@@ -173,17 +121,18 @@ function hierarchyView(model) {
   if (!current || current.hierarchy_id !== hierarchyId) {
     model.hierarchy_view = {
       hierarchy_id: hierarchyId,
-      start_level: 0,
       hierarchy_depth: DEFAULT_HIERARCHY_LEVEL_COUNT,
       level_count: DEFAULT_HIERARCHY_LEVEL_COUNT,
-      selection_depth: DEFAULT_SELECTION_DEPTH,
       anchor_projection_id: defaultHierarchyAnchor(model),
       last_child_by_parent: {},
     };
   } else {
     if (!Object.hasOwn(current, 'hierarchy_depth')) current.hierarchy_depth = current.level_count ?? DEFAULT_HIERARCHY_LEVEL_COUNT;
     if (!Object.hasOwn(current, 'level_count')) current.level_count = current.hierarchy_depth;
-    if (!Object.hasOwn(current, 'selection_depth')) current.selection_depth = DEFAULT_SELECTION_DEPTH;
+    if (!Object.hasOwn(current, 'anchor_projection_id')) current.anchor_projection_id = defaultHierarchyAnchor(model);
+    if (!current.last_child_by_parent || typeof current.last_child_by_parent !== 'object') current.last_child_by_parent = {};
+    delete current.selection_depth;
+    delete current.start_level;
   }
   return model.hierarchy_view;
 }
@@ -199,7 +148,6 @@ function setHierarchyLevelCount(model, levelCount) {
   if (levelCount === null || levelCount === 'all' || Number(levelCount) === 0) {
     view.hierarchy_depth = null;
     view.level_count = null;
-    view.start_level = 0;
     return view;
   }
   const next = Number(levelCount);
@@ -209,48 +157,11 @@ function setHierarchyLevelCount(model, levelCount) {
   return view;
 }
 
-function setSelectionDepth(model, selectionDepth) {
-  const view = hierarchyView(model);
-  if (selectionDepth === null || selectionDepth === 'all' || Number(selectionDepth) === 0) {
-    view.selection_depth = null;
-    return view;
-  }
-  const next = Number(selectionDepth);
-  if (!Number.isInteger(next) || next < 1 || next > 64) throw new Error('selection depth must be an integer from 1 to 64, or all');
-  view.selection_depth = next;
-  return view;
-}
-
-function ensureProjectionVisible(model, projectionId) {
-  const depth = hierarchyDepthForProjection(model, projectionId);
-  const view = hierarchyView(model);
-  if (depth === null || state.activeProjectionId === projectionId) return view;
-  if (view.hierarchy_depth === null) {
-    view.start_level = 0;
-    return view;
-  }
-  if (depth < view.start_level) view.start_level = depth;
-  else if (depth >= view.start_level + view.hierarchy_depth) view.start_level = depth - view.hierarchy_depth + 1;
-  return view;
-}
-
-function selectedProjectionForModel(model) {
-  const id = state.activeProjectionId;
-  return id && (model.nodes || []).some(node => node?.projection_id === id) ? id : null;
-}
-
-function hierarchyAncestorIds(index, projectionId) {
-  const result = new Set();
-  let ref = projectionRef(index, projectionId);
-  const seen = new Set();
-  while (ref && !seen.has(ref)) {
-    seen.add(ref);
-    const node = index.nodeByRef.get(ref);
-    if (node?.projection_id) result.add(node.projection_id);
-    const parentRef = index.membershipByRef.get(ref)?.parent_ref;
-    ref = typeof parentRef === 'string' && parentRef ? parentRef : null;
-  }
-  return result;
+function setProjectionRoot(model, projectionId) {
+  const index = hierarchyIndex(model);
+  if (!index || !projectionRef(index, projectionId)) throw new Error(`projection root is not a member of active hierarchy: ${projectionId}`);
+  hierarchyView(model).anchor_projection_id = projectionId;
+  return projectionId;
 }
 
 function hierarchyDescendantIds(index, projectionId, hierarchyDepth) {
@@ -272,75 +183,25 @@ function hierarchyDescendantIds(index, projectionId, hierarchyDepth) {
   return result;
 }
 
-function dependencyFocus(model, projectionId, selectionDepth = hierarchyView(model).selection_depth) {
-  const graph = dependencyGraph(model);
-  const maxUp = selectionDepth === null ? Infinity : Number(selectionDepth);
-  const upDepthById = new Map([[projectionId, 0]]);
-  const downDepthById = new Map([[projectionId, 0]]);
-
-  const upQueue = [projectionId];
-  while (upQueue.length) {
-    const current = upQueue.shift();
-    const depth = upDepthById.get(current) || 0;
-    if (depth >= maxUp) continue;
-    for (const next of graph.up.get(current) || []) {
-      if (upDepthById.has(next)) continue;
-      upDepthById.set(next, depth + 1);
-      upQueue.push(next);
-    }
-  }
-
-  const downQueue = [projectionId];
-  while (downQueue.length) {
-    const current = downQueue.shift();
-    const depth = downDepthById.get(current) || 0;
-    for (const next of graph.down.get(current) || []) {
-      if (downDepthById.has(next)) continue;
-      downDepthById.set(next, depth + 1);
-      downQueue.push(next);
-    }
-  }
-
-  const ids = new Set([...upDepthById.keys(), ...downDepthById.keys()]);
-  return { ids, upDepthById, downDepthById };
-}
-
 function visibleProjectionIds(model) {
   const index = hierarchyIndex(model);
   if (!index) return new Set((model.nodes || []).map(node => node.projection_id));
   const view = hierarchyView(model);
-  const selected = selectedProjectionForModel(model);
-
-  if (!selected) {
-    const start = Math.max(0, Number(view.start_level) || 0);
-    const end = view.hierarchy_depth === null ? Infinity : start + view.hierarchy_depth;
-    const visible = new Set();
-    for (const node of model.nodes || []) {
-      const ref = projectionRef(index, node.projection_id);
-      if (!ref || !index.depthByRef.has(ref)) continue;
-      const depth = index.depthByRef.get(ref);
-      if (depth >= start && depth < end) visible.add(node.projection_id);
-    }
-    return visible;
-  }
-
-  const visible = hierarchyAncestorIds(index, selected);
-  for (const id of hierarchyDescendantIds(index, selected, view.hierarchy_depth)) visible.add(id);
-  const dependency = dependencyFocus(model, selected, view.selection_depth);
-  for (const id of dependency.ids) {
-    visible.add(id);
-    for (const ancestorId of hierarchyAncestorIds(index, id)) visible.add(ancestorId);
-  }
-  return visible;
+  const root = view.anchor_projection_id || defaultHierarchyAnchor(model, index);
+  if (!root) return new Set();
+  return hierarchyDescendantIds(index, root, view.hierarchy_depth);
 }
 
-function sameLevelRefs(index, ref) {
-  const depth = index.depthByRef.get(ref);
-  if (!Number.isInteger(depth)) return [];
-  return [...index.membershipByRef.values()]
-    .filter(membership => index.depthByRef.get(membership.member_ref) === depth)
+function siblingRefs(index, ref) {
+  const membership = index.membershipByRef.get(ref);
+  if (!membership) return [];
+  const parentRef = typeof membership.parent_ref === 'string' && membership.parent_ref ? membership.parent_ref : null;
+  const siblings = parentRef
+    ? (index.childrenByParent.get(parentRef) || [])
+    : [...index.membershipByRef.values()].filter(item => !(typeof item.parent_ref === 'string' && item.parent_ref && index.membershipByRef.has(item.parent_ref)));
+  return [...siblings]
     .sort((a, b) => Number(a.order || 0) - Number(b.order || 0) || String(a.member_ref).localeCompare(String(b.member_ref)))
-    .map(membership => membership.member_ref);
+    .map(item => item.member_ref);
 }
 
 function hierarchyNavigationTarget(model, projectionId, direction, options = {}) {
@@ -353,7 +214,6 @@ function hierarchyNavigationTarget(model, projectionId, direction, options = {})
   const membership = index.membershipByRef.get(ref);
   if (!membership) return null;
   const view = hierarchyView(model);
-
   let targetRef = null;
   if (direction === 'down') {
     targetRef = typeof membership.parent_ref === 'string' && membership.parent_ref ? membership.parent_ref : null;
@@ -363,28 +223,23 @@ function hierarchyNavigationTarget(model, projectionId, direction, options = {})
     const remembered = view.last_child_by_parent[ref];
     targetRef = children.some(item => item.member_ref === remembered) ? remembered : children[0]?.member_ref || null;
   } else {
-    const level = sameLevelRefs(index, ref);
-    const currentIndex = level.indexOf(ref);
-    const delta = direction === 'left' ? -1 : 1;
-    const nextIndex = currentIndex + delta;
-    targetRef = currentIndex >= 0 && nextIndex >= 0 && nextIndex < level.length ? level[nextIndex] : null;
+    const siblings = siblingRefs(index, ref);
+    const currentIndex = siblings.indexOf(ref);
+    const nextIndex = currentIndex + (direction === 'left' ? -1 : 1);
+    targetRef = currentIndex >= 0 && nextIndex >= 0 && nextIndex < siblings.length ? siblings[nextIndex] : null;
   }
-
   const target = targetRef ? index.nodeByRef.get(targetRef) : null;
-  if (!target?.projection_id) return null;
-  if (!preview) ensureProjectionVisible(model, target.projection_id);
-  return target.projection_id;
+  return target?.projection_id || null;
 }
 
 function centeredGridPositions(count, xSpacing = 2.7, zSpacing = 2.2) {
   if (count <= 0) return [];
   const columns = Math.ceil(Math.sqrt(count));
-  const rows = Math.ceil(count / columns);
   const positions = [];
   for (let index = 0; index < count; index++) {
     const row = Math.floor(index / columns);
     const column = index % columns;
-    positions.push([(column - (columns - 1) / 2) * xSpacing, (row - (rows - 1) / 2) * zSpacing]);
+    positions.push([(column - (columns - 1) / 2) * xSpacing, row * zSpacing]);
   }
   return positions;
 }
@@ -394,21 +249,20 @@ function hierarchyPositionMap(model, groupOffset = 0) {
   if (!index) return null;
   const visible = visibleProjectionIds(model);
   const view = hierarchyView(model);
+  const rootRef = projectionRef(index, view.anchor_projection_id);
+  const rootDepth = rootRef && index.depthByRef.has(rootRef) ? index.depthByRef.get(rootRef) : 0;
   const levels = new Map();
-  const visibleDepths = [];
   for (const node of model.nodes || []) {
     if (!visible.has(node.projection_id)) continue;
     const ref = projectionRef(index, node.projection_id);
-    const depth = ref ? index.depthByRef.get(ref) : null;
-    if (!Number.isInteger(depth)) continue;
-    visibleDepths.push(depth);
-    if (!levels.has(depth)) levels.set(depth, []);
-    levels.get(depth).push(node);
+    const absoluteDepth = ref ? index.depthByRef.get(ref) : null;
+    if (!Number.isInteger(absoluteDepth)) continue;
+    const relativeDepth = absoluteDepth - rootDepth;
+    if (!levels.has(relativeDepth)) levels.set(relativeDepth, []);
+    levels.get(relativeDepth).push(node);
   }
-
   const positions = new Map();
   const groupX = groupOffset * 4.0;
-  const minDepth = visibleDepths.length ? Math.min(...visibleDepths) : 0;
   for (const [depth, nodes] of [...levels.entries()].sort((a, b) => a[0] - b[0])) {
     nodes.sort((a, b) => {
       const ra = projectionRef(index, a.projection_id);
@@ -420,34 +274,9 @@ function hierarchyPositionMap(model, groupOffset = 0) {
     const grid = centeredGridPositions(nodes.length);
     nodes.forEach((node, indexPosition) => {
       const [x, z] = grid[indexPosition];
-      positions.set(node.projection_id, [groupX + x, 2.2 + (depth - minDepth) * 3.0, z]);
+      positions.set(node.projection_id, [groupX + x, 2.2 + depth * 3.0, z]);
     });
   }
-
-  const selected = selectedProjectionForModel(model);
-  if (!selected) return positions;
-  const dependency = dependencyFocus(model, selected, view.selection_depth);
-  const maxDown = Math.max(0, ...dependency.downDepthById.values());
-  const selectedY = 2.2 + maxDown * 3.2;
-  const layers = new Map();
-  const layerById = new Map([[selected, 0]]);
-  for (const [id, depth] of dependency.downDepthById.entries()) if (id !== selected) layerById.set(id, -depth);
-  for (const [id, depth] of dependency.upDepthById.entries()) if (id !== selected && !layerById.has(id)) layerById.set(id, depth);
-  for (const [id, layer] of layerById.entries()) {
-    if (!visible.has(id)) continue;
-    if (!layers.has(layer)) layers.set(layer, []);
-    const node = (model.nodes || []).find(item => item?.projection_id === id);
-    if (node) layers.get(layer).push(node);
-  }
-  for (const [layer, nodes] of [...layers.entries()].sort((a, b) => a[0] - b[0])) {
-    nodes.sort((a, b) => String(a.label || a.projection_id).localeCompare(String(b.label || b.projection_id)));
-    const grid = centeredGridPositions(nodes.length, 3.0, 2.5);
-    nodes.forEach((node, indexPosition) => {
-      const [x, z] = grid[indexPosition];
-      positions.set(node.projection_id, [groupX + x, selectedY + layer * 3.2, z]);
-    });
-  }
-  for (const [id, position] of positions.entries()) if (!layerById.has(id)) positions.set(id, [position[0] - 7.5, position[1], position[2]]);
   return positions;
 }
 
@@ -478,7 +307,6 @@ function buildScene(model, groupOffset = 0) {
   const sharedHalfSize = ProjectionLanguage.nodeHalfScale();
   const nodes = model.nodes.filter(node => visible.has(node.projection_id)).map(node => {
     const position = projectionPosition(node, groupOffset, model, hierarchyPositions);
-    state.selectedProjectionPositions?.set(node.projection_id, position);
     return { ...node, render_id: node.projection_id, position, half_size: [...sharedHalfSize] };
   });
   const byId = new Map(nodes.map(node => [node.projection_id, node]));
@@ -506,14 +334,10 @@ export const RepositoryProjectionScene = Object.freeze({
   hierarchyView,
   hierarchyDepthForProjection,
   setHierarchyLevelCount,
-  setSelectionDepth,
-  ensureProjectionVisible,
+  setProjectionRoot,
   visibleProjectionIds,
   hierarchyNavigationTarget,
   defaultHierarchyAnchor,
   hierarchyPositionMap,
-  dependencyFocus,
-  dependencyGraph,
   DEFAULT_HIERARCHY_LEVEL_COUNT,
-  DEFAULT_SELECTION_DEPTH,
 });
