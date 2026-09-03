@@ -4,7 +4,6 @@ import { state } from './structure_runtime.js';
 
 const DEFAULT_HIERARCHY_LEVEL_COUNT = 4;
 const DEFAULT_SELECTION_DEPTH = 5;
-const FALLBACK_HIERARCHY_ID = 'repository_structure';
 
 function slotPosition(slot, groupOffset = 0) {
   if (!slot || typeof slot !== 'object') throw new Error('repository projection node requires layout_slot');
@@ -27,32 +26,14 @@ function declaredHierarchyDefinitions(model) {
     : [];
 }
 
-function hasFallbackStructure(model) {
-  if (!Array.isArray(model?.nodes) || !model.nodes.length) return false;
-  return (model.links || []).some(link =>
-    link && ['contains', 'owns_property', 'hierarchy', 'containment'].includes(link.link_kind)
-  ) || model.nodes.some(node => Number.isInteger(Number(node?.layout_slot?.depth)));
-}
-
 function hierarchyDefinitions(model) {
-  const declared = declaredHierarchyDefinitions(model);
-  if (declared.length) {
-    return declared.map(item => ({
-      hierarchy_id: item.hierarchy_id,
-      label: item.label || item.hierarchy_id,
-      kind: item.kind || null,
-      default: Boolean(item.default),
-      virtual: false,
-    }));
-  }
-  if (!hasFallbackStructure(model)) return [];
-  return [{
-    hierarchy_id: FALLBACK_HIERARCHY_ID,
-    label: 'Repository Structure',
-    kind: 'structural',
-    default: true,
-    virtual: true,
-  }];
+  return declaredHierarchyDefinitions(model).map(item => ({
+    hierarchy_id: item.hierarchy_id,
+    label: item.label || item.hierarchy_id,
+    kind: item.kind || null,
+    default: Boolean(item.default),
+    virtual: false,
+  }));
 }
 
 function activeHierarchy(model) {
@@ -120,55 +101,8 @@ function explicitHierarchyIndex(model, hierarchy) {
   return finalizeHierarchyIndex({ hierarchy, membershipByRef, nodeByRef, refByProjectionId, childrenByParent });
 }
 
-function fallbackHierarchyIndex(model) {
-  if (!hasFallbackStructure(model)) return null;
-  const hierarchy = {
-    hierarchy_id: FALLBACK_HIERARCHY_ID,
-    label: 'Repository Structure',
-    kind: 'structural',
-    default: true,
-    virtual: true,
-  };
-  const membershipByRef = new Map();
-  const nodeByRef = new Map();
-  const refByProjectionId = new Map();
-  const childrenByParent = new Map();
-  const parentByChild = new Map();
-
-  for (const link of model.links || []) {
-    if (!link || !['contains', 'owns_property', 'hierarchy', 'containment'].includes(link.link_kind)) continue;
-    if (link.link_kind === 'hierarchy' && model.active_hierarchy_id && link.hierarchy_id && link.hierarchy_id !== model.active_hierarchy_id) continue;
-    if (!parentByChild.has(link.target_projection_id)) parentByChild.set(link.target_projection_id, link.source_projection_id);
-  }
-
-  for (const [index, node] of (model.nodes || []).entries()) {
-    if (!node?.projection_id) continue;
-    const ref = node.projection_id;
-    const parentProjectionId = parentByChild.get(node.projection_id) || null;
-    const order = Number.isInteger(Number(node?.layout_slot?.order))
-      ? Number(node.layout_slot.order)
-      : index;
-    const membership = {
-      membership_id: `${FALLBACK_HIERARCHY_ID}::${ref}`,
-      member_ref: ref,
-      member_kind: node.semantic_node ? 'entity' : 'projection',
-      parent_ref: parentProjectionId,
-      order,
-    };
-    membershipByRef.set(ref, membership);
-    nodeByRef.set(ref, node);
-    refByProjectionId.set(node.projection_id, ref);
-    if (parentProjectionId) {
-      if (!childrenByParent.has(parentProjectionId)) childrenByParent.set(parentProjectionId, []);
-      childrenByParent.get(parentProjectionId).push(membership);
-    }
-  }
-  return finalizeHierarchyIndex({ hierarchy, membershipByRef, nodeByRef, refByProjectionId, childrenByParent });
-}
-
 function hierarchyIndex(model) {
-  const explicit = explicitHierarchyIndex(model, activeHierarchy(model));
-  return explicit || fallbackHierarchyIndex(model);
+  return explicitHierarchyIndex(model, activeHierarchy(model));
 }
 
 function projectionRef(index, projectionId) {
