@@ -18,12 +18,17 @@ def finalize_codebase_event_projection(model: dict[str, Any]) -> dict[str, Any]:
         return model
 
     event_descriptions = 0
+    behavior_descriptions = 0
     for node in model.get("nodes", []):
         if not isinstance(node, dict) or node.get("source_kind") != "code_file":
             continue
         entity_ref = node.get("canonical_ref")
         if not isinstance(entity_ref, str) or not entity_ref:
             continue
+
+        for surface in node.get("function_surfaces", []):
+            if isinstance(surface, dict) and surface.get("description"):
+                behavior_descriptions += 1
 
         for collection in ("function_surfaces", "callable_surfaces", "implementation_functions"):
             for surface in node.get(collection, []):
@@ -44,5 +49,5 @@ def finalize_codebase_event_projection(model: dict[str, Any]) -> dict[str, Any]:
 
     summary = model.setdefault("summary", {})
     summary["event_descriptions"] = event_descriptions
-    summary["behavior_descriptions"] = summary.get("behavior_descriptions", summary.get("event_descriptions", 0))
+    summary["behavior_descriptions"] = behavior_descriptions
     return model
