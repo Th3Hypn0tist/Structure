@@ -88,6 +88,29 @@ function propertySideItemLayout(node, surfaces, scale = 1) {
   const totalHeight = rows.length * metrics.propertyRowHeight + Math.max(0, rows.length - 1) * metrics.propertyRowGap; const top = node.position[1] + totalHeight / 2;
   return rows.map((surface, index) => ({ surface, center: [leftEdge + metrics.propertyWidth / 2, top - metrics.propertyRowHeight / 2 - index * (metrics.propertyRowHeight + metrics.propertyRowGap), node.position[2]], halfScale: [metrics.propertyWidth * .47, metrics.propertyRowHeight * .42, metrics.propertyDepth * 1.35], width: metrics.propertyWidth * .94, height: metrics.propertyRowHeight * .84 }));
 }
+function propertyPanelLayout(node, surfaces, { scale = 1, collapsed = false } = {}) {
+  const items = Array.isArray(surfaces) ? surfaces : [];
+  if (!items.length) return null;
+  const metrics = sideItemMetrics(scale);
+  const expandedRows = propertySideItemLayout(node, items, scale);
+  const width = metrics.propertyWidth;
+  const rowsHeight = items.length * metrics.propertyRowHeight + Math.max(0, items.length - 1) * metrics.propertyRowGap;
+  const expandedHeight = rowsHeight + metrics.propertyPadding * 2;
+  const leftEdge = node.position[0] + node.half_size[0] + metrics.gap;
+  const expandedCenter = [leftEdge + width / 2, node.position[1], node.position[2]];
+  if (collapsed) {
+    const compact = .24 * metrics.master * scale;
+    const center = [leftEdge + compact / 2, node.position[1], node.position[2]];
+    return {
+      collapsed: true, center, frameScale: [compact / 2, compact / 2, metrics.propertyDepth], rows: [], width: compact, height: compact,
+      expandedCenter, expandedWidth: width, expandedHeight,
+    };
+  }
+  return {
+    collapsed: false, center: expandedCenter, frameScale: [width / 2, expandedHeight / 2, metrics.propertyDepth], rows: expandedRows,
+    width, height: expandedHeight, expandedCenter, expandedWidth: width, expandedHeight,
+  };
+}
 function functionFoldLayout(node, surfaces, touchedRefs = new Set(), scale = 1) {
   const functions = Array.isArray(surfaces) ? surfaces.filter(surface => surface && typeof surface.function_ref === 'string') : [];
   if (!functions.length) return null;
@@ -112,6 +135,22 @@ function functionFoldLayout(node, surfaces, touchedRefs = new Set(), scale = 1) 
     center, frameScale: [width / 2, height / 2, metrics.functionDepth], width, height, rows,
   };
 }
+function eventSocketRowLayout(node, hasEvents = true) {
+  if (!hasEvents) return null;
+  const master = nodeMasterSize();
+  const gap = Number(linkSettings().anchor_offset) * master;
+  if (!(gap > 0)) throw new Error('Link anchor offset must be positive');
+  const ordinary = .055 * master;
+  const radius = ordinary * 1.22;
+  const topY = node.position[1] + node.half_size[1] + gap;
+  const bottomY = node.position[1] - node.half_size[1] - gap;
+  return {
+    outCenter: [node.position[0], topY, node.position[2]],
+    inCenter: [node.position[0], bottomY, node.position[2]],
+    halfScale: [radius, radius, radius],
+    ordering_priority: 0,
+  };
+}
 function typedSocketRows(nodes, links, linkDirection) {
   const spacing = Number(linkSettings().anchor_spacing) * nodeMasterSize(); const gap = Number(linkSettings().anchor_offset) * nodeMasterSize();
   if (!(spacing > 0) || !(gap > 0)) throw new Error('Link anchor spacing and offset must be positive');
@@ -129,11 +168,11 @@ function structuralFlowRadius() { const width = Number(linkSettings().flow_width
 
 const ProjectionLanguage = Object.freeze({
   colors: COLORS, uniqueLinkRuleset, linkTypeRgb, propertyLinkRgb, nodeHalfScale, nodeColor, nodeLabelColor, eventColor, propertyColor,
-  eventSideItemLayout, propertySideItemLayout, functionFoldLayout, typedSocketRows, structuralFlowRadius,
+  eventSideItemLayout, propertySideItemLayout, propertyPanelLayout, functionFoldLayout, eventSocketRowLayout, typedSocketRows, structuralFlowRadius,
   selectionStateForProjection(projectionId) { return Boolean(state.selectedProjectionIds?.has(projectionId)); },
 });
 
 export {
   ProjectionLanguage, COLORS, uniqueLinkRuleset, linkTypeRgb, propertyLinkRgb, nodeHalfScale, nodeColor, nodeLabelColor, eventColor, propertyColor,
-  eventSideItemLayout, propertySideItemLayout, functionFoldLayout, typedSocketRows, structuralFlowRadius,
+  eventSideItemLayout, propertySideItemLayout, propertyPanelLayout, functionFoldLayout, eventSocketRowLayout, typedSocketRows, structuralFlowRadius,
 };
