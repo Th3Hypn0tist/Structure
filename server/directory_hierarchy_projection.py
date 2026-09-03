@@ -4,9 +4,11 @@ import hashlib
 from pathlib import PurePosixPath
 from typing import Any
 
+from server.structure_tree_identity import file_identity, normalize_repo_path
+
 
 def _norm(path: str) -> str:
-    return str(PurePosixPath(path.replace("\\", "/")))
+    return normalize_repo_path(path)
 
 
 def _dir_ref(path: str) -> str:
@@ -94,6 +96,7 @@ def apply_directory_hierarchy_authority(model: dict[str, Any]) -> dict[str, Any]
             directory_nodes[directory] = node
         node["abstraction_id"] = _dir_ref(directory)
         node["structural_ref"] = _dir_ref(directory)
+        node["identity_ref"] = _dir_ref(directory)
         node["is_abstraction"] = True
         node["abstraction_kind"] = "directory"
         node["semantic_node"] = False
@@ -119,8 +122,12 @@ def apply_directory_hierarchy_authority(model: dict[str, Any]) -> dict[str, Any]
         node = file_nodes.get(path)
         if not node:
             continue
-        member_ref = node.get("canonical_ref") if isinstance(node.get("canonical_ref"), str) and node.get("canonical_ref") else node["projection_id"]
+        member_ref = file_identity(path)
         parent = str(PurePosixPath(path).parent)
+        node["structural_ref"] = member_ref
+        node["identity_ref"] = member_ref
+        node["observed_entity_ref"] = member_ref
+        node["file_identity_authority"] = "repository_hierarchy"
         memberships.append({
             "membership_id": f"{hierarchy_id}::{member_ref}",
             "member_ref": member_ref,
@@ -130,6 +137,18 @@ def apply_directory_hierarchy_authority(model: dict[str, Any]) -> dict[str, Any]
         })
         order += 1
         node["directory_abstraction_ref"] = None if parent in {"", "."} else _dir_ref(parent)
+
+    for record in model.get("files", []):
+        if not isinstance(record, dict) or not isinstance(record.get("path"), str):
+            continue
+        path = _norm(record["path"])
+        if path not in file_paths:
+            continue
+        identity = file_identity(path)
+        record["structural_ref"] = identity
+        record["identity_ref"] = identity
+        record["observed_entity_ref"] = identity
+        record["file_identity_authority"] = "repository_hierarchy"
 
     links[:] = [
         link for link in links
@@ -184,6 +203,8 @@ def apply_directory_hierarchy_authority(model: dict[str, Any]) -> dict[str, Any]
     policy.update({
         "directory_is_abstraction": True,
         "directory_identity_format": "DIR::<normalized relative path>",
+        "file_identity_format": "#FILE:<repo-relative path segments joined by ':'>",
+        "file_identity_authority": "repository_hierarchy",
         "directory_hierarchy_is_structural_authority": True,
         "derived_hierarchies_map_to_directory_hierarchy": True,
         "derived_hierarchies_must_not_override_directory_membership": True,
