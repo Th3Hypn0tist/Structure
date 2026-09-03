@@ -83,7 +83,7 @@ def _line_start_offsets(text: str) -> list[int]:
 
 
 def _qualified_event_label(path: str, text: str, surface: dict[str, Any]) -> str:
-    label = str(surface.get("label") or "Event").removesuffix("()")
+    label = str(surface.get("label") or "Behavior").removesuffix("()")
     line = surface.get("line")
     if not isinstance(line, int) or line < 1:
         return f"{label}()"
@@ -162,7 +162,8 @@ def apply_codebase_cw_reader_rules(model: dict[str, Any], files: Any) -> dict[st
             label = _qualified_event_label(path, text, surface)
             surface["label"] = label
             surface["owner_entity_ref"] = entity_ref
-            surface["event_id"] = f"EVENT::{entity_ref}::{label}"
+            surface["behavior_id"] = f"BEHAVIOR::{entity_ref}::{label}"
+            surface.pop("event_id", None)
 
     for node in directory_nodes:
         node["canonical_ref"] = None
@@ -213,6 +214,7 @@ def apply_codebase_cw_reader_rules(model: dict[str, Any], files: Any) -> dict[st
     model["active_hierarchy_id"] = CODE_STRUCTURE_HIERARCHY
     model["hierarchies"] = [{
         "hierarchy_id": CODE_STRUCTURE_HIERARCHY,
+        "label": "Code Structure",
         "kind": "structural",
         "default": True,
         "memberships": memberships,
@@ -230,6 +232,7 @@ def apply_codebase_cw_reader_rules(model: dict[str, Any], files: Any) -> dict[st
         "unresolved_imports_do_not_invent_entities": True,
         "default_hierarchy": CODE_STRUCTURE_HIERARCHY,
         "conflicts_attach_to_same_canonical_identity": True,
+        "function_candidates_are_not_events": True,
     })
 
     summary = model.setdefault("summary", {})
