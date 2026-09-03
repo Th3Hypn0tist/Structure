@@ -3,19 +3,14 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from server.specification import load_current_structure_contracts
+from server.specification import REQUIRED_CONTRACT_SCOPES, load_current_structure_contracts
 from server.structure_tree import (
     canonical_contract_to_structure_tree,
     canonicalize_structure_tree,
 )
 
 
-PROJECTION_SCOPES = (
-    "application_architecture",
-    "interaction",
-    "projection",
-    "runtime_view",
-)
+PROJECTION_SCOPES = REQUIRED_CONTRACT_SCOPES
 
 
 def _document_identity(document: dict[str, Any]) -> str:
@@ -60,12 +55,7 @@ def _canonical_projection_source(document: dict[str, Any]) -> tuple[dict[str, An
 
 
 def build_structure_self_projection() -> dict[str, Any]:
-    """Create a renderer-neutral derived view of Structure's own CW contracts.
-
-    The source contracts are never augmented with layout, selection or renderer
-    fields. Local canonical ids are qualified by contract identity in the
-    projection because each canonical document owns its own identity namespace.
-    """
+    """Create a renderer-neutral derived view of Structure's own CW contracts."""
     resolved = load_current_structure_contracts()
     source_contracts = resolved["contracts"]
     before = copy.deepcopy(source_contracts)
@@ -103,17 +93,13 @@ def build_structure_self_projection() -> dict[str, Any]:
             entity_id = entity.get("id")
             if not isinstance(entity_id, str) or not entity_id:
                 raise ValueError(f"Structure {scope} Entity requires id")
-            node_projection_id = _projection_id(scope, "entity", entity_id)
             nodes.append({
-                "projection_id": node_projection_id,
+                "projection_id": _projection_id(scope, "entity", entity_id),
                 "canonical_ref": _canonical_ref(document_ref, entity_id),
                 "scope": scope,
                 "name": entity.get("name", entity_id),
                 "entity_type_ref": entity.get("entity_type_ref"),
-                "layout_slot": {
-                    "group": scope_index,
-                    "order": entity_index,
-                },
+                "layout_slot": {"group": scope_index, "order": entity_index},
             })
 
             entity_properties = entity.get("properties")
@@ -126,7 +112,7 @@ def build_structure_self_projection() -> dict[str, Any]:
                 if not isinstance(prop_id, str) or not prop_id:
                     raise ValueError(f"Structure {scope} Entity {entity_id} Property requires id")
                 kind = _property_projection_kind(prop)
-                base = {
+                properties.append({
                     "projection_id": _projection_id(scope, "property", prop_id),
                     "canonical_ref": _canonical_ref(document_ref, prop_id),
                     "owner_canonical_ref": _canonical_ref(document_ref, entity_id),
@@ -136,8 +122,7 @@ def build_structure_self_projection() -> dict[str, Any]:
                     "projection_kind": kind,
                     "side": "left" if kind == "event_side_item" else ("right" if kind == "property_side_item" else None),
                     "order": property_index,
-                }
-                properties.append(base)
+                })
 
                 if kind != "canonical_link":
                     continue
@@ -147,9 +132,6 @@ def build_structure_self_projection() -> dict[str, Any]:
                 parent_ref = value.get("parent_ref")
                 child_ref = value.get("child_ref")
                 if parent_ref not in entity_ids or child_ref not in entity_ids:
-                    # Self-view contracts currently use Entity-to-Entity architecture/dependency
-                    # links. If that changes, the adapter must explicitly support the new
-                    # canonical target kind rather than guessing an owner.
                     raise ValueError(
                         f"Structure self-view Link {prop_id} endpoint is not an Entity in {document_ref}"
                     )
