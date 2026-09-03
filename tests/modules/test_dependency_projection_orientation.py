@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 from server.starting_scene import starting_entities
 
@@ -35,17 +36,17 @@ class DependencyProjectionOrientationTests(unittest.TestCase):
         )
 
     def test_structuretree_renderer_preserves_dependent_to_dependency_direction(self):
-        source = (
-            __import__("pathlib").Path(__file__).resolve().parents[2]
-            / "static"
-            / "repository_projection_renderer.js"
-        ).read_text(encoding="utf-8")
-        direction = source.split("function projectedLinkDirection(link)", 1)[1].split("function resolvableSharedLink", 1)[0]
+        root = Path(__file__).resolve().parents[2]
+        renderer = (root / "static" / "repository_projection_renderer.js").read_text(encoding="utf-8")
+        direction = renderer.split("function projectedLinkDirection(link)", 1)[1].split("function resolvableSharedLink", 1)[0]
         self.assertIn("sourceId: link.source_projection_id", direction)
         self.assertIn("targetId: link.target_projection_id", direction)
-        self.assertIn("dependent OUT/top", direction)
-        self.assertIn("dependency IN/bottom", direction)
         self.assertNotIn("sourceId: link.target_projection_id", direction)
+
+        language = (root / "static" / "projection_language.js").read_text(encoding="utf-8")
+        sockets = language.split("function typedSocketRows(nodes, links, linkDirection)", 1)[1].split("function structuralFlowRadius", 1)[0]
+        self.assertIn("group(direction.sourceId).top.add", sockets)
+        self.assertIn("group(direction.targetId).bottom.add", sockets)
 
 
 if __name__ == "__main__":
