@@ -9,6 +9,7 @@ test('Function fold is closed by default and opens on semantic execution touch',
     const { ProjectionLanguage } = await import('/static/projection_language.js');
     const { FunctionTouchRuntime } = await import('/static/function_touch_runtime.js');
     const { CodeExecutionTouch } = await import('/static/code_execution_touch.js');
+    const { state } = await import('/static/structure_runtime.js');
 
     const node = {
       projection_id: 'p-handler',
@@ -27,9 +28,9 @@ test('Function fold is closed by default and opens on semantic execution touch',
     FunctionTouchRuntime.clear();
     const closed = ProjectionLanguage.functionFoldLayout(node, node.function_surfaces);
     const refs = CodeExecutionTouch.begin(model, { event_id: 'EVENT::FILE::handlers.py::on_select()' });
-    const open = ProjectionLanguage.functionFoldLayout(node, node.function_surfaces, (await import('/static/structure_runtime.js')).state.functionTouchRefs);
+    const open = ProjectionLanguage.functionFoldLayout(node, node.function_surfaces, state.functionTouchRefs);
     CodeExecutionTouch.end(model, { event_id: 'EVENT::FILE::handlers.py::on_select()' });
-    const closedAgain = ProjectionLanguage.functionFoldLayout(node, node.function_surfaces, (await import('/static/structure_runtime.js')).state.functionTouchRefs);
+    const closedAgain = ProjectionLanguage.functionFoldLayout(node, node.function_surfaces, state.functionTouchRefs);
 
     return {
       refs,
@@ -50,6 +51,40 @@ test('Function fold is closed by default and opens on semantic execution touch',
   expect(result.closedAgain.expanded).toBe(false);
   expect(result.closedAgain.rows).toBe(0);
   await expect(page.locator('#errorReportButton')).toHaveText('ERRORS 0');
+});
+
+test('Function fold stays open until the last overlapping execution touch ends', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#status')).toContainText('starter scene loaded');
+
+  const result = await page.evaluate(async () => {
+    const { FunctionTouchRuntime } = await import('/static/function_touch_runtime.js');
+    const { state } = await import('/static/structure_runtime.js');
+    const ref = 'FUNCTION::FILE::core.py::run';
+
+    FunctionTouchRuntime.clear();
+    FunctionTouchRuntime.begin(ref);
+    FunctionTouchRuntime.begin(ref);
+    const afterTwoBegins = { active: FunctionTouchRuntime.active(ref), count: FunctionTouchRuntime.manualCount(ref), refs: [...state.functionTouchRefs] };
+    FunctionTouchRuntime.end(ref);
+    const afterOneEnd = { active: FunctionTouchRuntime.active(ref), count: FunctionTouchRuntime.manualCount(ref), refs: [...state.functionTouchRefs] };
+    FunctionTouchRuntime.end(ref);
+    const afterLastEnd = { active: FunctionTouchRuntime.active(ref), count: FunctionTouchRuntime.manualCount(ref), refs: [...state.functionTouchRefs] };
+
+    FunctionTouchRuntime.setScope('event-playback', [ref]);
+    FunctionTouchRuntime.begin(ref);
+    FunctionTouchRuntime.clearScope('event-playback');
+    const afterScopeEndsButManualRemains = { active: FunctionTouchRuntime.active(ref), count: FunctionTouchRuntime.manualCount(ref) };
+    FunctionTouchRuntime.end(ref);
+    const final = { active: FunctionTouchRuntime.active(ref), refs: [...state.functionTouchRefs] };
+    return { afterTwoBegins, afterOneEnd, afterLastEnd, afterScopeEndsButManualRemains, final };
+  });
+
+  expect(result.afterTwoBegins).toEqual({ active: true, count: 2, refs: ['FUNCTION::FILE::core.py::run'] });
+  expect(result.afterOneEnd).toEqual({ active: true, count: 1, refs: ['FUNCTION::FILE::core.py::run'] });
+  expect(result.afterLastEnd).toEqual({ active: false, count: 0, refs: [] });
+  expect(result.afterScopeEndsButManualRemains).toEqual({ active: true, count: 1 });
+  expect(result.final).toEqual({ active: false, refs: [] });
 });
 
 test('call/data-flow style touch resolves target interface without using pointer state', async ({ page }) => {
