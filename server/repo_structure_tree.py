@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -8,6 +9,7 @@ from server.aigmos_coverage_projection import apply_coverage_sweep_abstraction_e
 from server.aigmos_repository_adapter import build_aigmos_repository_projection
 from server.codebase_comment_projection import apply_code_comment_evidence
 from server.codebase_event_projection import finalize_codebase_event_projection
+from server.codebase_marker_projection import apply_codebase_marker_bindings
 from server.codebase_projection import CODE_SUFFIXES, build_codebase_projection
 from server.codebase_reader_rules import apply_codebase_cw_reader_rules
 from server.codebase_semantic_analysis import apply_codebase_semantic_analysis
@@ -51,20 +53,36 @@ def _file_ref(path: str) -> str:
     return f"FILE::{path}"
 
 
+def _json_contract_format(content: str) -> str | None:
+    try:
+        value = json.loads(content)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(value, dict):
+        return None
+    format_block = value.get("format")
+    if not isinstance(format_block, dict):
+        return None
+    contract_format = format_block.get("contract_format")
+    return contract_format if isinstance(contract_format, str) and contract_format else None
+
+
 def _classification(path: str, content: str) -> list[str]:
+    """Classify only from explicit file/format evidence; never prose keywords."""
     suffix = PurePosixPath(path).suffix.lower()
     result: list[str] = []
     if suffix in CODE_SUFFIXES:
         result.append("code")
-    if suffix == ".json":
-        result.append("specification")
-        if '"contract_format"' in content and "CANONICAL_CONTRACT" in content:
-            result.append("cw")
+    elif suffix == ".json":
+        contract_format = _json_contract_format(content)
+        if contract_format is not None:
+            result.append("specification")
+            if contract_format == "CANONICAL_CONTRACT":
+                result.append("cw")
+        else:
+            result.append("structured_data")
     elif suffix == ".md":
         result.append("documentation")
-        lowered = content.lower()
-        if "canonical" in lowered or "specification" in lowered or "contract" in lowered:
-            result.append("specification")
     return result or ["unclassified"]
 
 
@@ -83,6 +101,7 @@ def _empty_model(source_id: str) -> dict[str, Any]:
         "semantic_projections": [],
         "projection_policy": {
             "structure_tree_is_repo_abstraction": True,
+            "structure_tree_is_canonical_semantic_authority": False,
             "source_transport_is_not_content_semantics": True,
             "file_is_entity_node": True,
             "directory_is_abstraction": True,
@@ -130,13 +149,17 @@ def _add_non_code_files(model: dict[str, Any], files: list[dict[str, str]]) -> N
         if path in known:
             continue
         classes = _classification(path, item["content"])
+        observed_ref = _file_ref(path)
         model["nodes"].append({
             "projection_id": _id(model["source_id"], "file", path),
             "source_id": model["source_id"],
             "source_path": path,
             "source_kind": "file",
-            "canonical_ref": _file_ref(path),
-            "entity_id": _file_ref(path),
+            "canonical_ref": observed_ref,
+            "entity_id": observed_ref,
+            "observed_entity_ref": observed_ref,
+            "canonical_binding_ref": None,
+            "canonical_binding_state": "UNRESOLVED",
             "label": PurePosixPath(path).name,
             "structural_kind": "file",
             "semantic_status": "source",
@@ -149,9 +172,12 @@ def _add_non_code_files(model: dict[str, Any], files: list[dict[str, str]]) -> N
         model["files"].append({
             "path": path,
             "source_kind": "file",
-            "entity_id": _file_ref(path),
-            "canonical": True,
-            "contract_format": "CANONICAL_CONTRACT" if "cw" in classes else None,
+            "entity_id": observed_ref,
+            "observed_entity_ref": observed_ref,
+            "canonical_binding_ref": None,
+            "canonical_binding_state": "UNRESOLVED",
+            "canonical": "cw" in classes,
+            "contract_format": _json_contract_format(item["content"]) if PurePosixPath(path).suffix.lower() == ".json" else None,
             "content_classification": classes,
             "unresolved_count": 0,
         })
@@ -162,12 +188,19 @@ def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[d
     for item in files:
         for classification in _classification(item["path"], item["content"]):
             buckets.setdefault(classification, []).append(_file_ref(item["path"]))
-    label = {"code": "Code", "specification": "Specifications", "documentation": "Documentation", "cw": "CW", "unclassified": "Unclassified"}
+    labels = {
+        "code": "Code",
+        "specification": "Specifications",
+        "documentation": "Documentation",
+        "cw": "CW",
+        "structured_data": "Structured Data",
+        "unclassified": "Unclassified",
+    }
     return [
         {
             "abstraction_id": f"ABSTRACTION::{source_id}::{kind.upper()}",
             "abstraction_kind": kind,
-            "label": label.get(kind, kind.title()),
+            "label": labels.get(kind, kind.title()),
             "derived": True,
             "member_refs": sorted(set(members)),
             "maps_to_structure_tree": True,
@@ -177,7 +210,10 @@ def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[d
 
 
 def _semantic_spec_projection(source_id: str, normalized: list[dict[str, str]]) -> dict[str, Any] | None:
-    spec_files = [item for item in normalized if PurePosixPath(item["path"]).suffix.lower() in SPEC_SUFFIXES]
+    spec_files = [
+        item for item in normalized
+        if "specification" in _classification(item["path"], item["content"])
+    ]
     if not spec_files:
         return None
     tuples = [(item["path"], item["content"]) for item in spec_files]
@@ -213,6 +249,7 @@ def _normalize_structure_hierarchy(model: dict[str, Any]) -> None:
         authoritative["hierarchy_id"] = hierarchy_id
         authoritative["label"] = "StructureTree"
         authoritative["default"] = True
+        authoritative["authority"] = "highest_structural_truth_within_structure_tree"
         for membership in authoritative.get("memberships", []):
             old_id = str(membership.get("membership_id") or "")
             suffix = old_id.split("::", 1)[1] if "::" in old_id else str(membership.get("member_ref") or "")
@@ -243,6 +280,7 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
         model = apply_codebase_cw_reader_rules(model, code_files)
         model = apply_codebase_semantic_analysis(model, code_files)
         model = finalize_codebase_event_projection(model)
+        model = apply_codebase_marker_bindings(model, code_files)
         model["adapter"] = "structure-tree"
     else:
         model = _empty_model(source_id)
@@ -252,6 +290,9 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
     model["structure_tree"] = {
         "kind": "structure_tree",
         "abstraction_kind": "repo",
+        "derived": True,
+        "rebuildable": True,
+        "canonical_semantic_authority": False,
         "source_id": source_id,
         "file_refs": sorted(_file_ref(item["path"]) for item in normalized),
     }
@@ -266,11 +307,13 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
     policy = model.setdefault("projection_policy", {})
     policy.update({
         "structure_tree_is_repo_abstraction": True,
+        "structure_tree_is_canonical_semantic_authority": False,
         "source_transport_is_not_content_semantics": True,
         "directory_hierarchy_is_structural_authority": True,
         "derived_abstractions_map_to_structure_tree": True,
         "mixed_repo_content_supported": True,
         "semantic_reader_projection_does_not_replace_structure_tree": True,
+        "content_classification_is_evidence_based": True,
     })
     summary = model.setdefault("summary", {})
     summary.update({
