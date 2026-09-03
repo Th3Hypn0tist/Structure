@@ -54,7 +54,7 @@ def _target_lang(path: str) -> str:
     return value
 
 
-def _function_events(path: str, text: str) -> list[dict[str, Any]]:
+def _function_candidates(path: str, text: str) -> list[dict[str, Any]]:
     suffix = PurePosixPath(path).suffix.lower()
     patterns: list[tuple[str, re.Pattern[str]]] = []
     if suffix == ".py":
@@ -83,7 +83,7 @@ def _function_events(path: str, text: str) -> list[dict[str, Any]]:
             re.MULTILINE,
         ))]
 
-    events: list[dict[str, Any]] = []
+    candidates: list[dict[str, Any]] = []
     seen: set[tuple[str, int]] = set()
     for syntax, pattern in patterns:
         for match in pattern.finditer(text):
@@ -93,17 +93,17 @@ def _function_events(path: str, text: str) -> list[dict[str, Any]]:
             if key in seen:
                 continue
             seen.add(key)
-            events.append({
+            candidates.append({
                 "label": name,
-                "coverage": "MATERIALIZED",
-                "materialized": True,
                 "line": line,
                 "syntax": syntax,
                 "target_lang": _target_lang(path),
                 "provenance": path,
+                "evidence_kind": "implementation_function_declaration",
+                "semantic_status": "evidence_only",
             })
-    events.sort(key=lambda item: (item["line"], item["label"]))
-    return events
+    candidates.sort(key=lambda item: (item["line"], item["label"]))
+    return candidates
 
 
 def _import_specs(path: str, text: str) -> list[tuple[str, str, int]]:
@@ -281,8 +281,8 @@ def build_codebase_projection(files: Any, *, source_id: str) -> dict[str, Any]:
         parts = PurePosixPath(path).parts
         target_lang = _target_lang(path)
         language_counts[target_lang] = language_counts.get(target_lang, 0) + 1
-        event_surfaces = _function_events(path, content)
-        function_count += len(event_surfaces)
+        function_candidates = _function_candidates(path, content)
+        function_count += len(function_candidates)
         nodes.append({
             "projection_id": projection_id,
             "source_id": source_id,
@@ -295,8 +295,10 @@ def build_codebase_projection(files: Any, *, source_id: str) -> dict[str, Any]:
             "semantic_node": True,
             "target_lang": target_lang,
             "properties": {"target_lang": target_lang},
-            "event_coverage": "MATERIALIZED",
-            "event_surfaces": event_surfaces,
+            "function_candidates": function_candidates,
+            # Compatibility input for later reader passes. These are explicitly
+            # behavior candidates, never Events at this stage.
+            "event_surfaces": [dict(item) for item in function_candidates],
             "layout_slot": {"group": top_groups[parts[0]], "depth": len(parts), "order": order},
         })
         files_out.append({
@@ -306,7 +308,7 @@ def build_codebase_projection(files: Any, *, source_id: str) -> dict[str, Any]:
             "contract_format": None,
             "target_lang": target_lang,
             "unresolved_count": 0,
-            "function_events": len(event_surfaces),
+            "function_candidates": len(function_candidates),
         })
 
     for directory in directories:
@@ -332,33 +334,26 @@ def build_codebase_projection(files: Any, *, source_id: str) -> dict[str, Any]:
                 "semantic_status": "derived",
             })
 
-    dependency_count = 0
+    implementation_relations: list[dict[str, Any]] = []
     unresolved_imports = 0
-    seen_dependencies: set[tuple[str, str]] = set()
     for path, content in normalized:
         for import_kind, spec, line in _import_specs(path, content):
             target = _resolve_import(path, spec, available)
+            resolution_status = "RESOLVED" if target is not None else "UNRESOLVED"
             if target is None:
                 unresolved_imports += 1
-                continue
-            key = (path, target)
-            if key in seen_dependencies:
-                continue
-            seen_dependencies.add(key)
-            links.append({
-                "projection_id": _id(source_id, "dependency", f"{path}->{target}"),
-                "source_id": source_id,
-                "source_projection_id": projection_by_path[path],
-                "target_projection_id": projection_by_path[target],
-                "link_kind": "dependency",
-                "dependency_type": "import",
-                "semantic_status": "code",
+            implementation_relations.append({
+                "relation_id": _id(source_id, "implementation-import", f"{path}:{import_kind}:{spec}:{line}"),
+                "relation_kind": "import",
+                "source_file_ref": f"FILE::{path}",
+                "target_file_ref": f"FILE::{target}" if target else None,
+                "target_reference": spec,
+                "resolution_status": resolution_status,
                 "import_kind": import_kind,
-                "import_spec": spec,
                 "line": line,
                 "provenance": path,
+                "evidence_kind": "implementation_import",
             })
-            dependency_count += 1
 
     return {
         "kind": "repository_projection_model",
@@ -368,12 +363,15 @@ def build_codebase_projection(files: Any, *, source_id: str) -> dict[str, Any]:
         "files": files_out,
         "nodes": nodes,
         "links": links,
+        "implementation_relations": implementation_relations,
         "skipped": skipped,
         "projection_policy": {
             "file_is_entity_node": True,
             "directory_is_structural_hierarchy": True,
-            "function_is_event_property": True,
-            "import_is_dependency_link": True,
+            "function_is_event_property": False,
+            "functions_are_behavior_candidates": True,
+            "import_is_dependency_link": False,
+            "imports_are_implementation_evidence": True,
             "target_lang_is_per_file": True,
             "mixed_language_codebases_supported": True,
             "no_domain_inference": True,
@@ -386,9 +384,11 @@ def build_codebase_projection(files: Any, *, source_id: str) -> dict[str, Any]:
             "semantic_nodes": len(files_out),
             "structural_directory_nodes": len(directories),
             "projected_links": len(links),
-            "projected_dependencies": dependency_count,
+            "projected_dependencies": 0,
+            "implementation_relations": len(implementation_relations),
             "unresolved_imports": unresolved_imports,
-            "event_surfaces": function_count,
+            "function_candidates": function_count,
+            "event_surfaces": 0,
             "declared_abstractions": 0,
             "target_languages": language_counts,
             "source_kinds": {"code_file": len(files_out), "code_directory": len(directories)},
