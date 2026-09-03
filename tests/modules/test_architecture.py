@@ -237,16 +237,15 @@ class ArchitectureTests(unittest.TestCase):
     def test_generic_visual_aggregation_key_retains_link_type(self):
         self.assertIn("${parentEntity.id}\\u0000${childEntity.id}\\u0000${linkType}", source("projection_visibility.js"))
 
-    def test_dependency_projection_flows_from_dependency_top_to_dependent_bottom(self):
+    def test_dependency_projection_flows_from_dependent_top_to_dependency_bottom(self):
         links = source("link_projection.js")
         direction = links.split("function structuralLinkDirection(property)", 1)[1].split("function linkProjectionRgb", 1)[0]
         self.assertIn("value.link_type_ref === 'dependency'", direction)
-        self.assertIn("sourceRef: value.parent_ref", direction)
-        self.assertIn("targetRef: value.child_ref", direction)
-        self.assertIn("sourceSide: 'top'", direction)
-        self.assertIn("targetSide: 'bottom'", direction)
         self.assertIn("sourceRef: value.child_ref", direction)
         self.assertIn("targetRef: value.parent_ref", direction)
+        self.assertIn("sourceSide: 'top'", direction)
+        self.assertIn("targetSide: 'bottom'", direction)
+        self.assertNotIn("sourceRef: value.parent_ref, targetRef: value.child_ref", direction)
 
     def test_app_is_thin_bootstrap_and_features_import_their_owners(self):
         app = source("app.js")
