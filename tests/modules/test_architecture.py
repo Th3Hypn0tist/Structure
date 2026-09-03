@@ -177,7 +177,11 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_structuretree_hierarchy_requires_explicit_membership_evidence(self):
         repository = source("repository_projection_scene.js")
-        self.assertIn("return explicitHierarchyIndex(model, activeHierarchy(model));", repository)
+        self.assertIn("function hierarchyIndexFor(model, hierarchy)", repository)
+        self.assertIn("Array.isArray(hierarchy.edges)", repository)
+        self.assertIn("Array.isArray(hierarchy.memberships)", repository)
+        self.assertIn("function traversalDepths(index, projectionId, hierarchyDepth)", repository)
+        self.assertIn("View/dimensionality never select topology", repository)
         for forbidden in (
             "FALLBACK_HIERARCHY_ID",
             "hasFallbackStructure",
