@@ -1,0 +1,448 @@
+{
+  "identity": {
+    "id": "Structure_StructureTree_Repo_Abstraction_and_CW_Binding_Spec_Update",
+    "name": "Structure StructureTree / Repo Abstraction and CW Binding Spec Update",
+    "type": "structure_integration_contract",
+    "version": "1.0.0"
+  },
+  "status": "unlocked",
+  "purpose": "Define StructureTree as the Repo Abstraction, separate source acquisition from content semantics, define directory/file structural identity, require all semantic Abstractions to map back to StructureTree, and integrate exact CW marker binding with observed implementation evidence for round-trip comparison.",
+  "core_model": {
+    "pipeline": [
+      "SOURCE_ACQUISITION",
+      "STRUCTURETREE_REPO_ABSTRACTION",
+      "DIRECTORY_ABSTRACTIONS_AND_FILE_ENTITIES",
+      "CONTENT_CLASSIFICATION",
+      "SEMANTIC_READERS",
+      "DERIVED_ABSTRACTIONS",
+      "CANONICAL_MARKER_BINDING",
+      "OBSERVED_SEMANTICS",
+      "ABSTRACTION_COMPARISON"
+    ],
+    "invariant": "Source transport describes where content comes from. StructureTree represents the Repo. Directories are structural Abstractions. Files are Entity/Nodes. Code, specifications, CW, documentation and other semantic views are derived Abstractions mapped back to the same StructureTree."
+  },
+  "source_acquisition": {
+    "definition": "Source acquisition is transport/provenance only and MUST NOT define Repo content semantics.",
+    "supported_transport_kinds": [
+      "directory",
+      "github",
+      "url"
+    ],
+    "required_provenance": [
+      "transport_kind",
+      "origin_reference",
+      "acquisition_identity_when_available"
+    ],
+    "forbidden_semantic_conflation": [
+      "repository_as_transport_semantics",
+      "codebase_as_transport_semantics",
+      "specification_as_transport_semantics"
+    ]
+  },
+  "repo_abstraction": {
+    "canonical_name": "StructureTree",
+    "definition": "StructureTree is the Repo Abstraction for one acquired repository/content set inside Structure.",
+    "content_model": "mixed",
+    "allowed_content_examples": [
+      "code",
+      "canonical_cw",
+      "specifications",
+      "documentation",
+      "configuration",
+      "assets",
+      "mixed_content"
+    ],
+    "rule": "A Repo MUST NOT be classified as code, specification or documentation merely from acquisition transport or source_id prefix. Content semantics are discovered from the acquired members."
+  },
+  "structure_tree": {
+    "kind": "structure_tree",
+    "abstraction_kind": "repo",
+    "authority": "highest_structural_truth_for_imported_repo_content",
+    "owns": [
+      "repo_identity",
+      "source_provenance",
+      "relative_paths",
+      "directory_abstractions",
+      "file_entity_membership",
+      "authoritative_directory_containment",
+      "content_inventory",
+      "content_classification_evidence",
+      "derived_abstraction_mappings"
+    ],
+    "does_not_own": [
+      "guessed_semantics",
+      "source_specific_visual_language",
+      "canonical_intended_semantics_not_present_in_source",
+      "implementation_correctness_claims"
+    ]
+  },
+  "directory_abstraction": {
+    "identity_pattern": "DIR::<normalized relative path>",
+    "semantic_role": "structural_abstraction",
+    "contains": [
+      "direct_file_entity_nodes",
+      "direct_child_directory_abstractions"
+    ],
+    "authority_basis": "physical_or_logical_source_path",
+    "rules": [
+      "One physical/logical directory MUST map to one directory Abstraction inside one StructureTree.",
+      "Directory containment MUST be derived from path evidence and MUST NOT require semantic inference.",
+      "Directory Abstractions MUST NOT be counted as file semantic Nodes."
+    ]
+  },
+  "file_entity": {
+    "identity_pattern": "FILE::<normalized relative path>",
+    "semantic_role": "entity_node",
+    "rules": [
+      "One source file MUST instantiate as one Entity and one semantic Structure Node inside one StructureTree.",
+      "A file identity MUST instantiate once even when several semantic readers or projections reference it.",
+      "Semantic enrichment MUST attach to the existing file identity rather than clone the file Entity.",
+      "Physical path evidence establishes StructureTree membership but MUST NOT substitute for an explicit canonical semantic marker when one exists."
+    ]
+  },
+  "directory_hierarchy": {
+    "definition": "The containment hierarchy formed by directory Abstractions and their file Entity/Node members.",
+    "authority": "canonical_structural_source_of_truth",
+    "rules": [
+      "Every derived semantic hierarchy or projection MUST map back to StructureTree membership.",
+      "Derived hierarchies MAY reorganize navigation or presentation but MUST NOT override physical directory membership.",
+      "Dependency topology is semantically independent from directory containment even when dependency views are positioned against the StructureTree baseline."
+    ]
+  },
+  "content_classification": {
+    "rule": "Content classification is evidence-based and independent of source transport.",
+    "example_classes": [
+      "code",
+      "specification",
+      "cw",
+      "documentation",
+      "configuration",
+      "asset",
+      "unclassified"
+    ],
+    "mixed_repo_supported": true,
+    "single_file_multi_classification_allowed": true
+  },
+  "derived_abstractions": {
+    "definition": "Semantic Abstractions are derived mirrors over StructureTree members.",
+    "examples": [
+      "Code Abstraction",
+      "Specification Abstraction",
+      "CW Abstraction",
+      "Documentation Abstraction",
+      "Runtime projection",
+      "Dependency projection",
+      "Architecture projection",
+      "Domain projection"
+    ],
+    "rules": [
+      "Derived Abstractions MUST preserve mappings to StructureTree member identities.",
+      "Derived Abstractions MUST NOT replace StructureTree structural authority.",
+      "The same FILE Entity MAY participate in several derived Abstractions without duplication.",
+      "A semantic reader produces evidence/projections over StructureTree members; it does not create a second Repo world."
+    ]
+  },
+  "reader_pipeline": {
+    "pipeline": [
+      "ACQUIRE_SOURCE",
+      "NORMALIZE_PATHS_AND_PROVENANCE",
+      "BUILD_STRUCTURETREE_REPO_ABSTRACTION",
+      "INSTANTIATE_DIRECTORY_ABSTRACTIONS",
+      "INSTANTIATE_FILE_ENTITIES_ONCE",
+      "BUILD_AUTHORITATIVE_DIRECTORY_HIERARCHY",
+      "CLASSIFY_CONTENT_BY_EVIDENCE",
+      "RUN_APPLICABLE_SEMANTIC_READERS",
+      "ATTACH_OBSERVED_SEMANTICS_TO_EXISTING_FILE_IDENTITIES",
+      "BUILD_DERIVED_ABSTRACTIONS_MAPPED_TO_STRUCTURETREE",
+      "READ_CANONICAL_MARKERS",
+      "BUILD_OBSERVED_CW_WHERE_APPLICABLE",
+      "COMPARE_ABSTRACTIONS_BY_EXACT_BINDING_AND_EVIDENCE"
+    ],
+    "semantic_reader_selection": "content_evidence",
+    "forbidden_reader_selection_basis": [
+      "source_transport",
+      "source_id_prefix_as_semantic_truth",
+      "manual_repository_vs_codebase_mode_as_canonical_truth"
+    ]
+  },
+  "canonical_marker_integration": {
+    "companion_contract": {
+      "id": "Structure_CW_Code_RoundTrip_Canonical_Marker_Handling",
+      "version": "1.0.0"
+    },
+    "syntax_authority": "companion_contract",
+    "canonical_marker_grammar": "#TYPE:identity",
+    "semantic_marker_examples": [
+      "#FILE:system:runtime:dispatch.py",
+      "#EVENT:runtime:dispatch",
+      "#INTERFACE:runtime:dispatcher",
+      "#PROPERTY:runtime:state",
+      "#SCHEMA:runtime:dispatch_input",
+      "#EFFECT:runtime:queue_write",
+      "#CONSTRAINT:runtime:dispatch_guard",
+      "#REF:runtime:event"
+    ],
+    "authority_separation": {
+      "marker": "identity_and_provenance_evidence",
+      "analyzed_code": "observed_implementation_evidence",
+      "canonical_cw": "intended_semantics"
+    },
+    "rules": [
+      "Host-language comment syntax is only a transport wrapper around the canonical marker.",
+      "An exact canonical marker is the identity anchor for the annotated code element.",
+      "When an exact marker exists Structure MUST NOT substitute filename, function name, class name, directory position, label, hierarchy position, visual position or semantic guessing for that identity.",
+      "A marker identifies WHAT canonical object the code claims to implement; analyzed code determines HOW it is actually implemented.",
+      "Marker evidence MUST NOT be treated as proof that implementation satisfies canonical CW semantics.",
+      "Missing markers do not block code analysis, but exact canonical identity remains unresolved unless another explicit canonical binding exists."
+    ]
+  },
+  "file_level_marker_binding": {
+    "recommended": true,
+    "marker_type": "FILE",
+    "behavior": [
+      "Bind imported source file implementation evidence to the marker canonical identity.",
+      "Retain observed StructureTree physical path independently from marked canonical identity.",
+      "If physical path and marker identity disagree in a relevant way, preserve the discrepancy as drift rather than silently replacing either evidence source.",
+      "Refactoring or movement MUST NOT silently materialize a second semantic object when the same canonical marker remains bound."
+    ],
+    "path_identity_conflict_state": "DRIFT"
+  },
+  "surface_level_marker_binding": {
+    "supported_types": [
+      "EVENT",
+      "INTERFACE",
+      "PROPERTY",
+      "SCHEMA",
+      "EFFECT",
+      "CONSTRAINT",
+      "REF"
+    ],
+    "rules": [
+      "Marker types MUST correspond to canonical CW semantic types.",
+      "Structure MUST NOT invent marker types from arbitrary implementation constructs.",
+      "The reader MUST independently validate observed semantics for each bound surface.",
+      "If a marker claims an Event while code evidence proves only an ordinary callable, the result MUST NOT be MATCH."
+    ]
+  },
+  "pure_code_round_trip": {
+    "definition": "Implementation source plus embedded canonical markers plus static/structural analysis produces an observed CW projection without mutating intended canonical CW.",
+    "pipeline": [
+      "CANONICAL_CW",
+      "CODE_EXPORT_WITH_CANONICAL_MARKERS",
+      "IMPLEMENTATION_OR_REFACTORING",
+      "STRUCTURETREE_IMPORT",
+      "CODE_ABSTRACTION",
+      "OBSERVED_CW",
+      "IDENTITY_AWARE_COMPARISON"
+    ],
+    "comparison": "CANONICAL_CW <-> OBSERVED_CW",
+    "rules": [
+      "Observed CW represents what the current implementation proves.",
+      "Pure Code import MUST NOT silently mutate canonical intended CW.",
+      "Exact markers provide identity binding; code analysis provides implementation evidence.",
+      "Unmarked implementation semantics MAY be surfaced as EXTRA_IMPLEMENTATION or UNRESOLVED depending comparison context, but canonical identity MUST NOT be guessed."
+    ]
+  },
+  "abstraction_comparison": {
+    "primary_use_case": "CW Abstraction <-> Code Abstraction",
+    "general_rule": "Structure SHOULD support Abstraction-to-Abstraction comparison while preserving each side's mapping to its StructureTree provenance.",
+    "comparison_surfaces": [
+      "identity",
+      "properties",
+      "schemas",
+      "interfaces",
+      "events",
+      "event_targets",
+      "dependencies",
+      "data_flow",
+      "effects",
+      "constraints",
+      "references",
+      "bindings",
+      "structure_tree_location"
+    ],
+    "states": [
+      "MATCH",
+      "DRIFT",
+      "MISSING_IMPLEMENTATION",
+      "EXTRA_IMPLEMENTATION",
+      "SEMANTIC_CONFLICT",
+      "UNRESOLVED",
+      "UNBOUND"
+    ],
+    "identity_rule": "Comparison MUST use explicit canonical binding when available and observed evidence independently. Heuristic identity completion is forbidden."
+  },
+  "projection_policy": {
+    "rule": "Imported Repo content MUST use the same Structure projection language as authored Structure objects.",
+    "shared_visual_semantics": [
+      "node_appearance",
+      "event_side_placement",
+      "property_side_placement",
+      "typed_in_out_link_sockets",
+      "ruleset_and_colorspace_link_rendering",
+      "link_visibility_and_mute",
+      "selection",
+      "hover",
+      "collapse_expand"
+    ],
+    "structure_tree_specific_projection_state": [
+      "directory_hierarchy_layout",
+      "hierarchy_depth",
+      "selected_dependency_depth",
+      "hierarchy_navigation",
+      "projection_positions"
+    ],
+    "forbidden": [
+      "parallel_source_specific_node_styling",
+      "parallel_source_specific_link_styling",
+      "parallel_source_specific_event_styling",
+      "parallel_source_specific_property_styling"
+    ]
+  },
+  "navigation": {
+    "structural_baseline": "directory_hierarchy",
+    "controls": {
+      "hierarchy_depth": "Number of directory/Abstraction generations expanded from current focus.",
+      "selection_dependency_depth": "Number of dependency generations shown toward dependencies from the selected Node.",
+      "up": "Move selection to selected hierarchy child/deeper structural generation according to active navigation orientation.",
+      "down": "Move selection toward hierarchy parent/root according to active navigation orientation.",
+      "left_right": "Move selection among siblings on the same hierarchy level."
+    },
+    "dependency_focus_rule": "Dependency topology remains separate from hierarchy topology. A focused dependency view MAY show all dependents/downstream while limiting dependency/upstream depth.",
+    "invariant": "Navigation and view-depth state MUST NOT mutate canonical identity, StructureTree membership or semantic relations."
+  },
+  "spec_update_targets": [
+    {
+      "scope": "reader",
+      "required_changes": [
+        "StructureTree = Repo Abstraction",
+        "source transport separated from content semantics",
+        "directory = Abstraction",
+        "file = Entity/Node",
+        "mixed Repo content",
+        "semantic readers consume StructureTree members",
+        "canonical marker binding separated from implementation evidence"
+      ]
+    },
+    {
+      "scope": "hierarchy",
+      "required_changes": [
+        "directory containment is structural authority",
+        "derived hierarchies map to StructureTree",
+        "dependency topology remains separate"
+      ]
+    },
+    {
+      "scope": "application_architecture",
+      "required_changes": [
+        "acquisition adapters separated from semantic readers",
+        "one Repo ingestion path",
+        "semantic readers operate over StructureTree"
+      ]
+    },
+    {
+      "scope": "runtime_view",
+      "required_changes": [
+        "imported objects use shared Structure visual policy",
+        "visibility/mute applies equally to imported Links",
+        "StructureTree-only code owns layout/navigation state, not semantic appearance"
+      ]
+    },
+    {
+      "scope": "interaction",
+      "required_changes": [
+        "Add Repo selects acquisition transport directory/github/url",
+        "hierarchy depth and selection dependency depth controls",
+        "four-way hierarchy navigation"
+      ]
+    },
+    {
+      "scope": "comparison",
+      "new_scope_if_required": true,
+      "required_changes": [
+        "Abstraction-to-Abstraction comparison",
+        "canonical marker identity binding",
+        "observed evidence independent from marker claims",
+        "round-trip CW conformance states"
+      ]
+    }
+  ],
+  "migration": {
+    "legacy_compatibility_required": false,
+    "preferred_strategy": "clean_contract_break",
+    "remove_or_deprecate_as_semantic_truth": [
+      "source_type=repository",
+      "source_type=codebase",
+      "code: source_id prefix as reader authority",
+      "repository-specific visual semantics"
+    ],
+    "do_not_change_without_separate_authority": [
+      "CCF semantics",
+      "NodeTypes semantics",
+      "Ruleset semantics"
+    ]
+  },
+  "hard_rules": [
+    {
+      "id": "STRUCTURETREE_IS_REPO_ABSTRACTION",
+      "rule": "Every acquired Repo MUST be represented by a StructureTree Repo Abstraction before semantic reader projections are applied."
+    },
+    {
+      "id": "SOURCE_TRANSPORT_IS_NOT_CONTENT_SEMANTICS",
+      "rule": "Directory, GitHub and URL describe acquisition transport only and MUST NOT determine whether Repo content is code, specification, CW or documentation."
+    },
+    {
+      "id": "DIRECTORY_IS_ABSTRACTION",
+      "rule": "Each physical/logical directory MUST map to one structural directory Abstraction inside the StructureTree."
+    },
+    {
+      "id": "FILE_IS_ENTITY_NODE",
+      "rule": "Each source file MUST map to one file Entity and one semantic Structure Node inside the StructureTree."
+    },
+    {
+      "id": "ONE_FILE_IDENTITY_PER_STRUCTURETREE",
+      "rule": "Multiple semantic readers or derived Abstractions MUST NOT clone the same file Entity identity."
+    },
+    {
+      "id": "DIRECTORY_HIERARCHY_IS_STRUCTURAL_AUTHORITY",
+      "rule": "Directory containment is the authoritative structural hierarchy for imported Repo content."
+    },
+    {
+      "id": "DERIVED_ABSTRACTIONS_MAP_TO_STRUCTURETREE",
+      "rule": "Every Code, Specification, CW, Documentation or other derived Abstraction MUST map its members back to StructureTree identities."
+    },
+    {
+      "id": "MIXED_REPO_CONTENT_SUPPORTED",
+      "rule": "A single Repo MUST be allowed to contain and expose multiple evidence-based content/semantic Abstractions simultaneously."
+    },
+    {
+      "id": "MARKER_EXACT_IDENTITY_PRECEDENCE",
+      "rule": "An exact canonical marker MUST take precedence over heuristic identity matching."
+    },
+    {
+      "id": "MARKER_NOT_IMPLEMENTATION_TRUTH",
+      "rule": "A marker binds identity/provenance only and MUST NOT be treated as proof of implementation conformance."
+    },
+    {
+      "id": "MARKER_NEVER_OVERRIDES_OBSERVED_CODE_EVIDENCE",
+      "rule": "Observed implementation evidence MUST remain independently evaluated even when an exact canonical marker exists."
+    },
+    {
+      "id": "NO_SILENT_IDENTITY_CLONING",
+      "rule": "Refactoring, movement, semantic projection changes or additional readers MUST NOT silently create a second canonical identity for the same marked semantic object."
+    },
+    {
+      "id": "PURE_CODE_IMPORT_NON_DESTRUCTIVE",
+      "rule": "Pure Code / Code Abstraction import MUST produce observed semantics for comparison and MUST NOT silently overwrite canonical intended CW."
+    },
+    {
+      "id": "IMPORTED_OBJECTS_USE_SHARED_STRUCTURE_PROJECTION_POLICY",
+      "rule": "Imported Nodes, Links, Events and Properties MUST obey the same Structure projection/visibility/Ruleset/ColorSpace policies as authored objects."
+    },
+    {
+      "id": "ABSTRACTION_COMPARISON_USES_BINDING_PLUS_EVIDENCE",
+      "rule": "Conformance comparison MUST combine explicit canonical identity binding with independently observed implementation evidence and MUST NOT complete identity by semantic guessing."
+    }
+  ],
+  "core_invariant": "StructureTree is the Repo Abstraction and structural truth. Semantic readers derive Code, Specification, CW and other Abstractions from the same file/directory identities. Canonical markers bind implementation surfaces to intended CW identities; code analysis independently establishes observed semantics. Structure compares intended and observed Abstractions without guessing identity or mutating either authority."
+}
