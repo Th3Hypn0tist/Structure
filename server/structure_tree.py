@@ -6,7 +6,7 @@ import json
 from pathlib import PurePosixPath
 from typing import Any
 
-from server.structure_tree_identity import cw_property_file_identities, file_identity, normalize_repo_path
+from server.structure_tree_identity import cw_entity_implementation_ref, file_identity, normalize_repo_path
 
 
 class StructureTreeError(ValueError):
@@ -70,17 +70,18 @@ def repo_structure_tree_manifest(*, repo_id: str, name: str, transport: str, pat
             }
             for path in normalized
         ],
-        "directory_hierarchy_authority": "canonical_structural_source_of_truth",
+        "directory_hierarchy_authority": "highest_structural_truth_within_structure_tree",
     }
 
 
 def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
-    """Adapt an already-canonical contract into a rebuildable Repo StructureTree IR.
+    """Adapt an already-canonical contract into a rebuildable StructureTree IR.
 
-    The canonical artifact remains semantic authority for its own content. The
-    StructureTree records the Repo/file structural container around that content
-    and preserves explicit FILE correspondence carried by canonical Properties.
-    Projection state never becomes canonical semantic authority.
+    Canonical semantic identity remains authority for the CW content. A canonical
+    Entity may carry implementation_ref Property evidence, but that reference is
+    not resolved here because the Repo FILE Entity inventory exists outside this
+    single-artifact adapter. Physical CW artifact identity and implementation_ref
+    remain separate.
     """
     if not isinstance(document, dict):
         raise StructureTreeError("canonical source artifact must be a JSON object")
@@ -113,7 +114,10 @@ def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
         properties = entity.get("properties")
         if not isinstance(properties, list):
             raise StructureTreeError(f"canonical Entity {entity_id} requires properties array")
-        file_identity_refs = cw_property_file_identities(properties)
+        try:
+            implementation_ref = cw_entity_implementation_ref(properties)
+        except ValueError as exc:
+            raise StructureTreeError(str(exc)) from exc
         nodes.append({
             "tree_id": f"entity:{entity_id}",
             "canonical_ref": entity_id,
@@ -121,9 +125,9 @@ def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
             "name": entity.get("name"),
             "entity_type_ref": entity.get("entity_type_ref"),
             "property_refs": [prop.get("id") for prop in properties if isinstance(prop, dict)],
-            "file_identity_refs": file_identity_refs,
-            "file_identity_state": "MAPPED" if file_identity_refs else "UNRESOLVED",
-            "file_identity_authority": "canonical_property",
+            "implementation_ref": implementation_ref,
+            "implementation_ref_state": "DECLARED" if implementation_ref else "UNRESOLVED",
+            "implementation_ref_authority": "canonical_entity_property",
         })
 
     source_snapshot = copy.deepcopy(document)
