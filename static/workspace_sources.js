@@ -14,6 +14,7 @@ const REPO_SUFFIXES = new Set([
   '.c', '.h', '.cc', '.cpp', '.cxx', '.hpp', '.hh', '.cs', '.java', '.kt', '.kts',
   '.go', '.rs', '.php', '.hgi',
 ]);
+const ACQUISITION_TRANSPORTS = Object.freeze(['directory', 'github', 'url']);
 
 const projections = new Map();
 const attachedFiles = new Map();
@@ -103,36 +104,39 @@ async function projectFiles(sourceId, files) {
   return payload.projection;
 }
 
-async function addRepo(files, transport = 'directory') {
-  if (transport !== 'directory') throw new Error(`Repo transport not implemented in browser host yet: ${transport}`);
-  const name = repoName(files);
-  const sourceId = nextSourceId(name);
-  // Workspace persistence still uses the existing source envelope until the
-  // master contract update lands. Semantics are always StructureTree Repo.
-  const source = {
-    id: sourceId,
+function repoDescriptor(name, transport, origin = name) {
+  if (!ACQUISITION_TRANSPORTS.includes(transport)) throw new Error(`unsupported Repo transport: ${transport}`);
+  return {
+    id: nextSourceId(name),
     name,
-    source_type: 'repository',
-    adapter: 'repository-auto',
+    transport,
+    origin: String(origin || name),
     read_only: true,
     visible: true,
   };
+}
+
+async function addRepo(files, transport = 'directory') {
+  if (transport !== 'directory') throw new Error(`Repo transport not implemented in browser host yet: ${transport}`);
+  const name = repoName(files);
+  const source = repoDescriptor(name, transport, name);
   assertWorkspace().sources.push(source);
   try {
-    await projectFiles(sourceId, files);
+    await projectFiles(source.id, files);
     fitSourcesToView();
   } catch (error) {
-    assertWorkspace().sources = assertWorkspace().sources.filter(item => item.id !== sourceId);
-    projections.delete(sourceId);
-    attachedFiles.delete(sourceId);
+    assertWorkspace().sources = assertWorkspace().sources.filter(item => item.id !== source.id);
+    projections.delete(source.id);
+    attachedFiles.delete(source.id);
     throw error;
   }
-  return sourceId;
+  return source.id;
 }
 
 async function reloadSource(sourceId) {
   const source = descriptor(sourceId);
   if (!source) throw new Error(`workspace Repo not found: ${sourceId}`);
+  if (source.transport !== 'directory') throw new Error(`Repo transport not implemented in browser host yet: ${source.transport}`);
   const files = attachedFiles.get(sourceId);
   if (!files) {
     pickerTargetSourceId = sourceId;
@@ -248,10 +252,10 @@ function sourceRow(source) {
   checkbox.onchange = () => setSourceVisible(source.id, checkbox.checked);
   const reload = SDOM.button(mounted ? 'Reload' : 'Attach', { dataset: { sourceAction: 'reload', sourceId: source.id } });
   const remove = SDOM.button('Remove', { dataset: { sourceAction: 'remove', sourceId: source.id } });
-  let detail = 'detached Repo';
+  let detail = `detached Repo · ${source.transport}`;
   if (mounted) {
     const classes = Object.entries(model.summary?.content_classification || {}).map(([kind, count]) => `${kind}:${count}`).join(' ');
-    detail = `${model.summary?.loaded_files || 0} files · ${model.summary?.semantic_nodes || 0} nodes · ${model.summary?.directory_abstractions || 0} directories`;
+    detail = `${source.transport} · ${model.summary?.loaded_files || 0} files · ${model.summary?.semantic_nodes || 0} nodes · ${model.summary?.directory_abstractions || 0} directories`;
     if (classes) detail += ` · ${classes}`;
   }
   return SDOM.h('div', { className: 'workspace-source-row' }, [
@@ -296,7 +300,7 @@ function installUi() {
   loadWorkspace.textContent = 'Load Workspace';
   loadWorkspace.title = 'Load a saved Structure Workspace';
 
-  const addRepoButton = SDOM.button('Add Repo', { id: 'addRepositorySource', title: 'Acquire a Repo StructureTree from a local directory' });
+  const addRepoButton = SDOM.button('Add Repo', { id: 'addRepositorySource', title: 'Acquire a Repo StructureTree' });
   const sourcesButton = SDOM.button('Repos', { id: 'workspaceSourcesButton', title: 'Manage Repo StructureTrees' });
   const repoPicker = SDOM.input({
     id: 'workspaceRepoPicker', type: 'file', multiple: true, hidden: true,
@@ -347,6 +351,9 @@ window.addEventListener('load', installUi, { once: true });
 
 const WorkspaceSources = Object.freeze({
   addRepo,
+  repoDescriptor,
+  acquisitionTransports: ACQUISITION_TRANSPORTS,
+  projectFiles,
   reloadSource,
   removeSource,
   setSourceVisible,
