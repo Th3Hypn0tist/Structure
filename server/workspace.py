@@ -12,7 +12,7 @@ from server.semantics import DEFAULT_COLOR_SPACES, DEFAULT_RULESETS, validate_co
 from server.spatial import validate_spatial_entities
 from server.starting_scene import starting_entities
 
-WORKSPACE_VERSION = "0.6.0"
+WORKSPACE_VERSION = "0.7.0"
 
 DEFAULT_WORKSPACE: dict[str, Any] = {
     "version": WORKSPACE_VERSION,
@@ -105,7 +105,7 @@ def _require_vector(parent: dict[str, Any], field: str, context: str) -> list[fl
 
 
 def _validate_sources(sources: list[Any]) -> None:
-    allowed_fields = {"id", "name", "source_type", "adapter", "read_only", "visible"}
+    allowed_fields = {"id", "name", "transport", "origin", "read_only", "visible"}
     required_fields = allowed_fields
     seen: set[str] = set()
     for source in sources:
@@ -126,13 +126,12 @@ def _validate_sources(sources: list[Any]) -> None:
         name = source["name"]
         if not isinstance(name, str) or not name.strip():
             raise ValueError(f"workspace source {source_id}.name must be a non-empty string")
-        source_type = source["source_type"]
-        if source_type not in {"repository", "codebase"}:
-            raise ValueError(f"workspace source {source_id}.source_type is unsupported: {source_type}")
-        adapter = source["adapter"]
-        expected_adapter = {"repository": "repository-auto", "codebase": "pure-codebase"}[source_type]
-        if adapter != expected_adapter:
-            raise ValueError(f"workspace source {source_id}.adapter must be {expected_adapter!r} for source_type {source_type!r}")
+        transport = source["transport"]
+        if transport not in {"directory", "github", "url"}:
+            raise ValueError(f"workspace source {source_id}.transport is unsupported: {transport}")
+        origin = source["origin"]
+        if not isinstance(origin, str) or not origin.strip():
+            raise ValueError(f"workspace source {source_id}.origin must be a non-empty string")
         if source["read_only"] is not True:
             raise ValueError(f"workspace source {source_id}.read_only must be true")
         if not isinstance(source["visible"], bool):
