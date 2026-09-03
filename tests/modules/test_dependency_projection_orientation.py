@@ -34,18 +34,18 @@ class DependencyProjectionOrientationTests(unittest.TestCase):
             },
         )
 
-    def test_structuretree_renderer_reverses_raw_reader_dependency_edge_for_projection(self):
+    def test_structuretree_renderer_preserves_dependent_to_dependency_direction(self):
         source = (
             __import__("pathlib").Path(__file__).resolve().parents[2]
             / "static"
             / "repository_projection_renderer.js"
         ).read_text(encoding="utf-8")
         direction = source.split("function projectedLinkDirection(link)", 1)[1].split("function resolvableSharedLink", 1)[0]
-        self.assertIn("if (linkType === 'dependency')", direction)
-        self.assertIn("sourceId: link.target_projection_id", direction)
-        self.assertIn("targetId: link.source_projection_id", direction)
-        self.assertIn("dependency above", direction)
-        self.assertIn("dependent below", direction)
+        self.assertIn("sourceId: link.source_projection_id", direction)
+        self.assertIn("targetId: link.target_projection_id", direction)
+        self.assertIn("dependent OUT/top", direction)
+        self.assertIn("dependency IN/bottom", direction)
+        self.assertNotIn("sourceId: link.target_projection_id", direction)
 
 
 if __name__ == "__main__":
