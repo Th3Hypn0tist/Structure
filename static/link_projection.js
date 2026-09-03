@@ -1,10 +1,11 @@
 // Generic structural Link projection. Event causality remains separate.
 import {
-  Vec3 as V, state, assertWorkspace, rulesetMap, colorSpaceMap, entityForCanonicalRef,
+  Vec3 as V, state, assertWorkspace, entityForCanonicalRef,
   linkSettings, nodeMasterSize, nodeHalfSize,
 } from './structure_runtime.js';
 import { drawLine, drawBox } from './scene_view.js';
 import { ProjectionVisibility } from './projection_visibility.js';
+import { ProjectionLanguage } from './projection_language.js';
 import { propertyGroups, propsListLayout } from './causal_projection.js';
 import { canonicalIndex } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
@@ -20,22 +21,10 @@ function structuralLinkDirection(property) {
 }
 
 function linkProjectionRgb(property, variant) {
-  const ruleset = rulesetMap().get(property.ruleset_ref);
-  if (!ruleset) throw new Error(`Ruleset unresolved: ${property.ruleset_ref}`);
-  const colorSpace = colorSpaceMap().get(ruleset.color_space_ref);
-  if (!colorSpace) throw new Error(`ColorSpace unresolved: ${ruleset.color_space_ref}`);
-  const rgb = colorSpace.colors[variant];
-  if (!Array.isArray(rgb) || rgb.length !== 3) throw new Error(`ColorSpace ${colorSpace.id}.${variant} must be [r,g,b]`);
-  return rgb.map(Number);
+  return ProjectionLanguage.propertyLinkRgb(property, variant);
 }
 function linkTypeRgb(linkType, variant = 'flow') {
-  const matches = assertWorkspace().rulesets.filter(ruleset => ruleset.property_type_ref === 'link' && ruleset.link_type_ref === linkType);
-  if (matches.length !== 1) throw new Error(`Link type ${linkType} must resolve to exactly one Ruleset, found ${matches.length}`);
-  const colorSpace = colorSpaceMap().get(matches[0].color_space_ref);
-  if (!colorSpace) throw new Error(`ColorSpace unresolved: ${matches[0].color_space_ref}`);
-  const rgb = colorSpace.colors[variant];
-  if (!Array.isArray(rgb) || rgb.length !== 3) throw new Error(`ColorSpace ${colorSpace.id}.${variant} must be [r,g,b]`);
-  return rgb.map(Number);
+  return ProjectionLanguage.linkTypeRgb(linkType, variant);
 }
 function linkTypeOrder(types) {
   const order = new Map();
