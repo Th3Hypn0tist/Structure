@@ -115,22 +115,23 @@ function beginAxisDrag(axis, clientX, clientY) {
   const pixels = Math.hypot(dx, dy);
   if (pixels < 2) { status(`axis ${axis.toUpperCase()} is nearly point-on; rotate camera to drag`); return; }
 
-  const projectionStarts = new Map();
-  const projectionStartOffsets = new Map();
-  for (const id of state.selectedProjectionIds || []) {
-    const position = state.selectedProjectionPositions?.get(id);
-    if (!Array.isArray(position) || position.length !== 3) continue;
-    projectionStarts.set(id, [...position]);
-    const offset = state.projectionPositionOffsets?.get(id) || [0, 0, 0];
-    projectionStartOffsets.set(id, [...offset]);
+  const projectionInstanceStarts = new Map();
+  for (const renderId of state.selectedProjectionIds || []) {
+    const context = maybeService('workspaceSources', 'projectionContextForRenderId', renderId);
+    if (!context?.instance || projectionInstanceStarts.has(context.instance.id)) continue;
+    const anchor = state.selectedProjectionPositions?.get(renderId);
+    if (!Array.isArray(anchor) || anchor.length !== 3 || !anchor.every(Number.isFinite)) continue;
+    projectionInstanceStarts.set(context.instance.id, {
+      anchor: [...anchor],
+      translation: [...(context.instance.translation || [0, 0, 0])],
+    });
   }
 
   state.dragAxis = {
     axisIndex: { x: 0, y: 1, z: 2 }[axis], total: 0,
     screenDirection: [dx / pixels, dy / pixels], worldPerPixel: 1 / pixels,
     startPositions: new Map(assertWorkspace().entities.filter(entity => state.selected.has(entity.id)).map(entity => [entity.id, [...entity.position]])),
-    projectionStarts,
-    projectionStartOffsets,
+    projectionInstanceStarts,
   };
   state.lastPointer = [clientX, clientY];
 }
@@ -295,13 +296,12 @@ window.addEventListener('mousemove', event => {
       const raw = start[state.dragAxis.axisIndex] + state.dragAxis.total;
       entity.position[state.dragAxis.axisIndex] = viewSettings().snap_to_grid ? Math.round(raw / spacing) * spacing : raw;
     }
-    for (const [id, start] of state.dragAxis.projectionStarts || []) {
-      const startOffset = state.dragAxis.projectionStartOffsets.get(id) || [0, 0, 0];
-      const raw = start[state.dragAxis.axisIndex] + state.dragAxis.total;
+    for (const [instanceId, start] of state.dragAxis.projectionInstanceStarts || []) {
+      const raw = start.anchor[state.dragAxis.axisIndex] + state.dragAxis.total;
       const desired = viewSettings().snap_to_grid ? Math.round(raw / spacing) * spacing : raw;
-      const nextOffset = [...startOffset];
-      nextOffset[state.dragAxis.axisIndex] = startOffset[state.dragAxis.axisIndex] + (desired - start[state.dragAxis.axisIndex]);
-      state.projectionPositionOffsets.set(id, nextOffset);
+      const nextTranslation = [...start.translation];
+      nextTranslation[state.dragAxis.axisIndex] = start.translation[state.dragAxis.axisIndex] + (desired - start.anchor[state.dragAxis.axisIndex]);
+      maybeService('workspaceSources', 'setProjectionTranslation', instanceId, nextTranslation);
     }
     state.lastPointer = [event.clientX, event.clientY];
     StructureRenderBatch.invalidate('selection_axis_drag');
