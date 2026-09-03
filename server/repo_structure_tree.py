@@ -6,7 +6,7 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from server.aigmos_coverage_projection import apply_coverage_sweep_abstraction_evidence
-from server.aigmos_repository_adapter import build_aigmos_repository_projection
+from server.aigmos_repository_adapter import MAIN_ABSTRACTION_MAP_ID, build_aigmos_repository_projection
 from server.codebase_comment_projection import apply_code_comment_evidence
 from server.codebase_event_projection import finalize_codebase_event_projection
 from server.codebase_marker_projection import apply_codebase_marker_bindings
@@ -14,11 +14,7 @@ from server.codebase_projection import CODE_SUFFIXES, build_codebase_projection
 from server.codebase_reader_rules import apply_codebase_cw_reader_rules
 from server.codebase_semantic_analysis import apply_codebase_semantic_analysis
 from server.directory_hierarchy_projection import apply_directory_hierarchy_authority
-from server.repository_projection import (
-    MAX_FILE_CHARS,
-    RepositoryProjectionError,
-    build_repository_projection as build_generic_spec_projection,
-)
+from server.repository_projection import MAX_FILE_CHARS, RepositoryProjectionError, build_repository_projection as build_generic_spec_projection
 
 SPEC_SUFFIXES = {".json", ".md"}
 TEXT_SUFFIXES = CODE_SUFFIXES | SPEC_SUFFIXES
@@ -26,309 +22,139 @@ MAX_REPO_FILES = 5000
 
 
 def _safe_path(value: Any) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise RepositoryProjectionError("repo file path must be a non-empty string")
-    normalized = value.replace("\\", "/").strip()
-    path = PurePosixPath(normalized)
-    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
-        raise RepositoryProjectionError(f"repo file path must be relative and normalized: {value!r}")
+    if not isinstance(value, str) or not value.strip(): raise RepositoryProjectionError("repo file path must be a non-empty string")
+    normalized = value.replace("\\", "/").strip(); path = PurePosixPath(normalized)
+    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts): raise RepositoryProjectionError(f"repo file path must be relative and normalized: {value!r}")
     return str(path)
 
 
 def _safe_source_id(value: Any) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise RepositoryProjectionError("repo projection requires non-empty source_id")
+    if not isinstance(value, str) or not value.strip(): raise RepositoryProjectionError("repo projection requires non-empty source_id")
     source_id = value.strip()
-    if len(source_id) > 160 or any(character not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._:-" for character in source_id):
-        raise RepositoryProjectionError("repo source_id contains unsupported characters")
+    if len(source_id) > 160 or any(character not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._:-" for character in source_id): raise RepositoryProjectionError("repo source_id contains unsupported characters")
     return source_id
 
 
 def _id(source_id: str, kind: str, value: str) -> str:
-    digest = hashlib.sha256(f"{kind}:{value}".encode("utf-8")).hexdigest()[:20]
-    return f"source:{source_id}:{kind}:{digest}"
+    return f"source:{source_id}:{kind}:{hashlib.sha256(f'{kind}:{value}'.encode('utf-8')).hexdigest()[:20]}"
 
 
-def _file_ref(path: str) -> str:
-    return f"FILE::{path}"
+def _file_ref(path: str) -> str: return f"FILE::{path}"
 
 
 def _json_document(content: str) -> dict[str, Any] | None:
-    try:
-        value = json.loads(content)
-    except json.JSONDecodeError:
-        return None
+    try: value = json.loads(content)
+    except json.JSONDecodeError: return None
     return value if isinstance(value, dict) else None
 
 
 def _json_contract_format(content: str) -> str | None:
     value = _json_document(content)
-    if value is None:
-        return None
+    if value is None: return None
     format_block = value.get("format")
-    if not isinstance(format_block, dict):
-        return None
+    if not isinstance(format_block, dict): return None
     contract_format = format_block.get("contract_format")
     return contract_format if isinstance(contract_format, str) and contract_format else None
 
 
 def _json_is_explicit_specification(content: str) -> bool:
-    """Use explicit structural metadata, never filename/prose keyword guessing."""
+    """Use recognized structured metadata/schema identity, never prose or filename similarity."""
     value = _json_document(content)
-    if value is None:
-        return False
-    if _json_contract_format(content) is not None:
-        return True
+    if value is None: return False
+    if _json_contract_format(content) is not None: return True
     source_role = value.get("source_role")
-    if isinstance(source_role, str) and source_role:
-        return True
+    if isinstance(source_role, str) and source_role: return True
     identity = value.get("identity")
     if isinstance(identity, dict):
+        if identity.get("id") == MAIN_ABSTRACTION_MAP_ID: return True
         identity_type = identity.get("type")
-        if isinstance(identity_type, str) and identity_type:
-            return True
+        if isinstance(identity_type, str) and identity_type: return True
     return False
 
 
 def _classification(path: str, content: str) -> list[str]:
-    """Classify only from file kind and explicit structured metadata evidence."""
-    suffix = PurePosixPath(path).suffix.lower()
-    result: list[str] = []
-    if suffix in CODE_SUFFIXES:
-        result.append("code")
+    suffix = PurePosixPath(path).suffix.lower(); result: list[str] = []
+    if suffix in CODE_SUFFIXES: result.append("code")
     elif suffix == ".json":
         contract_format = _json_contract_format(content)
         if _json_is_explicit_specification(content):
             result.append("specification")
-            if contract_format == "CANONICAL_CONTRACT":
-                result.append("cw")
-        else:
-            result.append("structured_data")
-    elif suffix == ".md":
-        result.append("documentation")
+            if contract_format == "CANONICAL_CONTRACT": result.append("cw")
+        else: result.append("structured_data")
+    elif suffix == ".md": result.append("documentation")
     return result or ["unclassified"]
 
 
 def _empty_model(source_id: str) -> dict[str, Any]:
-    return {
-        "kind": "repository_projection_model",
-        "source_id": source_id,
-        "read_only": True,
-        "adapter": "structure-tree",
-        "structure_tree": {"kind": "structure_tree", "abstraction_kind": "repo", "source_id": source_id},
-        "files": [],
-        "nodes": [],
-        "links": [],
-        "skipped": [],
-        "derived_abstractions": [],
-        "semantic_projections": [],
-        "projection_policy": {
-            "structure_tree_is_repo_abstraction": True,
-            "structure_tree_is_canonical_semantic_authority": False,
-            "source_transport_is_not_content_semantics": True,
-            "file_is_entity_node": True,
-            "directory_is_abstraction": True,
-            "mixed_repo_content_supported": True,
-        },
-        "summary": {},
-    }
+    return {"kind":"repository_projection_model","source_id":source_id,"read_only":True,"adapter":"structure-tree","structure_tree":{"kind":"structure_tree","abstraction_kind":"repo","source_id":source_id},"files":[],"nodes":[],"links":[],"skipped":[],"derived_abstractions":[],"semantic_projections":[],"projection_policy":{"structure_tree_is_repo_abstraction":True,"structure_tree_is_canonical_semantic_authority":False,"source_transport_is_not_content_semantics":True,"file_is_entity_node":True,"directory_is_abstraction":True,"mixed_repo_content_supported":True},"summary":{}}
 
 
 def _normalize_files(files: Any) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
-    if not isinstance(files, list):
-        raise RepositoryProjectionError("repo projection requires files array")
-    if len(files) > MAX_REPO_FILES:
-        raise RepositoryProjectionError(f"repo projection supports at most {MAX_REPO_FILES} files per load")
-    normalized: list[dict[str, str]] = []
-    skipped: list[dict[str, str]] = []
-    seen: set[str] = set()
+    if not isinstance(files, list): raise RepositoryProjectionError("repo projection requires files array")
+    if len(files) > MAX_REPO_FILES: raise RepositoryProjectionError(f"repo projection supports at most {MAX_REPO_FILES} files per load")
+    normalized=[]; skipped=[]; seen=set()
     for item in files:
-        if not isinstance(item, dict):
-            raise RepositoryProjectionError("repo file entry must be an object")
-        path = _safe_path(item.get("path"))
-        if path in seen:
-            raise RepositoryProjectionError(f"duplicate repo file path: {path}")
-        seen.add(path)
-        content = item.get("content")
-        if not isinstance(content, str):
-            raise RepositoryProjectionError(f"repo file {path} content must be text")
-        if len(content) > MAX_FILE_CHARS:
-            raise RepositoryProjectionError(f"repo file exceeds {MAX_FILE_CHARS} characters: {path}")
-        suffix = PurePosixPath(path).suffix.lower()
-        if suffix not in TEXT_SUFFIXES:
-            skipped.append({"path": path, "reason": "unsupported_text_type"})
-            continue
-        normalized.append({"path": path, "content": content})
-    normalized.sort(key=lambda item: item["path"].lower())
-    if not normalized:
-        raise RepositoryProjectionError("selected repo contains no supported text files")
+        if not isinstance(item, dict): raise RepositoryProjectionError("repo file entry must be an object")
+        path=_safe_path(item.get("path"))
+        if path in seen: raise RepositoryProjectionError(f"duplicate repo file path: {path}")
+        seen.add(path); content=item.get("content")
+        if not isinstance(content, str): raise RepositoryProjectionError(f"repo file {path} content must be text")
+        if len(content)>MAX_FILE_CHARS: raise RepositoryProjectionError(f"repo file exceeds {MAX_FILE_CHARS} characters: {path}")
+        if PurePosixPath(path).suffix.lower() not in TEXT_SUFFIXES: skipped.append({"path":path,"reason":"unsupported_text_type"}); continue
+        normalized.append({"path":path,"content":content})
+    normalized.sort(key=lambda item:item["path"].lower())
+    if not normalized: raise RepositoryProjectionError("selected repo contains no supported text files")
     return normalized, skipped
 
 
 def _add_non_code_files(model: dict[str, Any], files: list[dict[str, str]]) -> None:
-    known = {node.get("source_path") for node in model.get("nodes", []) if isinstance(node, dict)}
-    for order, item in enumerate(files):
-        path = item["path"]
-        if path in known:
-            continue
-        classes = _classification(path, item["content"])
-        observed_ref = _file_ref(path)
-        model["nodes"].append({
-            "projection_id": _id(model["source_id"], "file", path),
-            "source_id": model["source_id"],
-            "source_path": path,
-            "source_kind": "file",
-            "canonical_ref": observed_ref,
-            "entity_id": observed_ref,
-            "observed_entity_ref": observed_ref,
-            "canonical_binding_ref": None,
-            "canonical_binding_state": "UNRESOLVED",
-            "label": PurePosixPath(path).name,
-            "structural_kind": "file",
-            "semantic_status": "source",
-            "semantic_node": True,
-            "content_classification": classes,
-            "properties": {},
-            "event_surfaces": [],
-            "layout_slot": {"group": 0, "depth": len(PurePosixPath(path).parts), "order": order},
-        })
-        model["files"].append({
-            "path": path,
-            "source_kind": "file",
-            "entity_id": observed_ref,
-            "observed_entity_ref": observed_ref,
-            "canonical_binding_ref": None,
-            "canonical_binding_state": "UNRESOLVED",
-            "canonical": "cw" in classes,
-            "contract_format": _json_contract_format(item["content"]) if PurePosixPath(path).suffix.lower() == ".json" else None,
-            "content_classification": classes,
-            "unresolved_count": 0,
-        })
+    known={node.get("source_path") for node in model.get("nodes",[]) if isinstance(node,dict)}
+    for order,item in enumerate(files):
+        path=item["path"]
+        if path in known: continue
+        classes=_classification(path,item["content"]); observed_ref=_file_ref(path)
+        model["nodes"].append({"projection_id":_id(model["source_id"],"file",path),"source_id":model["source_id"],"source_path":path,"source_kind":"file","canonical_ref":observed_ref,"entity_id":observed_ref,"observed_entity_ref":observed_ref,"canonical_binding_ref":None,"canonical_binding_state":"UNRESOLVED","label":PurePosixPath(path).name,"structural_kind":"file","semantic_status":"source","semantic_node":True,"content_classification":classes,"properties":{},"event_surfaces":[],"layout_slot":{"group":0,"depth":len(PurePosixPath(path).parts),"order":order}})
+        model["files"].append({"path":path,"source_kind":"file","entity_id":observed_ref,"observed_entity_ref":observed_ref,"canonical_binding_ref":None,"canonical_binding_state":"UNRESOLVED","canonical":"cw" in classes,"contract_format":_json_contract_format(item["content"]) if PurePosixPath(path).suffix.lower()==".json" else None,"content_classification":classes,"unresolved_count":0})
 
 
-def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[dict[str, Any]]:
-    buckets: dict[str, list[str]] = {}
+def _derived_abstractions(source_id: str, files: list[dict[str,str]]) -> list[dict[str,Any]]:
+    buckets={}
     for item in files:
-        for classification in _classification(item["path"], item["content"]):
-            buckets.setdefault(classification, []).append(_file_ref(item["path"]))
-    labels = {
-        "code": "Code",
-        "specification": "Specifications",
-        "documentation": "Documentation",
-        "cw": "CW",
-        "structured_data": "Structured Data",
-        "unclassified": "Unclassified",
-    }
-    return [
-        {
-            "abstraction_id": f"ABSTRACTION::{source_id}::{kind.upper()}",
-            "abstraction_kind": kind,
-            "label": labels.get(kind, kind.title()),
-            "derived": True,
-            "member_refs": sorted(set(members)),
-            "maps_to_structure_tree": True,
-        }
-        for kind, members in sorted(buckets.items())
-    ]
+        for classification in _classification(item["path"],item["content"]): buckets.setdefault(classification,[]).append(_file_ref(item["path"]))
+    labels={"code":"Code","specification":"Specifications","documentation":"Documentation","cw":"CW","structured_data":"Structured Data","unclassified":"Unclassified"}
+    return [{"abstraction_id":f"ABSTRACTION::{source_id}::{kind.upper()}","abstraction_kind":kind,"label":labels.get(kind,kind.title()),"derived":True,"member_refs":sorted(set(members)),"maps_to_structure_tree":True} for kind,members in sorted(buckets.items())]
 
 
-def _semantic_spec_projection(source_id: str, normalized: list[dict[str, str]]) -> dict[str, Any] | None:
-    spec_files = [item for item in normalized if "specification" in _classification(item["path"], item["content"])]
-    if not spec_files:
-        return None
-    tuples = [(item["path"], item["content"]) for item in spec_files]
-    aigmos = build_aigmos_repository_projection(tuples, source_id=source_id, selected_files=len(spec_files), skipped=[])
-    if aigmos is not None:
-        projection = apply_coverage_sweep_abstraction_evidence(aigmos, tuples)
-        return {"projection_kind": "specification", "reader": "aigmos-abstraction-coverage-sweep", "maps_to_structure_tree": True, "model": projection}
-    generic = build_generic_spec_projection(spec_files, source_id=source_id)
-    return {"projection_kind": "specification", "reader": "generic-specification", "maps_to_structure_tree": True, "model": generic}
+def _semantic_spec_projection(source_id: str, normalized: list[dict[str,str]]) -> dict[str,Any] | None:
+    spec_files=[item for item in normalized if "specification" in _classification(item["path"],item["content"])]
+    if not spec_files: return None
+    tuples=[(item["path"],item["content"]) for item in spec_files]
+    aigmos=build_aigmos_repository_projection(tuples,source_id=source_id,selected_files=len(spec_files),skipped=[])
+    if aigmos is not None: return {"projection_kind":"specification","reader":"aigmos-abstraction-coverage-sweep","maps_to_structure_tree":True,"model":apply_coverage_sweep_abstraction_evidence(aigmos,tuples)}
+    return {"projection_kind":"specification","reader":"generic-specification","maps_to_structure_tree":True,"model":build_generic_spec_projection(spec_files,source_id=source_id)}
 
 
-def _normalize_structure_hierarchy(model: dict[str, Any]) -> None:
-    hierarchy_id = "repository_structure"
-    authority = "highest_structural_truth_within_structure_tree"
-    model["active_hierarchy_id"] = hierarchy_id
-    model["directory_hierarchy_id"] = hierarchy_id
-    model["directory_hierarchy_authority"] = authority
+def _normalize_structure_hierarchy(model: dict[str,Any]) -> None:
+    hierarchy_id="repository_structure"; authority="highest_structural_truth_within_structure_tree"
+    model["active_hierarchy_id"]=hierarchy_id; model["directory_hierarchy_id"]=hierarchy_id; model["directory_hierarchy_authority"]=authority
     if model.get("hierarchies"):
-        authoritative = model["hierarchies"][0]
-        authoritative["hierarchy_id"] = hierarchy_id
-        authoritative["label"] = "StructureTree"
-        authoritative["default"] = True
-        authoritative["authority"] = authority
-        for membership in authoritative.get("memberships", []):
-            old_id = str(membership.get("membership_id") or "")
-            suffix = old_id.split("::", 1)[1] if "::" in old_id else str(membership.get("member_ref") or "")
-            membership["membership_id"] = f"{hierarchy_id}::{suffix}"
-    for link in model.get("links", []):
-        if isinstance(link, dict) and link.get("link_kind") == "hierarchy":
-            link["hierarchy_id"] = hierarchy_id
-    model["available_hierarchies"] = [
-        {"hierarchy_id": hierarchy.get("hierarchy_id"), "label": hierarchy.get("label") or hierarchy.get("hierarchy_id"), "kind": hierarchy.get("kind"), "default": bool(hierarchy.get("default"))}
-        for hierarchy in model.get("hierarchies", [])
-        if isinstance(hierarchy, dict) and hierarchy.get("hierarchy_id")
-    ]
+        authoritative=model["hierarchies"][0]; authoritative["hierarchy_id"]=hierarchy_id; authoritative["label"]="StructureTree"; authoritative["default"]=True; authoritative["authority"]=authority
+        for membership in authoritative.get("memberships",[]):
+            old_id=str(membership.get("membership_id") or ""); suffix=old_id.split("::",1)[1] if "::" in old_id else str(membership.get("member_ref") or ""); membership["membership_id"]=f"{hierarchy_id}::{suffix}"
+    for link in model.get("links",[]):
+        if isinstance(link,dict) and link.get("link_kind")=="hierarchy": link["hierarchy_id"]=hierarchy_id
+    model["available_hierarchies"]=[{"hierarchy_id":h.get("hierarchy_id"),"label":h.get("label") or h.get("hierarchy_id"),"kind":h.get("kind"),"default":bool(h.get("default"))} for h in model.get("hierarchies",[]) if isinstance(h,dict) and h.get("hierarchy_id")]
 
 
-def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
-    source_id = _safe_source_id(source_id)
-    normalized, skipped = _normalize_files(files)
-    code_files = [item for item in normalized if PurePosixPath(item["path"]).suffix.lower() in CODE_SUFFIXES]
-
+def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str,Any]:
+    source_id=_safe_source_id(source_id); normalized,skipped=_normalize_files(files); code_files=[item for item in normalized if PurePosixPath(item["path"]).suffix.lower() in CODE_SUFFIXES]
     if code_files:
-        model = build_codebase_projection(code_files, source_id=source_id)
-        model = apply_code_comment_evidence(model, code_files)
-        model = apply_codebase_cw_reader_rules(model, code_files)
-        model = apply_codebase_semantic_analysis(model, code_files)
-        model = finalize_codebase_event_projection(model)
-        model = apply_codebase_marker_bindings(model, code_files)
-        model["adapter"] = "structure-tree"
-    else:
-        model = _empty_model(source_id)
-
-    _add_non_code_files(model, normalized)
-    model["skipped"] = skipped
-    model["structure_tree"] = {
-        "kind": "structure_tree",
-        "abstraction_kind": "repo",
-        "derived": True,
-        "rebuildable": True,
-        "canonical_semantic_authority": False,
-        "source_id": source_id,
-        "file_refs": sorted(_file_ref(item["path"]) for item in normalized),
-    }
-    model["derived_abstractions"] = _derived_abstractions(source_id, normalized)
-    spec_projection = _semantic_spec_projection(source_id, normalized)
-    model["semantic_projections"] = [spec_projection] if spec_projection else []
-
-    model = apply_directory_hierarchy_authority(model)
-    model["adapter"] = "structure-tree"
-    _normalize_structure_hierarchy(model)
-
-    policy = model.setdefault("projection_policy", {})
-    policy.update({
-        "structure_tree_is_repo_abstraction": True,
-        "structure_tree_is_canonical_semantic_authority": False,
-        "source_transport_is_not_content_semantics": True,
-        "directory_hierarchy_is_structural_authority": True,
-        "derived_abstractions_map_to_structure_tree": True,
-        "mixed_repo_content_supported": True,
-        "semantic_reader_projection_does_not_replace_structure_tree": True,
-        "content_classification_is_evidence_based": True,
-    })
-    summary = model.setdefault("summary", {})
-    summary.update({
-        "selected_files": len(files) if isinstance(files, list) else 0,
-        "loaded_files": len(normalized),
-        "skipped_files": len(skipped),
-        "semantic_nodes": len(normalized),
-        "semantic_node_count": len(normalized),
-        "projected_nodes": len(normalized),
-        "rendered_objects": len(model.get("nodes", [])),
-        "derived_abstractions": len(model["derived_abstractions"]),
-        "semantic_projections": len(model["semantic_projections"]),
-        "hierarchies": len(model.get("hierarchies", [])),
-        "content_classification": {abstraction["abstraction_kind"]: len(abstraction["member_refs"]) for abstraction in model["derived_abstractions"]},
-    })
+        model=build_codebase_projection(code_files,source_id=source_id); model=apply_code_comment_evidence(model,code_files); model=apply_codebase_cw_reader_rules(model,code_files); model=apply_codebase_semantic_analysis(model,code_files); model=finalize_codebase_event_projection(model); model=apply_codebase_marker_bindings(model,code_files); model["adapter"]="structure-tree"
+    else: model=_empty_model(source_id)
+    _add_non_code_files(model,normalized); model["skipped"]=skipped
+    model["structure_tree"]={"kind":"structure_tree","abstraction_kind":"repo","derived":True,"rebuildable":True,"canonical_semantic_authority":False,"source_id":source_id,"file_refs":sorted(_file_ref(item["path"]) for item in normalized)}
+    model["derived_abstractions"]=_derived_abstractions(source_id,normalized); spec_projection=_semantic_spec_projection(source_id,normalized); model["semantic_projections"]=[spec_projection] if spec_projection else []
+    model=apply_directory_hierarchy_authority(model); model["adapter"]="structure-tree"; _normalize_structure_hierarchy(model)
+    model.setdefault("projection_policy",{}).update({"structure_tree_is_repo_abstraction":True,"structure_tree_is_canonical_semantic_authority":False,"source_transport_is_not_content_semantics":True,"directory_hierarchy_is_structural_authority":True,"derived_abstractions_map_to_structure_tree":True,"mixed_repo_content_supported":True,"semantic_reader_projection_does_not_replace_structure_tree":True,"content_classification_is_evidence_based":True})
+    summary=model.setdefault("summary",{}); summary.update({"selected_files":len(files) if isinstance(files,list) else 0,"loaded_files":len(normalized),"skipped_files":len(skipped),"semantic_nodes":len(normalized),"semantic_node_count":len(normalized),"projected_nodes":len(normalized),"rendered_objects":len(model.get("nodes",[])),"derived_abstractions":len(model["derived_abstractions"]),"semantic_projections":len(model["semantic_projections"]),"hierarchies":len(model.get("hierarchies",[])),"content_classification":{a["abstraction_kind"]:len(a["member_refs"]) for a in model["derived_abstractions"]}})
     return model
