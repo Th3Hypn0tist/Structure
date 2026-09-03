@@ -43,6 +43,9 @@ function entitiesInSelectionBox(box) {
     return center && center[0] >= left && center[0] <= right && center[1] >= top && center[1] <= bottom;
   });
 }
+function projectionNodesInSelectionBox(box) {
+  return maybeService('workspaceSources', 'nodesInScreenBox', box) || [];
+}
 function clearProjectionSelection() {
   if (!state.selectedProjectionIds?.size && !state.activeProjectionId) return;
   state.selectedProjectionIds.clear();
@@ -62,8 +65,22 @@ function selectProjectionNode(node, toggle = false) {
     state.selectedProjectionIds.add(node.projection_id);
   }
   state.activeProjectionId = state.selectedProjectionIds.has(node.projection_id) ? node.projection_id : (state.selectedProjectionIds.values().next().value ?? null);
+  if (node.projection_instance_id) state.activeProjectionInstanceId = node.projection_instance_id;
   StructureRenderBatch.invalidate('projection_selection_changed');
-  status(`${state.selectedProjectionIds.size} source node${state.selectedProjectionIds.size === 1 ? '' : 's'} selected · ${node.canonical_ref || node.label || node.projection_id}`);
+  status(`${state.selectedProjectionIds.size} projection node${state.selectedProjectionIds.size === 1 ? '' : 's'} selected · ${node.canonical_ref || node.label || node.source_projection_id || node.projection_id}`);
+}
+function toggleProjectionBox(nodes) {
+  if (!nodes.length) return 0;
+  clearSelection();
+  for (const node of nodes) {
+    if (state.selectedProjectionIds.has(node.projection_id)) state.selectedProjectionIds.delete(node.projection_id);
+    else state.selectedProjectionIds.add(node.projection_id);
+  }
+  const last = nodes[nodes.length - 1];
+  state.activeProjectionId = state.selectedProjectionIds.has(last.projection_id) ? last.projection_id : (state.selectedProjectionIds.values().next().value ?? null);
+  if (last.projection_instance_id) state.activeProjectionInstanceId = last.projection_instance_id;
+  StructureRenderBatch.invalidate('projection_box_selection_changed');
+  return nodes.length;
 }
 function beginOrbit(clientX, clientY) {
   const target = cameraReference();
@@ -155,11 +172,14 @@ canvas.addEventListener('mousedown', event => {
   if (event.button !== 0) return;
   const entity = pickEntity(event.clientX, event.clientY);
   const sourceNode = entity ? null : maybeService('workspaceSources', 'pickNodeAt', event.clientX, event.clientY);
-  // Modifier clicks are unambiguously selection gestures. Give them priority
-  // over a gizmo axis that may overlap a selected Entity in screen space.
+  // Modifier clicks are selection gestures and must win over a gizmo hit.
   if (!state.linkSource && entity && (event.ctrlKey || event.shiftKey)) {
     clearProjectionSelection();
     toggleSelection(entity.id);
+    return;
+  }
+  if (!state.linkSource && sourceNode && (event.ctrlKey || event.shiftKey)) {
+    selectProjectionNode(sourceNode, true);
     return;
   }
   const axis = gizmoAxisHit(event.clientX, event.clientY);
@@ -169,7 +189,7 @@ canvas.addEventListener('mousedown', event => {
     return;
   }
   if (!state.linkSource && sourceNode) {
-    selectProjectionNode(sourceNode, event.ctrlKey || event.shiftKey);
+    selectProjectionNode(sourceNode, false);
     return;
   }
   if (state.linkSource) {
@@ -202,12 +222,18 @@ window.addEventListener('mouseup', event => {
     state.boxSelection = null;
     clearSelectionBoxOverlay();
     if (event.button === 0) {
-      const ids = entitiesInSelectionBox(box).map(entity => entity.id);
-      if (ids.length) {
-        clearProjectionSelection();
-        toggleSelection(ids);
+      const projectionNodes = projectionNodesInSelectionBox(box);
+      if (projectionNodes.length) {
+        const count = toggleProjectionBox(projectionNodes);
+        status(`box toggled ${count} projection nodes`);
+      } else {
+        const ids = entitiesInSelectionBox(box).map(entity => entity.id);
+        if (ids.length) {
+          clearProjectionSelection();
+          toggleSelection(ids);
+        }
+        status(`box toggled ${ids.length} nodes`);
       }
-      status(`box toggled ${ids.length} nodes`);
     }
     return;
   }
@@ -309,4 +335,4 @@ function tick(time) {
   requestAnimationFrame(tick);
 }
 
-export { entitiesInSelectionBox, beginOrbit, updateOrbit, beginAxisDrag, clearProjectionSelection, selectProjectionNode, tick };
+export { entitiesInSelectionBox, projectionNodesInSelectionBox, beginOrbit, updateOrbit, beginAxisDrag, clearProjectionSelection, selectProjectionNode, tick };
