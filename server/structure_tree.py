@@ -6,6 +6,8 @@ import json
 from pathlib import PurePosixPath
 from typing import Any
 
+from server.structure_tree_identity import cw_property_file_identities, file_identity, normalize_repo_path
+
 
 class StructureTreeError(ValueError):
     pass
@@ -17,13 +19,10 @@ def _digest(value: dict[str, Any]) -> str:
 
 
 def _normalize_relative_path(value: Any) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise StructureTreeError("StructureTree member path must be a non-empty string")
-    normalized = value.replace("\\", "/").strip()
-    path = PurePosixPath(normalized)
-    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
-        raise StructureTreeError(f"StructureTree member path must be relative and normalized: {value!r}")
-    return str(path)
+    try:
+        return normalize_repo_path(value)
+    except ValueError as exc:
+        raise StructureTreeError(str(exc)) from exc
 
 
 def repo_structure_tree_manifest(*, repo_id: str, name: str, transport: str, paths: list[str], origin: str | None = None) -> dict[str, Any]:
@@ -64,7 +63,8 @@ def repo_structure_tree_manifest(*, repo_id: str, name: str, transport: str, pat
         ],
         "file_entities": [
             {
-                "entity_id": f"FILE::{path}",
+                "entity_id": file_identity(path),
+                "identity_ref": file_identity(path),
                 "path": path,
                 "parent_ref": None if str(PurePosixPath(path).parent) in {"", "."} else f"DIR::{PurePosixPath(path).parent}",
             }
@@ -79,8 +79,8 @@ def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
 
     The canonical artifact remains semantic authority for its own content. The
     StructureTree records the Repo/file structural container around that content
-    and preserves the source snapshot losslessly. Projection state never becomes
-    canonical semantic authority.
+    and preserves explicit FILE correspondence carried by canonical Properties.
+    Projection state never becomes canonical semantic authority.
     """
     if not isinstance(document, dict):
         raise StructureTreeError("canonical source artifact must be a JSON object")
@@ -113,6 +113,7 @@ def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
         properties = entity.get("properties")
         if not isinstance(properties, list):
             raise StructureTreeError(f"canonical Entity {entity_id} requires properties array")
+        file_identity_refs = cw_property_file_identities(properties)
         nodes.append({
             "tree_id": f"entity:{entity_id}",
             "canonical_ref": entity_id,
@@ -120,6 +121,9 @@ def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
             "name": entity.get("name"),
             "entity_type_ref": entity.get("entity_type_ref"),
             "property_refs": [prop.get("id") for prop in properties if isinstance(prop, dict)],
+            "file_identity_refs": file_identity_refs,
+            "file_identity_state": "MAPPED" if file_identity_refs else "UNRESOLVED",
+            "file_identity_authority": "canonical_property",
         })
 
     source_snapshot = copy.deepcopy(document)
