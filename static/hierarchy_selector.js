@@ -1,5 +1,6 @@
 // Projection Abstraction controls over mounted StructureTree sources.
-// Hierarchy, root, depth and view mode belong to the Projection; selection is independent.
+// Hierarchy, root, depth, dimensionality and view mode belong to the Projection;
+// selection is independent.
 import {
   SDOM, $, status, assertWorkspace, state, service,
 } from './structure_runtime.js';
@@ -10,6 +11,7 @@ let observedSignature = '';
 let selector = null;
 let sourceLabel = null;
 let depthSelector = null;
+let dimensionalitySelector = null;
 let viewSelector = null;
 let detachButton = null;
 let upButton = null;
@@ -38,6 +40,7 @@ function signatureFor(item) {
     item.instance.hierarchy_id,
     item.instance.root_projection_id,
     item.instance.depth ?? 'all',
+    item.instance.dimensionality || '3d',
     item.instance.view_mode || 'semantic_space',
     state.activeProjectionId || '',
     ...defs.map(def => `${def.hierarchy_id}:${def.label}`),
@@ -92,7 +95,11 @@ function ensureOption(select, value) {
 }
 function viewModeOptions() {
   const modes = workspaceSources()?.viewModes || [];
-  return modes.map(mode => SDOM.option(mode.id, `${mode.dimensionality.toUpperCase()} · ${mode.label}`));
+  return modes.map(mode => SDOM.option(mode.id, mode.label));
+}
+function dimensionalityOptions() {
+  const dimensions = workspaceSources()?.dimensionalities || [];
+  return dimensions.map(item => SDOM.option(item.id, item.label));
 }
 
 function installUi() {
@@ -109,9 +116,15 @@ function installUi() {
     title: 'Hierarchy used by the active Projection Abstraction',
     disabled: true,
   });
+  dimensionalitySelector = SDOM.select({
+    id: 'projectionDimensionality',
+    title: 'Projection dimensionality. Every View is available as both 2D and 3D.',
+    disabled: true,
+  });
+  dimensionalitySelector.replaceChildren(...dimensionalityOptions());
   viewSelector = SDOM.select({
     id: 'projectionViewMode',
-    title: '2D/3D representation used by the active Projection Abstraction',
+    title: 'Representation used by the active Projection Abstraction',
     disabled: true,
   });
   viewSelector.replaceChildren(...viewModeOptions());
@@ -138,10 +151,11 @@ function installUi() {
 
   const wrapper = SDOM.h('span', {
     id: 'activeHierarchyControl',
-    title: 'Projection Abstraction controls: hierarchy, root, depth and representation.',
+    title: 'Projection Abstraction controls: hierarchy, root, depth, dimensionality and representation.',
   }, [
     SDOM.h('label', {}, ['Hierarchy ', selector]),
     sourceLabel,
+    SDOM.h('label', {}, [' · Dim ', dimensionalitySelector]),
     SDOM.h('label', {}, [' · View ', viewSelector]),
     SDOM.h('label', {}, [' · Depth ', depthSelector]),
     detachButton,
@@ -158,6 +172,13 @@ function installUi() {
     workspaceSources().setProjectionHierarchy(item.instance.id, selector.value);
     observedSignature = '';
     status(`Projection hierarchy · ${selector.value}`);
+  };
+  dimensionalitySelector.onchange = () => {
+    const item = activeSourceModel();
+    if (!item) return;
+    workspaceSources().setProjectionDimensionality(item.instance.id, dimensionalitySelector.value);
+    observedSignature = '';
+    status(`Projection dimensionality · ${dimensionalitySelector.value.toUpperCase()}`);
   };
   viewSelector.onchange = () => {
     const item = activeSourceModel();
@@ -214,6 +235,7 @@ function refreshSelector() {
   if (!item) {
     selector.disabled = true;
     selector.replaceChildren(SDOM.option('', 'No Projection'));
+    dimensionalitySelector.disabled = true;
     viewSelector.disabled = true;
     depthSelector.disabled = true;
     detachButton.disabled = true;
@@ -227,6 +249,11 @@ function refreshSelector() {
   ensureOption(selector, item.instance.hierarchy_id);
   selector.value = item.instance.hierarchy_id;
   selector.disabled = defs.length <= 1;
+
+  dimensionalitySelector.replaceChildren(...dimensionalityOptions());
+  ensureOption(dimensionalitySelector, item.instance.dimensionality || '3d');
+  dimensionalitySelector.value = item.instance.dimensionality || '3d';
+  dimensionalitySelector.disabled = false;
 
   viewSelector.replaceChildren(...viewModeOptions());
   ensureOption(viewSelector, item.instance.view_mode || 'semantic_space');
