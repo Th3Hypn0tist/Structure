@@ -1,0 +1,46 @@
+{
+  "format": {"contract_format": "CANONICAL_CONTRACT", "format_version": "2.1"},
+  "identity": {"id": "STRUCTURE_IMPLEMENTATION_CORRESPONDENCE_CONTRACT", "name": "Structure Implementation Correspondence Contract", "type": "implementation_correspondence_contract", "version": "1.0.0"},
+  "specification_ref": "github:Th3Hypn0tist/Structure@4c0635081313271748ea63ef33b78d5213fb4289:spec/canonical/Structure_CW_Specification_Set_v1.1.0.json",
+  "status": "locked",
+  "purpose": "Define exact CW marker binding, EXPECTED/DECLARED/OBSERVED separation and identity-aware CW-to-implementation comparison without turning implementation metadata into semantic truth.",
+  "scope": {
+    "owns": ["canonical marker grammar", "marker binding authority", "EXPECTED DECLARED OBSERVED separation", "observed-CW comparison surfaces", "implementation correspondence result states", "refactoring identity preservation rules"],
+    "does_not_own": ["CCF validity", "CW NodeType semantics", "CW Ruleset semantics", "source acquisition", "code parser implementation", "canonical intended semantics authoring", "renderer styling"]
+  },
+  "entities": [
+    {"id":"STRUCTURE_CORRESPONDENCE_SYSTEM","name":"Implementation Correspondence System","entity_type_ref":"system","status":"locked","properties":[]},
+    {"id":"STRUCTURE_CANONICAL_MARKER_CONTRACT","name":"Canonical Marker Contract","entity_type_ref":"component","status":"locked","properties":[
+      {"id":"ARCH_CORRESPONDENCE_MARKER","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_CORRESPONDENCE_SYSTEM","child_ref":"STRUCTURE_CANONICAL_MARKER_CONTRACT","properties":{}}},
+      {"id":"DATA_CORRESPONDENCE_MARKER","property_type_ref":"data","ruleset_ref":"RULESET_DATA","status":"locked","value":{"data_type_ref":"implementation_binding_contract","value":{"grammar":"#TYPE:identity","host_language_comment_wrapper":"transport only","semantic_marker_types":["FILE","EVENT","INTERFACE","PROPERTY","SCHEMA","EFFECT","CONSTRAINT","REF"],"provenance_marker_types":["CW","CWREV","CWEXPORT","TARGET"],"exact_marker_role":"identity_and_provenance_evidence","forbidden_heuristics_when_marker_exists":["filename_similarity","function_name_similarity","class_name_similarity","directory_position","display_label","hierarchy_position","visual_position","semantic_guessing"]},"properties":{}}}
+    ]},
+    {"id":"STRUCTURE_CORRESPONDENCE_EVIDENCE_TRIANGLE","name":"Correspondence Evidence Triangle","entity_type_ref":"component","status":"locked","properties":[
+      {"id":"ARCH_CORRESPONDENCE_TRIANGLE","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_CORRESPONDENCE_SYSTEM","child_ref":"STRUCTURE_CORRESPONDENCE_EVIDENCE_TRIANGLE","properties":{}}},
+      {"id":"DATA_CORRESPONDENCE_TRIANGLE","property_type_ref":"data","ruleset_ref":"RULESET_DATA","status":"locked","value":{"data_type_ref":"implementation_correspondence","value":{"EXPECTED":"canonical CW intended semantics","DECLARED":"embedded exact marker claims and export provenance","OBSERVED":"static/structural implementation evidence","success_condition":"DECLARED bindings resolve and OBSERVED semantics satisfy EXPECTED semantics","marker_is_observed_truth":false,"canonical_READY_implies_implementation_match":false},"properties":{}}}
+    ]},
+    {"id":"STRUCTURE_OBSERVED_CW","name":"Observed CW Projection","entity_type_ref":"component","status":"locked","properties":[
+      {"id":"ARCH_OBSERVED_CW","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_CORRESPONDENCE_SYSTEM","child_ref":"STRUCTURE_OBSERVED_CW","properties":{}}},
+      {"id":"DATA_OBSERVED_CW","property_type_ref":"data","ruleset_ref":"RULESET_DATA","status":"locked","value":{"data_type_ref":"implementation_correspondence","value":{"inputs":["implementation source","embedded canonical markers","static analysis","structural analysis"],"output":"OBSERVED_CW","mutates_expected_cw":false,"identity_matching":"exact canonical binding only when available","unmarked_identity_state":"UNRESOLVED"},"properties":{}}}
+    ]},
+    {"id":"STRUCTURE_IDENTITY_AWARE_COMPARISON","name":"Identity-Aware Comparison","entity_type_ref":"component","status":"locked","properties":[
+      {"id":"ARCH_IDENTITY_AWARE_COMPARISON","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_CORRESPONDENCE_SYSTEM","child_ref":"STRUCTURE_IDENTITY_AWARE_COMPARISON","properties":{}}},
+      {"id":"DATA_IDENTITY_AWARE_COMPARISON","property_type_ref":"data","ruleset_ref":"RULESET_DATA","status":"locked","value":{"data_type_ref":"implementation_correspondence","value":{"comparison":"CANONICAL_CW <-> OBSERVED_CW","surfaces":["identity","properties","schemas","interfaces","events","event_targets","dependencies","data_flow","effects","constraints","references","bindings"],"states":["MATCH","DRIFT","MISSING_IMPLEMENTATION","EXTRA_IMPLEMENTATION","SEMANTIC_CONFLICT","UNRESOLVED"],"generic_unbound_state":"UNRESOLVED","heuristic_identity_completion":false},"properties":{}}}
+    ]},
+    {"id":"STRUCTURE_REFACTORING_IDENTITY","name":"Refactoring Identity Preservation","entity_type_ref":"component","status":"locked","properties":[
+      {"id":"ARCH_REFACTORING_IDENTITY","property_type_ref":"link","ruleset_ref":"RULESET_LINK_ARCHITECTURE_PARENT","status":"locked","value":{"link_type_ref":"architecture_parent","parent_ref":"STRUCTURE_CORRESPONDENCE_SYSTEM","child_ref":"STRUCTURE_REFACTORING_IDENTITY","properties":{}}},
+      {"id":"DATA_REFACTORING_IDENTITY","property_type_ref":"data","ruleset_ref":"RULESET_DATA","status":"locked","value":{"data_type_ref":"implementation_correspondence","value":{"canonical_identity_may_survive_refactor_when_marker_preserved":true,"source_movement_result":"DRIFT when structurally relevant","identity_cloning_forbidden":true,"observed_structure_and_canonical_binding_preserved_separately":true},"properties":{}}}
+    ]}
+  ],
+  "constraints": {"invariants": [
+    {"id":"CORRESPONDENCE_MARKER_EXACT_IDENTITY_PRECEDENCE","rule":"Structure MUST never substitute heuristic semantic matching for an exact canonical marker."},
+    {"id":"CORRESPONDENCE_MARKER_NOT_IMPLEMENTATION_TRUTH","rule":"A canonical marker MUST NOT be treated as evidence that implementation satisfies marked CW semantics."},
+    {"id":"CORRESPONDENCE_EXPECTED_DECLARED_OBSERVED_SEPARATE","rule":"EXPECTED canonical semantics, DECLARED marker claims and OBSERVED implementation evidence MUST remain independently inspectable."},
+    {"id":"CORRESPONDENCE_NO_SILENT_IDENTITY_CLONING","rule":"Refactoring, source movement or projection changes MUST NOT silently create a second canonical identity for the same marked semantic object."},
+    {"id":"CORRESPONDENCE_PURE_CODE_NON_DESTRUCTIVE","rule":"Observed implementation import MUST NOT overwrite canonical intended semantics."},
+    {"id":"CORRESPONDENCE_MISSING_MARKER_NO_GUESS","rule":"Unmarked code MAY be analyzed but canonical correspondence MUST remain unresolved rather than guessed."}
+  ]},
+  "references": [],
+  "gaps": [],
+  "prose": {"summary":"CW defines EXPECTED semantics, code markers provide DECLARED identity bindings, code analysis produces OBSERVED semantics, and Structure compares them by exact identity without guessing.","notes":"The marker grammar and semantics adopt Structure_CW_Code_RoundTrip_Canonical_Marker_Handling_v1.0.0."},
+  "architecture": {"root_ref":"STRUCTURE_CORRESPONDENCE_SYSTEM"}
+}
