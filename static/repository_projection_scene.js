@@ -14,8 +14,15 @@ function slotPosition(slot, groupOffset = 0) {
   return [(group + groupOffset) * 12 + depth * 2.6, 2.2 + lane * 1.35, -row * 2.1];
 }
 
-function projectionPosition(node, groupOffset = 0) {
-  const base = slotPosition(node.layout_slot, groupOffset);
+function hierarchySlot(node, model) {
+  const hierarchyId = model?.active_hierarchy_id;
+  const slots = node?.hierarchy_layout_slots;
+  if (hierarchyId && slots && typeof slots === 'object' && slots[hierarchyId]) return slots[hierarchyId];
+  return node.layout_slot;
+}
+
+function projectionPosition(node, groupOffset = 0, model = null) {
+  const base = slotPosition(hierarchySlot(node, model), groupOffset);
   const offset = state.projectionPositionOffsets?.get(node.projection_id) || [0, 0, 0];
   if (!Array.isArray(offset) || offset.length !== 3 || !offset.every(Number.isFinite)) throw new Error(`invalid projection position offset: ${node.projection_id}`);
   return [base[0] + offset[0], base[1] + offset[1], base[2] + offset[2]];
@@ -32,7 +39,7 @@ function nodeColor(node) {
 function linkColor(link) {
   if (link.link_kind === 'dependency') return [.30, .70, .95];
   if (link.link_kind === 'relation') return [.65, .48, .88];
-  if (link.link_kind === 'containment') return [.34, .38, .45];
+  if (link.link_kind === 'hierarchy' || link.link_kind === 'containment') return [.34, .38, .45];
   return [.42, .46, .52];
 }
 
@@ -46,10 +53,16 @@ function textWidth(text, height) {
   return Math.max(.7, Math.min(5.5, String(text ?? '').length * height * .58));
 }
 
+function linkVisibleInActiveHierarchy(link, model) {
+  if (link.link_kind !== 'hierarchy') return true;
+  if (!model.active_hierarchy_id) return true;
+  return link.hierarchy_id === model.active_hierarchy_id;
+}
+
 function buildScene(model, groupOffset = 0) {
   if (!model || model.kind !== 'repository_projection_model') throw new Error('repository renderer requires repository_projection_model');
   const nodes = model.nodes.map(node => {
-    const position = projectionPosition(node, groupOffset);
+    const position = projectionPosition(node, groupOffset, model);
     state.selectedProjectionPositions?.set(node.projection_id, position);
     return {
       ...node,
@@ -59,13 +72,20 @@ function buildScene(model, groupOffset = 0) {
     };
   });
   const byId = new Map(nodes.map(node => [node.projection_id, node]));
-  const links = model.links.map(link => {
+  const links = model.links.filter(link => linkVisibleInActiveHierarchy(link, model)).map(link => {
     const source = byId.get(link.source_projection_id);
     const target = byId.get(link.target_projection_id);
     if (!source || !target) throw new Error(`repository projection link endpoint unresolved: ${link.projection_id}`);
     return { ...link, source, target };
   });
-  return { kind: 'repository_renderer_scene', source_id: model.source_id, nodes, links, summary: model.summary };
+  return {
+    kind: 'repository_renderer_scene',
+    source_id: model.source_id,
+    active_hierarchy_id: model.active_hierarchy_id || null,
+    nodes,
+    links,
+    summary: model.summary,
+  };
 }
 
 function drawEventSurfaces(node) {
@@ -110,4 +130,14 @@ function drawProjectionModel(model, groupOffset = 0) {
   return drawScene(buildScene(model, groupOffset));
 }
 
-export const RepositoryProjectionScene = Object.freeze({ buildScene, drawScene, drawProjectionModel, slotPosition, projectionPosition, textWidth, linkColor, eventColor });
+export const RepositoryProjectionScene = Object.freeze({
+  buildScene,
+  drawScene,
+  drawProjectionModel,
+  slotPosition,
+  projectionPosition,
+  linkVisibleInActiveHierarchy,
+  textWidth,
+  linkColor,
+  eventColor,
+});
