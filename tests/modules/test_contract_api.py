@@ -17,9 +17,10 @@ class ContractApiTests(unittest.TestCase):
                 "runtime_view",
                 "reader",
                 "hierarchy",
+                "implementation_correspondence",
             },
         )
-        self.assertEqual(payload["index"]["version"], "1.3.0")
+        self.assertEqual(payload["index"]["version"], "1.5.0")
         self.assertEqual(payload["specification_set"]["version"], "1.1.0")
         self.assertEqual(
             payload["specification_ref"],
