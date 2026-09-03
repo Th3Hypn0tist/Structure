@@ -11,13 +11,10 @@ const phases = new Map();
 function textWidth(text, height) { return Math.max(.7, Math.min(5.5, String(text ?? '').length * height * .58)); }
 function projectedLinkDirection(link) {
   const linkType = link.link_kind;
-  // StructureTree/readers already expose dependency evidence as
-  // dependent -> dependency. Preserve that semantic direction in projection:
-  // dependent OUT/top -> dependency IN/bottom.
   return { sourceId: link.source_projection_id, targetId: link.target_projection_id, linkType };
 }
 function resolvableSharedLink(link) {
-  if (link.link_kind === 'hierarchy') return false;
+  if (link.link_kind === 'hierarchy' || link.implementation_evidence) return false;
   try { ProjectionLanguage.uniqueLinkRuleset(link.link_kind, link.ruleset_ref || null); return true; } catch { return false; }
 }
 function flowPhase(link, time) {
@@ -43,6 +40,7 @@ function buildRenderState(scene) {
   const ports = ProjectionLanguage.typedSocketRows(nodes, sharedLinks, projectedLinkDirection);
   const links = scene.links.map(link => {
     if (link.link_kind === 'hierarchy') return { ...link, source: byId.get(link.source_projection_id), target: byId.get(link.target_projection_id), structural: true };
+    if (link.implementation_evidence) return { ...link, source: byId.get(link.source_projection_id), target: byId.get(link.target_projection_id), evidence_visual: true };
     if (!resolvableSharedLink(link)) return { ...link, source: byId.get(link.source_projection_id), target: byId.get(link.target_projection_id), unresolved_visual: true };
     const direction = projectedLinkDirection(link);
     return { ...link, source: byId.get(direction.sourceId), target: byId.get(direction.targetId), start: ports.get(`${direction.sourceId}\u0000out\u0000${direction.linkType}`), end: ports.get(`${direction.targetId}\u0000in\u0000${direction.linkType}`), structural: false };
@@ -108,6 +106,10 @@ function drawNode(node, functionFold, isProjectionRoot = false) {
 }
 function drawLink(link, time, portRadius, flowRadius) {
   if (link.structural) { Drawing.line(link.source.position, link.target.position, ProjectionLanguage.colors.structural); return; }
+  if (link.evidence_visual) {
+    Drawing.line(link.source.position, link.target.position, ProjectionLanguage.colors.structural);
+    return;
+  }
   if (link.unresolved_visual || !link.start || !link.end) { Drawing.line(link.source.position, link.target.position, ProjectionLanguage.colors.node.unresolved); return; }
   Drawing.line(link.start, link.end, ProjectionLanguage.linkTypeRgb(link.link_kind, 'base', link.ruleset_ref || null)); drawFlow(link.start, link.end, link, time, flowRadius);
   Drawing.box(link.start, [portRadius, portRadius, portRadius], ProjectionLanguage.linkTypeRgb(link.link_kind, 'flow', link.ruleset_ref || null)); Drawing.box(link.end, [portRadius, portRadius, portRadius], ProjectionLanguage.linkTypeRgb(link.link_kind, 'flow', link.ruleset_ref || null), true);
