@@ -1,6 +1,5 @@
 // StructureTree projection layout/navigation. A Projection Abstraction chooses
 // one hierarchy, one root member and a depth. Selection is not visibility state.
-import { state } from './structure_runtime.js';
 import { ProjectionLanguage } from './projection_language.js';
 
 const DEFAULT_HIERARCHY_LEVEL_COUNT = 4;
@@ -288,10 +287,7 @@ function hierarchySlot(node, model) {
 }
 
 function projectionPosition(node, groupOffset = 0, model = null, hierarchyPositions = null) {
-  const base = hierarchyPositions?.get(node.projection_id) || slotPosition(hierarchySlot(node, model), groupOffset);
-  const offset = state.projectionPositionOffsets?.get(node.projection_id) || [0, 0, 0];
-  if (!Array.isArray(offset) || offset.length !== 3 || !offset.every(Number.isFinite)) throw new Error(`invalid projection position offset: ${node.projection_id}`);
-  return [base[0] + offset[0], base[1] + offset[1], base[2] + offset[2]];
+  return hierarchyPositions?.get(node.projection_id) || slotPosition(hierarchySlot(node, model), groupOffset);
 }
 
 function linkVisibleInActiveHierarchy(link, model) {
