@@ -8,6 +8,7 @@ from server.aigmos_repository_adapter import build_aigmos_repository_projection
 from server.codebase_comment_projection import apply_code_comment_evidence
 from server.codebase_projection import build_codebase_projection
 from server.codebase_reader_rules import apply_codebase_cw_reader_rules
+from server.codebase_semantic_analysis import apply_codebase_semantic_analysis
 from server.repository_projection import (
     MAX_FILES,
     SUPPORTED_SUFFIXES,
@@ -30,7 +31,8 @@ def build_repository_projection(files: Any, *, source_id: str) -> dict[str, Any]
     if isinstance(source_id, str) and source_id.startswith("code:"):
         codebase = build_codebase_projection(files, source_id=source_id)
         codebase = apply_code_comment_evidence(codebase, files)
-        return apply_codebase_cw_reader_rules(codebase, files)
+        codebase = apply_codebase_cw_reader_rules(codebase, files)
+        return apply_codebase_semantic_analysis(codebase, files)
 
     if not isinstance(files, list):
         raise RepositoryProjectionError("repository projection requires files array")
