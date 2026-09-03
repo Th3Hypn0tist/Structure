@@ -12,12 +12,7 @@ class StructureTreeError(ValueError):
 
 
 def _digest(value: dict[str, Any]) -> str:
-    encoded = json.dumps(
-        value,
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode("utf-8")
+    encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
 
@@ -31,14 +26,7 @@ def _normalize_relative_path(value: Any) -> str:
     return str(path)
 
 
-def repo_structure_tree_manifest(
-    *,
-    repo_id: str,
-    name: str,
-    transport: str,
-    paths: list[str],
-    origin: str | None = None,
-) -> dict[str, Any]:
+def repo_structure_tree_manifest(*, repo_id: str, name: str, transport: str, paths: list[str], origin: str | None = None) -> dict[str, Any]:
     """Build the structural Repo Abstraction manifest.
 
     StructureTree is the Repo Abstraction. Acquisition transport records where
@@ -65,17 +53,12 @@ def repo_structure_tree_manifest(
         "abstraction_kind": "repo",
         "repo_id": repo_id,
         "name": name.strip(),
-        "source": {
-            "transport": transport,
-            "origin": origin,
-        },
+        "source": {"transport": transport, "origin": origin},
         "directory_abstractions": [
             {
                 "abstraction_id": f"DIR::{path}",
                 "path": path,
-                "parent_ref": None
-                if str(PurePosixPath(path).parent) in {"", "."}
-                else f"DIR::{PurePosixPath(path).parent}",
+                "parent_ref": None if str(PurePosixPath(path).parent) in {"", "."} else f"DIR::{PurePosixPath(path).parent}",
             }
             for path in sorted(directories, key=lambda value: (len(PurePosixPath(value).parts), value.lower()))
         ],
@@ -83,9 +66,7 @@ def repo_structure_tree_manifest(
             {
                 "entity_id": f"FILE::{path}",
                 "path": path,
-                "parent_ref": None
-                if str(PurePosixPath(path).parent) in {"", "."}
-                else f"DIR::{PurePosixPath(path).parent}",
+                "parent_ref": None if str(PurePosixPath(path).parent) in {"", "."} else f"DIR::{PurePosixPath(path).parent}",
             }
             for path in normalized
         ],
@@ -138,11 +119,7 @@ def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
             "ordinal": ordinal,
             "name": entity.get("name"),
             "entity_type_ref": entity.get("entity_type_ref"),
-            "property_refs": [
-                prop.get("id")
-                for prop in properties
-                if isinstance(prop, dict)
-            ],
+            "property_refs": [prop.get("id") for prop in properties if isinstance(prop, dict)],
         })
 
     source_snapshot = copy.deepcopy(document)
@@ -164,7 +141,7 @@ def canonicalize_structure_tree(tree: Any) -> dict[str, Any]:
         raise StructureTreeError("canonicalizer requires StructureTree")
     if tree.get("source_kind") != "canonical_contract":
         raise StructureTreeError(
-            "this canonicalizer supports only canonical_contract content; Repo StructureTree structure itself is not promoted into arbitrary canonical semantics"
+            "unknown source semantics remain unresolved; Repo StructureTree structure is not promoted into arbitrary canonical semantics"
         )
     snapshot = tree.get("source_snapshot")
     if not isinstance(snapshot, dict):
