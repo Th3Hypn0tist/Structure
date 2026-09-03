@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+from pathlib import PurePosixPath
 from typing import Any
 
 
@@ -20,13 +21,85 @@ def _digest(value: dict[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
-def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
-    """Adapt an already-canonical contract into a derived, rebuildable IR.
+def _normalize_relative_path(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise StructureTreeError("StructureTree member path must be a non-empty string")
+    normalized = value.replace("\\", "/").strip()
+    path = PurePosixPath(normalized)
+    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+        raise StructureTreeError(f"StructureTree member path must be relative and normalized: {value!r}")
+    return str(path)
 
-    The adapter validates only the structural facts required to preserve the
-    source. It never invents Entity types, Link meanings, positions or other
-    semantics. The complete source snapshot is retained so canonicalization is
-    lossless while StructureTree remains non-authoritative and disposable.
+
+def repo_structure_tree_manifest(
+    *,
+    repo_id: str,
+    name: str,
+    transport: str,
+    paths: list[str],
+    origin: str | None = None,
+) -> dict[str, Any]:
+    """Build the structural Repo Abstraction manifest.
+
+    StructureTree is the Repo Abstraction. Acquisition transport records where
+    bytes came from; it never declares whether the Repo is code, specification,
+    documentation, CW, or mixed content.
+    """
+    if not isinstance(repo_id, str) or not repo_id.strip():
+        raise StructureTreeError("Repo StructureTree requires non-empty repo_id")
+    if not isinstance(name, str) or not name.strip():
+        raise StructureTreeError("Repo StructureTree requires non-empty name")
+    if transport not in {"directory", "github", "url"}:
+        raise StructureTreeError(f"unsupported Repo acquisition transport: {transport}")
+
+    normalized = sorted({_normalize_relative_path(path) for path in paths})
+    directories: set[str] = set()
+    for path in normalized:
+        parent = PurePosixPath(path).parent
+        while str(parent) not in {"", "."}:
+            directories.add(str(parent))
+            parent = parent.parent
+
+    return {
+        "kind": "structure_tree",
+        "abstraction_kind": "repo",
+        "repo_id": repo_id,
+        "name": name.strip(),
+        "source": {
+            "transport": transport,
+            "origin": origin,
+        },
+        "directory_abstractions": [
+            {
+                "abstraction_id": f"DIR::{path}",
+                "path": path,
+                "parent_ref": None
+                if str(PurePosixPath(path).parent) in {"", "."}
+                else f"DIR::{PurePosixPath(path).parent}",
+            }
+            for path in sorted(directories, key=lambda value: (len(PurePosixPath(value).parts), value.lower()))
+        ],
+        "file_entities": [
+            {
+                "entity_id": f"FILE::{path}",
+                "path": path,
+                "parent_ref": None
+                if str(PurePosixPath(path).parent) in {"", "."}
+                else f"DIR::{PurePosixPath(path).parent}",
+            }
+            for path in normalized
+        ],
+        "directory_hierarchy_authority": "canonical_structural_source_of_truth",
+    }
+
+
+def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
+    """Adapt an already-canonical contract into a rebuildable Repo StructureTree IR.
+
+    The canonical artifact remains semantic authority for its own content. The
+    StructureTree records the Repo/file structural container around that content
+    and preserves the source snapshot losslessly. Projection state never becomes
+    canonical semantic authority.
     """
     if not isinstance(document, dict):
         raise StructureTreeError("canonical source artifact must be a JSON object")
@@ -75,6 +148,7 @@ def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
     source_snapshot = copy.deepcopy(document)
     return {
         "kind": "structure_tree",
+        "abstraction_kind": "repo",
         "source_kind": "canonical_contract",
         "source_identity": copy.deepcopy(identity),
         "source_digest": _digest(source_snapshot),
@@ -85,17 +159,12 @@ def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
 
 
 def canonicalize_structure_tree(tree: Any) -> dict[str, Any]:
-    """Return canonical state represented by a canonical-source StructureTree.
-
-    Canonicalization does not promote StructureTree metadata into semantic
-    authority. For an already-canonical source, the only valid lossless result
-    is the preserved canonical source snapshot itself.
-    """
+    """Return canonical state represented by a canonical-artifact StructureTree."""
     if not isinstance(tree, dict) or tree.get("kind") != "structure_tree":
         raise StructureTreeError("canonicalizer requires StructureTree")
     if tree.get("source_kind") != "canonical_contract":
         raise StructureTreeError(
-            "this canonicalizer supports only canonical_contract source trees; unknown source semantics remain unresolved"
+            "this canonicalizer supports only canonical_contract content; Repo StructureTree structure itself is not promoted into arbitrary canonical semantics"
         )
     snapshot = tree.get("source_snapshot")
     if not isinstance(snapshot, dict):
