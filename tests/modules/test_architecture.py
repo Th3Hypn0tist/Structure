@@ -4,8 +4,6 @@ import re
 import unittest
 from pathlib import Path
 
-from cw_oracle import CW_EVENT_IO_POINT_SCALE
-
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = ROOT / "static"
 SERVER = ROOT / "server"
@@ -123,7 +121,7 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_only_entity_names_are_camera_facing_text(self):
         causal = source("causal_projection.js")
-        projection = causal.split("function drawSceneProjection3D()", 1)[1].split("function triggerCausalProjection", 1)[0]
+        projection = causal.split("function drawSceneProjection3D()", 1)[1].split("function hitSceneTarget", 1)[0]
         self.assertIn("drawBillboardText3D(entity.name", projection)
         self.assertNotIn("drawSceneText3D(entity.name", projection)
         self.assertIn("drawSceneText3D(propertyDisplayName(row.property, entity)", projection)
@@ -137,22 +135,36 @@ class ArchitectureTests(unittest.TestCase):
         self.assertIn("billboardText(text, center, width, height", direct)
         self.assertIn("billboardText: (...args) => renderer.billboardText(...args)", batch)
 
-    def test_projection_derives_props_and_events_from_canonical_property_type(self):
+    def test_projection_derives_events_properties_and_functions_from_canonical_property_type(self):
         causal = source("causal_projection.js")
-        for token in ("property.property_type_ref === 'event'", "item.propertyType", "['link', 'event'].includes"):
+        for token in (
+            "property.property_type_ref === 'event'",
+            "item.propertyType",
+            "['link', 'event', 'function'].includes",
+            "item.propertyType !== 'function'",
+            "ProjectionLanguage.propertyPanelLayout",
+            "ProjectionLanguage.functionFoldLayout",
+        ):
             self.assertIn(token, causal)
         self.assertNotIn("propsData", causal)
         self.assertNotIn("eventsData", causal)
 
-    def test_event_io_is_one_tiny_shared_point_pair_per_entity_layout(self):
+    def test_event_io_uses_shared_directional_socket_policy(self):
         causal = source("causal_projection.js")
-        expected = f"const pointHalf = nodeHalf * {CW_EVENT_IO_POINT_SCALE:.2f}".rstrip("0")
-        self.assertRegex(causal, r"const\s+pointHalf\s*=\s*nodeHalf\s*\*\s*(?:0?\.10|0?\.1)\s*;")
-        for token in ("inCenter:", "outCenter:", "propsCenter[1]"):
-            self.assertIn(token, causal)
-        for token in ("drawSceneText3D('Event in'", "drawSceneText3D('Event out'", "row.inAnchor", "row.outAnchor"):
+        projection = source("projection_language.js")
+        self.assertIn("ProjectionLanguage.eventSocketRowLayout", causal)
+        socket_policy = projection.split("function eventSocketRowLayout", 1)[1].split("function typedSocketRows", 1)[0]
+        for token in (
+            "outCenter: [node.position[0], topY",
+            "inCenter: [node.position[0], bottomY",
+            "node.position[1] + node.half_size[1] + gap",
+            "node.position[1] - node.half_size[1] - gap",
+            "ordinary * 1.22",
+            "ordering_priority: 0",
+        ):
+            self.assertIn(token, socket_policy)
+        for token in ("drawSceneText3D('Event in'", "drawSceneText3D('Event out'", "row.inAnchor", "row.outAnchor", "propsCenter[1]"):
             self.assertNotIn(token, causal)
-        self.assertTrue(expected.startswith("const pointHalf"))
 
     def test_event_trace_is_derived_only_from_canonical_links(self):
         causal = source("causal_projection.js")
@@ -171,7 +183,7 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_event_route_aggregation_cannot_teleport_trace_progress(self):
         causal = source("causal_projection.js")
-        renderer = causal.split("function drawTransientTraceRoute", 1)[1].split("function activeTraceForRef", 1)[0]
+        renderer = causal.split("function drawTransientTraceRoute", 1)[1].split("function drawFunctionFold", 1)[0]
         for token in ("state.active", "schedule.start", "schedule.order", "drawLine(route.start, endpoint"):
             self.assertIn(token, renderer)
         self.assertNotIn("Math.max(furthest", renderer)
