@@ -166,6 +166,19 @@ class ArchitectureTests(unittest.TestCase):
         for token in ("drawSceneText3D('Event in'", "drawSceneText3D('Event out'", "row.inAnchor", "row.outAnchor", "propsCenter[1]"):
             self.assertNotIn(token, causal)
 
+    def test_structuretree_hierarchy_requires_explicit_membership_evidence(self):
+        repository = source("repository_projection_scene.js")
+        self.assertIn("return explicitHierarchyIndex(model, activeHierarchy(model));", repository)
+        for forbidden in (
+            "FALLBACK_HIERARCHY_ID",
+            "hasFallbackStructure",
+            "fallbackHierarchyIndex",
+            "virtual: true",
+            "['contains', 'owns_property', 'hierarchy', 'containment'].includes(link.link_kind)",
+            "Number(node?.layout_slot?.depth)",
+        ):
+            self.assertNotIn(forbidden, repository)
+
     def test_event_trace_is_derived_only_from_canonical_links(self):
         causal = source("causal_projection.js")
         for token in ("canonicalLinks()", "buildCausalGraph", "currentEvents: []", "trace.graph.edges", "EVENT_TRACE_COLORS", "drawTransientTraceRoute"):
