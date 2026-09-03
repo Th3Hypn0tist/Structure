@@ -26,7 +26,7 @@ function hierarchyDefinitions(model) {
 
 function mountedSourceModels() {
   const workspaceSources = service('workspaceSources', false);
-  if (!workspaceSources) return [];
+  if (!workspaceSources || !state.workspace) return [];
   const descriptors = assertWorkspace().sources;
   return descriptors
     .map(source => ({ source, model: workspaceSources.projections.get(source.id) }))
