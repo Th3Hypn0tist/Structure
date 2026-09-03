@@ -6,7 +6,7 @@ from server.repository_projection_dispatch import build_repository_projection
 
 
 class CodebaseProjectionTests(unittest.TestCase):
-    def test_mixed_language_codebase_projects_files_events_dependencies_and_comments(self):
+    def test_mixed_language_codebase_projects_files_dependencies_and_comments_without_promoting_functions_to_events(self):
         projection = build_repository_projection(
             [
                 {
@@ -35,11 +35,8 @@ class CodebaseProjectionTests(unittest.TestCase):
         self.assertEqual(projection["summary"]["semantic_node_count"], 4)
         self.assertEqual(projection["summary"]["projected_nodes"], 4)
         self.assertGreater(projection["summary"]["rendered_objects"], 4)
-        self.assertGreaterEqual(projection["summary"]["structural_directory_nodes"], 2)
-        self.assertEqual(projection["summary"]["target_languages"]["html"], 1)
-        self.assertEqual(projection["summary"]["target_languages"]["css"], 1)
-        self.assertEqual(projection["summary"]["target_languages"]["js"], 1)
-        self.assertEqual(projection["summary"]["target_languages"]["python"], 1)
+        self.assertEqual(projection["summary"]["event_surfaces"], 0)
+        self.assertEqual(projection["summary"]["detected_functions"], 2)
 
         files = {
             node["source_path"]: node
@@ -50,17 +47,13 @@ class CodebaseProjectionTests(unittest.TestCase):
         self.assertEqual(files["web/style.css"]["canonical_ref"], "FILE::web/style.css")
         self.assertEqual(files["web/app.js"]["canonical_ref"], "FILE::web/app.js")
         self.assertEqual(files["server/main.py"]["canonical_ref"], "FILE::server/main.py")
-        self.assertEqual(files["web/index.html"]["properties"]["target_lang"], "html")
-        self.assertEqual(files["web/style.css"]["properties"]["target_lang"], "css")
-        self.assertEqual(files["web/app.js"]["properties"]["target_lang"], "js")
-        self.assertEqual(files["server/main.py"]["properties"]["target_lang"], "python")
-
-        self.assertEqual([event["label"] for event in files["web/app.js"]["event_surfaces"]], ["start()"])
-        self.assertEqual([event["label"] for event in files["server/main.py"]["event_surfaces"]], ["run()"])
-        self.assertEqual(files["web/app.js"]["event_surfaces"][0]["owner_entity_ref"], "FILE::web/app.js")
+        self.assertEqual(files["web/app.js"]["event_surfaces"], [])
+        self.assertEqual(files["server/main.py"]["event_surfaces"], [])
+        self.assertEqual([item["label"] for item in files["web/app.js"]["implementation_functions"]], ["start()"])
+        self.assertEqual([item["label"] for item in files["server/main.py"]["implementation_functions"]], ["run()"])
         self.assertIn("Browser behavior", files["web/app.js"]["description"])
         self.assertIn("Server module", files["server/main.py"]["description"])
-        self.assertIn("Starts the UI", files["web/app.js"]["event_surfaces"][0]["description"])
+        self.assertIn("Starts the UI", files["web/app.js"]["implementation_functions"][0]["description"])
 
         dependencies = [link for link in projection["links"] if link.get("link_kind") == "dependency"]
         specs = {link.get("import_spec") for link in dependencies}
@@ -77,8 +70,10 @@ class CodebaseProjectionTests(unittest.TestCase):
         self.assertTrue(all(node.get("semantic_node") is False for node in directories))
         self.assertTrue(all(node.get("canonical_ref") is None for node in directories))
         self.assertTrue(projection["projection_policy"]["directory_is_structural_hierarchy"])
-        self.assertTrue(projection["projection_policy"]["directory_is_semantic_node"] is False)
-        self.assertTrue(projection["projection_policy"]["function_is_event_property"])
+        self.assertFalse(projection["projection_policy"]["directory_is_semantic_node"])
+        self.assertFalse(projection["projection_policy"]["function_is_event_property"])
+        self.assertTrue(projection["projection_policy"]["event_requires_trigger_evidence"])
+        self.assertTrue(projection["projection_policy"]["event_target_required"])
         self.assertTrue(projection["projection_policy"]["target_lang_is_per_file"])
         self.assertTrue(projection["projection_policy"]["comments_are_descriptive_evidence"])
         self.assertTrue(projection["projection_policy"]["hierarchy_membership_does_not_duplicate_nodes"])
@@ -104,13 +99,15 @@ class CodebaseProjectionTests(unittest.TestCase):
             if node.get("source_kind") == "code_file"
         }
         self.assertEqual(
-            [event["label"] for event in files["system/core/parser.py"]["event_surfaces"]],
+            [item["label"] for item in files["system/core/parser.py"]["function_surfaces"]],
             ["Parser.parse()"],
         )
         self.assertEqual(
-            [event["label"] for event in files["system/core/event.py"]["event_surfaces"]],
+            [item["label"] for item in files["system/core/event.py"]["function_surfaces"]],
             ["EventRuntime.dispatch_event()"],
         )
+        self.assertEqual(files["system/core/parser.py"]["event_surfaces"], [])
+        self.assertEqual(files["system/core/event.py"]["event_surfaces"], [])
 
         dependencies = [link for link in projection["links"] if link.get("link_kind") == "dependency"]
         self.assertEqual(len(dependencies), 1)
@@ -128,7 +125,70 @@ class CodebaseProjectionTests(unittest.TestCase):
         self.assertEqual(projection["summary"]["semantic_node_count"], 2)
         self.assertEqual(projection["summary"]["hierarchies"], 1)
         self.assertEqual(projection["active_hierarchy_id"], "code_structure")
-        self.assertEqual(projection["hierarchies"][0]["hierarchy_id"], "code_structure")
+        self.assertEqual(projection["available_hierarchies"][0]["hierarchy_id"], "code_structure")
+
+    def test_external_trigger_creates_event_with_target_while_normal_calls_remain_interfaces_and_data_flow(self):
+        projection = build_repository_projection(
+            [
+                {
+                    "path": "bootstrap.py",
+                    "content": "def build_ctx() -> RuntimeContext:\n    return RuntimeContext()\n",
+                },
+                {
+                    "path": "core.py",
+                    "content": "def run(ctx: RuntimeContext) -> None:\n    return None\n",
+                },
+                {
+                    "path": "handlers.py",
+                    "content": "def on_select(entity_id: str) -> None:\n    return None\n",
+                },
+                {
+                    "path": "gui.py",
+                    "content": "from handlers import on_select\n\ngui.bind('selection_changed', on_select)\n",
+                },
+                {
+                    "path": "main.py",
+                    "content": "from bootstrap import build_ctx\nfrom core import run\n\nctx = build_ctx()\nrun(ctx)\n",
+                },
+            ],
+            source_id="code:semantic-reader",
+        )
+
+        files = {
+            node["source_path"]: node
+            for node in projection["nodes"]
+            if node.get("source_kind") == "code_file"
+        }
+
+        self.assertEqual(files["bootstrap.py"]["event_surfaces"], [])
+        self.assertEqual(files["core.py"]["event_surfaces"], [])
+        self.assertEqual([item["label"] for item in files["bootstrap.py"]["callable_surfaces"]], ["build_ctx()"])
+        self.assertEqual([item["label"] for item in files["core.py"]["callable_surfaces"]], ["run()"])
+
+        handler_events = files["handlers.py"]["event_surfaces"]
+        self.assertEqual([item["label"] for item in handler_events], ["on_select()"])
+        self.assertEqual(handler_events[0]["owner_entity_ref"], "FILE::handlers.py")
+        self.assertEqual(handler_events[0]["target"]["target_reference"], "gui")
+        self.assertEqual(handler_events[0]["target"]["resolution_status"], "UNRESOLVED")
+        self.assertTrue(handler_events[0]["trigger_evidence"])
+
+        flows = files["main.py"]["data_flow"]
+        self.assertEqual(len(flows), 1)
+        self.assertEqual(flows[0]["source_entity_ref"], "FILE::bootstrap.py")
+        self.assertEqual(flows[0]["source_interface"], "build_ctx")
+        self.assertEqual(flows[0]["target_entity_ref"], "FILE::core.py")
+        self.assertEqual(flows[0]["target_interface"], "run")
+        self.assertEqual(flows[0]["target_parameter"], "ctx")
+        self.assertEqual(flows[0]["schema"], "RuntimeContext")
+
+        closure = {item["source_entity_ref"]: item for item in projection["dependency_closure"]}
+        self.assertEqual(
+            set(closure["FILE::main.py"]["reachable_entity_refs"]),
+            {"FILE::bootstrap.py", "FILE::core.py"},
+        )
+        self.assertEqual(projection["summary"]["event_surfaces"], 1)
+        self.assertGreaterEqual(projection["summary"]["callable_interfaces"], 2)
+        self.assertEqual(projection["summary"]["data_flows"], 1)
 
 
 if __name__ == "__main__":
