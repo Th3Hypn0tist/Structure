@@ -251,3 +251,67 @@ test('dragging the X gizmo moves the selected Entity on X only', async ({ page }
   expect(after[2]).toBe(before[2]);
   await expect(page.locator('#errorReportButton')).toHaveText('ERRORS 0');
 });
+
+test('pure-code hierarchy is vertical, bounded and navigable by selection', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { RepositoryProjectionScene } = await import('/static/repository_projection_scene.js');
+    const model = {
+      kind: 'repository_projection_model',
+      adapter: 'pure-codebase',
+      source_id: 'code:test',
+      active_hierarchy_id: 'code_structure',
+      files: [],
+      summary: {},
+      links: [
+        { projection_id: 'h1', link_kind: 'hierarchy', hierarchy_id: 'code_structure', source_projection_id: 'p-rootdir', target_projection_id: 'p-subdir' },
+        { projection_id: 'h2', link_kind: 'hierarchy', hierarchy_id: 'code_structure', source_projection_id: 'p-subdir', target_projection_id: 'p-deep' },
+        { projection_id: 'd1', link_kind: 'dependency', source_projection_id: 'p-entry', target_projection_id: 'p-deep' },
+      ],
+      nodes: [
+        { projection_id: 'p-entry', canonical_ref: 'FILE::AIGMos.py', source_kind: 'code_file', source_path: 'AIGMos.py', label: 'AIGMos.py', structural_kind: 'code_entity', layout_slot: { group: 0, depth: 0, order: 0 } },
+        { projection_id: 'p-rootdir', structural_ref: 'DIR::system', source_kind: 'code_directory', source_path: 'system', label: 'system', structural_kind: 'directory', layout_slot: { group: 0, depth: 0, order: 1 } },
+        { projection_id: 'p-subdir', structural_ref: 'DIR::system/core', source_kind: 'code_directory', source_path: 'system/core', label: 'core', structural_kind: 'directory', layout_slot: { group: 0, depth: 1, order: 2 } },
+        { projection_id: 'p-deep', canonical_ref: 'FILE::system/core/run.py', source_kind: 'code_file', source_path: 'system/core/run.py', label: 'run.py', structural_kind: 'code_entity', layout_slot: { group: 0, depth: 2, order: 3 } },
+      ],
+      hierarchies: [{
+        hierarchy_id: 'code_structure', label: 'Code Structure', kind: 'structural', default: true,
+        memberships: [
+          { member_ref: 'FILE::AIGMos.py', parent_ref: null, order: 0 },
+          { member_ref: 'DIR::system', parent_ref: null, order: 1 },
+          { member_ref: 'DIR::system/core', parent_ref: 'DIR::system', order: 2 },
+          { member_ref: 'FILE::system/core/run.py', parent_ref: 'DIR::system/core', order: 3 },
+        ],
+      }],
+    };
+    RepositoryProjectionScene.setHierarchyLevelCount(model, 2);
+    const initial = RepositoryProjectionScene.buildScene(model);
+    const positions = Object.fromEntries(initial.nodes.map(node => [node.projection_id, node.position]));
+    const fromRootDir = RepositoryProjectionScene.hierarchyNavigationTarget(model, 'p-rootdir', 'up');
+    const fromSubdir = RepositoryProjectionScene.hierarchyNavigationTarget(model, fromRootDir, 'up');
+    const visibleAfterNavigation = [...RepositoryProjectionScene.visibleProjectionIds(model)];
+    return {
+      anchor: RepositoryProjectionScene.defaultHierarchyAnchor(model),
+      initialIds: initial.nodes.map(node => node.projection_id),
+      positions,
+      fromRootDir,
+      fromSubdir,
+      visibleAfterNavigation,
+      startLevel: model.hierarchy_view.start_level,
+      levelCount: model.hierarchy_view.level_count,
+    };
+  });
+
+  expect(result.anchor).toBe('p-entry');
+  expect(result.levelCount).toBe(2);
+  expect(result.initialIds).toContain('p-entry');
+  expect(result.initialIds).toContain('p-rootdir');
+  expect(result.initialIds).toContain('p-subdir');
+  expect(result.initialIds).not.toContain('p-deep');
+  expect(result.positions['p-subdir'][1]).toBeGreaterThan(result.positions['p-rootdir'][1]);
+  expect(result.fromRootDir).toBe('p-subdir');
+  expect(result.fromSubdir).toBe('p-deep');
+  expect(result.startLevel).toBe(1);
+  expect(result.visibleAfterNavigation).toContain('p-deep');
+  expect(result.visibleAfterNavigation).not.toContain('p-entry');
+  await expect(page.locator('#errorReportButton')).toHaveText('ERRORS 0');
+});
