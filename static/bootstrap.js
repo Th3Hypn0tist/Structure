@@ -19,3 +19,4 @@ import './workspace_actions.js';
 import './structure_benchmark.js';
 import './benchmark_panel.js';
 import './workspace_sources.js';
+import './hierarchy_selector.js';
