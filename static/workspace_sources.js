@@ -7,6 +7,7 @@ import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 import { RepositoryProjectionScene } from './repository_projection_scene.js';
 import { RepositoryProjectionRenderer } from './repository_projection_renderer.js';
+import { ProjectionViewModes } from './projection_view_modes.js';
 import { ProjectionVisibility } from './projection_visibility.js';
 import { Drawing } from './drawing.js';
 import { project, viewProjection } from './scene_view.js';
@@ -36,6 +37,31 @@ function suffix(path) {
 function relativePath(file) { return (file.webkitRelativePath || file.name || '').replace(/\\/g, '/'); }
 function repoName(files, fallback = 'Repo') { return relativePath(files[0]).split('/')[0] || fallback; }
 function slug(value) { return String(value).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'repo'; }
+function vector3(value, label) {
+  if (!Array.isArray(value) || value.length !== 3 || !value.every(Number.isFinite)) throw new Error(`${label} must be [x,y,z]`);
+  return value.map(Number);
+}
+function normalizeDegrees(value) {
+  const normalized = Number(value) % 360;
+  return normalized < 0 ? normalized + 360 : normalized;
+}
+function snapDegrees90(value) { return normalizeDegrees(Math.round(Number(value) / 90) * 90); }
+function snapProjectionRotation90(rotation) { return vector3(rotation, 'Projection rotation').map(snapDegrees90); }
+function rotatePointAround(point, center, rotationDeg) {
+  const radians = rotationDeg.map(value => normalizeDegrees(value) * Math.PI / 180);
+  let [x, y, z] = point.map((value, axis) => value - center[axis]);
+  let c = Math.cos(radians[0]); let s = Math.sin(radians[0]);
+  [y, z] = [y * c - z * s, y * s + z * c];
+  c = Math.cos(radians[1]); s = Math.sin(radians[1]);
+  [x, z] = [x * c + z * s, -x * s + z * c];
+  c = Math.cos(radians[2]); s = Math.sin(radians[2]);
+  [x, y] = [x * c - y * s, x * s + y * c];
+  return [x + center[0], y + center[1], z + center[2]];
+}
+function sceneCentroid(nodes) {
+  if (!nodes.length) return [0, 0, 0];
+  return [0, 1, 2].map(axis => nodes.reduce((sum, node) => sum + node.position[axis], 0) / nodes.length);
+}
 
 function nextSourceId(name) {
   const used = new Set(assertWorkspace().sources.map(source => source.id));
@@ -87,6 +113,9 @@ function ensurePrimaryProjection(sourceId) {
     hierarchy_id: hierarchyId,
     root_projection_id: root,
     depth: RepositoryProjectionScene.DEFAULT_HIERARCHY_LEVEL_COUNT,
+    view_mode: 'semantic_space',
+    translation: [0, 0, 0],
+    rotation_deg: [0, 0, 0],
     primary: true,
     detached: false,
     order: 0,
@@ -115,25 +144,32 @@ function applySharedProjectionVisibility(scene) {
     links: scene.links.filter(link => ProjectionVisibility.isProjectedLinkVisible(link.link_kind, link.ruleset_ref || null)),
   };
 }
+function applyProjectionTransform(scene, instance) {
+  const translation = vector3(instance.translation || [0, 0, 0], `Projection ${instance.id} translation`);
+  const rotation = vector3(instance.rotation_deg || [0, 0, 0], `Projection ${instance.id} rotation`);
+  const center = sceneCentroid(scene.nodes);
+  const nodes = scene.nodes.map(node => ({
+    ...node,
+    position: rotatePointAround(node.position, center, rotation).map((value, axis) => value + translation[axis]),
+  }));
+  return { ...scene, nodes };
+}
 function scopeScene(scene, instance) {
-  const idMap = new Map(scene.nodes.map(node => [node.projection_id, scopedNodeId(instance.id, node.projection_id)]));
-  const nodes = scene.nodes.map(node => {
+  const transformed = applyProjectionTransform(scene, instance);
+  const idMap = new Map(transformed.nodes.map(node => [node.projection_id, scopedNodeId(instance.id, node.projection_id)]));
+  const nodes = transformed.nodes.map(node => {
     const sourceProjectionId = node.projection_id;
     const renderId = idMap.get(sourceProjectionId);
-    const offset = state.projectionPositionOffsets?.get(renderId) || [0, 0, 0];
-    if (!Array.isArray(offset) || offset.length !== 3 || !offset.every(Number.isFinite)) throw new Error(`invalid projection instance node offset: ${renderId}`);
-    const position = node.position.map((value, axis) => value + offset[axis]);
-    state.selectedProjectionPositions?.set(renderId, position);
+    state.selectedProjectionPositions?.set(renderId, node.position);
     return {
       ...node,
       source_projection_id: sourceProjectionId,
       projection_instance_id: instance.id,
       projection_id: renderId,
       render_id: renderId,
-      position,
     };
   });
-  const links = scene.links.map(link => ({
+  const links = transformed.links.map(link => ({
     ...link,
     source_link_projection_id: link.projection_id,
     projection_instance_id: instance.id,
@@ -142,7 +178,7 @@ function scopeScene(scene, instance) {
     target_projection_id: idMap.get(link.target_projection_id),
   }));
   return {
-    ...scene,
+    ...transformed,
     projection_instance_id: instance.id,
     projection_abstraction: instance,
     nodes,
@@ -197,7 +233,9 @@ function drawSameEntityOverlay(scenes) {
 
 function projectionScene(instance, groupOffset) {
   const base = RepositoryProjectionScene.buildScene(projectionViewModel(instance), groupOffset);
-  return validateProjectionIdentityUniqueness(scopeScene(applySharedProjectionVisibility(base), instance));
+  const visible = applySharedProjectionVisibility(base);
+  const viewed = ProjectionViewModes.apply(visible, instance.view_mode || 'semantic_space');
+  return validateProjectionIdentityUniqueness(scopeScene(viewed, instance));
 }
 function sourceScenes() {
   const scenes = [];
@@ -229,6 +267,7 @@ function projectionContextForRenderId(renderId) {
   return null;
 }
 function activeProjectionContext() {
+  if (!state.workspace) return null;
   return projectionContextForRenderId(state.activeProjectionId)
     || (state.activeProjectionInstanceId ? (() => {
       const instance = projectionInstances.get(state.activeProjectionInstanceId);
@@ -255,6 +294,9 @@ function detachProjectionFromNode(nodeOrRenderId) {
     hierarchy_id: context.instance.hierarchy_id,
     root_projection_id: sourceProjectionId,
     depth: 1,
+    view_mode: context.instance.view_mode || 'semantic_space',
+    translation: [0, 0, 0],
+    rotation_deg: [...(context.instance.rotation_deg || [0, 0, 0])],
     primary: false,
     detached: true,
     order: Math.max(0, ...instancesForSource(context.instance.source_id).map(item => Number(item.order) || 0)) + 1,
@@ -295,6 +337,29 @@ function setProjectionHierarchy(instanceId, hierarchyId) {
   if (!currentRef) instance.root_projection_id = RepositoryProjectionScene.defaultHierarchyAnchor(viewModel);
   instance.last_child_by_parent = {};
   StructureRenderBatch.invalidate(`projection_hierarchy:${instanceId}:${hierarchyId}`);
+  return instance;
+}
+function setProjectionViewMode(instanceId, modeId) {
+  const instance = projectionInstances.get(instanceId);
+  if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
+  ProjectionViewModes.requireMode(modeId);
+  instance.view_mode = modeId;
+  StructureRenderBatch.invalidate(`projection_view_mode:${instanceId}:${modeId}`);
+  return instance;
+}
+function setProjectionTranslation(instanceId, translation) {
+  const instance = projectionInstances.get(instanceId);
+  if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
+  instance.translation = vector3(translation, 'Projection translation');
+  StructureRenderBatch.invalidate(`projection_translation:${instanceId}`);
+  return instance;
+}
+function setProjectionRotation(instanceId, rotationDeg, snapToRightAngles = false) {
+  const instance = projectionInstances.get(instanceId);
+  if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
+  const rotation = vector3(rotationDeg, 'Projection rotation');
+  instance.rotation_deg = snapToRightAngles ? snapProjectionRotation90(rotation) : rotation.map(normalizeDegrees);
+  StructureRenderBatch.invalidate(`projection_rotation:${instanceId}`);
   return instance;
 }
 function navigateProjectionRoot(instanceId, direction, preview = false) {
@@ -429,7 +494,7 @@ function sourceNodeScreenBounds(node, vp = viewProjection()) {
     minX: Math.min(...points.map(point => point[0])),
     maxX: Math.max(...points.map(point => point[0])),
     minY: Math.min(...points.map(point => point[1])),
-    maxY: Math.max(...points.map(point => point[1])),
+    maxY: Math.min(...points.map(point => point[1])) + Math.max(...points.map(point => point[1])) - Math.min(...points.map(point => point[1])),
     depth: Math.min(...points.map(point => point[2])),
   };
 }
@@ -608,6 +673,7 @@ const WorkspaceSources = Object.freeze({
   projections,
   projectionInstances,
   sourceScenes,
+  viewModes: ProjectionViewModes.modes,
   exactEntityIdentity,
   validateProjectionIdentityUniqueness,
   activeProjectionContext,
@@ -615,6 +681,10 @@ const WorkspaceSources = Object.freeze({
   detachProjectionFromNode,
   setProjectionDepth,
   setProjectionHierarchy,
+  setProjectionViewMode,
+  setProjectionTranslation,
+  setProjectionRotation,
+  snapProjectionRotation90,
   navigateProjectionRoot,
 });
 
