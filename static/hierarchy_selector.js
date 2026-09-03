@@ -1,16 +1,16 @@
 // Projection Abstraction controls over mounted StructureTree sources.
-// Hierarchy, root and depth belong to the Projection; selection is independent.
+// Hierarchy, root, depth and view mode belong to the Projection; selection is independent.
 import {
   SDOM, $, status, assertWorkspace, state, service,
 } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
-import { StructureRenderBatch } from './structure_render_batch.js';
 import { RepositoryProjectionScene } from './repository_projection_scene.js';
 
 let observedSignature = '';
 let selector = null;
 let sourceLabel = null;
 let depthSelector = null;
+let viewSelector = null;
 let detachButton = null;
 let upButton = null;
 let downButton = null;
@@ -38,6 +38,7 @@ function signatureFor(item) {
     item.instance.hierarchy_id,
     item.instance.root_projection_id,
     item.instance.depth ?? 'all',
+    item.instance.view_mode || 'semantic_space',
     state.activeProjectionId || '',
     ...defs.map(def => `${def.hierarchy_id}:${def.label}`),
   ].join('|');
@@ -89,6 +90,10 @@ function options(values, includeAll = true) {
 function ensureOption(select, value) {
   if (![...select.options].some(option => option.value === value)) select.appendChild(SDOM.option(value, value));
 }
+function viewModeOptions() {
+  const modes = workspaceSources()?.viewModes || [];
+  return modes.map(mode => SDOM.option(mode.id, `${mode.dimensionality.toUpperCase()} · ${mode.label}`));
+}
 
 function installUi() {
   if (selector) return;
@@ -104,6 +109,12 @@ function installUi() {
     title: 'Hierarchy used by the active Projection Abstraction',
     disabled: true,
   });
+  viewSelector = SDOM.select({
+    id: 'projectionViewMode',
+    title: '2D/3D representation used by the active Projection Abstraction',
+    disabled: true,
+  });
+  viewSelector.replaceChildren(...viewModeOptions());
   depthSelector = SDOM.select({
     id: 'hierarchyLevelCount',
     title: 'Projection depth from its current root',
@@ -127,10 +138,11 @@ function installUi() {
 
   const wrapper = SDOM.h('span', {
     id: 'activeHierarchyControl',
-    title: 'Projection Abstraction controls: hierarchy, root and depth.',
+    title: 'Projection Abstraction controls: hierarchy, root, depth and representation.',
   }, [
     SDOM.h('label', {}, ['Hierarchy ', selector]),
     sourceLabel,
+    SDOM.h('label', {}, [' · View ', viewSelector]),
     SDOM.h('label', {}, [' · Depth ', depthSelector]),
     detachButton,
     leftButton,
@@ -146,6 +158,13 @@ function installUi() {
     workspaceSources().setProjectionHierarchy(item.instance.id, selector.value);
     observedSignature = '';
     status(`Projection hierarchy · ${selector.value}`);
+  };
+  viewSelector.onchange = () => {
+    const item = activeSourceModel();
+    if (!item) return;
+    workspaceSources().setProjectionViewMode(item.instance.id, viewSelector.value);
+    observedSignature = '';
+    status(`Projection view · ${viewSelector.options[viewSelector.selectedIndex]?.text || viewSelector.value}`);
   };
   depthSelector.onchange = () => {
     const item = activeSourceModel();
@@ -195,6 +214,7 @@ function refreshSelector() {
   if (!item) {
     selector.disabled = true;
     selector.replaceChildren(SDOM.option('', 'No Projection'));
+    viewSelector.disabled = true;
     depthSelector.disabled = true;
     detachButton.disabled = true;
     sourceLabel.textContent = '';
@@ -207,6 +227,11 @@ function refreshSelector() {
   ensureOption(selector, item.instance.hierarchy_id);
   selector.value = item.instance.hierarchy_id;
   selector.disabled = defs.length <= 1;
+
+  viewSelector.replaceChildren(...viewModeOptions());
+  ensureOption(viewSelector, item.instance.view_mode || 'semantic_space');
+  viewSelector.value = item.instance.view_mode || 'semantic_space';
+  viewSelector.disabled = false;
 
   const depthValue = item.instance.depth === null ? 'all' : String(item.instance.depth);
   ensureOption(depthSelector, depthValue);
