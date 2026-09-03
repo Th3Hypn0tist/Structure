@@ -145,8 +145,8 @@ function eventSocketRowLayout(node, hasEvents = true) {
   const topY = node.position[1] + node.half_size[1] + gap;
   const bottomY = node.position[1] - node.half_size[1] - gap;
   return {
-    outCenter: [node.position[0], topY, node.position[2]],
-    inCenter: [node.position[0], bottomY, node.position[2]],
+    inCenter: [node.position[0], topY, node.position[2]],
+    outCenter: [node.position[0], bottomY, node.position[2]],
     halfScale: [radius, radius, radius],
     ordering_priority: 0,
   };
