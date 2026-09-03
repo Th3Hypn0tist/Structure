@@ -9,12 +9,8 @@ import { FunctionTouchRuntime } from './function_touch_runtime.js';
 const phases = new Map();
 
 function textWidth(text, height) { return Math.max(.7, Math.min(5.5, String(text ?? '').length * height * .58)); }
-function projectedLinkDirection(link, scene) {
+function projectedLinkDirection(link) {
   const linkType = link.link_kind;
-  if (linkType === 'dependency') {
-    const sourceIsDependent = scene.adapter === 'pure-codebase' || link.semantic_status !== 'canonical';
-    return sourceIsDependent ? { sourceId: link.target_projection_id, targetId: link.source_projection_id, linkType } : { sourceId: link.source_projection_id, targetId: link.target_projection_id, linkType };
-  }
   return { sourceId: link.source_projection_id, targetId: link.target_projection_id, linkType };
 }
 function resolvableSharedLink(link) {
@@ -41,11 +37,11 @@ function buildRenderState(scene) {
   const nodes = scene.nodes.map(node => ({ ...node, half_size: ProjectionLanguage.nodeHalfScale() }));
   const byId = new Map(nodes.map(node => [node.projection_id, node]));
   const sharedLinks = scene.links.filter(resolvableSharedLink);
-  const ports = ProjectionLanguage.typedSocketRows(nodes, sharedLinks, link => projectedLinkDirection(link, scene));
+  const ports = ProjectionLanguage.typedSocketRows(nodes, sharedLinks, projectedLinkDirection);
   const links = scene.links.map(link => {
     if (link.link_kind === 'hierarchy') return { ...link, source: byId.get(link.source_projection_id), target: byId.get(link.target_projection_id), structural: true };
     if (!resolvableSharedLink(link)) return { ...link, source: byId.get(link.source_projection_id), target: byId.get(link.target_projection_id), unresolved_visual: true };
-    const direction = projectedLinkDirection(link, scene);
+    const direction = projectedLinkDirection(link);
     return { ...link, source: byId.get(direction.sourceId), target: byId.get(direction.targetId), start: ports.get(`${direction.sourceId}\u0000out\u0000${direction.linkType}`), end: ports.get(`${direction.targetId}\u0000in\u0000${direction.linkType}`), structural: false };
   }).filter(link => link.source && link.target);
   const functionFolds = new Map(nodes.map(node => [node.projection_id, ProjectionLanguage.functionFoldLayout(node, node.function_surfaces || [], state.functionTouchRefs)]));
