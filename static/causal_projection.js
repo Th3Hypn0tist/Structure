@@ -13,6 +13,7 @@ import { propertyDisplayName } from './entity_editor.js';
 import { ProjectionVisibility } from './projection_visibility.js';
 import { StructurePlayback } from './playback_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
+import { ProjectionLanguage } from './projection_language.js';
 import { buildCausalGraph as buildSemanticGraph, causalEdgeSchedules as scheduleSemanticGraph } from './causal_semantics.js';
 
 const CAUSAL_LINK_TYPES = new Set(['event_read', 'event_input', 'event_output', 'event_effect', 'event_cause', 'event_condition', 'effect_target']);
@@ -21,9 +22,6 @@ const EVENT_TRACE_COLORS = Object.freeze([
   [.18, .88, .58], [1.00, .70, .18], [.22, .88, .92],
 ]);
 const SCENE_COLORS = Object.freeze({
-  event: [.42, .25, .09], propsFrame: [.36, .42, .52], effect: [.48, .16, .13],
-  data: [.08, .29, .43], function: [.30, .20, .42], type: [.28, .32, .38],
-  mount: [.16, .34, .24], generic: [.24, .28, .34], outline: [.50, .58, .70],
   causal: [.30, .12, .10], causalFlow: [.66, .24, .18],
 });
 
@@ -76,90 +74,77 @@ function buildCausalGraph(rootRef, maxDepth = causalProjection.maxDepth) {
 }
 function causalEdgeSchedules(graph) { return scheduleSemanticGraph(graph, StructurePlayback.timingMs()); }
 function displayName(item) { return item.kind === 'entity' ? item.owner.name : propertyDisplayName(item.object, item.owner); }
+function projectionNode(entity) {
+  return { id: entity.id, projection_id: entity.id, position: entity.position, half_size: ProjectionLanguage.nodeHalfScale() };
+}
 
 function propertyGroups(index) {
   const groups = new Map();
   for (const item of index.values()) {
-    if (item.kind !== 'property' || ['link', 'event'].includes(item.propertyType)) continue;
+    if (item.kind !== 'property' || ['link', 'event', 'function'].includes(item.propertyType)) continue;
     if (!groups.has(item.owner.id)) groups.set(item.owner.id, []);
     groups.get(item.owner.id).push({ ref: item.ref, item });
   }
-  const order = { effect: 0, data: 1, function: 2, type: 3, mount: 4 };
+  const order = { effect: 0, data: 1, type: 2, mount: 3 };
   for (const items of groups.values()) items.sort((left, right) => {
     const delta = (order[left.item.propertyType] ?? 100) - (order[right.item.propertyType] ?? 100);
     return delta || displayName(left.item).localeCompare(displayName(right.item));
   });
   return groups;
 }
+function functionGroups(index) {
+  const groups = new Map();
+  for (const item of index.values()) {
+    if (item.kind !== 'property' || item.propertyType !== 'function') continue;
+    if (!groups.has(item.owner.id)) groups.set(item.owner.id, []);
+    groups.get(item.owner.id).push({
+      function_ref: item.ref,
+      label: displayName(item),
+      item,
+    });
+  }
+  for (const items of groups.values()) items.sort((left, right) => left.label.localeCompare(right.label));
+  return groups;
+}
 function eventListLayout(entity) {
-  const size = nodeMasterSize();
-  const half = nodeHalfSize();
-  const gap = .20 * size;
-  const width = 1.52 * size;
-  const rowHeight = .28 * size;
-  const rowGap = .07 * size;
-  const depth = .085 * size;
+  const node = projectionNode(entity);
   const events = entity.properties.filter(property => property.property_type_ref === 'event');
-  const totalHeight = events.length ? events.length * rowHeight + Math.max(0, events.length - 1) * rowGap : 0;
-  const top = entity.position[1] + totalHeight / 2;
-  const rightEdge = entity.position[0] - half - gap;
-  const rows = events.map((property, index) => ({
-    ref: property.id,
-    property,
-    center: [rightEdge - width / 2, top - rowHeight / 2 - index * (rowHeight + rowGap), entity.position[2]],
-    halfScale: [width / 2, rowHeight / 2, depth], width, height: rowHeight,
+  const rows = ProjectionLanguage.eventSideItemLayout(node, events).map(row => ({
+    ...row,
+    ref: row.surface.id,
+    property: row.surface,
   }));
-  return { entity, rows, rightEdge };
+  return { entity, rows };
 }
 function propsListLayout(entity, items) {
   if (!items.length) return null;
-  const master = nodeMasterSize();
+  const node = projectionNode(entity);
   const scale = propertyPanelSettings().property_panel_size;
-  const half = nodeHalfSize();
-  const gap = .20 * master;
-  const depth = .075 * master * scale;
-  const topEdge = entity.position[1] - half - gap;
-  const width = 1.62 * master * scale;
-  const rowHeight = .25 * master * scale;
-  const rowGap = .055 * master * scale;
-  const padding = .10 * master * scale;
-  const rowsHeight = items.length * rowHeight + Math.max(0, items.length - 1) * rowGap;
-  const expandedHeight = rowsHeight + padding * 2;
-  const attachmentCenter = [entity.position[0], topEdge - expandedHeight / 2, entity.position[2]];
   const collapsed = propertyPanelCollapsed(entity.id);
-  if (collapsed) {
-    const buttonSize = .24 * master * scale;
-    const center = [entity.position[0] + half - buttonSize / 2, topEdge - buttonSize / 2, entity.position[2]];
-    return { entity, collapsed, center, frameScale: [buttonSize / 2, buttonSize / 2, depth], rows: [], width: buttonSize, height: buttonSize, toggleCenter: center, attachmentCenter, attachmentWidth: width, attachmentHeight: expandedHeight };
-  }
-  const center = attachmentCenter;
-  const top = topEdge - padding;
-  const rows = items.map(({ ref, item }, index) => ({
-    ref, item,
-    center: [center[0], top - rowHeight / 2 - index * (rowHeight + rowGap), center[2]],
-    halfScale: [width * .47, rowHeight * .42, depth * 1.35], width: width * .94, height: rowHeight * .84,
+  const surfaces = items.map(({ ref, item }) => ({ ref, item, property_type_ref: item.propertyType }));
+  const panel = ProjectionLanguage.propertyPanelLayout(node, surfaces, { scale, collapsed });
+  if (!panel) return null;
+  const rows = panel.rows.map(row => ({
+    ...row,
+    ref: row.surface.ref,
+    item: row.surface.item,
   }));
-  const toggleSize = .18 * master * scale;
-  const toggleCenter = [center[0] + width / 2 - padding - toggleSize / 2, topEdge - padding - toggleSize / 2, center[2] + depth + .012];
-  return { entity, collapsed, center, frameScale: [width / 2, expandedHeight / 2, depth], rows, width, height: expandedHeight, toggleCenter, toggleSize, attachmentCenter, attachmentWidth: width, attachmentHeight: expandedHeight };
+  const toggleSize = .18 * nodeMasterSize() * scale;
+  const toggleCenter = collapsed
+    ? panel.center
+    : [panel.center[0] + panel.width / 2 - toggleSize, panel.center[1] + panel.height / 2 - toggleSize, panel.center[2] + panel.frameScale[2] + .012];
+  return { ...panel, entity, rows, toggleCenter, toggleSize };
 }
-function eventIoLayout(entity, eventLayout, propsLayout) {
-  if (!eventLayout.rows.length) return null;
-  const master = nodeMasterSize();
-  const gap = .20 * master;
-  const nodeHalf = nodeHalfSize();
-  const pointHalf = nodeHalf * .10;
-  const propsCenter = propsLayout?.attachmentCenter ?? [entity.position[0], entity.position[1] - nodeHalf - gap - nodeHalf, entity.position[2]];
-  const propsWidth = propsLayout?.attachmentWidth ?? master;
-  return {
-    inCenter: [propsCenter[0] - propsWidth / 2 - gap - pointHalf, propsCenter[1], entity.position[2]],
-    outCenter: [propsCenter[0] + propsWidth / 2 + gap + pointHalf, propsCenter[1], entity.position[2]],
-    halfScale: [pointHalf, pointHalf, pointHalf],
-  };
+function functionFoldLayout(entity, surfaces) {
+  return ProjectionLanguage.functionFoldLayout(projectionNode(entity), surfaces, state.functionTouchRefs);
+}
+function eventIoLayout(entity, eventLayout) {
+  return ProjectionLanguage.eventSocketRowLayout(projectionNode(entity), eventLayout.rows.length > 0);
 }
 function buildSceneLayouts(index) {
   const visible = ProjectionVisibility.visibleEntityIds();
   const groups = propertyGroups(index);
+  const functions = functionGroups(index);
   const events = new Map();
   const properties = new Map();
   const entities = new Map();
@@ -168,8 +153,9 @@ function buildSceneLayouts(index) {
     const eventLayout = eventListLayout(entity);
     const propsItems = groups.get(entity.id) ?? [];
     const propsLayout = propsListLayout(entity, propsItems);
-    const eventIo = eventIoLayout(entity, eventLayout, propsLayout);
-    entities.set(entity.id, { eventLayout, propsLayout, eventIo });
+    const functionFold = functionFoldLayout(entity, functions.get(entity.id) ?? []);
+    const eventIo = eventIoLayout(entity, eventLayout);
+    entities.set(entity.id, { eventLayout, propsLayout, functionFold, eventIo });
     for (const row of eventLayout.rows) events.set(row.ref, row);
     if (propsLayout) for (const row of propsLayout.rows) properties.set(row.ref, row);
   }
@@ -391,6 +377,22 @@ function drawTransientTraceRoute(route, trace, edges, globalElapsed, pulseRadius
   }
 }
 
+function drawFunctionFold(fold) {
+  if (!fold) return;
+  const frame = fold.expanded ? ProjectionLanguage.colors.function.touched : ProjectionLanguage.colors.function.frame;
+  drawBox(fold.center, fold.frameScale, frame, true);
+  if (!fold.expanded) {
+    drawSceneText3D(`ƒ ${fold.function_count}`, [fold.center[0], fold.center[1], fold.center[2] + fold.frameScale[2] + .012], fold.width * .70, fold.height * .68, ProjectionLanguage.colors.function.text);
+    return;
+  }
+  for (const row of fold.rows) {
+    const color = row.touched ? ProjectionLanguage.colors.function.touched : ProjectionLanguage.colors.function.frame;
+    drawBox(row.center, row.halfScale, color);
+    drawBox(row.center, row.halfScale.map(value => value + .008), ProjectionLanguage.colors.function.outline, true);
+    drawSceneText3D(row.surface.label || 'function()', [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .90, row.height * .68, ProjectionLanguage.colors.function.text);
+  }
+}
+
 function drawSceneProjection3D() {
   if (!state.workspace) return;
   const globalElapsed = StructurePlayback.state.startedAt ? StructurePlayback.elapsed() : 0;
@@ -414,35 +416,37 @@ function drawSceneProjection3D() {
       drawBox(entity.position, [overlayHalf, overlayHalf, overlayHalf], fadedColor(entityTrace.trace.color, entityTrace.alpha, .28), true);
     }
     const labelCenter = [entity.position[0], entity.position[1] + nodeHalfSize() + .28 * nodeMasterSize(), entity.position[2] + .012];
-    drawBillboardText3D(entity.name, labelCenter, 1.75 * nodeMasterSize(), .32 * nodeMasterSize(), state.selected.has(entity.id) ? [.62,.82,1] : [.94,.97,1]);
+    drawBillboardText3D(entity.name, labelCenter, 1.75 * nodeMasterSize(), .32 * nodeMasterSize(), ProjectionLanguage.nodeLabelColor(state.selected.has(entity.id)));
+    drawFunctionFold(local.functionFold);
     for (const row of local.eventLayout.rows) {
       const active = activeTraceForRef(row.ref, globalElapsed);
-      const color = active ? fadedColor(active.trace.color, active.alpha, .24) : SCENE_COLORS.event;
+      const base = ProjectionLanguage.eventColor(row.property);
+      const color = active ? fadedColor(active.trace.color, active.alpha, .24) : base;
       drawBox(row.center, row.halfScale, color);
-      drawBox(row.center, row.halfScale.map(value => value + .008), active ? color : SCENE_COLORS.outline, true);
-      drawSceneText3D(propertyDisplayName(row.property, entity), [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .88, row.height * .68, [.98,.92,.82]);
+      drawBox(row.center, row.halfScale.map(value => value + .008), active ? color : ProjectionLanguage.colors.event.outline, true);
+      drawSceneText3D(propertyDisplayName(row.property, entity), [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .88, row.height * .68, ProjectionLanguage.colors.event.text);
       causalProjection.eventHitTargets.push({ ref: row.ref, center: row.center, halfWidth: row.halfScale[0], halfHeight: row.halfScale[1] });
     }
     const props = local.propsLayout;
     if (props) {
       if (props.collapsed) {
-        drawBox(props.center, props.frameScale, SCENE_COLORS.propsFrame, true);
-        drawSceneText3D('+', [props.center[0], props.center[1], props.center[2] + props.frameScale[2] + .012], props.width * .62, props.height * .62, [.82,.88,.95]);
+        drawBox(props.center, props.frameScale, ProjectionLanguage.colors.property.frame, true);
+        drawSceneText3D('+', [props.center[0], props.center[1], props.center[2] + props.frameScale[2] + .012], props.width * .62, props.height * .62, ProjectionLanguage.colors.property.text);
         causalProjection.propertyHitTargets.push({ kind: 'toggle', ownerId: entity.id, center: props.center, halfWidth: props.frameScale[0], halfHeight: props.frameScale[1] });
       } else {
-        drawBox(props.center, props.frameScale, SCENE_COLORS.propsFrame, true);
+        drawBox(props.center, props.frameScale, ProjectionLanguage.colors.property.frame, true);
         for (const row of props.rows) {
           const active = activeTraceForRef(row.ref, globalElapsed);
-          const base = SCENE_COLORS[row.item.propertyType] ?? SCENE_COLORS.generic;
+          const base = ProjectionLanguage.propertyColor(row.item.propertyType);
           const color = active ? fadedColor(active.trace.color, active.alpha, .22) : base;
           drawBox(row.center, row.halfScale, color);
-          drawBox(row.center, row.halfScale.map(value => value + .008), active ? color : SCENE_COLORS.outline, true);
-          drawSceneText3D(`${row.item.propertyType.toUpperCase()} · ${displayName(row.item)}`, [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .90, row.height * .68, [.92,.95,.99]);
+          drawBox(row.center, row.halfScale.map(value => value + .008), active ? color : ProjectionLanguage.colors.property.outline, true);
+          drawSceneText3D(`${row.item.propertyType.toUpperCase()} · ${displayName(row.item)}`, [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .90, row.height * .68, ProjectionLanguage.colors.property.text);
           causalProjection.propertyHitTargets.push({ kind: 'property', ref: row.ref, center: row.center, halfWidth: row.halfScale[0], halfHeight: row.halfScale[1] });
         }
         const toggleHalf = props.toggleSize / 2;
-        drawBox(props.toggleCenter, [toggleHalf, toggleHalf, props.frameScale[2] * 1.45], [.18,.22,.29]);
-        drawSceneText3D('×', [props.toggleCenter[0], props.toggleCenter[1], props.toggleCenter[2] + props.frameScale[2] * 1.5], props.toggleSize * .72, props.toggleSize * .72, [.88,.92,.98]);
+        drawBox(props.toggleCenter, [toggleHalf, toggleHalf, props.frameScale[2] * 1.45], ProjectionLanguage.colors.property.generic);
+        drawSceneText3D('×', [props.toggleCenter[0], props.toggleCenter[1], props.toggleCenter[2] + props.frameScale[2] * 1.5], props.toggleSize * .72, props.toggleSize * .72, ProjectionLanguage.colors.property.text);
         causalProjection.propertyHitTargets.push({ kind: 'toggle', ownerId: entity.id, center: props.toggleCenter, halfWidth: toggleHalf, halfHeight: toggleHalf });
       }
     }
@@ -516,6 +520,7 @@ export const StructureCausalProjection = Object.freeze({
   schedule: causalEdgeSchedules,
   buildSceneLayouts,
   propertyGroups,
+  functionGroups,
   allEventRoutes,
   traceRouteEdges,
   traceEndTimes,
@@ -527,7 +532,7 @@ registerService('causal', StructureCausalProjection);
 
 export {
   CAUSAL_LINK_TYPES, SCENE_COLORS, causalProjection, canonicalLinks,
-  propertyGroups, propsListLayout, buildSceneLayouts, ownerForRef, eventRouteKey,
+  propertyGroups, functionGroups, propsListLayout, buildSceneLayouts, ownerForRef, eventRouteKey,
   allEventRoutes, traceRouteEdges, eventRouteFlowProgress, traceAlpha,
   causalPlaybackState, activeTraceForRef, triggerCausalProjection, clearCausalProjection,
   drawTransientTraceRoute,
