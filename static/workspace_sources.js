@@ -21,6 +21,7 @@ const REPO_SUFFIXES = new Set([
 ]);
 const ACQUISITION_TRANSPORTS = Object.freeze(['directory', 'github', 'url']);
 const SAME_ENTITY_RGB = Object.freeze([.95, .82, .12]);
+const RELATION_VIEW_MODES = new Set(['dependencies', 'relations', 'semantic_space', 'semantic_map']);
 
 const projections = new Map();
 const projectionInstances = new Map();
@@ -113,6 +114,7 @@ function ensurePrimaryProjection(sourceId) {
     hierarchy_id: hierarchyId,
     root_projection_id: root,
     depth: RepositoryProjectionScene.DEFAULT_HIERARCHY_LEVEL_COUNT,
+    dimensionality: '3d',
     view_mode: 'semantic_space',
     translation: [0, 0, 0],
     rotation_deg: [0, 0, 0],
@@ -141,7 +143,7 @@ function scopedNodeId(instanceId, sourceProjectionId) { return `${instanceId}::$
 function applySharedProjectionVisibility(scene) {
   return {
     ...scene,
-    links: scene.links.filter(link => ProjectionVisibility.isProjectedLinkVisible(link.link_kind, link.ruleset_ref || null)),
+    links: scene.links.filter(link => link.implementation_evidence || ProjectionVisibility.isProjectedLinkVisible(link.link_kind, link.ruleset_ref || null)),
   };
 }
 function applyProjectionTransform(scene, instance) {
@@ -176,7 +178,7 @@ function scopeScene(scene, instance) {
     projection_id: `${instance.id}::${link.projection_id}`,
     source_projection_id: idMap.get(link.source_projection_id),
     target_projection_id: idMap.get(link.target_projection_id),
-  }));
+  })).filter(link => link.source_projection_id && link.target_projection_id);
   return {
     ...transformed,
     projection_instance_id: instance.id,
@@ -231,10 +233,114 @@ function drawSameEntityOverlay(scenes) {
   }
 }
 
+function nodeIdentityForRelation(node) {
+  for (const field of ['structural_ref', 'observed_entity_ref', 'entity_id', 'canonical_ref']) {
+    if (typeof node?.[field] === 'string' && node[field]) return node[field];
+  }
+  return null;
+}
+function implementationRelationScene(instance, groupOffset) {
+  if (!RELATION_VIEW_MODES.has(instance.view_mode)) return null;
+  const model = projections.get(instance.source_id);
+  const evidence = Array.isArray(model?.implementation_dependency_evidence) ? model.implementation_dependency_evidence : [];
+  if (!evidence.length) return null;
+
+  const byRef = new Map();
+  const byProjectionId = new Map();
+  for (const node of model.nodes || []) {
+    const identity = nodeIdentityForRelation(node);
+    if (identity) byRef.set(identity, node);
+    if (node?.projection_id) byProjectionId.set(node.projection_id, node);
+  }
+  const rootNode = byProjectionId.get(instance.root_projection_id);
+  const rootRef = nodeIdentityForRelation(rootNode);
+  if (!rootNode || !rootRef || !byRef.has(rootRef)) return null;
+
+  const outgoing = new Map();
+  for (const item of evidence) {
+    if (!item || item.resolution_status !== 'RESOLVED') continue;
+    const sourceRef = item.source_entity_ref;
+    const targetRef = item.target_entity_ref;
+    if (!byRef.has(sourceRef) || !byRef.has(targetRef)) continue;
+    if (!outgoing.has(sourceRef)) outgoing.set(sourceRef, []);
+    outgoing.get(sourceRef).push(item);
+  }
+  for (const items of outgoing.values()) items.sort((a, b) => String(a.target_entity_ref).localeCompare(String(b.target_entity_ref)));
+  if (!outgoing.has(rootRef)) return null;
+
+  const maxDepth = instance.depth === null ? Infinity : Math.max(0, Number(instance.depth));
+  const depthByRef = new Map([[rootRef, 0]]);
+  const queue = [rootRef];
+  while (queue.length) {
+    const sourceRef = queue.shift();
+    const depth = depthByRef.get(sourceRef) || 0;
+    if (depth >= maxDepth) continue;
+    for (const relation of outgoing.get(sourceRef) || []) {
+      const targetRef = relation.target_entity_ref;
+      if (!depthByRef.has(targetRef) || depth + 1 < depthByRef.get(targetRef)) {
+        depthByRef.set(targetRef, depth + 1);
+        queue.push(targetRef);
+      }
+    }
+  }
+
+  const levels = new Map();
+  for (const [ref, depth] of depthByRef) {
+    if (!levels.has(depth)) levels.set(depth, []);
+    levels.get(depth).push(byRef.get(ref));
+  }
+  const positions = new Map();
+  const groupX = groupOffset * 4.0;
+  for (const [depth, nodes] of [...levels.entries()].sort((a, b) => a[0] - b[0])) {
+    nodes.sort((a, b) => String(a.label || a.source_path || '').localeCompare(String(b.label || b.source_path || '')));
+    const firstX = -(nodes.length - 1) * 1.6;
+    nodes.forEach((node, index) => positions.set(node.projection_id, [groupX + firstX + index * 3.2, 2.2 + depth * 3.0, 0]));
+  }
+
+  const visibleProjectionIds = new Set([...depthByRef.keys()].map(ref => byRef.get(ref)?.projection_id).filter(Boolean));
+  const nodes = (model.nodes || []).filter(node => visibleProjectionIds.has(node.projection_id)).map(node => ({
+    ...node,
+    position: positions.get(node.projection_id) || [groupX, 2.2, 0],
+  }));
+  const links = [];
+  for (const item of evidence) {
+    if (!item || item.resolution_status !== 'RESOLVED') continue;
+    const source = byRef.get(item.source_entity_ref);
+    const target = byRef.get(item.target_entity_ref);
+    if (!source || !target || !visibleProjectionIds.has(source.projection_id) || !visibleProjectionIds.has(target.projection_id)) continue;
+    links.push({
+      projection_id: item.evidence_id || `implementation:${source.projection_id}:${target.projection_id}`,
+      source_id: model.source_id,
+      source_projection_id: source.projection_id,
+      target_projection_id: target.projection_id,
+      link_kind: 'implementation_import',
+      implementation_evidence: true,
+      semantic_status: 'evidence',
+      evidence_kind: item.evidence_kind || 'implementation_import',
+      canonical_dependency_status: item.canonical_dependency_status || 'UNRESOLVED',
+    });
+  }
+  for (const link of model.links || []) {
+    if (link.link_kind !== 'dependency') continue;
+    if (!visibleProjectionIds.has(link.source_projection_id) || !visibleProjectionIds.has(link.target_projection_id)) continue;
+    links.push(link);
+  }
+  return {
+    kind: 'repository_renderer_scene',
+    source_id: model.source_id,
+    active_hierarchy_id: instance.hierarchy_id,
+    hierarchy_view: projectionViewModel(instance).hierarchy_view,
+    relation_topology: 'implementation_import',
+    nodes,
+    links,
+    summary: model.summary,
+  };
+}
 function projectionScene(instance, groupOffset) {
-  const base = RepositoryProjectionScene.buildScene(projectionViewModel(instance), groupOffset);
+  const relationBase = implementationRelationScene(instance, groupOffset);
+  const base = relationBase || RepositoryProjectionScene.buildScene(projectionViewModel(instance), groupOffset);
   const visible = applySharedProjectionVisibility(base);
-  const viewed = ProjectionViewModes.apply(visible, instance.view_mode || 'semantic_space');
+  const viewed = ProjectionViewModes.apply(visible, instance.view_mode || 'semantic_space', instance.dimensionality || '3d');
   return validateProjectionIdentityUniqueness(scopeScene(viewed, instance));
 }
 function sourceScenes() {
@@ -294,6 +400,7 @@ function detachProjectionFromNode(nodeOrRenderId) {
     hierarchy_id: context.instance.hierarchy_id,
     root_projection_id: sourceProjectionId,
     depth: 1,
+    dimensionality: context.instance.dimensionality || '3d',
     view_mode: context.instance.view_mode || 'semantic_space',
     translation: [0, 0, 0],
     rotation_deg: [...(context.instance.rotation_deg || [0, 0, 0])],
@@ -337,6 +444,13 @@ function setProjectionHierarchy(instanceId, hierarchyId) {
   if (!currentRef) instance.root_projection_id = RepositoryProjectionScene.defaultHierarchyAnchor(viewModel);
   instance.last_child_by_parent = {};
   StructureRenderBatch.invalidate(`projection_hierarchy:${instanceId}:${hierarchyId}`);
+  return instance;
+}
+function setProjectionDimensionality(instanceId, dimensionality) {
+  const instance = projectionInstances.get(instanceId);
+  if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
+  instance.dimensionality = ProjectionViewModes.requireDimensionality(dimensionality);
+  StructureRenderBatch.invalidate(`projection_dimensionality:${instanceId}:${instance.dimensionality}`);
   return instance;
 }
 function setProjectionViewMode(instanceId, modeId) {
@@ -674,6 +788,7 @@ const WorkspaceSources = Object.freeze({
   projectionInstances,
   sourceScenes,
   viewModes: ProjectionViewModes.modes,
+  dimensionalities: ProjectionViewModes.dimensionalities,
   exactEntityIdentity,
   validateProjectionIdentityUniqueness,
   activeProjectionContext,
@@ -681,6 +796,7 @@ const WorkspaceSources = Object.freeze({
   detachProjectionFromNode,
   setProjectionDepth,
   setProjectionHierarchy,
+  setProjectionDimensionality,
   setProjectionViewMode,
   setProjectionTranslation,
   setProjectionRotation,
