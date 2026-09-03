@@ -5,6 +5,7 @@ import hashlib
 from pathlib import PurePosixPath
 from typing import Any
 
+from server.relation_hierarchy_projection import apply_relation_hierarchy_projection
 from server.structure_tree_identity import file_identity
 
 
@@ -342,4 +343,4 @@ def apply_codebase_literal_entity_projection(model: dict[str, Any], files: Any) 
         summary["code_declared_entities"] = len(declaration_records)
         summary["projected_nodes"] = len(nodes)
         summary["rendered_objects"] = len(nodes)
-    return model
+    return apply_relation_hierarchy_projection(model)
