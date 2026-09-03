@@ -252,12 +252,9 @@ test('dragging the X gizmo moves the selected Entity on X only', async ({ page }
   await expect(page.locator('#errorReportButton')).toHaveText('ERRORS 0');
 });
 
-test('StructureTree hierarchy supports surgical depth, selection depth and four-way navigation', async ({ page }) => {
+test('StructureTree Projection uses root, hierarchy depth and four-way hierarchy navigation only', async ({ page }) => {
   const result = await page.evaluate(async () => {
-    const runtime = await import('/static/structure_runtime.js');
     const { RepositoryProjectionScene } = await import('/static/repository_projection_scene.js');
-    const previousActive = runtime.state.activeProjectionId;
-    const previousSelected = new Set(runtime.state.selectedProjectionIds);
     const model = {
       kind: 'repository_projection_model',
       adapter: 'structure-tree',
@@ -269,63 +266,42 @@ test('StructureTree hierarchy supports surgical depth, selection depth and four-
         { projection_id: 'h1', link_kind: 'hierarchy', hierarchy_id: 'repository_structure', source_projection_id: 'p-rootdir', target_projection_id: 'p-subdir' },
         { projection_id: 'h2', link_kind: 'hierarchy', hierarchy_id: 'repository_structure', source_projection_id: 'p-subdir', target_projection_id: 'p-deep' },
         { projection_id: 'h3', link_kind: 'hierarchy', hierarchy_id: 'repository_structure', source_projection_id: 'p-subdir', target_projection_id: 'p-peer' },
-        { projection_id: 'd1', link_kind: 'dependency', source_projection_id: 'p-entry', target_projection_id: 'p-deep' },
-        { projection_id: 'd2', link_kind: 'dependency', source_projection_id: 'p-deep', target_projection_id: 'p-dep1' },
-        { projection_id: 'd3', link_kind: 'dependency', source_projection_id: 'p-dep1', target_projection_id: 'p-dep2' },
-        { projection_id: 'd4', link_kind: 'dependency', source_projection_id: 'p-consumer1', target_projection_id: 'p-entry' },
-        { projection_id: 'd5', link_kind: 'dependency', source_projection_id: 'p-consumer2', target_projection_id: 'p-consumer1' },
       ],
       nodes: [
-        { projection_id: 'p-entry', canonical_ref: 'FILE::AIGMos.py', source_kind: 'code_file', source_path: 'AIGMos.py', label: 'AIGMos.py', structural_kind: 'code_entity', layout_slot: { group: 0, depth: 0, order: 0 } },
-        { projection_id: 'p-rootdir', structural_ref: 'DIR::system', source_kind: 'code_directory', source_path: 'system', label: 'system', structural_kind: 'directory', layout_slot: { group: 0, depth: 0, order: 1 } },
-        { projection_id: 'p-subdir', structural_ref: 'DIR::system/core', source_kind: 'code_directory', source_path: 'system/core', label: 'core', structural_kind: 'directory', layout_slot: { group: 0, depth: 1, order: 2 } },
-        { projection_id: 'p-deep', canonical_ref: 'FILE::system/core/run.py', source_kind: 'code_file', source_path: 'system/core/run.py', label: 'run.py', structural_kind: 'code_entity', layout_slot: { group: 0, depth: 2, order: 3 } },
-        { projection_id: 'p-peer', canonical_ref: 'FILE::system/core/peer.py', source_kind: 'code_file', source_path: 'system/core/peer.py', label: 'peer.py', structural_kind: 'code_entity', layout_slot: { group: 0, depth: 2, order: 4 } },
-        { projection_id: 'p-dep1', canonical_ref: 'FILE::dep1.py', source_kind: 'code_file', source_path: 'dep1.py', label: 'dep1.py', structural_kind: 'code_entity', layout_slot: { group: 0, depth: 0, order: 5 } },
-        { projection_id: 'p-dep2', canonical_ref: 'FILE::dep2.py', source_kind: 'code_file', source_path: 'dep2.py', label: 'dep2.py', structural_kind: 'code_entity', layout_slot: { group: 0, depth: 0, order: 6 } },
-        { projection_id: 'p-consumer1', canonical_ref: 'FILE::consumer1.py', source_kind: 'code_file', source_path: 'consumer1.py', label: 'consumer1.py', structural_kind: 'code_entity', layout_slot: { group: 0, depth: 0, order: 7 } },
-        { projection_id: 'p-consumer2', canonical_ref: 'FILE::consumer2.py', source_kind: 'code_file', source_path: 'consumer2.py', label: 'consumer2.py', structural_kind: 'code_entity', layout_slot: { group: 0, depth: 0, order: 8 } },
+        { projection_id: 'p-rootdir', structural_ref: 'DIR::system', source_kind: 'code_directory', source_path: 'system', label: 'system', structural_kind: 'directory', layout_slot: { group: 0, depth: 0, order: 0 } },
+        { projection_id: 'p-subdir', structural_ref: 'DIR::system/core', source_kind: 'code_directory', source_path: 'system/core', label: 'core', structural_kind: 'directory', layout_slot: { group: 0, depth: 1, order: 1 } },
+        { projection_id: 'p-deep', canonical_ref: 'FILE::system/core/run.py', source_kind: 'code_file', source_path: 'system/core/run.py', label: 'run.py', structural_kind: 'code_entity', layout_slot: { group: 0, depth: 2, order: 2 } },
+        { projection_id: 'p-peer', canonical_ref: 'FILE::system/core/peer.py', source_kind: 'code_file', source_path: 'system/core/peer.py', label: 'peer.py', structural_kind: 'code_entity', layout_slot: { group: 0, depth: 2, order: 3 } },
       ],
       hierarchies: [{
         hierarchy_id: 'repository_structure', label: 'StructureTree', kind: 'structural', default: true,
         memberships: [
-          { member_ref: 'FILE::AIGMos.py', parent_ref: null, order: 0 },
-          { member_ref: 'DIR::system', parent_ref: null, order: 1 },
-          { member_ref: 'DIR::system/core', parent_ref: 'DIR::system', order: 2 },
-          { member_ref: 'FILE::system/core/run.py', parent_ref: 'DIR::system/core', order: 3 },
-          { member_ref: 'FILE::system/core/peer.py', parent_ref: 'DIR::system/core', order: 4 },
-          { member_ref: 'FILE::dep1.py', parent_ref: null, order: 5 },
-          { member_ref: 'FILE::dep2.py', parent_ref: null, order: 6 },
-          { member_ref: 'FILE::consumer1.py', parent_ref: null, order: 7 },
-          { member_ref: 'FILE::consumer2.py', parent_ref: null, order: 8 },
+          { member_ref: 'DIR::system', parent_ref: null, order: 0 },
+          { member_ref: 'DIR::system/core', parent_ref: 'DIR::system', order: 1 },
+          { member_ref: 'FILE::system/core/run.py', parent_ref: 'DIR::system/core', order: 2 },
+          { member_ref: 'FILE::system/core/peer.py', parent_ref: 'DIR::system/core', order: 3 },
         ],
       }],
     };
 
+    RepositoryProjectionScene.setProjectionRoot(model, 'p-rootdir');
     RepositoryProjectionScene.setHierarchyLevelCount(model, 1);
-    RepositoryProjectionScene.setSelectionDepth(model, 1);
-    runtime.state.activeProjectionId = 'p-entry';
-    runtime.state.selectedProjectionIds.clear();
-    runtime.state.selectedProjectionIds.add('p-entry');
-    const focus = RepositoryProjectionScene.dependencyFocus(model, 'p-entry');
-    const scene = RepositoryProjectionScene.buildScene(model);
-    const positions = Object.fromEntries(scene.nodes.map(node => [node.projection_id, node.position]));
+    const depthOne = RepositoryProjectionScene.buildScene(model).nodes.map(node => node.projection_id);
+    RepositoryProjectionScene.setHierarchyLevelCount(model, 2);
+    const depthTwoScene = RepositoryProjectionScene.buildScene(model);
+    const depthTwo = depthTwoScene.nodes.map(node => node.projection_id);
+    const positions = Object.fromEntries(depthTwoScene.nodes.map(node => [node.projection_id, node.position]));
     const left = RepositoryProjectionScene.hierarchyNavigationTarget(model, 'p-peer', 'left', { preview: true });
     const right = RepositoryProjectionScene.hierarchyNavigationTarget(model, 'p-deep', 'right', { preview: true });
     const up = RepositoryProjectionScene.hierarchyNavigationTarget(model, 'p-subdir', 'up', { preview: true });
     const down = RepositoryProjectionScene.hierarchyNavigationTarget(model, 'p-deep', 'down', { preview: true });
 
-    runtime.state.activeProjectionId = previousActive;
-    runtime.state.selectedProjectionIds.clear();
-    for (const id of previousSelected) runtime.state.selectedProjectionIds.add(id);
-
     return {
       hierarchyDepth: model.hierarchy_view.hierarchy_depth,
-      selectionDepth: model.hierarchy_view.selection_depth,
-      visibleIds: scene.nodes.map(node => node.projection_id),
-      focusIds: [...focus.ids],
-      upDepth: Object.fromEntries(focus.upDepthById),
-      downDepth: Object.fromEntries(focus.downDepthById),
+      hasSelectionDepth: Object.hasOwn(model.hierarchy_view, 'selection_depth'),
+      root: model.hierarchy_view.anchor_projection_id,
+      depthOne,
+      depthTwo,
       positions,
       left,
       right,
@@ -334,19 +310,12 @@ test('StructureTree hierarchy supports surgical depth, selection depth and four-
     };
   });
 
-  expect(result.hierarchyDepth).toBe(1);
-  expect(result.selectionDepth).toBe(1);
-  expect(result.focusIds).toContain('p-entry');
-  expect(result.focusIds).toContain('p-deep');
-  expect(result.focusIds).not.toContain('p-dep1');
-  expect(result.focusIds).toContain('p-consumer1');
-  expect(result.focusIds).toContain('p-consumer2');
-  expect(result.downDepth['p-consumer2']).toBe(2);
-  expect(result.upDepth['p-deep']).toBe(1);
-  expect(result.visibleIds).toContain('p-consumer2');
-  expect(result.visibleIds).toContain('p-deep');
-  expect(result.positions['p-deep'][1]).toBeGreaterThan(result.positions['p-entry'][1]);
-  expect(result.positions['p-consumer1'][1]).toBeLessThan(result.positions['p-entry'][1]);
+  expect(result.root).toBe('p-rootdir');
+  expect(result.hasSelectionDepth).toBe(false);
+  expect(result.depthOne.sort()).toEqual(['p-rootdir', 'p-subdir']);
+  expect(result.depthTwo.sort()).toEqual(['p-deep', 'p-peer', 'p-rootdir', 'p-subdir']);
+  expect(result.hierarchyDepth).toBe(2);
+  expect(result.positions['p-deep'][1]).toBeGreaterThan(result.positions['p-subdir'][1]);
   expect(result.left).toBe('p-deep');
   expect(result.right).toBe('p-peer');
   expect(result.up).toBe('p-deep');
