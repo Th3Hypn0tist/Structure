@@ -14,6 +14,8 @@ REQUIRED_CONTRACT_SCOPES = (
     "interaction",
     "projection",
     "runtime_view",
+    "reader",
+    "hierarchy",
 )
 
 PINNED_BASELINE = {

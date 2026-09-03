@@ -10,11 +10,21 @@ class ContractApiTests(unittest.TestCase):
         payload = current_contract_payload()
         self.assertEqual(
             set(payload["contracts"]),
-            {"application_architecture", "interaction", "projection", "runtime_view"},
+            {
+                "application_architecture",
+                "interaction",
+                "projection",
+                "runtime_view",
+                "reader",
+                "hierarchy",
+            },
         )
-        self.assertEqual(payload["index"]["version"], "1.1.0")
+        self.assertEqual(payload["index"]["version"], "1.2.0")
         self.assertEqual(payload["specification_set"]["version"], "1.1.0")
-        self.assertEqual(payload["specification_ref"], payload["contracts"]["interaction"]["specification_ref"])
+        self.assertEqual(
+            payload["specification_ref"],
+            payload["contracts"]["interaction"]["specification_ref"],
+        )
 
     def test_payload_does_not_expose_legacy_documents_as_contracts(self):
         payload = current_contract_payload()
