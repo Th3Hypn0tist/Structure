@@ -72,8 +72,8 @@ test('Repo Nodes, dependency sockets and colors use the shared Structure project
   });
 
   expect(result.nodeHalf).toEqual(result.expectedHalf);
-  expect(result.start[1]).toBeGreaterThan(result.dependencyCenter[1]);
-  expect(result.end[1]).toBeLessThan(result.dependentCenter[1]);
+  expect(result.start[1]).toBeGreaterThan(result.dependentCenter[1]);
+  expect(result.end[1]).toBeLessThan(result.dependencyCenter[1]);
   expect(result.repoColor).toEqual(result.authoredColor);
   expect(result.eventX).toBeLessThan(result.nodeX);
   expect(result.propX).toBeGreaterThan(result.nodeX);
