@@ -1,0 +1,89 @@
+from __future__ import annotations
+
+import unittest
+
+from server.repo_structure_tree import build_repo_structure_tree
+from server.structure_tree import repo_structure_tree_manifest
+
+
+class RepoStructureTreeTests(unittest.TestCase):
+    def test_repo_manifest_separates_transport_from_content_semantics(self):
+        tree = repo_structure_tree_manifest(
+            repo_id="repo:aigmos",
+            name="AIGMos",
+            transport="directory",
+            origin="/tmp/AIGMos",
+            paths=["AIGMos.py", "system/core.py", "spec/Runtime_CW.json"],
+        )
+        self.assertEqual(tree["kind"], "structure_tree")
+        self.assertEqual(tree["abstraction_kind"], "repo")
+        self.assertEqual(tree["source"]["transport"], "directory")
+        self.assertEqual(
+            {item["abstraction_id"] for item in tree["directory_abstractions"]},
+            {"DIR::system", "DIR::spec"},
+        )
+        self.assertEqual(
+            {item["entity_id"] for item in tree["file_entities"]},
+            {"FILE::AIGMos.py", "FILE::system/core.py", "FILE::spec/Runtime_CW.json"},
+        )
+
+    def test_mixed_repo_builds_one_structure_tree_and_derived_abstractions(self):
+        files = [
+            {
+                "path": "AIGMos.py",
+                "content": "from system.core import run\n\nif __name__ == '__main__':\n    run(None)\n",
+            },
+            {
+                "path": "system/core.py",
+                "content": "def run(ctx):\n    return ctx\n",
+            },
+            {
+                "path": "spec/Runtime_CW.json",
+                "content": '{"format":{"contract_format":"CANONICAL_CONTRACT"},"identity":{"id":"RUNTIME"},"entities":[]}',
+            },
+            {
+                "path": "README.md",
+                "content": "# Documentation\nCanonical specification notes.\n",
+            },
+        ]
+        model = build_repo_structure_tree(files, source_id="repo:aigmos")
+
+        self.assertEqual(model["adapter"], "structure-tree")
+        self.assertEqual(model["structure_tree"]["abstraction_kind"], "repo")
+        self.assertEqual(model["active_hierarchy_id"], "repository_structure")
+        self.assertTrue(model["projection_policy"]["structure_tree_is_repo_abstraction"])
+        self.assertTrue(model["projection_policy"]["mixed_repo_content_supported"])
+
+        semantic_nodes = [node for node in model["nodes"] if node.get("semantic_node")]
+        self.assertEqual(len(semantic_nodes), 4)
+        self.assertEqual(
+            {node["canonical_ref"] for node in semantic_nodes},
+            {
+                "FILE::AIGMos.py",
+                "FILE::system/core.py",
+                "FILE::spec/Runtime_CW.json",
+                "FILE::README.md",
+            },
+        )
+
+        directories = {
+            node.get("structural_ref")
+            for node in model["nodes"]
+            if node.get("is_abstraction") and node.get("abstraction_kind") == "directory"
+        }
+        self.assertEqual(directories, {"DIR::system", "DIR::spec"})
+
+        kinds = {item["abstraction_kind"] for item in model["derived_abstractions"]}
+        self.assertTrue({"code", "specification", "documentation", "cw"}.issubset(kinds))
+        for abstraction in model["derived_abstractions"]:
+            self.assertTrue(abstraction["maps_to_structure_tree"])
+            self.assertTrue(abstraction["abstraction_id"].startswith("ABSTRACTION::repo:aigmos::"))
+
+        dependencies = [link for link in model["links"] if link.get("link_kind") == "dependency"]
+        self.assertEqual(len(dependencies), 1)
+        self.assertEqual(dependencies[0]["source_entity_ref"], "FILE::AIGMos.py")
+        self.assertEqual(dependencies[0]["target_entity_ref"], "FILE::system/core.py")
+
+
+if __name__ == "__main__":
+    unittest.main()
