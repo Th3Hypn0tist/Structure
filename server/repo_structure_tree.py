@@ -145,7 +145,7 @@ def _add_non_code_files(model: dict[str, Any], files: list[dict[str, str]]) -> N
         })
 
 
-def _derived_abstractions(files: list[dict[str, str]]) -> list[dict[str, Any]]:
+def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[dict[str, Any]]:
     buckets: dict[str, list[str]] = {}
     for item in files:
         for classification in _classification(item["path"], item["content"]):
@@ -160,7 +160,7 @@ def _derived_abstractions(files: list[dict[str, str]]) -> list[dict[str, Any]]:
     result = []
     for kind, members in sorted(buckets.items()):
         result.append({
-            "abstraction_id": f"ABSTRACTION::{kind.upper()}",
+            "abstraction_id": f"ABSTRACTION::{source_id}::{kind.upper()}",
             "abstraction_kind": kind,
             "label": label.get(kind, kind.title()),
             "derived": True,
@@ -194,9 +194,8 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
         "source_id": source_id,
         "file_refs": sorted(_file_ref(item["path"]) for item in normalized),
     }
-    model["derived_abstractions"] = _derived_abstractions(normalized)
+    model["derived_abstractions"] = _derived_abstractions(source_id, normalized)
 
-    # Directory authority is computed over the complete mixed-content inventory.
     model = apply_directory_hierarchy_authority(model)
     model["adapter"] = "structure-tree"
     model["active_hierarchy_id"] = "repository_structure"
