@@ -5,8 +5,8 @@ import unittest
 from server.repository_projection_dispatch import build_repository_projection
 
 
-class CodebaseProjectionTests(unittest.TestCase):
-    def test_mixed_language_codebase_projects_files_dependencies_and_comments_without_promoting_functions_to_events(self):
+class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
+    def test_mixed_language_repo_projects_code_dependencies_and_comments_without_promoting_functions_to_events(self):
         projection = build_repository_projection(
             [
                 {
@@ -26,11 +26,13 @@ class CodebaseProjectionTests(unittest.TestCase):
                     "content": '"""Server module."""\n\n# Starts server\ndef run():\n    """Run application."""\n    return 1\n',
                 },
             ],
-            source_id="code:mixed-web",
+            source_id="repo:mixed-web",
         )
 
-        self.assertEqual(projection["adapter"], "pure-codebase")
-        self.assertEqual(projection["active_hierarchy_id"], "code_structure")
+        self.assertEqual(projection["adapter"], "structure-tree")
+        self.assertEqual(projection["structure_tree"]["abstraction_kind"], "repo")
+        self.assertEqual(projection["active_hierarchy_id"], "repository_structure")
+        self.assertEqual(projection["available_hierarchies"][0]["hierarchy_id"], "repository_structure")
         self.assertEqual(projection["summary"]["semantic_nodes"], 4)
         self.assertEqual(projection["summary"]["semantic_node_count"], 4)
         self.assertEqual(projection["summary"]["projected_nodes"], 4)
@@ -66,17 +68,22 @@ class CodebaseProjectionTests(unittest.TestCase):
             {"FILE::web/style.css", "FILE::web/app.js"},
         )
 
-        directories = [node for node in projection["nodes"] if node.get("source_kind") == "code_directory"]
+        directories = [node for node in projection["nodes"] if node.get("is_abstraction") and node.get("abstraction_kind") == "directory"]
+        self.assertTrue(directories)
         self.assertTrue(all(node.get("semantic_node") is False for node in directories))
         self.assertTrue(all(node.get("canonical_ref") is None for node in directories))
-        self.assertTrue(projection["projection_policy"]["directory_is_structural_hierarchy"])
-        self.assertFalse(projection["projection_policy"]["directory_is_semantic_node"])
+        self.assertTrue(projection["projection_policy"]["directory_is_abstraction"])
+        self.assertTrue(projection["projection_policy"]["structure_tree_is_repo_abstraction"])
         self.assertFalse(projection["projection_policy"]["function_is_event_property"])
         self.assertTrue(projection["projection_policy"]["event_requires_trigger_evidence"])
         self.assertTrue(projection["projection_policy"]["event_target_required"])
         self.assertTrue(projection["projection_policy"]["target_lang_is_per_file"])
         self.assertTrue(projection["projection_policy"]["comments_are_descriptive_evidence"])
         self.assertTrue(projection["projection_policy"]["hierarchy_membership_does_not_duplicate_nodes"])
+
+        code_abstraction = next(item for item in projection["derived_abstractions"] if item["abstraction_kind"] == "code")
+        self.assertEqual(len(code_abstraction["member_refs"]), 4)
+        self.assertTrue(code_abstraction["maps_to_structure_tree"])
 
     def test_method_qualification_and_external_import_are_preserved_without_inventing_nodes(self):
         projection = build_repository_projection(
@@ -90,7 +97,7 @@ class CodebaseProjectionTests(unittest.TestCase):
                     "content": "from system.core.parser import Parser\nimport requests\n\nclass EventRuntime:\n    def dispatch_event(self):\n        return Parser().parse()\n",
                 },
             ],
-            source_id="code:reader-rules",
+            source_id="repo:reader-rules",
         )
 
         files = {
@@ -124,8 +131,8 @@ class CodebaseProjectionTests(unittest.TestCase):
         self.assertEqual(len(semantic_nodes), 2)
         self.assertEqual(projection["summary"]["semantic_node_count"], 2)
         self.assertEqual(projection["summary"]["hierarchies"], 1)
-        self.assertEqual(projection["active_hierarchy_id"], "code_structure")
-        self.assertEqual(projection["available_hierarchies"][0]["hierarchy_id"], "code_structure")
+        self.assertEqual(projection["active_hierarchy_id"], "repository_structure")
+        self.assertEqual(projection["available_hierarchies"][0]["hierarchy_id"], "repository_structure")
 
     def test_external_trigger_creates_event_with_target_while_normal_calls_remain_interfaces_and_data_flow(self):
         projection = build_repository_projection(
@@ -151,7 +158,7 @@ class CodebaseProjectionTests(unittest.TestCase):
                     "content": "from bootstrap import build_ctx\nfrom core import run\n\nctx = build_ctx()\nrun(ctx)\n",
                 },
             ],
-            source_id="code:semantic-reader",
+            source_id="repo:semantic-reader",
         )
 
         files = {
