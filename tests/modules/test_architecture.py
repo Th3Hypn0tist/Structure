@@ -166,6 +166,13 @@ class ArchitectureTests(unittest.TestCase):
         for token in ("drawSceneText3D('Event in'", "drawSceneText3D('Event out'", "row.inAnchor", "row.outAnchor", "propsCenter[1]"):
             self.assertNotIn(token, causal)
 
+    def test_generic_link_sockets_ignore_side_property_panel_geometry(self):
+        links = source("link_projection.js")
+        self.assertNotIn("propertyGroups", links)
+        self.assertNotIn("propsListLayout", links)
+        self.assertNotIn("propertyBoxBottom", links)
+        self.assertIn("placeRow(entity, typed.bottom, entity.position[1] - nodeHalfSize() - gap)", links)
+
     def test_structuretree_hierarchy_requires_explicit_membership_evidence(self):
         repository = source("repository_projection_scene.js")
         self.assertIn("return explicitHierarchyIndex(model, activeHierarchy(model));", repository)
