@@ -1,6 +1,7 @@
-// Selectable hierarchy projection over mounted source models.
+// Projection Abstraction controls over mounted StructureTree sources.
+// Hierarchy, root and depth belong to the Projection; selection is independent.
 import {
-  SDOM, $, status, assertWorkspace, state, service, clearSelection,
+  SDOM, $, status, assertWorkspace, state, service,
 } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
@@ -9,91 +10,57 @@ import { RepositoryProjectionScene } from './repository_projection_scene.js';
 let observedSignature = '';
 let selector = null;
 let sourceLabel = null;
-let levelSelector = null;
-let selectionDepthSelector = null;
+let depthSelector = null;
+let detachButton = null;
 let upButton = null;
 let downButton = null;
 let leftButton = null;
 let rightButton = null;
 
-function hierarchyDefinitions(model) {
-  return RepositoryProjectionScene.hierarchyDefinitions(model);
-}
-
-function mountedSourceModels() {
-  const workspaceSources = service('workspaceSources', false);
-  if (!workspaceSources || !state.workspace) return [];
-  const descriptors = assertWorkspace().sources;
-  return descriptors
-    .map(source => ({ source, model: workspaceSources.projections.get(source.id) }))
-    .filter(item => item.source.visible && item.model && hierarchyDefinitions(item.model).length);
-}
-
-function modelContainingProjection(projectionId) {
-  if (!projectionId) return null;
-  return mountedSourceModels().find(({ model }) =>
-    Array.isArray(model.nodes) && model.nodes.some(node => node?.projection_id === projectionId)
-  ) || null;
-}
-
+function workspaceSources() { return service('workspaceSources', false); }
+function activeContext() { return workspaceSources()?.activeProjectionContext() || null; }
 function activeSourceModel() {
-  return modelContainingProjection(state.activeProjectionId) || mountedSourceModels()[0] || null;
+  const context = activeContext();
+  if (!context?.instance || !context?.model) return null;
+  const source = assertWorkspace().sources.find(item => item.id === context.instance.source_id) || null;
+  return { source, model: context.model, instance: context.instance, node: context.node, scene: context.scene };
 }
+function hierarchyDefinitions(model) { return RepositoryProjectionScene.hierarchyDefinitions(model); }
 
 function signatureFor(item) {
   if (!item) return '';
   const defs = hierarchyDefinitions(item.model);
-  const view = RepositoryProjectionScene.hierarchyView(item.model);
   return [
-    item.source.id,
-    item.model.active_hierarchy_id || view?.hierarchy_id || '',
-    view?.start_level ?? '',
-    view?.hierarchy_depth ?? 'all',
-    view?.selection_depth ?? 'all',
+    item.instance.id,
+    item.instance.hierarchy_id,
+    item.instance.root_projection_id,
+    item.instance.depth ?? 'all',
     state.activeProjectionId || '',
     ...defs.map(def => `${def.hierarchy_id}:${def.label}`),
   ].join('|');
 }
 
-function selectProjection(model, projectionId) {
-  if (!projectionId) return false;
-  const node = model.nodes.find(item => item?.projection_id === projectionId);
-  if (!node) return false;
-  clearSelection();
-  state.selectedProjectionIds.clear();
-  state.selectedProjectionIds.add(projectionId);
-  state.activeProjectionId = projectionId;
-  StructureRenderBatch.invalidate(`hierarchy_navigation:${projectionId}`);
-  status(`hierarchy selection · ${node.canonical_ref || node.structural_ref || node.label || projectionId}`);
-  observedSignature = '';
-  return true;
-}
-
 function navigationTarget(item, direction) {
   if (!item) return null;
-  let current = state.activeProjectionId;
-  if (!current || !item.model.nodes.some(node => node?.projection_id === current)) {
-    current = RepositoryProjectionScene.defaultHierarchyAnchor(item.model);
-  }
-  if (!current) return null;
-  return RepositoryProjectionScene.hierarchyNavigationTarget(item.model, current, direction);
+  return workspaceSources().navigateProjectionRoot(item.instance.id, direction, true);
 }
-
 function navigate(direction) {
   const item = activeSourceModel();
   if (!item) return false;
-  const target = navigationTarget(item, direction);
+  const target = workspaceSources().navigateProjectionRoot(item.instance.id, direction, false);
   if (!target) {
     const missing = {
       up: 'child',
       down: 'parent',
-      left: 'previous node on this hierarchy level',
-      right: 'next node on this hierarchy level',
+      left: 'previous sibling',
+      right: 'next sibling',
     }[direction];
-    status(`hierarchy · no ${missing} from current selection`);
+    status(`Projection · no ${missing} from current root`);
     return false;
   }
-  return selectProjection(item.model, target);
+  observedSignature = '';
+  status(`Projection root · ${target}`);
+  return true;
 }
 
 function updateNavigationButtons(item) {
@@ -105,25 +72,19 @@ function updateNavigationButtons(item) {
     rightButton.disabled = true;
     return;
   }
-  let current = state.activeProjectionId;
-  if (!current || !item.model.nodes.some(node => node?.projection_id === current)) current = RepositoryProjectionScene.defaultHierarchyAnchor(item.model);
-  if (!current) {
-    upButton.disabled = true;
-    downButton.disabled = true;
-    leftButton.disabled = true;
-    rightButton.disabled = true;
-    return;
-  }
-  upButton.disabled = !RepositoryProjectionScene.hierarchyNavigationTarget(item.model, current, 'up', { preview: true });
-  downButton.disabled = !RepositoryProjectionScene.hierarchyNavigationTarget(item.model, current, 'down', { preview: true });
-  leftButton.disabled = !RepositoryProjectionScene.hierarchyNavigationTarget(item.model, current, 'left', { preview: true });
-  rightButton.disabled = !RepositoryProjectionScene.hierarchyNavigationTarget(item.model, current, 'right', { preview: true });
+  upButton.disabled = !navigationTarget(item, 'up');
+  downButton.disabled = !navigationTarget(item, 'down');
+  leftButton.disabled = !navigationTarget(item, 'left');
+  rightButton.disabled = !navigationTarget(item, 'right');
 }
 
 function options(values, includeAll = true) {
   const result = values.map(value => SDOM.option(String(value), String(value)));
   if (includeAll) result.push(SDOM.option('all', 'All'));
   return result;
+}
+function ensureOption(select, value) {
+  if (![...select.options].some(option => option.value === value)) select.appendChild(SDOM.option(value, value));
 }
 
 function installUi() {
@@ -133,30 +94,29 @@ function installUi() {
     id: 'activeHierarchySource',
     className: 'muted',
     text: '',
-    title: 'Source whose hierarchy projection is active',
+    title: 'Active Projection Abstraction instance',
   });
   selector = SDOM.select({
     id: 'activeHierarchySelector',
-    title: 'Select hierarchy projection for the active mounted source',
+    title: 'Hierarchy used by the active Projection Abstraction',
     disabled: true,
   });
-  levelSelector = SDOM.select({
+  depthSelector = SDOM.select({
     id: 'hierarchyLevelCount',
-    title: 'Hierarchy depth shown below the selected node, or root window when nothing is selected',
+    title: 'Projection depth from its current root',
     disabled: true,
   });
-  levelSelector.replaceChildren(...options([1, 2, 3, 4, 5, 6, 8]));
-  selectionDepthSelector = SDOM.select({
-    id: 'selectionDepth',
-    title: 'Dependency generations shown upward from the selected node; downstream dependents remain fully visible',
-    disabled: true,
+  depthSelector.replaceChildren(...options([1, 2, 3, 4, 5, 6, 8]));
+  detachButton = SDOM.button('Detach Projection', {
+    id: 'detachProjection',
+    title: 'Create a new depth-1 Projection Abstraction rooted at the selected node',
   });
-  selectionDepthSelector.replaceChildren(...options([1, 2, 3, 4, 5, 6, 8, 10]));
+  detachButton.disabled = true;
 
-  leftButton = SDOM.button('←', { id: 'hierarchyLeft', title: 'Move selection to previous node on the same hierarchy level' });
-  upButton = SDOM.button('↑', { id: 'hierarchyUp', title: 'Move selection one hierarchy level deeper' });
-  downButton = SDOM.button('↓', { id: 'hierarchyDown', title: 'Move selection one hierarchy level toward root' });
-  rightButton = SDOM.button('→', { id: 'hierarchyRight', title: 'Move selection to next node on the same hierarchy level' });
+  leftButton = SDOM.button('←', { id: 'hierarchyLeft', title: 'Use previous sibling as Projection root' });
+  upButton = SDOM.button('↑', { id: 'hierarchyUp', title: 'Use child as Projection root' });
+  downButton = SDOM.button('↓', { id: 'hierarchyDown', title: 'Use parent as Projection root' });
+  rightButton = SDOM.button('→', { id: 'hierarchyRight', title: 'Use next sibling as Projection root' });
   leftButton.disabled = true;
   upButton.disabled = true;
   downButton.disabled = true;
@@ -164,12 +124,12 @@ function installUi() {
 
   const wrapper = SDOM.h('span', {
     id: 'activeHierarchyControl',
-    title: 'Hierarchy and dependency focus are projection-only controls; canonical semantics remain unchanged.',
+    title: 'Projection Abstraction controls: hierarchy, root and depth.',
   }, [
     SDOM.h('label', {}, ['Hierarchy ', selector]),
     sourceLabel,
-    SDOM.h('label', {}, [' · Hierarchy depth ', levelSelector]),
-    SDOM.h('label', {}, [' · Select depth ', selectionDepthSelector]),
+    SDOM.h('label', {}, [' · Depth ', depthSelector]),
+    detachButton,
     leftButton,
     upButton,
     downButton,
@@ -180,36 +140,23 @@ function installUi() {
   selector.onchange = () => {
     const item = activeSourceModel();
     if (!item) return;
-    const hierarchyId = selector.value;
-    const available = new Set(hierarchyDefinitions(item.model).map(def => def.hierarchy_id));
-    if (!available.has(hierarchyId)) throw new Error(`hierarchy is not available for ${item.source.id}: ${hierarchyId}`);
-    item.model.active_hierarchy_id = hierarchyId;
-    item.model.hierarchy_view = null;
-    state.selectedProjectionIds.clear();
-    state.activeProjectionId = null;
-    StructureRenderBatch.invalidate(`hierarchy_changed:${item.source.id}:${hierarchyId}`);
+    workspaceSources().setProjectionHierarchy(item.instance.id, selector.value);
     observedSignature = '';
-    status(`hierarchy · ${item.source.name || item.source.id} · ${hierarchyId}`);
+    status(`Projection hierarchy · ${selector.value}`);
   };
-
-  levelSelector.onchange = () => {
+  depthSelector.onchange = () => {
     const item = activeSourceModel();
     if (!item) return;
-    const value = levelSelector.value === 'all' ? null : Number(levelSelector.value);
-    RepositoryProjectionScene.setHierarchyLevelCount(item.model, value);
-    StructureRenderBatch.invalidate(`hierarchy_depth:${item.source.id}:${levelSelector.value}`);
+    const value = depthSelector.value === 'all' ? null : Number(depthSelector.value);
+    workspaceSources().setProjectionDepth(item.instance.id, value);
     observedSignature = '';
-    status(`hierarchy depth · ${levelSelector.value}`);
+    status(`Projection depth · ${depthSelector.value}`);
   };
-
-  selectionDepthSelector.onchange = () => {
+  detachButton.onclick = () => {
     const item = activeSourceModel();
-    if (!item) return;
-    const value = selectionDepthSelector.value === 'all' ? null : Number(selectionDepthSelector.value);
-    RepositoryProjectionScene.setSelectionDepth(item.model, value);
-    StructureRenderBatch.invalidate(`selection_depth:${item.source.id}:${selectionDepthSelector.value}`);
+    if (!item?.node) return;
+    workspaceSources().detachProjectionFromNode(item.node);
     observedSignature = '';
-    status(`select depth · ${selectionDepthSelector.value}`);
   };
 
   leftButton.onclick = () => navigate('left');
@@ -218,7 +165,7 @@ function installUi() {
   rightButton.onclick = () => navigate('right');
 
   window.addEventListener('keydown', event => {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const target = event.target;
     if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
     const direction = {
@@ -235,10 +182,6 @@ function installUi() {
   refreshSelector();
 }
 
-function ensureOption(select, value) {
-  if (![...select.options].some(option => option.value === value)) select.appendChild(SDOM.option(value, value));
-}
-
 function refreshSelector() {
   if (!selector) return;
   const item = activeSourceModel();
@@ -248,9 +191,9 @@ function refreshSelector() {
 
   if (!item) {
     selector.disabled = true;
-    selector.replaceChildren(SDOM.option('', 'No hierarchy'));
-    levelSelector.disabled = true;
-    selectionDepthSelector.disabled = true;
+    selector.replaceChildren(SDOM.option('', 'No Projection'));
+    depthSelector.disabled = true;
+    detachButton.disabled = true;
     sourceLabel.textContent = '';
     updateNavigationButtons(null);
     return;
@@ -258,24 +201,18 @@ function refreshSelector() {
 
   const defs = hierarchyDefinitions(item.model);
   selector.replaceChildren(...defs.map(def => SDOM.option(def.hierarchy_id, def.label)));
-  const fallback = defs.find(def => def.default)?.hierarchy_id || defs[0]?.hierarchy_id || '';
-  const active = defs.some(def => def.hierarchy_id === item.model.active_hierarchy_id)
-    ? item.model.active_hierarchy_id
-    : fallback;
-  if (active && item.model.active_hierarchy_id !== active) item.model.active_hierarchy_id = active;
-  selector.value = active;
+  ensureOption(selector, item.instance.hierarchy_id);
+  selector.value = item.instance.hierarchy_id;
   selector.disabled = defs.length <= 1;
-  sourceLabel.textContent = ` · ${item.source.name || item.source.id}`;
 
-  const view = RepositoryProjectionScene.hierarchyView(item.model);
-  const hierarchyValue = view.hierarchy_depth === null ? 'all' : String(view.hierarchy_depth);
-  const selectionValue = view.selection_depth === null ? 'all' : String(view.selection_depth);
-  ensureOption(levelSelector, hierarchyValue);
-  ensureOption(selectionDepthSelector, selectionValue);
-  levelSelector.value = hierarchyValue;
-  selectionDepthSelector.value = selectionValue;
-  levelSelector.disabled = false;
-  selectionDepthSelector.disabled = false;
+  const depthValue = item.instance.depth === null ? 'all' : String(item.instance.depth);
+  ensureOption(depthSelector, depthValue);
+  depthSelector.value = depthValue;
+  depthSelector.disabled = false;
+  detachButton.disabled = !item.node;
+
+  const sourceName = item.source?.name || item.instance.source_id;
+  sourceLabel.textContent = ` · ${sourceName} · ${item.instance.detached ? 'detached' : 'primary'}`;
   updateNavigationButtons(item);
 }
 
@@ -288,5 +225,4 @@ export const HierarchySelector = Object.freeze({
   refreshSelector,
   navigate,
   navigationTarget,
-  selectProjection,
 });
