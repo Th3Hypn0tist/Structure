@@ -27,6 +27,15 @@ def _safe_path(value: Any) -> str:
     return str(path)
 
 
+def _safe_source_id(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise RepositoryProjectionError("repo projection requires non-empty source_id")
+    source_id = value.strip()
+    if len(source_id) > 160 or any(character not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._:-" for character in source_id):
+        raise RepositoryProjectionError("repo source_id contains unsupported characters")
+    return source_id
+
+
 def _id(source_id: str, kind: str, value: str) -> str:
     digest = hashlib.sha256(f"{kind}:{value}".encode("utf-8")).hexdigest()[:20]
     return f"source:{source_id}:{kind}:{digest}"
@@ -170,9 +179,36 @@ def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[d
     return result
 
 
+def _normalize_structure_hierarchy(model: dict[str, Any]) -> None:
+    hierarchy_id = "repository_structure"
+    model["active_hierarchy_id"] = hierarchy_id
+    model["directory_hierarchy_id"] = hierarchy_id
+    if model.get("hierarchies"):
+        authoritative = model["hierarchies"][0]
+        authoritative["hierarchy_id"] = hierarchy_id
+        authoritative["label"] = "StructureTree"
+        authoritative["default"] = True
+        for membership in authoritative.get("memberships", []):
+            old_id = str(membership.get("membership_id") or "")
+            suffix = old_id.split("::", 1)[1] if "::" in old_id else str(membership.get("member_ref") or "")
+            membership["membership_id"] = f"{hierarchy_id}::{suffix}"
+    for link in model.get("links", []):
+        if isinstance(link, dict) and link.get("link_kind") == "hierarchy":
+            link["hierarchy_id"] = hierarchy_id
+    model["available_hierarchies"] = [
+        {
+            "hierarchy_id": hierarchy.get("hierarchy_id"),
+            "label": hierarchy.get("label") or hierarchy.get("hierarchy_id"),
+            "kind": hierarchy.get("kind"),
+            "default": bool(hierarchy.get("default")),
+        }
+        for hierarchy in model.get("hierarchies", [])
+        if isinstance(hierarchy, dict) and hierarchy.get("hierarchy_id")
+    ]
+
+
 def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
-    if not isinstance(source_id, str) or not source_id.strip():
-        raise RepositoryProjectionError("repo projection requires non-empty source_id")
+    source_id = _safe_source_id(source_id)
     normalized, skipped = _normalize_files(files)
     code_files = [item for item in normalized if PurePosixPath(item["path"]).suffix.lower() in CODE_SUFFIXES]
 
@@ -196,17 +232,10 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
     }
     model["derived_abstractions"] = _derived_abstractions(source_id, normalized)
 
+    # Directory authority is computed over the complete mixed-content inventory.
     model = apply_directory_hierarchy_authority(model)
     model["adapter"] = "structure-tree"
-    model["active_hierarchy_id"] = "repository_structure"
-    if model.get("hierarchies"):
-        model["hierarchies"][0]["hierarchy_id"] = "repository_structure"
-        model["hierarchies"][0]["label"] = "StructureTree"
-        for membership in model["hierarchies"][0].get("memberships", []):
-            membership["membership_id"] = membership["membership_id"].replace("code_structure::", "repository_structure::")
-    for link in model.get("links", []):
-        if isinstance(link, dict) and link.get("link_kind") == "hierarchy":
-            link["hierarchy_id"] = "repository_structure"
+    _normalize_structure_hierarchy(model)
 
     policy = model.setdefault("projection_policy", {})
     policy.update({
@@ -222,8 +251,11 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
         "loaded_files": len(normalized),
         "skipped_files": len(skipped),
         "semantic_nodes": len(normalized),
+        "semantic_node_count": len(normalized),
         "projected_nodes": len(normalized),
+        "rendered_objects": len(model.get("nodes", [])),
         "derived_abstractions": len(model["derived_abstractions"]),
+        "hierarchies": len(model.get("hierarchies", [])),
         "content_classification": {
             abstraction["abstraction_kind"]: len(abstraction["member_refs"])
             for abstraction in model["derived_abstractions"]
