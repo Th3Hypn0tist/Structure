@@ -1,4 +1,4 @@
-// Generic projection visibility policy.
+// Generic projection visibility policy shared by authored and imported projections.
 import {
   SDOM, state, $, status, assertWorkspace, viewSettings, rulesetMap, colorSpaceMap,
   linkProperties, entityForCanonicalRef, registerService, maybeService,
@@ -16,13 +16,22 @@ function setLinkTypeVisible(linkType, visible) {
   if (visible) delete hidden[linkType];
   else hidden[linkType] = true;
 }
+function isProjectedLinkVisible(linkType, rulesetRef = null) {
+  const settings = projectionVisibilitySettings();
+  if (GENERIC_EXCLUDED_LINK_TYPES.has(linkType)) return Boolean(settings.event_routes_visible);
+  if (!isLinkTypeVisible(linkType)) return false;
+  if (settings.ruleset_ref === 'ALL') return true;
+  if (rulesetRef) return rulesetRef === settings.ruleset_ref;
+  const selected = rulesetMap().get(settings.ruleset_ref);
+  return Boolean(selected && selected.link_type_ref === linkType);
+}
 function activeLinkProperties() {
   const grouped = new Map();
   const selectedRuleset = projectionVisibilitySettings().ruleset_ref;
   for (const item of linkProperties()) {
     const property = item.property;
     const linkType = property.value.link_type_ref;
-    if (GENERIC_EXCLUDED_LINK_TYPES.has(linkType) || !isLinkTypeVisible(linkType)) continue;
+    if (GENERIC_EXCLUDED_LINK_TYPES.has(linkType) || !isProjectedLinkVisible(linkType, property.ruleset_ref)) continue;
     if (selectedRuleset !== 'ALL' && property.ruleset_ref !== selectedRuleset) continue;
     const parentEntity = entityForCanonicalRef(property.value.parent_ref);
     const childEntity = entityForCanonicalRef(property.value.child_ref);
@@ -99,6 +108,9 @@ function syncEventRouteVisibility() {
 const ProjectionVisibility = Object.freeze({
   activeLinkProperties,
   visibleEntityIds,
+  isLinkTypeVisible,
+  setLinkTypeVisible,
+  isProjectedLinkVisible,
   renderControls: renderProjectionControls,
   syncEventRouteVisibility,
   resetEventProjection,
@@ -107,4 +119,8 @@ const ProjectionVisibility = Object.freeze({
 registerService('projection', ProjectionVisibility);
 window.addEventListener('load', () => $('#resetEvents').addEventListener('click', resetEventProjection), { once: true });
 
-export { ProjectionVisibility, activeLinkProperties, visibleEntityIds, renderProjectionControls, syncEventRouteVisibility };
+export {
+  ProjectionVisibility, activeLinkProperties, visibleEntityIds,
+  isLinkTypeVisible, setLinkTypeVisible, isProjectedLinkVisible,
+  renderProjectionControls, syncEventRouteVisibility,
+};
