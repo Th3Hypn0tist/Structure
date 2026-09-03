@@ -9,6 +9,7 @@ from server.aigmos_coverage_projection import apply_coverage_sweep_abstraction_e
 from server.aigmos_repository_adapter import MAIN_ABSTRACTION_MAP_ID, build_aigmos_repository_projection
 from server.codebase_comment_projection import apply_code_comment_evidence
 from server.codebase_event_projection import finalize_codebase_event_projection
+from server.codebase_literal_entity_projection import apply_codebase_literal_entity_projection
 from server.codebase_marker_projection import apply_codebase_marker_bindings
 from server.codebase_projection import CODE_SUFFIXES, build_codebase_projection
 from server.codebase_reader_rules import apply_codebase_cw_reader_rules
@@ -309,6 +310,47 @@ def _semantic_spec_projection(source_id: str, normalized: list[dict[str, str]]) 
     return _bind_semantic_projection_to_structure_tree(wrapper, spec_files)
 
 
+def _demote_implementation_dependency_evidence(model: dict[str, Any]) -> None:
+    """Keep observed imports/includes as evidence without manufacturing CW dependency truth."""
+    evidence: list[dict[str, Any]] = []
+    retained: list[dict[str, Any]] = []
+    for link in model.get("links", []):
+        if not isinstance(link, dict):
+            continue
+        if link.get("link_kind") == "dependency" and link.get("dependency_type") == "import":
+            evidence.append({
+                "evidence_id": link.get("projection_id"),
+                "source_entity_ref": link.get("source_entity_ref"),
+                "target_entity_ref": link.get("target_entity_ref"),
+                "import_kind": link.get("import_kind"),
+                "import_spec": link.get("import_spec"),
+                "line": link.get("line"),
+                "provenance": link.get("provenance"),
+                "evidence_kind": "implementation_import",
+                "canonical_dependency_status": "UNRESOLVED",
+            })
+            continue
+        retained.append(link)
+    model["links"] = retained
+
+    unresolved = model.pop("unresolved_dependencies", [])
+    unresolved_evidence = [
+        {
+            **item,
+            "evidence_kind": "implementation_import",
+            "canonical_dependency_status": "UNRESOLVED",
+        }
+        for item in unresolved
+        if isinstance(item, dict)
+    ]
+    model["implementation_dependency_evidence"] = [*evidence, *unresolved_evidence]
+    model.setdefault("projection_policy", {}).update({
+        "implementation_import_is_not_canonical_dependency": True,
+        "implementation_import_may_validate_canonical_dependency": True,
+        "missing_canonical_dependency_remains_unresolved": True,
+    })
+
+
 def _normalize_structure_hierarchy(model: dict[str, Any]) -> None:
     hierarchy_id = "repository_structure"
     authority = "highest_structural_truth_within_structure_tree"
@@ -351,6 +393,7 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
         model = apply_codebase_semantic_analysis(model, code_files)
         model = finalize_codebase_event_projection(model)
         model = apply_codebase_marker_bindings(model, code_files)
+        _demote_implementation_dependency_evidence(model)
         model["adapter"] = "structure-tree"
     else:
         model = _empty_model(source_id)
@@ -369,7 +412,12 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
     model["derived_abstractions"] = _derived_abstractions(source_id, normalized)
     spec_projection = _semantic_spec_projection(source_id, normalized)
     model["semantic_projections"] = [spec_projection] if spec_projection else []
+
+    # Physical organization is established first. Explicit code-authored Entity
+    # declarations are then attached beneath their exact FILE Entity; they never
+    # replace FILE identity or DIR hierarchy truth.
     model = apply_directory_hierarchy_authority(model)
+    model = apply_codebase_literal_entity_projection(model, code_files)
     model["adapter"] = "structure-tree"
     _normalize_structure_hierarchy(model)
     model.setdefault("projection_policy", {}).update({
@@ -382,19 +430,23 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
         "semantic_reader_projection_does_not_replace_structure_tree": True,
         "semantic_projection_mapping_requires_explicit_file_evidence": True,
         "content_classification_is_evidence_based": True,
+        "wrong_layer_semantic_inference_is_forbidden": True,
+        "unresolved_truth_preferred_over_inferred_fiction": True,
     })
     summary = model.setdefault("summary", {})
+    semantic_count = sum(1 for node in model.get("nodes", []) if isinstance(node, dict) and node.get("semantic_node"))
     summary.update({
         "selected_files": len(files) if isinstance(files, list) else 0,
         "loaded_files": len(normalized),
         "skipped_files": len(skipped),
-        "semantic_nodes": len(normalized),
-        "semantic_node_count": len(normalized),
-        "projected_nodes": len(normalized),
+        "semantic_nodes": semantic_count,
+        "semantic_node_count": semantic_count,
+        "projected_nodes": len(model.get("nodes", [])),
         "rendered_objects": len(model.get("nodes", [])),
         "derived_abstractions": len(model["derived_abstractions"]),
         "semantic_projections": len(model["semantic_projections"]),
         "hierarchies": len(model.get("hierarchies", [])),
+        "implementation_dependency_evidence": len(model.get("implementation_dependency_evidence", [])),
         "content_classification": {
             abstraction["abstraction_kind"]: len(abstraction["member_refs"])
             for abstraction in model["derived_abstractions"]
