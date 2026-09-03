@@ -5,6 +5,7 @@ import {
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 import { RepositoryProjectionScene } from './repository_projection_scene.js';
+import { RepositoryProjectionRenderer } from './repository_projection_renderer.js';
 import { ProjectionVisibility } from './projection_visibility.js';
 import { project, viewProjection } from './scene_view.js';
 import { reportStructureError } from './ui_shell.js';
@@ -182,7 +183,7 @@ function drawSources() {
     const model = projections.get(source.id);
     if (!source.visible || !model) continue;
     const scene = RepositoryProjectionScene.buildScene(model, groupOffset);
-    RepositoryProjectionScene.drawScene(applySharedProjectionVisibility(scene));
+    RepositoryProjectionRenderer.drawScene(applySharedProjectionVisibility(scene));
     groupOffset += Math.max(1, model.files?.length || 1) + 2;
   }
 }
