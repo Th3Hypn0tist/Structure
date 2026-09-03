@@ -53,12 +53,17 @@ def _file_ref(path: str) -> str:
     return f"FILE::{path}"
 
 
-def _json_contract_format(content: str) -> str | None:
+def _json_document(content: str) -> dict[str, Any] | None:
     try:
         value = json.loads(content)
     except json.JSONDecodeError:
         return None
-    if not isinstance(value, dict):
+    return value if isinstance(value, dict) else None
+
+
+def _json_contract_format(content: str) -> str | None:
+    value = _json_document(content)
+    if value is None:
         return None
     format_block = value.get("format")
     if not isinstance(format_block, dict):
@@ -67,15 +72,33 @@ def _json_contract_format(content: str) -> str | None:
     return contract_format if isinstance(contract_format, str) and contract_format else None
 
 
+def _json_is_explicit_specification(content: str) -> bool:
+    """Use explicit structural metadata, never filename/prose keyword guessing."""
+    value = _json_document(content)
+    if value is None:
+        return False
+    if _json_contract_format(content) is not None:
+        return True
+    source_role = value.get("source_role")
+    if isinstance(source_role, str) and source_role:
+        return True
+    identity = value.get("identity")
+    if isinstance(identity, dict):
+        identity_type = identity.get("type")
+        if isinstance(identity_type, str) and identity_type:
+            return True
+    return False
+
+
 def _classification(path: str, content: str) -> list[str]:
-    """Classify only from explicit file/format evidence; never prose keywords."""
+    """Classify only from file kind and explicit structured metadata evidence."""
     suffix = PurePosixPath(path).suffix.lower()
     result: list[str] = []
     if suffix in CODE_SUFFIXES:
         result.append("code")
     elif suffix == ".json":
         contract_format = _json_contract_format(content)
-        if contract_format is not None:
+        if _json_is_explicit_specification(content):
             result.append("specification")
             if contract_format == "CANONICAL_CONTRACT":
                 result.append("cw")
@@ -210,46 +233,30 @@ def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[d
 
 
 def _semantic_spec_projection(source_id: str, normalized: list[dict[str, str]]) -> dict[str, Any] | None:
-    spec_files = [
-        item for item in normalized
-        if "specification" in _classification(item["path"], item["content"])
-    ]
+    spec_files = [item for item in normalized if "specification" in _classification(item["path"], item["content"])]
     if not spec_files:
         return None
     tuples = [(item["path"], item["content"]) for item in spec_files]
-    aigmos = build_aigmos_repository_projection(
-        tuples,
-        source_id=source_id,
-        selected_files=len(spec_files),
-        skipped=[],
-    )
+    aigmos = build_aigmos_repository_projection(tuples, source_id=source_id, selected_files=len(spec_files), skipped=[])
     if aigmos is not None:
         projection = apply_coverage_sweep_abstraction_evidence(aigmos, tuples)
-        return {
-            "projection_kind": "specification",
-            "reader": "aigmos-abstraction-coverage-sweep",
-            "maps_to_structure_tree": True,
-            "model": projection,
-        }
+        return {"projection_kind": "specification", "reader": "aigmos-abstraction-coverage-sweep", "maps_to_structure_tree": True, "model": projection}
     generic = build_generic_spec_projection(spec_files, source_id=source_id)
-    return {
-        "projection_kind": "specification",
-        "reader": "generic-specification",
-        "maps_to_structure_tree": True,
-        "model": generic,
-    }
+    return {"projection_kind": "specification", "reader": "generic-specification", "maps_to_structure_tree": True, "model": generic}
 
 
 def _normalize_structure_hierarchy(model: dict[str, Any]) -> None:
     hierarchy_id = "repository_structure"
+    authority = "highest_structural_truth_within_structure_tree"
     model["active_hierarchy_id"] = hierarchy_id
     model["directory_hierarchy_id"] = hierarchy_id
+    model["directory_hierarchy_authority"] = authority
     if model.get("hierarchies"):
         authoritative = model["hierarchies"][0]
         authoritative["hierarchy_id"] = hierarchy_id
         authoritative["label"] = "StructureTree"
         authoritative["default"] = True
-        authoritative["authority"] = "highest_structural_truth_within_structure_tree"
+        authoritative["authority"] = authority
         for membership in authoritative.get("memberships", []):
             old_id = str(membership.get("membership_id") or "")
             suffix = old_id.split("::", 1)[1] if "::" in old_id else str(membership.get("member_ref") or "")
@@ -258,12 +265,7 @@ def _normalize_structure_hierarchy(model: dict[str, Any]) -> None:
         if isinstance(link, dict) and link.get("link_kind") == "hierarchy":
             link["hierarchy_id"] = hierarchy_id
     model["available_hierarchies"] = [
-        {
-            "hierarchy_id": hierarchy.get("hierarchy_id"),
-            "label": hierarchy.get("label") or hierarchy.get("hierarchy_id"),
-            "kind": hierarchy.get("kind"),
-            "default": bool(hierarchy.get("default")),
-        }
+        {"hierarchy_id": hierarchy.get("hierarchy_id"), "label": hierarchy.get("label") or hierarchy.get("hierarchy_id"), "kind": hierarchy.get("kind"), "default": bool(hierarchy.get("default"))}
         for hierarchy in model.get("hierarchies", [])
         if isinstance(hierarchy, dict) and hierarchy.get("hierarchy_id")
     ]
@@ -327,9 +329,6 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
         "derived_abstractions": len(model["derived_abstractions"]),
         "semantic_projections": len(model["semantic_projections"]),
         "hierarchies": len(model.get("hierarchies", [])),
-        "content_classification": {
-            abstraction["abstraction_kind"]: len(abstraction["member_refs"])
-            for abstraction in model["derived_abstractions"]
-        },
+        "content_classification": {abstraction["abstraction_kind"]: len(abstraction["member_refs"]) for abstraction in model["derived_abstractions"]},
     })
     return model
