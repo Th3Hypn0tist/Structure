@@ -167,7 +167,9 @@ function hierarchyDescendantIds(index, projectionId, hierarchyDepth) {
   const result = new Set();
   const ref = projectionRef(index, projectionId);
   if (!ref) return result;
-  const maxDepth = hierarchyDepth === null ? Infinity : Math.max(0, Number(hierarchyDepth) - 1);
+  // Projection depth counts hierarchy generations below the root. The root is
+  // always visible and is not itself one of the requested generations.
+  const maxDepth = hierarchyDepth === null ? Infinity : Math.max(0, Number(hierarchyDepth));
   const queue = [{ ref, depth: 0 }];
   const seen = new Set();
   while (queue.length) {
