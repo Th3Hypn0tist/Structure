@@ -1,4 +1,5 @@
-// Workspace Repo registry. Acquisition transport is separate from Repo content semantics.
+// Workspace Repo registry and runtime Projection Abstraction instances.
+// Acquisition transport, StructureTree semantics and Projection view state stay separate.
 import {
   SDOM, $, status, fetchJson, assertWorkspace, state, registerService,
 } from './structure_runtime.js';
@@ -7,6 +8,7 @@ import { StructureRenderBatch } from './structure_render_batch.js';
 import { RepositoryProjectionScene } from './repository_projection_scene.js';
 import { RepositoryProjectionRenderer } from './repository_projection_renderer.js';
 import { ProjectionVisibility } from './projection_visibility.js';
+import { Drawing } from './drawing.js';
 import { project, viewProjection } from './scene_view.js';
 import { reportStructureError } from './ui_shell.js';
 
@@ -17,29 +19,23 @@ const REPO_SUFFIXES = new Set([
   '.go', '.rs', '.php', '.hgi',
 ]);
 const ACQUISITION_TRANSPORTS = Object.freeze(['directory', 'github', 'url']);
+const SAME_ENTITY_RGB = Object.freeze([.95, .82, .12]);
 
 const projections = new Map();
+const projectionInstances = new Map();
 const attachedFiles = new Map();
+let projectionSerial = 1;
 let pickerTargetSourceId = null;
 let observedWorkspace = null;
+let sameEntityOverlayVisible = true;
 
 function suffix(path) {
   const dot = path.lastIndexOf('.');
   return dot < 0 ? '' : path.slice(dot).toLowerCase();
 }
-
-function relativePath(file) {
-  return (file.webkitRelativePath || file.name || '').replace(/\\/g, '/');
-}
-
-function repoName(files, fallback = 'Repo') {
-  const relative = relativePath(files[0]);
-  return relative.split('/')[0] || fallback;
-}
-
-function slug(value) {
-  return String(value).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'repo';
-}
+function relativePath(file) { return (file.webkitRelativePath || file.name || '').replace(/\\/g, '/'); }
+function repoName(files, fallback = 'Repo') { return relativePath(files[0]).split('/')[0] || fallback; }
+function slug(value) { return String(value).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'repo'; }
 
 function nextSourceId(name) {
   const used = new Set(assertWorkspace().sources.map(source => source.id));
@@ -49,13 +45,274 @@ function nextSourceId(name) {
   while (used.has(`${base}:${index}`)) index += 1;
   return `${base}:${index}`;
 }
+function descriptor(sourceId) { return assertWorkspace().sources.find(source => source.id === sourceId) || null; }
+function visibleMountedSources() { return assertWorkspace().sources.filter(source => source.visible && projections.has(source.id)); }
 
-function descriptor(sourceId) {
-  return assertWorkspace().sources.find(source => source.id === sourceId) || null;
+function hierarchyIdFor(model) {
+  const defs = RepositoryProjectionScene.hierarchyDefinitions(model);
+  return model.active_hierarchy_id || defs.find(item => item.default)?.hierarchy_id || defs[0]?.hierarchy_id || null;
+}
+function projectionViewModel(instance) {
+  const model = projections.get(instance.source_id);
+  if (!model) throw new Error(`Projection source is not mounted: ${instance.source_id}`);
+  return {
+    ...model,
+    active_hierarchy_id: instance.hierarchy_id,
+    hierarchy_view: {
+      hierarchy_id: instance.hierarchy_id,
+      hierarchy_depth: instance.depth,
+      level_count: instance.depth,
+      anchor_projection_id: instance.root_projection_id,
+      last_child_by_parent: instance.last_child_by_parent,
+    },
+  };
+}
+function removeProjectionInstancesForSource(sourceId) {
+  for (const [id, instance] of projectionInstances) if (instance.source_id === sourceId) projectionInstances.delete(id);
+}
+function ensurePrimaryProjection(sourceId) {
+  const existing = [...projectionInstances.values()].find(instance => instance.source_id === sourceId && instance.primary);
+  if (existing) return existing;
+  const model = projections.get(sourceId);
+  if (!model) return null;
+  const hierarchyId = hierarchyIdFor(model);
+  if (!hierarchyId) return null;
+  const viewModel = { ...model, active_hierarchy_id: hierarchyId, hierarchy_view: null };
+  const root = RepositoryProjectionScene.defaultHierarchyAnchor(viewModel);
+  if (!root) return null;
+  const instance = {
+    id: `projection:${sourceId}:primary`,
+    abstraction_kind: 'projection',
+    source_id: sourceId,
+    hierarchy_id: hierarchyId,
+    root_projection_id: root,
+    depth: RepositoryProjectionScene.DEFAULT_HIERARCHY_LEVEL_COUNT,
+    primary: true,
+    detached: false,
+    order: 0,
+    last_child_by_parent: {},
+  };
+  projectionInstances.set(instance.id, instance);
+  return instance;
+}
+function instancesForSource(sourceId) {
+  ensurePrimaryProjection(sourceId);
+  return [...projectionInstances.values()]
+    .filter(instance => instance.source_id === sourceId)
+    .sort((a, b) => Number(a.order) - Number(b.order) || a.id.localeCompare(b.id));
+}
+function nextProjectionInstanceId(sourceId) {
+  let id;
+  do id = `projection:${sourceId}:detached:${projectionSerial++}`;
+  while (projectionInstances.has(id));
+  return id;
+}
+function scopedNodeId(instanceId, sourceProjectionId) { return `${instanceId}::${sourceProjectionId}`; }
+
+function applySharedProjectionVisibility(scene) {
+  return {
+    ...scene,
+    links: scene.links.filter(link => ProjectionVisibility.isProjectedLinkVisible(link.link_kind, link.ruleset_ref || null)),
+  };
+}
+function scopeScene(scene, instance) {
+  const idMap = new Map(scene.nodes.map(node => [node.projection_id, scopedNodeId(instance.id, node.projection_id)]));
+  const nodes = scene.nodes.map(node => {
+    const sourceProjectionId = node.projection_id;
+    const renderId = idMap.get(sourceProjectionId);
+    const offset = state.projectionPositionOffsets?.get(renderId) || [0, 0, 0];
+    if (!Array.isArray(offset) || offset.length !== 3 || !offset.every(Number.isFinite)) throw new Error(`invalid projection instance node offset: ${renderId}`);
+    const position = node.position.map((value, axis) => value + offset[axis]);
+    state.selectedProjectionPositions?.set(renderId, position);
+    return {
+      ...node,
+      source_projection_id: sourceProjectionId,
+      projection_instance_id: instance.id,
+      projection_id: renderId,
+      render_id: renderId,
+      position,
+    };
+  });
+  const links = scene.links.map(link => ({
+    ...link,
+    source_link_projection_id: link.projection_id,
+    projection_instance_id: instance.id,
+    projection_id: `${instance.id}::${link.projection_id}`,
+    source_projection_id: idMap.get(link.source_projection_id),
+    target_projection_id: idMap.get(link.target_projection_id),
+  }));
+  return {
+    ...scene,
+    projection_instance_id: instance.id,
+    projection_abstraction: instance,
+    nodes,
+    links,
+  };
 }
 
-function visibleMountedSources() {
-  return assertWorkspace().sources.filter(source => source.visible && projections.has(source.id));
+function exactEntityIdentity(node) {
+  if (typeof node?.canonical_binding_ref === 'string' && node.canonical_binding_ref && node.canonical_binding_state !== 'UNRESOLVED') return node.canonical_binding_ref;
+  if (typeof node?.canonical_ref === 'string' && node.canonical_ref) return node.canonical_ref;
+  if (typeof node?.observed_entity_ref === 'string' && node.observed_entity_ref) return node.observed_entity_ref;
+  if (typeof node?.entity_id === 'string' && node.entity_id) return node.entity_id;
+  if (typeof node?.structural_ref === 'string' && node.structural_ref) return node.structural_ref;
+  return null;
+}
+function validateProjectionIdentityUniqueness(scene) {
+  const seen = new Map();
+  for (const node of scene.nodes) {
+    const identity = exactEntityIdentity(node);
+    if (!identity) continue;
+    if (seen.has(identity)) throw new Error(`Projection ${scene.projection_instance_id} contains duplicate Entity identity ${identity}`);
+    seen.set(identity, node.projection_id);
+  }
+  return scene;
+}
+function drawThickIdentityLine(start, end) {
+  Drawing.line(start, end, SAME_ENTITY_RGB);
+  Drawing.line([start[0], start[1], start[2] - .018], [end[0], end[1], end[2] - .018], SAME_ENTITY_RGB);
+  Drawing.line([start[0], start[1], start[2] + .018], [end[0], end[1], end[2] + .018], SAME_ENTITY_RGB);
+}
+function drawSameEntityOverlay(scenes) {
+  if (!sameEntityOverlayVisible || scenes.length < 2) return;
+  const byIdentity = new Map();
+  for (const scene of scenes) {
+    validateProjectionIdentityUniqueness(scene);
+    for (const node of scene.nodes) {
+      const identity = exactEntityIdentity(node);
+      if (!identity) continue;
+      if (!byIdentity.has(identity)) byIdentity.set(identity, []);
+      byIdentity.get(identity).push({ scene, node });
+    }
+  }
+  for (const matches of byIdentity.values()) {
+    for (let left = 0; left < matches.length; left++) for (let right = left + 1; right < matches.length; right++) {
+      const a = matches[left];
+      const b = matches[right];
+      if (a.scene.projection_instance_id === b.scene.projection_instance_id) continue;
+      drawThickIdentityLine(a.node.position, b.node.position);
+    }
+  }
+}
+
+function projectionScene(instance, groupOffset) {
+  const base = RepositoryProjectionScene.buildScene(projectionViewModel(instance), groupOffset);
+  return validateProjectionIdentityUniqueness(scopeScene(applySharedProjectionVisibility(base), instance));
+}
+function sourceScenes() {
+  const scenes = [];
+  let groupOffset = 0;
+  for (const source of assertWorkspace().sources) {
+    if (!source.visible || !projections.has(source.id)) continue;
+    for (const instance of instancesForSource(source.id)) {
+      scenes.push(projectionScene(instance, groupOffset));
+      groupOffset += 3;
+    }
+  }
+  return scenes;
+}
+function drawSources() {
+  const scenes = sourceScenes();
+  for (const scene of scenes) RepositoryProjectionRenderer.drawScene(scene);
+  drawSameEntityOverlay(scenes);
+}
+
+function projectionContextForRenderId(renderId) {
+  if (!renderId) return null;
+  for (const scene of sourceScenes()) {
+    const node = scene.nodes.find(item => item.projection_id === renderId);
+    if (!node) continue;
+    const instance = projectionInstances.get(scene.projection_instance_id);
+    const model = projections.get(instance.source_id);
+    return { scene, node, instance, model };
+  }
+  return null;
+}
+function activeProjectionContext() {
+  return projectionContextForRenderId(state.activeProjectionId)
+    || (state.activeProjectionInstanceId ? (() => {
+      const instance = projectionInstances.get(state.activeProjectionInstanceId);
+      if (!instance) return null;
+      return { instance, model: projections.get(instance.source_id), scene: null, node: null };
+    })() : null)
+    || (() => {
+      const first = sourceScenes()[0];
+      if (!first) return null;
+      const instance = projectionInstances.get(first.projection_instance_id);
+      return { scene: first, node: first.nodes[0] || null, instance, model: projections.get(instance.source_id) };
+    })();
+}
+function detachProjectionFromNode(nodeOrRenderId) {
+  const context = typeof nodeOrRenderId === 'string'
+    ? projectionContextForRenderId(nodeOrRenderId)
+    : projectionContextForRenderId(nodeOrRenderId?.projection_id);
+  if (!context?.node || !context.instance) throw new Error('Detach Projection requires a projected StructureTree node');
+  const sourceProjectionId = context.node.source_projection_id;
+  const instance = {
+    id: nextProjectionInstanceId(context.instance.source_id),
+    abstraction_kind: 'projection',
+    source_id: context.instance.source_id,
+    hierarchy_id: context.instance.hierarchy_id,
+    root_projection_id: sourceProjectionId,
+    depth: 1,
+    primary: false,
+    detached: true,
+    order: Math.max(0, ...instancesForSource(context.instance.source_id).map(item => Number(item.order) || 0)) + 1,
+    last_child_by_parent: {},
+  };
+  projectionInstances.set(instance.id, instance);
+  const renderId = scopedNodeId(instance.id, sourceProjectionId);
+  state.selectedProjectionIds.clear();
+  state.selectedProjectionIds.add(renderId);
+  state.activeProjectionId = renderId;
+  state.activeProjectionInstanceId = instance.id;
+  StructureRenderBatch.invalidate(`projection_detached:${instance.id}`);
+  status(`Projection detached · depth 1 · ${context.node.canonical_ref || context.node.label || sourceProjectionId}`);
+  return instance;
+}
+function setProjectionDepth(instanceId, depth) {
+  const instance = projectionInstances.get(instanceId);
+  if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
+  if (depth === null || depth === 'all' || Number(depth) === 0) instance.depth = null;
+  else {
+    const value = Number(depth);
+    if (!Number.isInteger(value) || value < 1 || value > 32) throw new Error('Projection depth must be 1..32 or all');
+    instance.depth = value;
+  }
+  StructureRenderBatch.invalidate(`projection_depth:${instanceId}`);
+  return instance;
+}
+function setProjectionHierarchy(instanceId, hierarchyId) {
+  const instance = projectionInstances.get(instanceId);
+  if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
+  const model = projections.get(instance.source_id);
+  const available = new Set(RepositoryProjectionScene.hierarchyDefinitions(model).map(item => item.hierarchy_id));
+  if (!available.has(hierarchyId)) throw new Error(`Hierarchy is not available for Projection ${instanceId}: ${hierarchyId}`);
+  instance.hierarchy_id = hierarchyId;
+  const viewModel = projectionViewModel(instance);
+  const index = RepositoryProjectionScene.hierarchyIndex(viewModel);
+  const currentRef = index?.refByProjectionId.get(instance.root_projection_id);
+  if (!currentRef) instance.root_projection_id = RepositoryProjectionScene.defaultHierarchyAnchor(viewModel);
+  instance.last_child_by_parent = {};
+  StructureRenderBatch.invalidate(`projection_hierarchy:${instanceId}:${hierarchyId}`);
+  return instance;
+}
+function navigateProjectionRoot(instanceId, direction, preview = false) {
+  const instance = projectionInstances.get(instanceId);
+  if (!instance) return null;
+  const viewModel = projectionViewModel(instance);
+  const target = RepositoryProjectionScene.hierarchyNavigationTarget(viewModel, instance.root_projection_id, direction, { preview });
+  if (!preview && target) {
+    instance.root_projection_id = target;
+    instance.last_child_by_parent = viewModel.hierarchy_view.last_child_by_parent || {};
+    state.activeProjectionInstanceId = instance.id;
+    const renderId = scopedNodeId(instance.id, target);
+    state.selectedProjectionIds.clear();
+    state.selectedProjectionIds.add(renderId);
+    state.activeProjectionId = renderId;
+    StructureRenderBatch.invalidate(`projection_root:${instance.id}:${direction}`);
+  }
+  return target;
 }
 
 function sourceStats() {
@@ -74,15 +331,15 @@ function sourceStats() {
     total: sources.length,
     attached: sources.filter(source => projections.has(source.id)).length,
     visible: visibleMountedSources().length,
+    projections: projectionInstances.size,
     nodes,
     abstractions,
     unresolved,
   };
 }
-
 function updateStatus(prefix = 'workspace') {
   const stats = sourceStats();
-  status(`${prefix} · ${stats.total} repos · ${stats.attached} attached · ${stats.nodes} nodes · ${stats.abstractions} abstractions`);
+  status(`${prefix} · ${stats.total} repos · ${stats.projections} projections · ${stats.nodes} nodes · ${stats.abstractions} abstractions`);
 }
 
 async function projectFiles(sourceId, files) {
@@ -100,24 +357,17 @@ async function projectFiles(sourceId, files) {
   });
   projections.set(sourceId, payload.projection);
   attachedFiles.set(sourceId, [...files]);
+  removeProjectionInstancesForSource(sourceId);
+  ensurePrimaryProjection(sourceId);
   StructureRenderBatch.invalidate(`workspace_repo_loaded:${sourceId}`);
   renderSourcesPanel();
   updateStatus(`Repo ${source.name || sourceId} loaded`);
   return payload.projection;
 }
-
 function repoDescriptor(name, transport, origin = name) {
   if (!ACQUISITION_TRANSPORTS.includes(transport)) throw new Error(`unsupported Repo transport: ${transport}`);
-  return {
-    id: nextSourceId(name),
-    name,
-    transport,
-    origin: String(origin || name),
-    read_only: true,
-    visible: true,
-  };
+  return { id: nextSourceId(name), name, transport, origin: String(origin || name), read_only: true, visible: true };
 }
-
 async function addRepo(files, transport = 'directory') {
   if (transport !== 'directory') throw new Error(`Repo transport not implemented in browser host yet: ${transport}`);
   const name = repoName(files);
@@ -130,11 +380,11 @@ async function addRepo(files, transport = 'directory') {
     assertWorkspace().sources = assertWorkspace().sources.filter(item => item.id !== source.id);
     projections.delete(source.id);
     attachedFiles.delete(source.id);
+    removeProjectionInstancesForSource(source.id);
     throw error;
   }
   return source.id;
 }
-
 async function reloadSource(sourceId) {
   const source = descriptor(sourceId);
   if (!source) throw new Error(`workspace Repo not found: ${sourceId}`);
@@ -147,20 +397,18 @@ async function reloadSource(sourceId) {
   }
   await projectFiles(sourceId, files);
 }
-
 function removeSource(sourceId) {
   assertWorkspace().sources = assertWorkspace().sources.filter(source => source.id !== sourceId);
   projections.delete(sourceId);
   attachedFiles.delete(sourceId);
-  if (state.activeProjectionId && state.selectedProjectionIds?.has(state.activeProjectionId)) {
-    state.selectedProjectionIds.clear();
-    state.activeProjectionId = null;
-  }
+  removeProjectionInstancesForSource(sourceId);
+  state.selectedProjectionIds.clear();
+  state.activeProjectionId = null;
+  state.activeProjectionInstanceId = null;
   StructureRenderBatch.invalidate(`workspace_repo_removed:${sourceId}`);
   renderSourcesPanel();
   updateStatus('Repo removed');
 }
-
 function setSourceVisible(sourceId, visible) {
   const source = descriptor(sourceId);
   if (!source) throw new Error(`workspace Repo not found: ${sourceId}`);
@@ -168,36 +416,6 @@ function setSourceVisible(sourceId, visible) {
   StructureRenderBatch.invalidate(`workspace_repo_visibility:${sourceId}`);
   renderSourcesPanel();
   updateStatus('Repo visibility changed');
-}
-
-function applySharedProjectionVisibility(scene) {
-  return {
-    ...scene,
-    links: scene.links.filter(link => ProjectionVisibility.isProjectedLinkVisible(link.link_kind, link.ruleset_ref || null)),
-  };
-}
-
-function drawSources() {
-  let groupOffset = 0;
-  for (const source of assertWorkspace().sources) {
-    const model = projections.get(source.id);
-    if (!source.visible || !model) continue;
-    const scene = RepositoryProjectionScene.buildScene(model, groupOffset);
-    RepositoryProjectionRenderer.drawScene(applySharedProjectionVisibility(scene));
-    groupOffset += Math.max(1, model.files?.length || 1) + 2;
-  }
-}
-
-function sourceScenes() {
-  const scenes = [];
-  let groupOffset = 0;
-  for (const source of assertWorkspace().sources) {
-    const model = projections.get(source.id);
-    if (!source.visible || !model) continue;
-    scenes.push(RepositoryProjectionScene.buildScene(model, groupOffset));
-    groupOffset += Math.max(1, model.files?.length || 1) + 2;
-  }
-  return scenes;
 }
 
 function sourceNodeScreenBounds(node, vp = viewProjection()) {
@@ -215,7 +433,6 @@ function sourceNodeScreenBounds(node, vp = viewProjection()) {
     depth: Math.min(...points.map(point => point[2])),
   };
 }
-
 function pickNodeAt(clientX, clientY) {
   const density = devicePixelRatio || 1;
   const x = clientX * density;
@@ -233,7 +450,20 @@ function pickNodeAt(clientX, clientY) {
   }
   return winner;
 }
-
+function nodesInScreenBox(box) {
+  const density = devicePixelRatio || 1;
+  const left = Math.min(box.startX, box.currentX) * density;
+  const right = Math.max(box.startX, box.currentX) * density;
+  const top = Math.min(box.startY, box.currentY) * density;
+  const bottom = Math.max(box.startY, box.currentY) * density;
+  const vp = viewProjection();
+  const result = [];
+  for (const scene of sourceScenes()) for (const node of scene.nodes) {
+    const center = project(node.position, vp);
+    if (center && center[0] >= left && center[0] <= right && center[1] >= top && center[1] <= bottom) result.push(node);
+  }
+  return result;
+}
 function fitSourcesToView() {
   const nodes = sourceScenes().flatMap(scene => scene.nodes);
   if (!nodes.length) return null;
@@ -265,38 +495,32 @@ function sourceRow(source) {
   let detail = `detached Repo · ${source.transport}`;
   if (mounted) {
     const classes = Object.entries(model.summary?.content_classification || {}).map(([kind, count]) => `${kind}:${count}`).join(' ');
-    detail = `${source.transport} · ${model.summary?.loaded_files || 0} files · ${model.summary?.semantic_nodes || 0} nodes · ${model.summary?.directory_abstractions || 0} directories`;
+    detail = `${source.transport} · ${model.summary?.loaded_files || 0} files · ${instancesForSource(source.id).length} projections`;
     if (classes) detail += ` · ${classes}`;
   }
-  return SDOM.h('div', { className: 'workspace-source-row' }, [
-    checkbox,
-    SDOM.h('strong', { text: source.name }),
-    SDOM.h('code', { text: source.id }),
-    SDOM.h('small', { text: detail }),
-    reload,
-    remove,
-  ]);
+  return SDOM.h('div', { className: 'workspace-source-row' }, [checkbox, SDOM.h('strong', { text: source.name }), SDOM.h('code', { text: source.id }), SDOM.h('small', { text: detail }), reload, remove]);
 }
-
 function renderSourcesPanel() {
   const list = $('#workspaceSourcesList');
   if (!list || !state.workspace) return;
   const sources = assertWorkspace().sources;
   SDOM.replace(list, sources.length ? sources.map(sourceRow) : SDOM.h('div', { text: 'No Repos' }));
   const stats = sourceStats();
-  $('#workspaceSourcesSummary').textContent = `${stats.total} repos · ${stats.attached} attached · ${stats.visible} visible · ${stats.nodes} nodes · ${stats.abstractions} abstractions`;
+  $('#workspaceSourcesSummary').textContent = `${stats.total} repos · ${stats.attached} attached · ${stats.projections} projections · ${stats.nodes} nodes`;
 }
-
 function resetTransientSourcesForWorkspace(workspace) {
   observedWorkspace = workspace;
   projections.clear();
+  projectionInstances.clear();
   attachedFiles.clear();
-  state.selectedProjectionIds?.clear();
+  state.selectedProjectionIds.clear();
+  state.selectedProjectionPositions.clear();
+  state.projectionPositionOffsets.clear();
   state.activeProjectionId = null;
+  state.activeProjectionInstanceId = null;
   StructureRenderBatch.invalidate('workspace_repos_workspace_replaced');
   renderSourcesPanel();
 }
-
 function observeWorkspace() {
   if (!state.workspace || state.workspace === observedWorkspace) return;
   resetTransientSourcesForWorkspace(state.workspace);
@@ -312,10 +536,9 @@ function installUi() {
 
   const addRepoButton = SDOM.button('Add Repo', { id: 'addRepositorySource', title: 'Acquire a Repo StructureTree' });
   const sourcesButton = SDOM.button('Repos', { id: 'workspaceSourcesButton', title: 'Manage Repo StructureTrees' });
-  const repoPicker = SDOM.input({
-    id: 'workspaceRepoPicker', type: 'file', multiple: true, hidden: true,
-    attrs: { webkitdirectory: '', directory: '', accept: [...REPO_SUFFIXES].join(',') },
-  });
+  const sameEntityButton = SDOM.button('==', { id: 'sameEntityOverlay', title: 'Show identical Entity identities across different Projection Abstractions' });
+  sameEntityButton.setAttribute('aria-pressed', 'true');
+  const repoPicker = SDOM.input({ id: 'workspaceRepoPicker', type: 'file', multiple: true, hidden: true, attrs: { webkitdirectory: '', directory: '', accept: [...REPO_SUFFIXES].join(',') } });
   const panel = SDOM.h('aside', { id: 'workspaceSourcesPanel', hidden: true, className: 'workspace-sources-panel' }, [
     SDOM.h('h3', { text: 'Repo StructureTrees' }),
     SDOM.h('div', { id: 'workspaceSourcesSummary', className: 'muted' }),
@@ -325,11 +548,18 @@ function installUi() {
   ]);
   toolbar.insertBefore(addRepoButton, exportButton);
   toolbar.insertBefore(sourcesButton, exportButton);
+  toolbar.insertBefore(sameEntityButton, exportButton);
   toolbar.appendChild(repoPicker);
   document.body.appendChild(panel);
 
   addRepoButton.onclick = () => { pickerTargetSourceId = null; repoPicker.click(); };
   sourcesButton.onclick = () => { panel.hidden = false; renderSourcesPanel(); };
+  sameEntityButton.onclick = () => {
+    sameEntityOverlayVisible = !sameEntityOverlayVisible;
+    sameEntityButton.setAttribute('aria-pressed', String(sameEntityOverlayVisible));
+    StructureRenderBatch.invalidate('same_entity_overlay');
+    status(`Same Entity overlay · ${sameEntityOverlayVisible ? 'on' : 'off'}`);
+  };
   $('#closeWorkspaceSources').onclick = () => { panel.hidden = true; };
   $('#fitWorkspaceSources').onclick = () => fitSourcesToView();
   $('#workspaceSourcesList').addEventListener('click', event => {
@@ -372,9 +602,20 @@ const WorkspaceSources = Object.freeze({
   renderSourcesPanel,
   resetTransientSourcesForWorkspace,
   pickNodeAt,
+  nodesInScreenBox,
   sourceNodeScreenBounds,
   stats: sourceStats,
   projections,
+  projectionInstances,
+  sourceScenes,
+  exactEntityIdentity,
+  validateProjectionIdentityUniqueness,
+  activeProjectionContext,
+  projectionContextForRenderId,
+  detachProjectionFromNode,
+  setProjectionDepth,
+  setProjectionHierarchy,
+  navigateProjectionRoot,
 });
 
 registerService('workspaceSources', WorkspaceSources);
