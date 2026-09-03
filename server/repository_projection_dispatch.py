@@ -10,6 +10,7 @@ from server.codebase_event_projection import finalize_codebase_event_projection
 from server.codebase_projection import build_codebase_projection
 from server.codebase_reader_rules import apply_codebase_cw_reader_rules
 from server.codebase_semantic_analysis import apply_codebase_semantic_analysis
+from server.directory_hierarchy_projection import apply_directory_hierarchy_authority
 from server.repository_projection import (
     MAX_FILES,
     SUPPORTED_SUFFIXES,
@@ -34,7 +35,8 @@ def build_repository_projection(files: Any, *, source_id: str) -> dict[str, Any]
         codebase = apply_code_comment_evidence(codebase, files)
         codebase = apply_codebase_cw_reader_rules(codebase, files)
         codebase = apply_codebase_semantic_analysis(codebase, files)
-        return finalize_codebase_event_projection(codebase)
+        codebase = finalize_codebase_event_projection(codebase)
+        return apply_directory_hierarchy_authority(codebase)
 
     if not isinstance(files, list):
         raise RepositoryProjectionError("repository projection requires files array")
@@ -68,5 +70,7 @@ def build_repository_projection(files: Any, *, source_id: str) -> dict[str, Any]
         skipped=skipped,
     )
     if aigmos is not None:
-        return apply_coverage_sweep_abstraction_evidence(aigmos, normalized)
-    return build_generic_repository_projection(files, source_id=source_id)
+        enriched = apply_coverage_sweep_abstraction_evidence(aigmos, normalized)
+        return apply_directory_hierarchy_authority(enriched)
+    generic = build_generic_repository_projection(files, source_id=source_id)
+    return apply_directory_hierarchy_authority(generic)
