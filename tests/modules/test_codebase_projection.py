@@ -56,8 +56,6 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
         self.assertIn("Browser behavior", files["web/app.js"]["description"])
         self.assertIn("Server module", files["server/main.py"]["description"])
 
-        # HTML imports/includes are implementation evidence. They do not manufacture
-        # canonical CW dependency Properties.
         dependencies = [link for link in projection["links"] if link.get("link_kind") == "dependency"]
         self.assertEqual(dependencies, [])
         evidence = projection["implementation_dependency_evidence"]
@@ -127,9 +125,19 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
         semantic_nodes = [node for node in projection["nodes"] if node.get("semantic_node")]
         self.assertEqual(len(semantic_nodes), 2)
         self.assertEqual(projection["summary"]["semantic_node_count"], 2)
-        self.assertEqual(projection["summary"]["hierarchies"], 1)
+        self.assertEqual(projection["summary"]["hierarchies"], 2)
         self.assertEqual(projection["active_hierarchy_id"], "repository_structure")
         self.assertEqual(projection["available_hierarchies"][0]["hierarchy_id"], "repository_structure")
+
+        hierarchy_by_id = {item["hierarchy_id"]: item for item in projection["hierarchies"]}
+        self.assertEqual(set(hierarchy_by_id), {"repository_structure", "implementation_imports"})
+        imports = hierarchy_by_id["implementation_imports"]
+        self.assertEqual(imports["authority"], "implementation_evidence")
+        self.assertEqual(imports["relation_type_ref"], "implementation_import")
+        self.assertEqual(len(imports["edges"]), 1)
+        self.assertEqual(imports["edges"][0]["source_ref"], "FILE::system/core/event.py")
+        self.assertEqual(imports["edges"][0]["target_ref"], "FILE::system/core/parser.py")
+        self.assertEqual(imports["edges"][0]["canonical_dependency_status"], "UNRESOLVED")
 
     def test_runtime_binding_can_prove_event_but_function_syntax_does_not_define_data_semantics(self):
         projection = build_repository_projection(
@@ -170,8 +178,6 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
         self.assertEqual([item["label"] for item in files["core.py"]["function_surfaces"]], ["run()"])
         self.assertEqual(files["core.py"]["function_surfaces"][0]["logic"], "local = ctx\nreturn None")
 
-        # Parameter/local names remain implementation symbols. They do not create
-        # canonical schema, input/output, interface or data-flow Properties.
         for forbidden in ("schemas", "interfaces", "interface_requirements", "external_calls", "data_flow"):
             self.assertNotIn(forbidden, files["core.py"])
             self.assertNotIn(forbidden, files["main.py"])
