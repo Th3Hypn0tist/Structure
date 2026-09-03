@@ -86,9 +86,9 @@ function drawFunctionFold(node, fold) {
     Drawing.text(row.surface.label || 'function()', [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .90, row.height * .68, ProjectionLanguage.colors.function.text);
   }
 }
-function drawNode(node, functionFold) {
+function drawNode(node, functionFold, isProjectionRoot = false) {
   const selected = ProjectionLanguage.selectionStateForProjection(node.projection_id); const unresolved = node.semantic_status === 'unresolved';
-  drawProjectionSphere(node);
+  if (isProjectionRoot) drawProjectionSphere(node);
   const color = ProjectionLanguage.nodeColor({ selected, unresolved }); Drawing.box(node.position, node.half_size, color);
   if (selected) { const edge = node.half_size.map(value => value + .01 * nodeMasterSize()); Drawing.box(node.position, edge, ProjectionLanguage.colors.node.activeOutline, true); }
   const label = node.preview ? `${node.label} · ${node.preview}` : node.label; const height = .16 * nodeMasterSize();
@@ -114,8 +114,9 @@ function drawLink(link, time, portRadius, flowRadius) {
 }
 function drawScene(scene, time = performance.now()) {
   const render = buildRenderState(scene); const portRadius = .055 * nodeMasterSize(); const flowRadius = ProjectionLanguage.structuralFlowRadius();
+  const rootSourceId = render.projection_abstraction?.root_projection_id || null;
   for (const link of render.links) drawLink(link, time, portRadius, flowRadius);
-  for (const node of render.nodes) drawNode(node, render.functionFolds.get(node.projection_id));
+  for (const node of render.nodes) drawNode(node, render.functionFolds.get(node.projection_id), node.source_projection_id === rootSourceId);
   return render;
 }
 
