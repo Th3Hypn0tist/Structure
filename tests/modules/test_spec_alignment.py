@@ -24,14 +24,14 @@ class SpecAlignmentTests(unittest.TestCase):
         spec_set = self.resolved["specification_set"]
         self.assertEqual(spec_set["status"], "locked")
         self.assertEqual(spec_set["validation_dispatch"]["canonical_contract_format_version"], "2.1")
-        self.assertEqual(spec_set["validation_dispatch"]["validation_contract_ref"], "CANONICAL_CONTRACT_FORMAT@2.4.2")
+        self.assertEqual(spec_set["validation_dispatch"]["validation_contract_ref"], "CANONICAL_CONTRACT_FORMAT@2.4.3")
         members = {member["id"]: member["version"] for member in spec_set["members"]}
         self.assertEqual(
             members,
             {
-                "CANONICAL_CONTRACT_FORMAT": "2.4.2",
+                "CANONICAL_CONTRACT_FORMAT": "2.4.3",
                 "CW_NODETYPES": "1.15.1",
-                "CW_RULESETS": "3.7.1",
+                "CW_RULESETS": "3.11.1",
             },
         )
 
@@ -42,7 +42,7 @@ class SpecAlignmentTests(unittest.TestCase):
         self.assertEqual(refs, {self.resolved["specification_ref"]})
         self.assertRegex(
             self.resolved["specification_ref"],
-            r"^github:Th3Hypn0tist/Structure@[0-9a-f]{40}:spec/canonical/Structure_CW_Specification_Set_v1\.1\.0\.json$",
+            r"^github:Th3Hypn0tist/Structure@[0-9a-f]{40}:spec/canonical/Structure_CW_Specification_Set_v1\.2\.0\.json$",
         )
 
     def test_current_contracts_are_locked_ccf_2_1_artifacts(self):
