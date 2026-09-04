@@ -22,13 +22,15 @@ function isProjectedLinkVisible(linkType, rulesetRef = null) {
   // They must remain visible whenever the hierarchy projection emits them.
   if (linkType === 'hierarchy') return true;
   if (GENERIC_EXCLUDED_LINK_TYPES.has(linkType)) return Boolean(settings.event_routes_visible);
-  if (!isLinkTypeVisible(linkType)) return false;
 
-  // An imported/projected Link carrying its own canonical Ruleset identity must
-  // not be hidden merely because the authored Workspace editor has another
-  // Ruleset selected. The caller that renders authored Workspace Link
-  // Properties applies the editor's exact Ruleset filter separately below.
+  // Imported/projected canonical Links already carry their own Ruleset identity.
+  // They are topology/evidence supplied by the Projection and must not disappear
+  // because the authored Workspace editor has another Ruleset selected or an
+  // overlay link type hidden. Authored Workspace Link Properties still apply
+  // the exact editor Ruleset filter in activeLinkProperties().
   if (rulesetRef) return true;
+
+  if (!isLinkTypeVisible(linkType)) return false;
   if (settings.ruleset_ref === 'ALL') return true;
   const selected = rulesetMap().get(settings.ruleset_ref);
   return Boolean(selected && selected.link_type_ref === linkType);
@@ -41,6 +43,7 @@ function activeLinkProperties() {
     const linkType = property.value.link_type_ref;
     if (GENERIC_EXCLUDED_LINK_TYPES.has(linkType) || !isProjectedLinkVisible(linkType, property.ruleset_ref)) continue;
     if (selectedRuleset !== 'ALL' && property.ruleset_ref !== selectedRuleset) continue;
+    if (!isLinkTypeVisible(linkType)) continue;
     const parentEntity = entityForCanonicalRef(property.value.parent_ref);
     const childEntity = entityForCanonicalRef(property.value.child_ref);
     if (!parentEntity || !childEntity) throw new Error(`Link ${property.id} has unresolved visual endpoint`);
