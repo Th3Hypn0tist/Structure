@@ -134,6 +134,11 @@ def _function_records(model: dict[str, Any]) -> tuple[list[dict[str, Any]], dict
                     "order": max_order,
                 },
             })
+        # implementation_functions is an evidence alias of the same Function
+        # surfaces, not a second representation with a different schema.
+        file_node["implementation_functions"] = [
+            copy.deepcopy(surface) for surface in functions if isinstance(surface, dict)
+        ]
     return records, by_ref
 
 
@@ -197,8 +202,6 @@ def _call_target(
         if binding and binding.get("kind") == "from" and isinstance(binding.get("target_path"), str):
             target = _unique(by_name, binding["target_path"], str(binding.get("symbol") or ""))
             return target, expression
-        # A direct local call is resolvable only when exactly one implementation
-        # Function with that source name exists in the module.
         return _unique(by_name, path, call.func.id), expression
 
     if isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name):
@@ -266,8 +269,6 @@ def _python_call_evidence(
         visit_AsyncFunctionDef = _visit_function
 
         def visit_Lambda(self, node: ast.Lambda) -> None:
-            # Lambda identity is not currently projected as a Function evidence
-            # node, so calls inside it remain outside the modeled call graph.
             return
 
         def visit_Call(self, node: ast.Call) -> None:
@@ -359,14 +360,6 @@ def _function_call_hierarchy(model: dict[str, Any], evidence: list[dict[str, Any
 
 
 def apply_codebase_function_projection(model: dict[str, Any], files: Any) -> dict[str, Any]:
-    """Project explicit source Function behavior and call-site evidence.
-
-    This mapper follows CW_RULESETS 3.10 semantics without promoting source
-    evidence into canonical truth. Function logic is normalized as
-    {representation_ref, source}. Explicit source call sites are evidence for
-    function_call, but input_refs/output_refs remain empty until canonical Data
-    Property evidence exists. Name similarity never creates call edges.
-    """
     if not isinstance(model, dict) or model.get("kind") != "repository_projection_model":
         return model
 
