@@ -167,6 +167,34 @@ class AIGMosSpecificationProjectionInsideRepoTests(unittest.TestCase):
         self.assertGreater(semantic_wrapper["model"]["summary"]["projected_nodes"], 1)
         self.assertEqual(semantic_wrapper["model"]["summary"]["declared_abstractions"], 0)
 
+    def test_main_map_without_legacy_structure_projection_falls_back_to_generic_specification(self):
+        main_map = {
+            "identity": {
+                "id": "AIGMos_2.0_Main_Abstraction_Map",
+                "name": "AIGMos Main Abstraction Map",
+                "type": "migration_abstraction_inventory",
+                "version": "0.5.0",
+            },
+            "status": "unlocked",
+            "source_role": "reconciliation",
+            "purpose": "Evidence-backed abstraction map without a Structure-specific projection helper.",
+            "ecosystem_projection": {"root": "AIGM ecosystem"},
+        }
+        projection = build_repository_projection(
+            [{"path": "canonical/json/migration/13_Main_Abstraction_Map.json", "content": json.dumps(main_map)}],
+            source_id="repo:aigmos",
+        )
+        self.assertEqual(projection["adapter"], "structure-tree")
+        self.assertEqual(projection["summary"]["semantic_nodes"], 1)
+        self.assertEqual(len(projection["semantic_projections"]), 1)
+        semantic_wrapper = projection["semantic_projections"][0]
+        self.assertEqual(semantic_wrapper["reader"], "generic-specification")
+        self.assertTrue(semantic_wrapper["maps_to_structure_tree"])
+        self.assertEqual(
+            semantic_wrapper["structure_tree_member_refs"],
+            ["FILE::canonical/json/migration/13_Main_Abstraction_Map.json"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
