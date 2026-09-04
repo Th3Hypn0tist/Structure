@@ -115,23 +115,29 @@ function beginAxisDrag(axis, clientX, clientY) {
   const pixels = Math.hypot(dx, dy);
   if (pixels < 2) { status(`axis ${axis.toUpperCase()} is nearly point-on; rotate camera to drag`); return; }
 
-  const projectionInstanceStarts = new Map();
+  // Projection node drag is hierarchy-local. Each selected Node contributes its
+  // active-hierarchy subtree (the Node plus every child/deeper Node reachable
+  // through that topology). Parents, siblings and unrelated branches do not move.
+  const projectionSubtreeStarts = new Map();
   for (const renderId of state.selectedProjectionIds || []) {
     const context = maybeService('workspaceSources', 'projectionContextForRenderId', renderId);
-    if (!context?.instance || projectionInstanceStarts.has(context.instance.id)) continue;
-    const anchor = state.selectedProjectionPositions?.get(renderId);
-    if (!Array.isArray(anchor) || anchor.length !== 3 || !anchor.every(Number.isFinite)) continue;
-    projectionInstanceStarts.set(context.instance.id, {
-      anchor: [...anchor],
-      translation: [...(context.instance.translation || [0, 0, 0])],
-    });
+    if (!context?.instance || !context?.node?.source_projection_id) continue;
+    if (!projectionSubtreeStarts.has(context.instance.id)) projectionSubtreeStarts.set(context.instance.id, new Map());
+    const starts = projectionSubtreeStarts.get(context.instance.id);
+    const subtree = maybeService('workspaceSources', 'hierarchySubtreeDragState', context.instance.id, context.node.source_projection_id) || [];
+    for (const item of subtree) {
+      if (!item?.source_projection_id || starts.has(item.source_projection_id)) continue;
+      if (!Array.isArray(item.offset) || item.offset.length !== 3 || !item.offset.every(Number.isFinite)) continue;
+      starts.set(item.source_projection_id, [...item.offset]);
+    }
   }
 
   state.dragAxis = {
     axisIndex: { x: 0, y: 1, z: 2 }[axis], total: 0,
     screenDirection: [dx / pixels, dy / pixels], worldPerPixel: 1 / pixels,
     startPositions: new Map(assertWorkspace().entities.filter(entity => state.selected.has(entity.id)).map(entity => [entity.id, [...entity.position]])),
-    projectionInstanceStarts,
+    projectionAnchor: [...center],
+    projectionSubtreeStarts,
   };
   state.lastPointer = [clientX, clientY];
 }
@@ -296,12 +302,20 @@ window.addEventListener('mousemove', event => {
       const raw = start[state.dragAxis.axisIndex] + state.dragAxis.total;
       entity.position[state.dragAxis.axisIndex] = viewSettings().snap_to_grid ? Math.round(raw / spacing) * spacing : raw;
     }
-    for (const [instanceId, start] of state.dragAxis.projectionInstanceStarts || []) {
-      const raw = start.anchor[state.dragAxis.axisIndex] + state.dragAxis.total;
+    const anchor = state.dragAxis.projectionAnchor;
+    if (anchor && state.dragAxis.projectionSubtreeStarts?.size) {
+      const raw = anchor[state.dragAxis.axisIndex] + state.dragAxis.total;
       const desired = viewSettings().snap_to_grid ? Math.round(raw / spacing) * spacing : raw;
-      const nextTranslation = [...start.translation];
-      nextTranslation[state.dragAxis.axisIndex] = start.translation[state.dragAxis.axisIndex] + (desired - start.anchor[state.dragAxis.axisIndex]);
-      maybeService('workspaceSources', 'setProjectionTranslation', instanceId, nextTranslation);
+      const delta = desired - anchor[state.dragAxis.axisIndex];
+      for (const [instanceId, starts] of state.dragAxis.projectionSubtreeStarts) {
+        const updates = [];
+        for (const [sourceProjectionId, startOffset] of starts) {
+          const nextOffset = [...startOffset];
+          nextOffset[state.dragAxis.axisIndex] = startOffset[state.dragAxis.axisIndex] + delta;
+          updates.push({ source_projection_id: sourceProjectionId, offset: nextOffset });
+        }
+        if (updates.length) maybeService('workspaceSources', 'setHierarchyNodeOffsets', instanceId, updates);
+      }
     }
     state.lastPointer = [event.clientX, event.clientY];
     StructureRenderBatch.invalidate('selection_axis_drag');
