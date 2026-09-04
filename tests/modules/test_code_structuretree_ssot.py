@@ -85,7 +85,7 @@ ENTITIES = [
         self.assertEqual(node["event_surfaces"], [])
         self.assertTrue(model["projection_policy"]["function_signature_does_not_define_node_inputs"])
         self.assertTrue(model["projection_policy"]["function_variables_do_not_define_data_identity"])
-        self.assertTrue(model["projection_policy"]["function_logic_uses_normalized_representation"])
+        self.assertTrue(model["projection_policy"]["function_logic_is_implementation_representation_not_canonical_logic"])
 
     def test_import_is_evidence_not_canonical_dependency(self):
         model = build_repository_projection(
@@ -152,7 +152,6 @@ ENTITIES = [
         self.assertEqual(hierarchy["edges"][0]["source_ref"], call["source_function_ref"])
         self.assertEqual(hierarchy["edges"][0]["target_ref"], call["target_function_ref"])
 
-        # Source evidence does not manufacture canonical CW function_call Links.
         canonical_calls = [
             link for link in model["links"]
             if link.get("link_kind") == "function_call" and link.get("semantic_status") == "canonical"
