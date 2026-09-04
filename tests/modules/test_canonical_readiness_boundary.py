@@ -16,8 +16,8 @@ def complete_provider() -> ImmutableArtifactProvider:
     provider = ImmutableArtifactProvider()
     provider.register(
         "CANONICAL_CONTRACT_FORMAT",
-        "2.4.2",
-        {"name": "Canonical Contract Format", "version": "2.4.2"},
+        "2.4.3",
+        {"name": "Canonical Contract Format", "version": "2.4.3"},
     )
     provider.register(
         "CW_NODETYPES",
@@ -26,8 +26,8 @@ def complete_provider() -> ImmutableArtifactProvider:
     )
     provider.register(
         "CW_RULESETS",
-        "3.7.1",
-        {"id": "CW_RULESETS", "version": "3.7.1"},
+        "3.11.1",
+        {"id": "CW_RULESETS", "version": "3.11.1"},
     )
     return provider
 
@@ -44,8 +44,8 @@ class CanonicalReadinessBoundaryTests(unittest.TestCase):
         provider = ImmutableArtifactProvider()
         provider.register(
             "CANONICAL_CONTRACT_FORMAT",
-            "2.4.2",
-            {"name": "Canonical Contract Format", "version": "2.4.2"},
+            "2.4.3",
+            {"name": "Canonical Contract Format", "version": "2.4.3"},
         )
         provider.register(
             "CW_NODETYPES",
@@ -54,8 +54,8 @@ class CanonicalReadinessBoundaryTests(unittest.TestCase):
         )
         provider.register(
             "CW_RULESETS",
-            "3.7.1",
-            {"id": "CW_RULESETS", "version": "3.7.1"},
+            "3.11.1",
+            {"id": "CW_RULESETS", "version": "3.11.1"},
         )
         result = evaluate_current_canonical_readiness(snapshot, provider)
         self.assertEqual(result["status"], RESULT_IMPLEMENTATION_FAILURE)
