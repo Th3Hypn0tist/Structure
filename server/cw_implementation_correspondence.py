@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 from typing import Any
 
@@ -72,6 +73,86 @@ def _entity_refs(records: dict[str, dict[str, Any]]) -> dict[str, str]:
         for entity_id, record in records.items()
         if isinstance(record.get("implementation_ref"), str) and record["implementation_ref"]
     }
+
+
+def _resolved_entity_file_bindings(
+    records: dict[str, dict[str, Any]],
+    inventory: set[str],
+) -> dict[str, str]:
+    candidates_by_file: dict[str, list[str]] = {}
+    for entity_id, record in records.items():
+        implementation_ref = record.get("implementation_ref")
+        if not isinstance(implementation_ref, str) or not implementation_ref:
+            continue
+        normalized = normalize_file_entity_ref(implementation_ref)
+        if normalized not in inventory:
+            continue
+        candidates_by_file.setdefault(normalized, []).append(entity_id)
+    return {
+        entity_ids[0]: file_ref
+        for file_ref, entity_ids in candidates_by_file.items()
+        if len(entity_ids) == 1
+    }
+
+
+def _canonical_relation_records(
+    records: dict[str, dict[str, Any]],
+    inventory: set[str],
+) -> list[dict[str, Any]]:
+    """Preserve canonical Link Properties as exact relation records.
+
+    These records are not new semantic Links. They are a projection input that
+    lets the hierarchy layer derive cw:<link_type_ref> topologies without
+    reparsing CW or inventing endpoint meaning. Only exact Entity-to-FILE
+    correspondence is annotated here; unresolved Property-level or missing
+    endpoints remain explicit.
+    """
+    entity_file = _resolved_entity_file_bindings(records, inventory)
+    result: list[dict[str, Any]] = []
+    for owner_entity_ref, record in records.items():
+        entity = record.get("entity")
+        if not isinstance(entity, dict):
+            continue
+        for prop in entity.get("properties", []):
+            if not isinstance(prop, dict) or prop.get("property_type_ref") != "link":
+                continue
+            value = prop.get("value")
+            if not isinstance(value, dict):
+                continue
+            link_type_ref = value.get("link_type_ref")
+            parent_ref = value.get("parent_ref")
+            child_ref = value.get("child_ref")
+            if not isinstance(link_type_ref, str) or not link_type_ref:
+                continue
+            if not isinstance(parent_ref, str) or not parent_ref or not isinstance(child_ref, str) or not child_ref:
+                continue
+            parent_file_ref = entity_file.get(parent_ref)
+            child_file_ref = entity_file.get(child_ref)
+            unresolved_endpoint_refs = [
+                ref for ref, file_ref in ((parent_ref, parent_file_ref), (child_ref, child_file_ref))
+                if file_ref is None
+            ]
+            result.append({
+                "property_id": prop.get("id"),
+                "property_type_ref": "link",
+                "ruleset_ref": prop.get("ruleset_ref"),
+                "status": prop.get("status"),
+                "link_type_ref": link_type_ref,
+                "parent_ref": parent_ref,
+                "child_ref": child_ref,
+                "property_owner_entity_ref": owner_entity_ref,
+                "source_path": record.get("source_path"),
+                "semantic_status": "canonical",
+                "authority": "canonical",
+                "value": copy.deepcopy(value),
+                "properties": copy.deepcopy(value.get("properties")) if isinstance(value.get("properties"), dict) else {},
+                "required_link_ref": copy.deepcopy(value.get("required_link_ref")) if "required_link_ref" in value else None,
+                "parent_file_ref": parent_file_ref,
+                "child_file_ref": child_file_ref,
+                "endpoint_resolution_state": "RESOLVED" if not unresolved_endpoint_refs else "UNRESOLVED",
+                "unresolved_endpoint_refs": unresolved_endpoint_refs,
+            })
+    return result
 
 
 def _append_identity_alias(node: dict[str, Any], *refs: str) -> None:
@@ -154,9 +235,12 @@ def _materialize_resolved_file_bindings(
     candidates_by_file: dict[str, list[tuple[str, dict[str, Any]]]] = {}
     for entity_id, record in records.items():
         implementation_ref = record.get("implementation_ref")
-        if not isinstance(implementation_ref, str) or implementation_ref not in inventory:
+        if not isinstance(implementation_ref, str) or not implementation_ref:
             continue
-        candidates_by_file.setdefault(implementation_ref, []).append((entity_id, record))
+        normalized = normalize_file_entity_ref(implementation_ref)
+        if normalized not in inventory:
+            continue
+        candidates_by_file.setdefault(normalized, []).append((entity_id, record))
 
     materialized = 0
     conflicts = 0
@@ -227,7 +311,7 @@ def _annotate_nodes(model: dict[str, Any], refs: dict[str, str], inventory: set[
                 unresolved += 1
 
         for key, child in value.items():
-            if key in {"source_snapshot", "canonical_properties"}:
+            if key in {"source_snapshot", "canonical_properties", "canonical_relation_records"}:
                 continue
             if isinstance(child, (dict, list)):
                 visit(child)
@@ -242,7 +326,9 @@ def apply_cw_implementation_correspondence(model: dict[str, Any], files: Any) ->
     Import starts from the physical Repo StructureTree. Canonical Entity
     implementation_ref Properties then bind standard CW semantics onto the same
     observed FILE Node. A resolved Entity therefore does not create a duplicate
-    top-level semantic Node beside its implementation FILE Entity.
+    top-level semantic Node beside its implementation FILE Entity. Canonical
+    Link Properties are preserved separately as exact relation records for the
+    hierarchy layer; correspondence never invents or rewrites their semantics.
     """
     if not isinstance(model, dict):
         return model
@@ -252,8 +338,10 @@ def apply_cw_implementation_correspondence(model: dict[str, Any], files: Any) ->
     refs = _entity_refs(records)
     resolved, unresolved = _annotate_nodes(model, refs, inventory)
     materialized, conflicts = _materialize_resolved_file_bindings(model, records, inventory)
+    relation_records = _canonical_relation_records(records, inventory)
 
     model["file_entity_inventory"] = sorted(inventory)
+    model["canonical_relation_records"] = relation_records
     policy = model.setdefault("projection_policy", {})
     policy.update({
         "implementation_ref_authority": "canonical_entity_property",
@@ -265,6 +353,10 @@ def apply_cw_implementation_correspondence(model: dict[str, Any], files: Any) ->
         "resolved_canonical_entity_reuses_observed_file_node": True,
         "canonical_binding_is_identity_alias_not_node_duplication": True,
         "multiple_canonical_entities_for_one_file_is_conflict": True,
+        "canonical_link_property_identity_is_preserved": True,
+        "canonical_link_endpoint_orientation_is_preserved": True,
+        "canonical_link_hierarchy_mapping_requires_resolved_shared_node_identity": True,
+        "canonical_link_type_registry_is_open_ended": True,
     })
     summary = model.setdefault("summary", {})
     summary["implementation_refs_declared"] = len(refs)
@@ -272,4 +364,11 @@ def apply_cw_implementation_correspondence(model: dict[str, Any], files: Any) ->
     summary["implementation_refs_unresolved"] = unresolved
     summary["canonical_file_bindings_materialized"] = materialized
     summary["canonical_file_binding_conflicts"] = conflicts
+    summary["canonical_relation_records"] = len(relation_records)
+    summary["canonical_relation_records_resolved"] = sum(
+        1 for item in relation_records if item.get("endpoint_resolution_state") == "RESOLVED"
+    )
+    summary["canonical_relation_records_unresolved"] = sum(
+        1 for item in relation_records if item.get("endpoint_resolution_state") != "RESOLVED"
+    )
     return model
