@@ -77,10 +77,16 @@ def _file_records(parsed: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], d
 
 
 def _find_main_map(parsed: list[dict[str, Any]]) -> tuple[str, dict[str, Any]] | None:
+    # The specialized AIGMos reader consumes the explicit legacy projection helper.
+    # Identity alone is not enough to select this reader: newer/reconciled Main Map
+    # artifacts may intentionally omit structure_projection and must remain ordinary
+    # specification evidence instead of aborting the enclosing Repo StructureTree.
     matches = [
         (record["path"], record["document"])
         for record in parsed
         if _identity_id(record["document"]) == MAIN_ABSTRACTION_MAP_ID
+        and isinstance(record["document"], dict)
+        and isinstance(record["document"].get("structure_projection"), dict)
     ]
     return matches[0] if len(matches) == 1 else None
 
