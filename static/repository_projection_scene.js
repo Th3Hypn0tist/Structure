@@ -41,10 +41,16 @@ function activeHierarchy(model) {
   }
   return hierarchies.find(item => item?.default) || hierarchies[0] || null;
 }
-function explicitNodeMemberRef(node) {
-  for (const field of ['structural_ref', 'identity_ref', 'canonical_ref', 'observed_entity_ref', 'entity_id']) if (typeof node?.[field] === 'string' && node[field]) return node[field];
-  return null;
+function explicitNodeMemberRefs(node) {
+  const refs = [];
+  const append = value => {
+    if (typeof value === 'string' && value && !refs.includes(value)) refs.push(value);
+  };
+  for (const field of ['structural_ref', 'identity_ref', 'canonical_binding_ref', 'canonical_ref', 'observed_entity_ref', 'entity_id']) append(node?.[field]);
+  if (Array.isArray(node?.identity_aliases)) for (const value of node.identity_aliases) append(value);
+  return refs;
 }
+function explicitNodeMemberRef(node) { return explicitNodeMemberRefs(node)[0] || null; }
 function edgeChildRef(item) { return item?.member_ref || item?.child_ref || item?.target_ref || null; }
 function edgeParentRef(item) { return item?.parent_ref || item?.source_ref || null; }
 function edgeOrder(item) { return Number(item?.order || 0); }
@@ -55,19 +61,36 @@ function sortedEdges(values) {
 }
 function hierarchyIndexFor(model, hierarchy) {
   if (!hierarchy) return null;
+  const sourceEdges = Array.isArray(hierarchy.edges) ? hierarchy.edges : Array.isArray(hierarchy.memberships) ? hierarchy.memberships : [];
+  const referencedRefs = new Set();
+  for (const item of sourceEdges) {
+    const childRef = edgeChildRef(item);
+    const parentRef = edgeParentRef(item);
+    if (typeof childRef === 'string' && childRef) referencedRefs.add(childRef);
+    if (typeof parentRef === 'string' && parentRef) referencedRefs.add(parentRef);
+  }
+  if (Array.isArray(hierarchy.memberships)) for (const membership of hierarchy.memberships) {
+    if (typeof membership?.member_ref === 'string' && membership.member_ref) referencedRefs.add(membership.member_ref);
+    if (typeof membership?.parent_ref === 'string' && membership.parent_ref) referencedRefs.add(membership.parent_ref);
+  }
+
   const nodeByRef = new Map();
+  const aliasesByProjectionId = new Map();
   const refByProjectionId = new Map();
   for (const node of model.nodes || []) {
-    const ref = explicitNodeMemberRef(node);
-    if (!ref) continue;
-    nodeByRef.set(ref, node);
-    refByProjectionId.set(node.projection_id, ref);
+    const refs = explicitNodeMemberRefs(node);
+    if (!refs.length) continue;
+    aliasesByProjectionId.set(node.projection_id, refs);
+    for (const ref of refs) nodeByRef.set(ref, node);
   }
+  for (const [projectionId, refs] of aliasesByProjectionId) {
+    refByProjectionId.set(projectionId, refs.find(ref => referencedRefs.has(ref)) || refs[0]);
+  }
+
   const childrenByParent = new Map();
   const parentsByChild = new Map();
   const memberOrder = new Map();
   const memberRefs = new Set();
-  const sourceEdges = Array.isArray(hierarchy.edges) ? hierarchy.edges : Array.isArray(hierarchy.memberships) ? hierarchy.memberships : [];
   for (const item of sourceEdges) {
     const childRef = edgeChildRef(item);
     const parentRef = edgeParentRef(item);
@@ -89,7 +112,7 @@ function hierarchyIndexFor(model, hierarchy) {
   }
   for (const [parentRef, values] of childrenByParent) childrenByParent.set(parentRef, sortedEdges(values));
   for (const [childRef, values] of parentsByChild) parentsByChild.set(childRef, sortedEdges(values));
-  return { hierarchy, graph: Array.isArray(hierarchy.edges), nodeByRef, refByProjectionId, childrenByParent, parentsByChild, memberRefs, memberOrder };
+  return { hierarchy, graph: Array.isArray(hierarchy.edges), nodeByRef, aliasesByProjectionId, refByProjectionId, childrenByParent, parentsByChild, memberRefs, memberOrder };
 }
 function hierarchyIndex(model) { return hierarchyIndexFor(model, activeHierarchy(model)); }
 function projectionRef(index, projectionId) { return index?.refByProjectionId.get(projectionId) || null; }
