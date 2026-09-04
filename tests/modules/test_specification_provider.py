@@ -15,8 +15,8 @@ class SpecificationProviderTests(unittest.TestCase):
         provider = ImmutableArtifactProvider()
         provider.register(
             "CANONICAL_CONTRACT_FORMAT",
-            "2.4.2",
-            {"name": "Canonical Contract Format", "version": "2.4.2", "status": "locked"},
+            "2.4.3",
+            {"name": "Canonical Contract Format", "version": "2.4.3", "status": "locked"},
         )
         provider.register(
             "CW_NODETYPES",
@@ -25,8 +25,8 @@ class SpecificationProviderTests(unittest.TestCase):
         )
         provider.register(
             "CW_RULESETS",
-            "3.7.1",
-            {"id": "CW_RULESETS", "version": "3.7.1"},
+            "3.11.1",
+            {"id": "CW_RULESETS", "version": "3.11.1"},
         )
         return provider
 
@@ -37,15 +37,15 @@ class SpecificationProviderTests(unittest.TestCase):
             {"CANONICAL_CONTRACT_FORMAT", "CW_NODETYPES", "CW_RULESETS"},
         )
         self.assertEqual(resolved["members"]["CW_NODETYPES"]["version"], "1.15.1")
-        self.assertEqual(resolved["members"]["CW_RULESETS"]["version"], "3.7.1")
+        self.assertEqual(resolved["members"]["CW_RULESETS"]["version"], "3.11.1")
 
     def test_missing_exact_version_is_resolution_failure(self):
         provider = self.provider()
         replacement = ImmutableArtifactProvider()
         replacement.register(
             "CANONICAL_CONTRACT_FORMAT",
-            "2.4.2",
-            provider.resolve("CANONICAL_CONTRACT_FORMAT", "2.4.2"),
+            "2.4.3",
+            provider.resolve("CANONICAL_CONTRACT_FORMAT", "2.4.3"),
         )
         replacement.register(
             "CW_NODETYPES",
@@ -54,8 +54,8 @@ class SpecificationProviderTests(unittest.TestCase):
         )
         replacement.register(
             "CW_RULESETS",
-            "3.7.1",
-            provider.resolve("CW_RULESETS", "3.7.1"),
+            "3.11.1",
+            provider.resolve("CW_RULESETS", "3.11.1"),
         )
         with self.assertRaisesRegex(
             SpecificationResolutionError,
@@ -80,17 +80,17 @@ class SpecificationProviderTests(unittest.TestCase):
 
     def test_provider_returns_copies_not_mutable_authority(self):
         provider = self.provider()
-        resolved = provider.resolve("CW_RULESETS", "3.7.1")
+        resolved = provider.resolve("CW_RULESETS", "3.11.1")
         resolved["version"] = "MUTATED"
-        self.assertEqual(provider.resolve("CW_RULESETS", "3.7.1")["version"], "3.7.1")
+        self.assertEqual(provider.resolve("CW_RULESETS", "3.11.1")["version"], "3.11.1")
 
     def test_resolved_member_identity_must_match_pinned_identity(self):
         provider = self.provider()
         broken = ImmutableArtifactProvider()
         broken.register(
             "CANONICAL_CONTRACT_FORMAT",
-            "2.4.2",
-            provider.resolve("CANONICAL_CONTRACT_FORMAT", "2.4.2"),
+            "2.4.3",
+            provider.resolve("CANONICAL_CONTRACT_FORMAT", "2.4.3"),
         )
         broken.register(
             "CW_NODETYPES",
@@ -99,8 +99,8 @@ class SpecificationProviderTests(unittest.TestCase):
         )
         broken.register(
             "CW_RULESETS",
-            "3.7.1",
-            provider.resolve("CW_RULESETS", "3.7.1"),
+            "3.11.1",
+            provider.resolve("CW_RULESETS", "3.11.1"),
         )
         with self.assertRaisesRegex(SpecificationResolutionError, "declares id"):
             resolve_current_pinned_closure(broken)
