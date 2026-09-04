@@ -74,16 +74,18 @@ ENTITIES = [
         node = next(item for item in model["nodes"] if item.get("source_path") == "logic.py" and item.get("source_kind") == "code_file")
         function = node["function_surfaces"][0]
         self.assertEqual(function["label"], "calculate()")
-        self.assertIn("for item in items:", function["logic"])
-        self.assertIn("if enabled:", function["logic"])
-        self.assertIn("total += item.value", function["logic"])
-        self.assertNotIn("def calculate", function["logic"])
+        self.assertEqual(function["logic"]["representation_ref"], "python")
+        self.assertIn("for item in items:", function["logic"]["source"])
+        self.assertIn("if enabled:", function["logic"]["source"])
+        self.assertIn("total += item.value", function["logic"]["source"])
+        self.assertNotIn("def calculate", function["logic"]["source"])
 
         for forbidden in ("schemas", "inputs", "outputs", "interfaces", "interface_requirements", "data_flow"):
             self.assertNotIn(forbidden, node)
         self.assertEqual(node["event_surfaces"], [])
         self.assertTrue(model["projection_policy"]["function_signature_does_not_define_node_inputs"])
         self.assertTrue(model["projection_policy"]["function_variables_do_not_define_data_identity"])
+        self.assertTrue(model["projection_policy"]["function_logic_uses_normalized_representation"])
 
     def test_import_is_evidence_not_canonical_dependency(self):
         model = build_repository_projection(
@@ -98,6 +100,65 @@ ENTITIES = [
         match = next(item for item in evidence if item.get("target_entity_ref") == "FILE::a.py")
         self.assertEqual(match["source_entity_ref"], "FILE::b.py")
         self.assertEqual(match["canonical_dependency_status"], "UNRESOLVED")
+
+    def test_explicit_function_call_is_evidence_and_gets_its_own_hierarchy(self):
+        model = build_repository_projection(
+            [
+                {
+                    "path": "worker.py",
+                    "content": (
+                        "def transform(value):\n"
+                        "    return value * 2\n"
+                    ),
+                },
+                {
+                    "path": "app.py",
+                    "content": (
+                        "from worker import transform\n\n"
+                        "def run(value):\n"
+                        "    result = transform(value)\n"
+                        "    return result\n"
+                    ),
+                },
+            ],
+            source_id="repo:function-call-evidence",
+        )
+
+        functions = {
+            node["label"]: node
+            for node in model["nodes"]
+            if node.get("source_kind") == "implementation_function"
+        }
+        self.assertIn("transform()", functions)
+        self.assertIn("run()", functions)
+        self.assertEqual(functions["transform()"]["function_logic"]["representation_ref"], "python")
+
+        calls = model["implementation_function_call_evidence"]
+        resolved = [item for item in calls if item.get("resolution_status") == "RESOLVED"]
+        self.assertEqual(len(resolved), 1)
+        call = resolved[0]
+        self.assertEqual(call["source_function_ref"], functions["run()"]["implementation_function_ref"])
+        self.assertEqual(call["target_function_ref"], functions["transform()"]["implementation_function_ref"])
+        self.assertEqual(call["input_refs"], [])
+        self.assertEqual(call["output_refs"], [])
+        self.assertEqual(call["argument_evidence"], ["value"])
+        self.assertEqual(call["output_evidence"], ["result"])
+        self.assertEqual(call["canonical_function_call_status"], "UNRESOLVED")
+
+        hierarchy = next(item for item in model["hierarchies"] if item["hierarchy_id"] == "implementation_function_calls")
+        self.assertEqual(hierarchy["authority"], "implementation_evidence")
+        self.assertEqual(hierarchy["relation_type_ref"], "function_call")
+        self.assertEqual(len(hierarchy["edges"]), 1)
+        self.assertEqual(hierarchy["edges"][0]["source_ref"], call["source_function_ref"])
+        self.assertEqual(hierarchy["edges"][0]["target_ref"], call["target_function_ref"])
+
+        # Source evidence does not manufacture canonical CW function_call Links.
+        canonical_calls = [
+            link for link in model["links"]
+            if link.get("link_kind") == "function_call" and link.get("semantic_status") == "canonical"
+        ]
+        self.assertEqual(canonical_calls, [])
+        self.assertTrue(model["projection_policy"]["function_call_input_output_refs_are_not_inferred"])
 
 
 if __name__ == "__main__":
