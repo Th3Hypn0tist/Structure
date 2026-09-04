@@ -182,7 +182,7 @@ function pathSpace(nodes, depths) {
     const depth = depths.get(node.projection_id) || 0;
     const angle = index * .72;
     const radius = 1.4 + depth * .7;
-    return [Math.cos(angle) * radius, depth * 3.0, Math.sin(angle) * radius];
+    return [node.projection_id, [Math.cos(angle) * radius, depth * 3.0, Math.sin(angle) * radius]];
   }));
 }
 function siblingZOffsets(scene, topology) {
