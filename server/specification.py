@@ -20,9 +20,9 @@ REQUIRED_CONTRACT_SCOPES = (
 )
 
 PINNED_BASELINE = {
-    "ccf": "CANONICAL_CONTRACT_FORMAT@2.4.2",
+    "ccf": "CANONICAL_CONTRACT_FORMAT@2.4.3",
     "cw_nodetypes": "CW_NODETYPES@1.15.1",
-    "cw_rulesets": "CW_RULESETS@3.7.1",
+    "cw_rulesets": "CW_RULESETS@3.11.1",
     "format_version": "2.1",
 }
 
