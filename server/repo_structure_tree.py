@@ -9,6 +9,7 @@ from server.aigmos_coverage_projection import apply_coverage_sweep_abstraction_e
 from server.aigmos_repository_adapter import MAIN_ABSTRACTION_MAP_ID, build_aigmos_repository_projection
 from server.codebase_comment_projection import apply_code_comment_evidence
 from server.codebase_event_projection import finalize_codebase_event_projection
+from server.codebase_function_projection import apply_codebase_function_projection
 from server.codebase_literal_entity_projection import apply_codebase_literal_entity_projection
 from server.codebase_marker_projection import apply_codebase_marker_bindings
 from server.codebase_projection import CODE_SUFFIXES, build_codebase_projection
@@ -313,7 +314,6 @@ def _demote_implementation_dependency_evidence(model: dict[str, Any]) -> None:
     """Normalize implementation imports/includes as evidence, never CW dependency truth."""
     evidence: list[dict[str, Any]] = []
 
-    # New base-reader contract: import/include relations are evidence from birth.
     for relation in model.pop("implementation_relations", []):
         if not isinstance(relation, dict) or relation.get("relation_kind") != "import":
             continue
@@ -331,9 +331,6 @@ def _demote_implementation_dependency_evidence(model: dict[str, Any]) -> None:
             "canonical_dependency_status": "UNRESOLVED",
         })
 
-    # Transitional compatibility: older parser output may still expose import
-    # evidence as dependency-shaped links. Demote it rather than treating it as
-    # canonical dependency truth.
     retained: list[dict[str, Any]] = []
     for link in model.get("links", []):
         if not isinstance(link, dict):
@@ -398,6 +395,8 @@ def _normalize_structure_hierarchy(model: dict[str, Any]) -> None:
             "hierarchy_id": hierarchy.get("hierarchy_id"),
             "label": hierarchy.get("label") or hierarchy.get("hierarchy_id"),
             "kind": hierarchy.get("kind"),
+            "relation_type_ref": hierarchy.get("relation_type_ref"),
+            "authority": hierarchy.get("authority"),
             "default": bool(hierarchy.get("default")),
         }
         for hierarchy in model.get("hierarchies", [])
@@ -414,6 +413,7 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
         model = apply_code_comment_evidence(model, code_files)
         model = apply_codebase_cw_reader_rules(model, code_files)
         model = apply_codebase_semantic_analysis(model, code_files)
+        model = apply_codebase_function_projection(model, code_files)
         model = finalize_codebase_event_projection(model)
         model = apply_codebase_marker_bindings(model, code_files)
         _demote_implementation_dependency_evidence(model)
@@ -467,6 +467,7 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
         "semantic_projections": len(model["semantic_projections"]),
         "hierarchies": len(model.get("hierarchies", [])),
         "implementation_dependency_evidence": len(model.get("implementation_dependency_evidence", [])),
+        "implementation_function_call_evidence": len(model.get("implementation_function_call_evidence", [])),
         "content_classification": {
             abstraction["abstraction_kind"]: len(abstraction["member_refs"])
             for abstraction in model["derived_abstractions"]
