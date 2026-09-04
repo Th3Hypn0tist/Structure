@@ -101,8 +101,8 @@ class ReaderHierarchyContractTests(unittest.TestCase):
         hierarchy = self.contracts["hierarchy"]
         entities = entity_index(hierarchy)
         rules = data_value(entities["STRUCTURE_SURGICAL_HIERARCHY_NAVIGATION"], "DATA_SURGICAL_HIERARCHY_NAVIGATION")
-        self.assertEqual(rules["left_right"], "previous/next member on same hierarchy depth")
-        self.assertTrue(rules["dependency_topology_is_not_hierarchy_topology"])
+        self.assertEqual(rules["left_right"], "previous/next member on same hierarchy/navigation context")
+        self.assertTrue(rules["dependency_topology_is_not_repository_hierarchy_topology"])
 
 
 if __name__ == "__main__":
