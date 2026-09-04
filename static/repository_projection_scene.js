@@ -45,7 +45,7 @@ function explicitNodeMemberRef(node) {
   for (const field of ['structural_ref', 'identity_ref', 'canonical_ref', 'observed_entity_ref', 'entity_id']) if (typeof node?.[field] === 'string' && node[field]) return node[field];
   return null;
 }
-function edgeChildRef(item) { return item?.child_ref || item?.target_ref || null; }
+function edgeChildRef(item) { return item?.member_ref || item?.child_ref || item?.target_ref || null; }
 function edgeParentRef(item) { return item?.parent_ref || item?.source_ref || null; }
 function edgeOrder(item) { return Number(item?.order || 0); }
 function sortedEdges(values) {
