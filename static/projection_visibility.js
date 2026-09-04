@@ -18,10 +18,18 @@ function setLinkTypeVisible(linkType, visible) {
 }
 function isProjectedLinkVisible(linkType, rulesetRef = null) {
   const settings = projectionVisibilitySettings();
+  // StructureTree hierarchy edges are topology, not Workspace Ruleset content.
+  // They must remain visible whenever the hierarchy projection emits them.
+  if (linkType === 'hierarchy') return true;
   if (GENERIC_EXCLUDED_LINK_TYPES.has(linkType)) return Boolean(settings.event_routes_visible);
   if (!isLinkTypeVisible(linkType)) return false;
+
+  // An imported/projected Link carrying its own canonical Ruleset identity must
+  // not be hidden merely because the authored Workspace editor has another
+  // Ruleset selected. The caller that renders authored Workspace Link
+  // Properties applies the editor's exact Ruleset filter separately below.
+  if (rulesetRef) return true;
   if (settings.ruleset_ref === 'ALL') return true;
-  if (rulesetRef) return rulesetRef === settings.ruleset_ref;
   const selected = rulesetMap().get(settings.ruleset_ref);
   return Boolean(selected && selected.link_type_ref === linkType);
 }
