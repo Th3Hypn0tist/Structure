@@ -42,7 +42,45 @@ def _safe_unparse(node: ast.AST | None) -> str | None:
         return None
 
 
+def _source_segment(text: str, node: ast.AST | None) -> str | None:
+    if node is None:
+        return None
+    try:
+        value = ast.get_source_segment(text, node)
+    except Exception:
+        value = None
+    if isinstance(value, str) and value:
+        return value
+    start = getattr(node, "lineno", None)
+    end = getattr(node, "end_lineno", start)
+    if not isinstance(start, int) or not isinstance(end, int):
+        return None
+    lines = text.splitlines()
+    if start < 1 or end < start or start > len(lines):
+        return None
+    return "\n".join(lines[start - 1:min(end, len(lines))])
+
+
+def _source_evidence(path: str, text: str, node: ast.AST | None, *, context_source: str | None = None) -> dict[str, Any]:
+    start_line = getattr(node, "lineno", None) if node is not None else None
+    end_line = getattr(node, "end_lineno", start_line) if node is not None else None
+    start_column = getattr(node, "col_offset", None) if node is not None else None
+    end_column = getattr(node, "end_col_offset", None) if node is not None else None
+    result: dict[str, Any] = {
+        "path": path,
+        "line_start": start_line,
+        "line_end": end_line,
+        "column_start": start_column,
+        "column_end": end_column,
+        "source": _source_segment(text, node),
+    }
+    if isinstance(context_source, str):
+        result["context_source"] = context_source
+    return result
+
+
 def _normalize_logic(surface: dict[str, Any]) -> dict[str, str] | None:
+    """Retain implementation representation only; this is not canonical Function.logic."""
     value = surface.get("logic")
     if isinstance(value, dict):
         representation_ref = value.get("representation_ref")
@@ -58,7 +96,7 @@ def _normalize_logic(surface: dict[str, Any]) -> dict[str, str] | None:
     return {"representation_ref": representation, "source": value}
 
 
-def _function_records(model: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+def _function_records(model: dict[str, Any], content_by_path: dict[str, str]) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
     source_id = str(model.get("source_id") or "source")
     records: list[dict[str, Any]] = []
     by_ref: dict[str, dict[str, Any]] = {}
@@ -72,12 +110,25 @@ def _function_records(model: dict[str, Any]) -> tuple[list[dict[str, Any]], dict
         default=0,
     )
 
+    ast_function_by_line: dict[tuple[str, int], ast.FunctionDef | ast.AsyncFunctionDef] = {}
+    for path, text in content_by_path.items():
+        if PurePosixPath(path).suffix.lower() != ".py":
+            continue
+        try:
+            tree = ast.parse(text, filename=path)
+        except SyntaxError:
+            continue
+        for item in ast.walk(tree):
+            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                ast_function_by_line[(path, item.lineno)] = item
+
     for file_node in list(nodes):
         if not isinstance(file_node, dict) or file_node.get("source_kind") != "code_file":
             continue
         path = file_node.get("source_path")
         if not isinstance(path, str):
             continue
+        text = content_by_path.get(path, "")
         file_ref = file_identity(path)
         functions = file_node.get("function_surfaces")
         if not isinstance(functions, list):
@@ -99,6 +150,14 @@ def _function_records(model: dict[str, Any]) -> tuple[list[dict[str, Any]], dict
             surface["implementation_function_ref"] = ref
             surface["source_file_ref"] = file_ref
             surface["canonical_function_status"] = "UNRESOLVED"
+            surface["canonical_function_reason"] = "no_explicit_canonical_function_correspondence"
+            ast_node = ast_function_by_line.get((path, line))
+            surface["source_evidence"] = _source_evidence(
+                path,
+                text,
+                ast_node,
+                context_source=logic.get("source") if isinstance(logic, dict) else None,
+            )
 
             record = {
                 "implementation_function_ref": ref,
@@ -128,14 +187,15 @@ def _function_records(model: dict[str, Any]) -> tuple[list[dict[str, Any]], dict
                 "semantic_node": False,
                 "evidence_kind": "implementation_function",
                 "function_logic": copy.deepcopy(logic),
+                "canonical_function_status": "UNRESOLVED",
+                "canonical_function_reason": "no_explicit_canonical_function_correspondence",
+                "source_evidence": copy.deepcopy(surface["source_evidence"]),
                 "layout_slot": {
                     "group": int(file_node.get("layout_slot", {}).get("group", 0)),
                     "depth": int(file_node.get("layout_slot", {}).get("depth", 0)) + 1,
                     "order": max_order,
                 },
             })
-        # implementation_functions is an evidence alias of the same Function
-        # surfaces, not a second representation with a different schema.
         file_node["implementation_functions"] = [
             copy.deepcopy(surface) for surface in functions if isinstance(surface, dict)
         ]
@@ -195,28 +255,33 @@ def _call_target(
     bindings: dict[str, dict[str, Any]],
     by_name: dict[tuple[str, str], list[dict[str, Any]]],
     by_qualified: dict[tuple[str, str], list[dict[str, Any]]],
-) -> tuple[dict[str, Any] | None, str]:
+) -> tuple[dict[str, Any] | None, str, str | None]:
     expression = _safe_unparse(call.func) or "UNRESOLVED"
     if isinstance(call.func, ast.Name):
         binding = bindings.get(call.func.id)
         if binding and binding.get("kind") == "from" and isinstance(binding.get("target_path"), str):
             target = _unique(by_name, binding["target_path"], str(binding.get("symbol") or ""))
-            return target, expression
-        return _unique(by_name, path, call.func.id), expression
+            return target, expression, None if target else "imported_function_target_not_uniquely_resolved"
+        target = _unique(by_name, path, call.func.id)
+        return target, expression, None if target else "local_function_target_not_uniquely_resolved"
 
     if isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name):
         root = call.func.value.id
         binding = bindings.get(root)
         if binding and binding.get("kind") == "module" and isinstance(binding.get("target_path"), str):
-            return _unique(by_name, binding["target_path"], call.func.attr), expression
+            target = _unique(by_name, binding["target_path"], call.func.attr)
+            return target, expression, None if target else "module_function_target_not_uniquely_resolved"
 
         qualified_caller = str(caller.get("qualified_name") or "")
         class_name = qualified_caller.rsplit(".", 1)[0] if "." in qualified_caller else None
         if root in {"self", "cls"} and class_name:
-            return _unique(by_qualified, path, f"{class_name}.{call.func.attr}"), expression
-        if root and _unique(by_qualified, path, f"{root}.{call.func.attr}"):
-            return _unique(by_qualified, path, f"{root}.{call.func.attr}"), expression
-    return None, expression
+            target = _unique(by_qualified, path, f"{class_name}.{call.func.attr}")
+            return target, expression, None if target else "method_target_not_uniquely_resolved"
+        target = _unique(by_qualified, path, f"{root}.{call.func.attr}") if root else None
+        if target:
+            return target, expression, None
+        return None, expression, "attribute_call_target_not_exactly_resolved"
+    return None, expression, "dynamic_call_target_not_exactly_resolved"
 
 
 def _output_evidence(call: ast.Call, parent: ast.AST | None) -> list[str]:
@@ -276,7 +341,7 @@ def _python_call_evidence(
                 self.generic_visit(node)
                 return
             caller = self.function_stack[-1]
-            target, target_reference = _call_target(
+            target, target_reference, unresolved_reason = _call_target(
                 node,
                 path=path,
                 caller=caller,
@@ -295,12 +360,22 @@ def _python_call_evidence(
                 str(column),
                 target_reference,
             )
+            statement = parent.get(id(node))
+            while statement is not None and not isinstance(statement, ast.stmt):
+                statement = parent.get(id(statement))
+            call_source_evidence = _source_evidence(
+                path,
+                text,
+                node,
+                context_source=_source_segment(text, statement),
+            )
             result.append({
                 "evidence_id": evidence_id,
                 "source_function_ref": caller["implementation_function_ref"],
                 "target_function_ref": target["implementation_function_ref"] if target else None,
                 "target_reference": target_reference,
                 "resolution_status": "RESOLVED" if target else "UNRESOLVED",
+                "unresolved_reason": unresolved_reason,
                 "line": line,
                 "column": column,
                 "input_refs": [],
@@ -313,8 +388,11 @@ def _python_call_evidence(
                     if (value := _safe_unparse(keyword.value))
                 ],
                 "output_evidence": _output_evidence(node, parent.get(id(node))),
+                "source_evidence": call_source_evidence,
+                "enclosing_function_source_evidence": copy.deepcopy(caller["surface"].get("source_evidence")),
                 "evidence_kind": "implementation_function_call",
                 "canonical_function_call_status": "UNRESOLVED",
+                "canonical_function_call_reason": "no_explicit_canonical_function_call_correspondence",
                 "provenance": path,
             })
             self.generic_visit(node)
@@ -341,6 +419,7 @@ def _function_call_hierarchy(model: dict[str, Any], evidence: list[dict[str, Any
             "evidence_kind": "implementation_function_call",
             "authority": "implementation_evidence",
             "canonical_status": "UNRESOLVED",
+            "source_evidence": copy.deepcopy(item.get("source_evidence")),
         })
     if not edges:
         return None
@@ -365,7 +444,7 @@ def apply_codebase_function_projection(model: dict[str, Any], files: Any) -> dic
 
     source_id = str(model.get("source_id") or "source")
     content = _content_by_path(files)
-    records, _ = _function_records(model)
+    records, _ = _function_records(model, content)
     by_line, by_name, by_qualified = _record_indexes(records)
     available = set(content)
     evidence: list[dict[str, Any]] = []
@@ -392,12 +471,14 @@ def apply_codebase_function_projection(model: dict[str, Any], files: Any) -> dic
         model["hierarchies"] = [*previous, hierarchy]
 
     model.setdefault("projection_policy", {}).update({
-        "function_logic_uses_normalized_representation": True,
+        "function_logic_is_implementation_representation_not_canonical_logic": True,
         "function_logic_does_not_define_missing_canonical_io": True,
         "implementation_call_site_is_evidence_not_canonical_link": True,
         "implementation_call_target_requires_exact_source_resolution": True,
         "function_call_input_output_refs_are_not_inferred": True,
         "implementation_function_calls_are_separate_hierarchy": True,
+        "unresolved_implementation_semantics_preserve_source_evidence": True,
+        "unresolved_implementation_semantics_are_not_invalid": True,
     })
     summary = model.setdefault("summary", {})
     summary["implementation_functions"] = len(records)
@@ -407,5 +488,8 @@ def apply_codebase_function_projection(model: dict[str, Any], files: Any) -> dic
     )
     summary["unresolved_implementation_function_calls"] = sum(
         1 for item in evidence if item.get("resolution_status") != "RESOLVED"
+    )
+    summary["implementation_function_calls_with_source_evidence"] = sum(
+        1 for item in evidence if isinstance(item.get("source_evidence"), dict) and item["source_evidence"].get("source")
     )
     return model
