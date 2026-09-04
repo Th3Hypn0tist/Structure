@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import hashlib
 from typing import Any
 
@@ -10,9 +11,7 @@ def _stable_id(source_id: str, kind: str, value: str) -> str:
 
 
 def _node_ref(node: dict[str, Any]) -> str | None:
-    # StructureTree identity has priority for observed FILE/DIR members. Canonical
-    # semantic Entities use canonical_ref when they are not observed FILE members.
-    for field in ("structural_ref", "identity_ref", "canonical_ref", "observed_entity_ref", "entity_id"):
+    for field in ("structural_ref", "identity_ref", "canonical_binding_ref", "canonical_ref", "observed_entity_ref", "entity_id"):
         value = node.get(field)
         if isinstance(value, str) and value:
             return value
@@ -24,49 +23,79 @@ def _relation_label(link_type_ref: str) -> str:
 
 
 def _canonical_relation_hierarchies(model: dict[str, Any]) -> list[dict[str, Any]]:
-    by_projection = {
-        node.get("projection_id"): node
-        for node in model.get("nodes", [])
-        if isinstance(node, dict) and isinstance(node.get("projection_id"), str)
-    }
     grouped: dict[str, list[dict[str, Any]]] = {}
     source_id = str(model.get("source_id") or "source")
 
-    for order, link in enumerate(model.get("links", [])):
-        if not isinstance(link, dict):
-            continue
-        link_type_ref = link.get("link_kind")
-        if not isinstance(link_type_ref, str) or not link_type_ref or link_type_ref == "hierarchy":
-            continue
-        # Structural/reader-derived links are not canonical semantic relation
-        # hierarchies. Explicit code-authored canonical-shaped Links may pass as
-        # code_declared evidence but retain their exact CW link_type_ref.
-        if link.get("semantic_status") in {"derived", "structural"}:
-            continue
-        source_node = by_projection.get(link.get("source_projection_id"))
-        target_node = by_projection.get(link.get("target_projection_id"))
-        if not source_node or not target_node:
-            continue
-        source_ref = _node_ref(source_node)
-        target_ref = _node_ref(target_node)
-        if not source_ref or not target_ref:
-            continue
-        grouped.setdefault(link_type_ref, []).append({
-            "edge_id": link.get("projection_id")
-            or _stable_id(source_id, "relation-hierarchy-edge", f"{link_type_ref}:{source_ref}->{target_ref}:{order}"),
-            "source_ref": source_ref,
-            "target_ref": target_ref,
-            "order": order,
-            "relation_type_ref": link_type_ref,
-            "ruleset_ref": link.get("ruleset_ref"),
-            "source_link_projection_id": link.get("projection_id"),
-            "evidence_kind": link.get("evidence_kind") or "canonical_link_property",
-            "authority": "canonical" if link.get("semantic_status") not in {"unresolved", "UNRESOLVED"} else "unresolved",
-        })
+    records = model.get("canonical_relation_records")
+    if isinstance(records, list):
+        for order, record in enumerate(records):
+            if not isinstance(record, dict) or record.get("endpoint_resolution_state") != "RESOLVED":
+                continue
+            link_type_ref = record.get("link_type_ref")
+            parent_ref = record.get("parent_ref")
+            child_ref = record.get("child_ref")
+            if not all(isinstance(value, str) and value for value in (link_type_ref, parent_ref, child_ref)):
+                continue
+            property_id = record.get("property_id")
+            edge_id = property_id if isinstance(property_id, str) and property_id else _stable_id(
+                source_id, "canonical-relation-edge", f"{link_type_ref}:{parent_ref}->{child_ref}:{order}"
+            )
+            grouped.setdefault(link_type_ref, []).append({
+                "edge_id": edge_id,
+                "source_ref": parent_ref,
+                "target_ref": child_ref,
+                "parent_ref": parent_ref,
+                "child_ref": child_ref,
+                "order": order,
+                "relation_type_ref": link_type_ref,
+                "link_type_ref": link_type_ref,
+                "ruleset_ref": record.get("ruleset_ref"),
+                "property_id": property_id,
+                "property_owner_entity_ref": record.get("property_owner_entity_ref"),
+                "properties": copy.deepcopy(record.get("properties")) if isinstance(record.get("properties"), dict) else {},
+                "value": copy.deepcopy(record.get("value")) if isinstance(record.get("value"), dict) else {},
+                "required_link_ref": copy.deepcopy(record.get("required_link_ref")),
+                "source_path": record.get("source_path"),
+                "evidence_kind": "canonical_link_property",
+                "authority": "canonical",
+            })
+    else:
+        by_projection = {
+            node.get("projection_id"): node
+            for node in model.get("nodes", [])
+            if isinstance(node, dict) and isinstance(node.get("projection_id"), str)
+        }
+        for order, link in enumerate(model.get("links", [])):
+            if not isinstance(link, dict):
+                continue
+            link_type_ref = link.get("link_kind")
+            if not isinstance(link_type_ref, str) or not link_type_ref or link_type_ref == "hierarchy":
+                continue
+            if link.get("semantic_status") in {"derived", "structural"}:
+                continue
+            source_node = by_projection.get(link.get("source_projection_id"))
+            target_node = by_projection.get(link.get("target_projection_id"))
+            if not source_node or not target_node:
+                continue
+            source_ref = _node_ref(source_node)
+            target_ref = _node_ref(target_node)
+            if not source_ref or not target_ref:
+                continue
+            grouped.setdefault(link_type_ref, []).append({
+                "edge_id": link.get("projection_id")
+                or _stable_id(source_id, "relation-hierarchy-edge", f"{link_type_ref}:{source_ref}->{target_ref}:{order}"),
+                "source_ref": source_ref,
+                "target_ref": target_ref,
+                "order": order,
+                "relation_type_ref": link_type_ref,
+                "ruleset_ref": link.get("ruleset_ref"),
+                "source_link_projection_id": link.get("projection_id"),
+                "evidence_kind": link.get("evidence_kind") or "canonical_link_property",
+                "authority": "canonical" if link.get("semantic_status") not in {"unresolved", "UNRESOLVED"} else "unresolved",
+            })
 
-    result: list[dict[str, Any]] = []
-    for link_type_ref, edges in sorted(grouped.items()):
-        result.append({
+    return [
+        {
             "hierarchy_id": f"cw:{link_type_ref}",
             "label": _relation_label(link_type_ref),
             "kind": "relation_graph",
@@ -78,8 +107,10 @@ def _canonical_relation_hierarchies(model: dict[str, Any]) -> list[dict[str, Any
             "directed": True,
             "multi_parent": True,
             "edges": edges,
-        })
-    return result
+        }
+        for link_type_ref, edges in sorted(grouped.items())
+        if edges
+    ]
 
 
 def _implementation_import_hierarchy(model: dict[str, Any]) -> dict[str, Any] | None:
@@ -121,30 +152,24 @@ def _implementation_import_hierarchy(model: dict[str, Any]) -> dict[str, Any] | 
 
 
 def apply_relation_hierarchy_projection(model: dict[str, Any]) -> dict[str, Any]:
-    """Register every available relation topology as its own hierarchy.
-
-    Hierarchy selects topology. Projection View and dimensionality only select
-    representation. Canonical relation hierarchy ids derive from CW link_type_ref;
-    implementation imports remain a distinct evidence hierarchy and never become
-    canonical dependency truth.
-    """
+    """Register available relationship topologies over shared StructureTree identities."""
     if not isinstance(model, dict) or model.get("kind") != "repository_projection_model":
         return model
 
-    existing = [item for item in model.get("hierarchies", []) if isinstance(item, dict)]
-    reserved = {item.get("hierarchy_id") for item in existing}
+    # Rebuild dynamic relation hierarchies so a post-correspondence pass can replace
+    # pre-binding projections without duplicating or retaining stale topology.
+    existing = [
+        item for item in model.get("hierarchies", [])
+        if isinstance(item, dict)
+        and not str(item.get("hierarchy_id") or "").startswith("cw:")
+        and item.get("hierarchy_id") != "implementation_imports"
+    ]
     additions: list[dict[str, Any]] = []
 
     import_hierarchy = _implementation_import_hierarchy(model)
-    if import_hierarchy and import_hierarchy["hierarchy_id"] not in reserved:
+    if import_hierarchy:
         additions.append(import_hierarchy)
-        reserved.add(import_hierarchy["hierarchy_id"])
-
-    for hierarchy in _canonical_relation_hierarchies(model):
-        if hierarchy["hierarchy_id"] in reserved:
-            continue
-        additions.append(hierarchy)
-        reserved.add(hierarchy["hierarchy_id"])
+    additions.extend(_canonical_relation_hierarchies(model))
 
     model["hierarchies"] = [*existing, *additions]
     model["available_hierarchies"] = [
@@ -165,9 +190,13 @@ def apply_relation_hierarchy_projection(model: dict[str, Any]) -> dict[str, Any]
         "view_does_not_select_topology": True,
         "dimensionality_does_not_select_topology": True,
         "canonical_relation_hierarchy_id_comes_from_link_type_ref": True,
+        "canonical_relation_edge_preserves_link_property_identity": True,
+        "canonical_relation_edge_preserves_parent_child_orientation": True,
         "relation_hierarchy_registry_is_open_ended": True,
         "relation_graph_hierarchies_support_multiple_parents": True,
         "implementation_imports_are_separate_evidence_hierarchy": True,
     })
-    model.setdefault("summary", {})["relation_hierarchies"] = len(additions)
+    summary = model.setdefault("summary", {})
+    summary["relation_hierarchies"] = len(additions)
+    summary["canonical_relation_hierarchies"] = sum(1 for item in additions if str(item.get("hierarchy_id") or "").startswith("cw:"))
     return model
