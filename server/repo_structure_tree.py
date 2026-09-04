@@ -18,8 +18,6 @@ from server.codebase_semantic_analysis import apply_codebase_semantic_analysis
 from server.directory_hierarchy_projection import apply_directory_hierarchy_authority
 from server.repository_projection import MAX_FILE_CHARS, RepositoryProjectionError, build_repository_projection as build_generic_spec_projection
 
-SPEC_SUFFIXES = {".json", ".md"}
-TEXT_SUFFIXES = CODE_SUFFIXES | SPEC_SUFFIXES
 MAX_REPO_FILES = 5000
 
 
@@ -127,6 +125,8 @@ def _empty_model(source_id: str) -> dict[str, Any]:
             "file_is_entity_node": True,
             "directory_is_abstraction": True,
             "mixed_repo_content_supported": True,
+            "every_text_file_is_structure_tree_node": True,
+            "file_suffix_does_not_control_structure_tree_membership": True,
         },
         "summary": {},
     }
@@ -152,13 +152,10 @@ def _normalize_files(files: Any) -> tuple[list[dict[str, str]], list[dict[str, s
             raise RepositoryProjectionError(f"repo file {path} content must be text")
         if len(content) > MAX_FILE_CHARS:
             raise RepositoryProjectionError(f"repo file exceeds {MAX_FILE_CHARS} characters: {path}")
-        if PurePosixPath(path).suffix.lower() not in TEXT_SUFFIXES:
-            skipped.append({"path": path, "reason": "unsupported_text_type"})
-            continue
         normalized.append({"path": path, "content": content})
     normalized.sort(key=lambda item: item["path"].lower())
     if not normalized:
-        raise RepositoryProjectionError("selected repo contains no supported text files")
+        raise RepositoryProjectionError("selected repo contains no text files")
     return normalized, skipped
 
 
@@ -452,6 +449,8 @@ def build_repo_structure_tree(files: Any, *, source_id: str) -> dict[str, Any]:
         "content_classification_is_evidence_based": True,
         "wrong_layer_semantic_inference_is_forbidden": True,
         "unresolved_truth_preferred_over_inferred_fiction": True,
+        "every_text_file_is_structure_tree_node": True,
+        "file_suffix_does_not_control_structure_tree_membership": True,
     })
     summary = model.setdefault("summary", {})
     semantic_count = sum(1 for node in model.get("nodes", []) if isinstance(node, dict) and node.get("semantic_node"))
