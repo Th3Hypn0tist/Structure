@@ -59,6 +59,102 @@ class RelationHierarchyProjectionTests(unittest.TestCase):
         self.assertTrue(result["projection_policy"]["relation_hierarchy_registry_is_open_ended"])
         self.assertTrue(result["projection_policy"]["view_does_not_select_topology"])
 
+    def test_resolved_cw_records_expose_dependency_and_ownership_without_cloning_nodes(self):
+        model = {
+            "kind": "repository_projection_model",
+            "source_id": "repo:cw-relations",
+            "nodes": [
+                {
+                    "projection_id": "p-a",
+                    "structural_ref": "FILE::a.py",
+                    "canonical_binding_ref": "ENTITY_A",
+                    "identity_aliases": ["FILE::a.py", "ENTITY_A"],
+                },
+                {
+                    "projection_id": "p-b",
+                    "structural_ref": "FILE::b.py",
+                    "canonical_binding_ref": "ENTITY_B",
+                    "identity_aliases": ["FILE::b.py", "ENTITY_B"],
+                },
+            ],
+            "links": [],
+            "hierarchies": [
+                {
+                    "hierarchy_id": "repository_structure",
+                    "label": "StructureTree",
+                    "kind": "directory",
+                    "default": True,
+                    "memberships": [],
+                },
+                {
+                    "hierarchy_id": "implementation_function_calls",
+                    "label": "Implementation Function Calls",
+                    "kind": "relation_graph",
+                    "edges": [],
+                },
+            ],
+            "canonical_relation_records": [
+                {
+                    "property_id": "DEP_B_ON_A",
+                    "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+                    "link_type_ref": "dependency",
+                    "parent_ref": "ENTITY_A",
+                    "child_ref": "ENTITY_B",
+                    "property_owner_entity_ref": "ENTITY_B",
+                    "properties": {"reason": "explicit"},
+                    "value": {
+                        "link_type_ref": "dependency",
+                        "parent_ref": "ENTITY_A",
+                        "child_ref": "ENTITY_B",
+                        "properties": {"reason": "explicit"},
+                    },
+                    "endpoint_resolution_state": "RESOLVED",
+                },
+                {
+                    "property_id": "OWNER_A_B",
+                    "ruleset_ref": "RULESET_LINK_OWNERSHIP",
+                    "link_type_ref": "ownership",
+                    "parent_ref": "ENTITY_A",
+                    "child_ref": "ENTITY_B",
+                    "property_owner_entity_ref": "ENTITY_B",
+                    "properties": {},
+                    "value": {
+                        "link_type_ref": "ownership",
+                        "parent_ref": "ENTITY_A",
+                        "child_ref": "ENTITY_B",
+                        "properties": {},
+                    },
+                    "endpoint_resolution_state": "RESOLVED",
+                },
+            ],
+            "implementation_dependency_evidence": [],
+            "projection_policy": {},
+            "summary": {},
+        }
+
+        result = apply_relation_hierarchy_projection(model)
+        hierarchy_by_id = {item["hierarchy_id"]: item for item in result["hierarchies"]}
+        self.assertEqual(len(result["nodes"]), 2)
+        self.assertIn("repository_structure", hierarchy_by_id)
+        self.assertIn("implementation_function_calls", hierarchy_by_id)
+        self.assertIn("cw:dependency", hierarchy_by_id)
+        self.assertIn("cw:ownership", hierarchy_by_id)
+
+        dependency = hierarchy_by_id["cw:dependency"]["edges"][0]
+        self.assertEqual(dependency["edge_id"], "DEP_B_ON_A")
+        self.assertEqual(dependency["source_ref"], "ENTITY_A")
+        self.assertEqual(dependency["target_ref"], "ENTITY_B")
+        self.assertEqual(dependency["parent_ref"], "ENTITY_A")
+        self.assertEqual(dependency["child_ref"], "ENTITY_B")
+        self.assertEqual(dependency["ruleset_ref"], "RULESET_LINK_DEPENDENCY")
+        self.assertEqual(dependency["properties"], {"reason": "explicit"})
+
+        ownership = hierarchy_by_id["cw:ownership"]["edges"][0]
+        self.assertEqual(ownership["edge_id"], "OWNER_A_B")
+        self.assertEqual(ownership["source_ref"], "ENTITY_A")
+        self.assertEqual(ownership["target_ref"], "ENTITY_B")
+        self.assertEqual(result["summary"]["canonical_relation_hierarchies"], 2)
+
     def test_implementation_import_is_separate_from_canonical_dependency_hierarchy(self):
         model = {
             "kind": "repository_projection_model",
