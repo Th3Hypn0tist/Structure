@@ -52,7 +52,10 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
         self.assertEqual(files["server/main.py"]["event_surfaces"], [])
         self.assertEqual([item["label"] for item in files["web/app.js"]["implementation_functions"]], ["start()"])
         self.assertEqual([item["label"] for item in files["server/main.py"]["implementation_functions"]], ["run()"])
-        self.assertEqual(files["server/main.py"]["implementation_functions"][0]["logic"], "return 1")
+        self.assertEqual(
+            files["server/main.py"]["implementation_functions"][0]["logic"],
+            {"representation_ref": "python", "source": "return 1"},
+        )
         self.assertIn("Browser behavior", files["web/app.js"]["description"])
         self.assertIn("Server module", files["server/main.py"]["description"])
 
@@ -176,7 +179,10 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
         self.assertEqual(files["core.py"]["event_surfaces"], [])
         self.assertEqual([item["label"] for item in files["bootstrap.py"]["function_surfaces"]], ["build_ctx()"])
         self.assertEqual([item["label"] for item in files["core.py"]["function_surfaces"]], ["run()"])
-        self.assertEqual(files["core.py"]["function_surfaces"][0]["logic"], "local = ctx\nreturn None")
+        self.assertEqual(
+            files["core.py"]["function_surfaces"][0]["logic"],
+            {"representation_ref": "python", "source": "local = ctx\nreturn None"},
+        )
 
         for forbidden in ("schemas", "interfaces", "interface_requirements", "external_calls", "data_flow"):
             self.assertNotIn(forbidden, files["core.py"])
