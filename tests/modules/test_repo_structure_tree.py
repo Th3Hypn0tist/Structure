@@ -27,6 +27,38 @@ class RepoStructureTreeTests(unittest.TestCase):
             {"FILE::AIGMos.py", "FILE::system/core.py", "FILE::spec/Runtime_CW.json"},
         )
 
+    def test_every_text_file_is_a_structure_tree_node_regardless_of_suffix(self):
+        files = [
+            {"path": "notes/readme.txt", "content": "plain text\n"},
+            {"path": "config/app.yaml", "content": "enabled: true\n"},
+            {"path": "config/runtime.toml", "content": "mode = \"local\"\n"},
+            {"path": "misc/domain.weird", "content": "still text\n"},
+        ]
+
+        model = build_repo_structure_tree(files, source_id="repo:text-inventory")
+        file_nodes = {
+            node["identity_ref"]: node
+            for node in model["nodes"]
+            if isinstance(node, dict) and isinstance(node.get("identity_ref"), str) and node["identity_ref"].startswith("FILE::")
+        }
+
+        self.assertEqual(
+            set(file_nodes),
+            {
+                "FILE::notes/readme.txt",
+                "FILE::config/app.yaml",
+                "FILE::config/runtime.toml",
+                "FILE::misc/domain.weird",
+            },
+        )
+        self.assertEqual(model["structure_tree"]["file_refs"], sorted(file_nodes))
+        self.assertEqual(model["summary"]["loaded_files"], 4)
+        self.assertEqual(model["summary"]["skipped_files"], 0)
+        self.assertEqual(model["skipped"], [])
+        self.assertTrue(model["projection_policy"]["every_text_file_is_structure_tree_node"])
+        self.assertTrue(model["projection_policy"]["file_suffix_does_not_control_structure_tree_membership"])
+        self.assertEqual(file_nodes["FILE::misc/domain.weird"]["content_classification"], ["unclassified"])
+
     def test_mixed_repo_builds_one_structure_tree_and_derived_abstractions(self):
         files = [
             {
