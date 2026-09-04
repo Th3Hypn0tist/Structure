@@ -84,9 +84,64 @@ class FileIdentityCorrespondenceTests(unittest.TestCase):
         self.assertTrue(all(item.get("identity_ref") == "FILE::system/runtime/dispatch.py" for item in code_nodes))
         self.assertTrue(any(item.get("file_marker_identity_state") == "CONFIRMED" for item in code_nodes))
 
+        top_level = next(
+            item for item in model["nodes"]
+            if item.get("source_kind") == "code_file"
+            and item.get("source_path") == "system/runtime/dispatch.py"
+        )
+        self.assertEqual(top_level["canonical_binding_ref"], "DISPATCH")
+        self.assertEqual(top_level["canonical_binding_state"], "RESOLVED")
+        self.assertEqual(top_level["canonical_entity_ref"], "DISPATCH")
+        self.assertEqual(top_level["entity_type_ref"], "component")
+        self.assertEqual(top_level["label"], "Dispatch")
+        self.assertEqual(top_level["identity_aliases"], ["FILE::system/runtime/dispatch.py", "DISPATCH"])
+        self.assertEqual(model["summary"]["canonical_file_bindings_materialized"], 1)
+        self.assertEqual(model["summary"]["canonical_file_binding_conflicts"], 0)
+        self.assertTrue(model["projection_policy"]["resolved_canonical_entity_reuses_observed_file_node"])
+        self.assertTrue(model["projection_policy"]["canonical_binding_is_identity_alias_not_node_duplication"])
+
         self.assertTrue(model["projection_policy"]["physical_cw_artifact_identity_is_separate"])
         self.assertTrue(model["projection_policy"]["directory_projection_must_not_derive_implementation_ref"])
         self.assertTrue(model["projection_policy"]["directory_projection_must_not_modify_implementation_ref"])
+
+    def test_multiple_canonical_entities_for_same_file_stays_conflict(self):
+        def entity(entity_id):
+            return {
+                "id": entity_id,
+                "name": entity_id,
+                "entity_type_ref": "component",
+                "properties": [{
+                    "id": f"IMPLEMENTATION_{entity_id}",
+                    "property_type_ref": "data",
+                    "value": {
+                        "data_type_ref": "implementation_ref",
+                        "value": "FILE::shared.py",
+                        "properties": {},
+                    },
+                }],
+            }
+
+        cw = {
+            "format": {"contract_format": "CANONICAL_CONTRACT", "format_version": "2.1"},
+            "identity": {"id": "CONFLICT_CW", "type": "test", "version": "1.0.0"},
+            "entities": [entity("ENTITY_A"), entity("ENTITY_B")],
+        }
+        model = build_repository_projection(
+            [
+                {"path": "shared.py", "content": "def run():\n    return None\n"},
+                {"path": "spec/Conflict_CW.json", "content": json.dumps(cw)},
+            ],
+            source_id="repo:binding-conflict",
+        )
+        top_level = next(
+            item for item in model["nodes"]
+            if item.get("source_kind") == "code_file" and item.get("source_path") == "shared.py"
+        )
+        self.assertIsNone(top_level["canonical_binding_ref"])
+        self.assertEqual(top_level["canonical_binding_state"], "SEMANTIC_CONFLICT")
+        self.assertEqual(top_level["canonical_binding_candidates"], ["ENTITY_A", "ENTITY_B"])
+        self.assertEqual(model["summary"]["canonical_file_bindings_materialized"], 0)
+        self.assertEqual(model["summary"]["canonical_file_binding_conflicts"], 1)
 
     def test_missing_inventory_target_stays_unresolved(self):
         cw = {
