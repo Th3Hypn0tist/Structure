@@ -24,6 +24,7 @@ def _relation_label(link_type_ref: str) -> str:
 
 def _canonical_relation_hierarchies(model: dict[str, Any]) -> list[dict[str, Any]]:
     grouped: dict[str, list[dict[str, Any]]] = {}
+    seen_edge_ids: set[str] = set()
     source_id = str(model.get("source_id") or "source")
 
     records = model.get("canonical_relation_records")
@@ -40,6 +41,9 @@ def _canonical_relation_hierarchies(model: dict[str, Any]) -> list[dict[str, Any
             edge_id = property_id if isinstance(property_id, str) and property_id else _stable_id(
                 source_id, "canonical-relation-edge", f"{link_type_ref}:{parent_ref}->{child_ref}:{order}"
             )
+            if edge_id in seen_edge_ids:
+                continue
+            seen_edge_ids.add(edge_id)
             grouped.setdefault(link_type_ref, []).append({
                 "edge_id": edge_id,
                 "source_ref": parent_ref,
@@ -59,40 +63,48 @@ def _canonical_relation_hierarchies(model: dict[str, Any]) -> list[dict[str, Any
                 "evidence_kind": "canonical_link_property",
                 "authority": "canonical",
             })
-    else:
-        by_projection = {
-            node.get("projection_id"): node
-            for node in model.get("nodes", [])
-            if isinstance(node, dict) and isinstance(node.get("projection_id"), str)
-        }
-        for order, link in enumerate(model.get("links", [])):
-            if not isinstance(link, dict):
-                continue
-            link_type_ref = link.get("link_kind")
-            if not isinstance(link_type_ref, str) or not link_type_ref or link_type_ref == "hierarchy":
-                continue
-            if link.get("semantic_status") in {"derived", "structural"}:
-                continue
-            source_node = by_projection.get(link.get("source_projection_id"))
-            target_node = by_projection.get(link.get("target_projection_id"))
-            if not source_node or not target_node:
-                continue
-            source_ref = _node_ref(source_node)
-            target_ref = _node_ref(target_node)
-            if not source_ref or not target_ref:
-                continue
-            grouped.setdefault(link_type_ref, []).append({
-                "edge_id": link.get("projection_id")
-                or _stable_id(source_id, "relation-hierarchy-edge", f"{link_type_ref}:{source_ref}->{target_ref}:{order}"),
-                "source_ref": source_ref,
-                "target_ref": target_ref,
-                "order": order,
-                "relation_type_ref": link_type_ref,
-                "ruleset_ref": link.get("ruleset_ref"),
-                "source_link_projection_id": link.get("projection_id"),
-                "evidence_kind": link.get("evidence_kind") or "canonical_link_property",
-                "authority": "canonical" if link.get("semantic_status") not in {"unresolved", "UNRESOLVED"} else "unresolved",
-            })
+
+    # Explicit code-authored canonical-shaped Links are an independent source of
+    # relation truth. A post-correspondence rebuild must retain them even when a
+    # repository also contains zero or more external CANONICAL_CONTRACT records.
+    by_projection = {
+        node.get("projection_id"): node
+        for node in model.get("nodes", [])
+        if isinstance(node, dict) and isinstance(node.get("projection_id"), str)
+    }
+    for order, link in enumerate(model.get("links", [])):
+        if not isinstance(link, dict):
+            continue
+        link_type_ref = link.get("link_kind")
+        if not isinstance(link_type_ref, str) or not link_type_ref or link_type_ref == "hierarchy":
+            continue
+        if link.get("semantic_status") in {"derived", "structural"}:
+            continue
+        source_node = by_projection.get(link.get("source_projection_id"))
+        target_node = by_projection.get(link.get("target_projection_id"))
+        if not source_node or not target_node:
+            continue
+        source_ref = _node_ref(source_node)
+        target_ref = _node_ref(target_node)
+        if not source_ref or not target_ref:
+            continue
+        edge_id = link.get("projection_id") or _stable_id(
+            source_id, "relation-hierarchy-edge", f"{link_type_ref}:{source_ref}->{target_ref}:{order}"
+        )
+        if edge_id in seen_edge_ids:
+            continue
+        seen_edge_ids.add(edge_id)
+        grouped.setdefault(link_type_ref, []).append({
+            "edge_id": edge_id,
+            "source_ref": source_ref,
+            "target_ref": target_ref,
+            "order": order,
+            "relation_type_ref": link_type_ref,
+            "ruleset_ref": link.get("ruleset_ref"),
+            "source_link_projection_id": link.get("projection_id"),
+            "evidence_kind": link.get("evidence_kind") or "canonical_link_property",
+            "authority": "canonical" if link.get("semantic_status") not in {"unresolved", "UNRESOLVED"} else "unresolved",
+        })
 
     return [
         {
