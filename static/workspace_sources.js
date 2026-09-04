@@ -123,6 +123,7 @@ function ensurePrimaryProjection(sourceId) {
     order: 0,
     last_child_by_parent: {},
     last_parent_by_child: {},
+    hierarchy_node_offsets: {},
   };
   projectionInstances.set(instance.id, instance);
   return instance;
@@ -140,6 +141,59 @@ function nextProjectionInstanceId(sourceId) {
   return id;
 }
 function scopedNodeId(instanceId, sourceProjectionId) { return `${instanceId}::${sourceProjectionId}`; }
+function hierarchyOffsetStore(instance) {
+  if (!instance.hierarchy_node_offsets || typeof instance.hierarchy_node_offsets !== 'object') instance.hierarchy_node_offsets = {};
+  const hierarchyId = String(instance.hierarchy_id || 'repository_structure');
+  const store = instance.hierarchy_node_offsets[hierarchyId];
+  if (!store || typeof store !== 'object' || Array.isArray(store)) instance.hierarchy_node_offsets[hierarchyId] = {};
+  return instance.hierarchy_node_offsets[hierarchyId];
+}
+function hierarchySubtreeDragState(instanceId, sourceProjectionId) {
+  const instance = projectionInstances.get(instanceId);
+  if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
+  const viewModel = projectionViewModel(instance);
+  const index = RepositoryProjectionScene.hierarchyIndex(viewModel);
+  const startRef = index?.refByProjectionId.get(sourceProjectionId);
+  if (!index || !startRef || !index.memberRefs.has(startRef)) return [];
+  const visited = new Set();
+  const queue = [startRef];
+  while (queue.length) {
+    const ref = queue.shift();
+    if (!ref || visited.has(ref)) continue;
+    visited.add(ref);
+    for (const edge of index.childrenByParent.get(ref) || []) {
+      const childRef = edge.member_ref || edge.child_ref || edge.target_ref || null;
+      if (typeof childRef === 'string' && childRef) queue.push(childRef);
+    }
+  }
+  const store = hierarchyOffsetStore(instance);
+  const result = [];
+  const seenProjectionIds = new Set();
+  for (const ref of visited) {
+    const node = index.nodeByRef.get(ref);
+    const projectionId = node?.projection_id;
+    if (!projectionId || seenProjectionIds.has(projectionId)) continue;
+    seenProjectionIds.add(projectionId);
+    result.push({
+      source_projection_id: projectionId,
+      offset: vector3(store[projectionId] || [0, 0, 0], `Projection ${instanceId} node offset`),
+    });
+  }
+  return result;
+}
+function setHierarchyNodeOffsets(instanceId, updates) {
+  const instance = projectionInstances.get(instanceId);
+  if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
+  if (!Array.isArray(updates)) throw new Error('Hierarchy node offset updates must be an array');
+  const store = hierarchyOffsetStore(instance);
+  for (const update of updates) {
+    const sourceProjectionId = update?.source_projection_id;
+    if (typeof sourceProjectionId !== 'string' || !sourceProjectionId) throw new Error('Hierarchy node offset update requires source_projection_id');
+    store[sourceProjectionId] = vector3(update.offset, `Projection ${instanceId} node offset`);
+  }
+  StructureRenderBatch.invalidate(`projection_hierarchy_node_offsets:${instanceId}:${instance.hierarchy_id}`);
+  return instance;
+}
 
 function applySharedProjectionVisibility(scene) {
   return {
@@ -150,8 +204,13 @@ function applySharedProjectionVisibility(scene) {
 function applyProjectionTransform(scene, instance) {
   const translation = vector3(instance.translation || [0, 0, 0], `Projection ${instance.id} translation`);
   const rotation = vector3(instance.rotation_deg || [0, 0, 0], `Projection ${instance.id} rotation`);
-  const center = sceneCentroid(scene.nodes);
-  const nodes = scene.nodes.map(node => ({
+  const offsets = hierarchyOffsetStore(instance);
+  const offsetNodes = scene.nodes.map(node => {
+    const offset = vector3(offsets[node.projection_id] || [0, 0, 0], `Projection ${instance.id} node offset`);
+    return { ...node, position: node.position.map((value, axis) => value + offset[axis]) };
+  });
+  const center = sceneCentroid(offsetNodes);
+  const nodes = offsetNodes.map(node => ({
     ...node,
     position: rotatePointAround(node.position, center, rotation).map((value, axis) => value + translation[axis]),
   }));
@@ -235,8 +294,6 @@ function drawSameEntityOverlay(scenes) {
 }
 
 function projectionScene(instance, groupOffset) {
-  // Hierarchy alone selects topology. View and dimensionality only transform the
-  // representation produced from that active hierarchy.
   const base = RepositoryProjectionScene.buildScene(projectionViewModel(instance), groupOffset);
   const visible = applySharedProjectionVisibility(base);
   const viewed = ProjectionViewModes.apply(visible, instance.view_mode || 'semantic_space', instance.dimensionality || '3d');
@@ -308,6 +365,7 @@ function detachProjectionFromNode(nodeOrRenderId) {
     order: Math.max(0, ...instancesForSource(context.instance.source_id).map(item => Number(item.order) || 0)) + 1,
     last_child_by_parent: {},
     last_parent_by_child: {},
+    hierarchy_node_offsets: {},
   };
   projectionInstances.set(instance.id, instance);
   const renderId = scopedNodeId(instance.id, sourceProjectionId);
@@ -510,7 +568,7 @@ function sourceNodeScreenBounds(node, vp = viewProjection()) {
     minX: Math.min(...points.map(point => point[0])),
     maxX: Math.max(...points.map(point => point[0])),
     minY: Math.min(...points.map(point => point[1])),
-    maxY: Math.min(...points.map(point => point[1])) + Math.max(...points.map(point => point[1])) - Math.min(...points.map(point => point[1])),
+    maxY: Math.max(...points.map(point => point[1])) + Math.min(...points.map(point => point[1])) - Math.min(...points.map(point => point[1])),
     depth: Math.min(...points.map(point => point[2])),
   };
 }
@@ -704,6 +762,8 @@ const WorkspaceSources = Object.freeze({
   setProjectionRotation,
   snapProjectionRotation90,
   navigateProjectionRoot,
+  hierarchySubtreeDragState,
+  setHierarchyNodeOffsets,
 });
 
 registerService('workspaceSources', WorkspaceSources);
