@@ -26,6 +26,17 @@ export default defineConfig({
       name: 'firefox',
       use: {
         ...devices['Desktop Firefox'],
+        launchOptions: {
+          firefoxUserPrefs: {
+            'webgl.disabled': false,
+            'webgl.force-enabled': true,
+            'webgl.enable-webgl2': true,
+            'gfx.webrender.software': true,
+          },
+          env: {
+            LIBGL_ALWAYS_SOFTWARE: '1',
+          },
+        },
       },
     },
   ],
