@@ -14,6 +14,8 @@ The test runner MUST expose independent modes conceptually equivalent to:
 cic test integrity <test-fixtures>   # Gate 0 only
 cic test importer <code-folder>      # Gate A only
 cic test cw <cw-or-cw-folder>        # Gate B only
+cic test filetree <cw-input>         # derive and validate StructureTree #FILE tree
+cic print filetree <cw-input>        # print StructureTree #FILE tree only
 cic test all <code-folder>           # Gate 0 + A + B for full CIC import acceptance
 ```
 
@@ -31,6 +33,61 @@ Its input is CW only, and its question is only:
 > Is this input valid according to the selected/pinned CW standard closure?
 
 This mode is reusable for CIC output, hand-authored CW, generated CW, Structure exports and CW produced by other implementations.
+
+## Standalone StructureTree `#FILE` tree
+
+One of the primary code-model integrity checks is whether the CW input can deterministically produce the StructureTree `#FILE` topology.
+
+This is **not** a dump of the whole StructureTree. It is the file identity tree only.
+
+```text
+CW input
+   ↓
+shared CW integrity / conformance validation
+   ↓
+StructureTree active projection
+   ↓
+#FILE topology
+   ↓
+validate or print
+```
+
+`cic test filetree <cw-input>` MUST verify at least:
+
+- every represented source file has exactly one canonical `#FILE` identity
+- one source path cannot produce multiple `#FILE` identities
+- different source paths cannot collapse into one `#FILE` identity
+- functions, methods, classes and other file-owned surfaces do not become `#FILE` identities
+- directories define hierarchy/topology but do not become duplicate file identities
+- the same `#FILE` identity may participate in multiple derived topologies without duplication
+- file hierarchy references resolve to existing `#FILE` identities
+- unresolved file references remain explicit rather than being guessed
+- archived/provenance-only payload is irrelevant to the emitted file tree
+- the `#FILE` tree can be derived deterministically from the accepted CW input
+
+`cic print filetree <cw-input>` MUST execute the exact same validation and projection logic, but stdout contains **only the StructureTree `#FILE` tree**. Diagnostics and logging must not pollute stdout so the result can be piped or diffed.
+
+Conceptually:
+
+```text
+cic print filetree model.cw.json
+
+#FILE
+├── app.py
+├── core
+│   ├── parser.py
+│   └── resolver.py
+└── modules
+    └── python.py
+```
+
+The printed hierarchy is a projection. Directory labels are structural topology; the canonical identities belong to the files.
+
+This check answers:
+
+> Can this CW produce one coherent StructureTree `#FILE` tree without duplicate identity or invented structure?
+
+Structure MUST use the same `#FILE` projection logic when it builds the file-tree view from imported CW.
 
 ## Gate 0 — Test Suite Integrity
 
