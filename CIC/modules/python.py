@@ -3,6 +3,8 @@ from __future__ import annotations
 import ast
 from typing import Any
 
+from CIC.modules.python_primitives import compile_python_function_node
+
 
 def _span(node: ast.AST) -> dict[str, int | None]:
     return {
@@ -196,12 +198,26 @@ def _nested_functions(node: ast.FunctionDef | ast.AsyncFunctionDef, source: str,
     return result
 
 
+def _primitive_evidence(node: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, Any]:
+    compilation = compile_python_function_node(node)
+    return {
+        "primitive_set_ref": compilation.primitive_set_ref,
+        "decomposition_state": compilation.decomposition_state,
+        "body": list(compilation.body),
+        "unresolved": list(compilation.unresolved),
+        "canonical_ready": compilation.canonical_ready,
+        "authority": "implementation_evidence",
+    }
+
+
 def _function_record(node: ast.FunctionDef | ast.AsyncFunctionDef, source: str, *, owner: str | None = None) -> dict[str, Any]:
     facts = _FunctionFacts()
     for statement in node.body:
         facts.visit(statement)
     exact_source = ast.get_source_segment(source, node)
     scoped_name = f"{owner}.{node.name}" if owner else node.name
+    primitive_decomposition = _primitive_evidence(node)
+    decomposition_state = primitive_decomposition["decomposition_state"]
     return {
         "kind": "method" if owner and ".<locals>" not in owner else "function",
         "name": node.name,
@@ -213,8 +229,9 @@ def _function_record(node: ast.FunctionDef | ast.AsyncFunctionDef, source: str, 
         "decorators": [ast.unparse(item) for item in node.decorator_list],
         "span": _span(node),
         "source": exact_source,
-        "source_state": "active",
-        "decomposition_state": "partial",
+        "source_state": "archived" if decomposition_state == "complete" else "active",
+        "decomposition_state": decomposition_state,
+        "primitive_decomposition": primitive_decomposition,
         "nested_functions": _nested_functions(node, source, scoped_name),
         "logic": {
             "calls": facts.calls,
