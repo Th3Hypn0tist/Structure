@@ -66,10 +66,10 @@ class CICSharedCWIngressTests(unittest.TestCase):
         with self.assertRaisesRegex(CWValidationError, "dangling parent_ref"):
             validate_cw(document)
 
-    def test_CW_INGRESS_004_folder_input_uses_model_cw_json(self):
+    def test_CW_INGRESS_004_folder_input_uses_model_cw_only(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "model.cw.json").write_text(json.dumps(_valid_document()), encoding="utf-8")
+            (root / "model.cw").write_text(json.dumps(_valid_document()), encoding="utf-8")
             document = ingest_cw(root)
             self.assertEqual(document["identity"]["id"], "TEST_CW")
 
@@ -78,6 +78,27 @@ class CICSharedCWIngressTests(unittest.TestCase):
         document["entities"][0]["properties"][0]["property_type_ref"] = "mystery"
         with self.assertRaisesRegex(CWValidationError, "unsupported property_type_ref"):
             validate_cw(document)
+
+    def test_CW_INGRESS_006_valid_cw_content_in_json_file_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "model.cw.json"
+            path.write_text(json.dumps(_valid_document()), encoding="utf-8")
+            with self.assertRaisesRegex(CWValidationError, r"must use \.cw extension"):
+                ingest_cw(path)
+
+    def test_CW_INGRESS_007_generic_json_is_never_a_cw_ingress(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "whatever.json"
+            path.write_text(json.dumps(_valid_document()), encoding="utf-8")
+            with self.assertRaisesRegex(CWValidationError, r"must use \.cw extension"):
+                ingest_cw(path)
+
+    def test_CW_INGRESS_008_folder_does_not_fallback_to_legacy_json_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "model.cw.json").write_text(json.dumps(_valid_document()), encoding="utf-8")
+            with self.assertRaisesRegex(CWValidationError, "CW input not found"):
+                ingest_cw(root)
 
 
 if __name__ == "__main__":
