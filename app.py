@@ -17,8 +17,9 @@ from server.workspace import WORKSPACE_VERSION, WorkspaceStore, starting_workspa
 BASE_DIR = os.path.dirname(__file__)
 STATIC_DIR = os.path.realpath(os.path.join(BASE_DIR, "static"))
 IMAGES_DIR = os.path.realpath(os.path.join(BASE_DIR, "images"))
-HOST = os.environ.get("STRUCTURE_HOST", "127.0.0.1")
+HOST = os.environ.get("STRUCTURE_HOST", "0.0.0.0")
 PORT = int(os.environ.get("STRUCTURE_PORT", "8765"))
+DISPLAY_HOST = "127.0.0.1" if HOST in {"0.0.0.0", "::"} else HOST
 STORE = WorkspaceStore(os.path.join(BASE_DIR, "workspace.json"))
 ABSTRACTIONS = AbstractionLibrary(os.path.join(BASE_DIR, "library", "abstractions"))
 
@@ -162,8 +163,8 @@ def main() -> None:
     try:
         server = ThreadingHTTPServer((HOST, PORT), Handler)
     except OSError as exc:
-        raise RuntimeError(f"Structure failed to bind http://{HOST}:{PORT}: {exc}") from exc
-    print(f"Structure {WORKSPACE_VERSION} -> http://{HOST}:{PORT}")
+        raise RuntimeError(f"Structure failed to bind {HOST}:{PORT}: {exc}") from exc
+    print(f"Structure {WORKSPACE_VERSION} -> http://{DISPLAY_HOST}:{PORT} (bind {HOST}:{PORT})")
     try:
         server.serve_forever()
     finally:
