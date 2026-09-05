@@ -6,8 +6,6 @@ import json
 from pathlib import PurePosixPath
 from typing import Any
 
-from CIC.cw import CWValidationError, validate_cw
-
 
 class CICStructureTreeError(ValueError):
     pass
@@ -61,18 +59,45 @@ def _entity_implementation_ref(properties: Any) -> str | None:
 
 
 def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
+    """Adapt canonical-shaped CW source into a rebuildable StructureTree.
+
+    This adapter proves only the structural boundary required to preserve and
+    project canonical source. Full CW conformance belongs to CIC.validate_cw()
+    and the independent Gate B suite.
+    """
     if not isinstance(document, dict):
         raise CICStructureTreeError("canonical source artifact must be a JSON object")
-    try:
-        validate_cw(document)
-    except CWValidationError as exc:
-        raise CICStructureTreeError(str(exc)) from exc
+    format_block = document.get("format")
+    if not isinstance(format_block, dict):
+        raise CICStructureTreeError("canonical source artifact requires format")
+    if format_block.get("contract_format") != "CANONICAL_CONTRACT":
+        raise CICStructureTreeError("source artifact is not CANONICAL_CONTRACT")
 
-    identity = document["identity"]
+    identity = document.get("identity")
+    if not isinstance(identity, dict):
+        raise CICStructureTreeError("canonical source artifact requires identity")
+    identity_id = identity.get("id")
+    if not isinstance(identity_id, str) or not identity_id:
+        raise CICStructureTreeError("canonical source artifact requires identity.id")
+
+    entities = document.get("entities")
+    if not isinstance(entities, list):
+        raise CICStructureTreeError("canonical source artifact requires entities array")
+
     nodes: list[dict[str, Any]] = []
-    for ordinal, entity in enumerate(document["entities"]):
-        entity_id = entity["id"]
-        properties = entity["properties"]
+    seen: set[str] = set()
+    for ordinal, entity in enumerate(entities):
+        if not isinstance(entity, dict):
+            raise CICStructureTreeError("canonical Entity must be an object")
+        entity_id = entity.get("id")
+        if not isinstance(entity_id, str) or not entity_id:
+            raise CICStructureTreeError("canonical Entity requires id")
+        if entity_id in seen:
+            raise CICStructureTreeError(f"duplicate canonical Entity id: {entity_id}")
+        seen.add(entity_id)
+        properties = entity.get("properties")
+        if not isinstance(properties, list):
+            raise CICStructureTreeError(f"canonical Entity {entity_id} requires properties array")
         implementation_ref = _entity_implementation_ref(properties)
         nodes.append({
             "tree_id": f"entity:{entity_id}",
@@ -100,14 +125,16 @@ def canonical_contract_to_structure_tree(document: Any) -> dict[str, Any]:
 
 
 def canonicalize_structure_tree(tree: Any) -> dict[str, Any]:
+    """Return the exact canonical source snapshot represented by StructureTree."""
     if not isinstance(tree, dict) or tree.get("kind") != "structure_tree":
         raise CICStructureTreeError("canonicalizer requires StructureTree")
     if tree.get("source_kind") != "canonical_contract":
-        raise CICStructureTreeError("only canonical-contract StructureTree can be canonicalized")
+        raise CICStructureTreeError(
+            "unknown source semantics remain unresolved; Repo StructureTree structure is not promoted into arbitrary canonical semantics"
+        )
     snapshot = tree.get("source_snapshot")
     if not isinstance(snapshot, dict):
         raise CICStructureTreeError("canonical-source StructureTree requires source_snapshot")
     if tree.get("source_digest") != _digest(snapshot):
         raise CICStructureTreeError("StructureTree source snapshot changed after adaptation")
-    validate_cw(snapshot)
     return copy.deepcopy(snapshot)
