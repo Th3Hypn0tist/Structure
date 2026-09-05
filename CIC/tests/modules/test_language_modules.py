@@ -3,7 +3,13 @@ from __future__ import annotations
 import unittest
 
 from CIC.modules.python import extract_python
-from CIC.modules.registry import detect, extract, install_builtin_modules
+from CIC.modules.registry import (
+    detect,
+    extract,
+    install_builtin_modules,
+    is_recognized_source_path,
+    recognized_suffixes,
+)
 
 
 class CICLanguageModuleTests(unittest.TestCase):
@@ -22,6 +28,31 @@ class CICLanguageModuleTests(unittest.TestCase):
         self.assertEqual(result["language_id"], "javascript")
         self.assertFalse(result["parser_available"])
         self.assertEqual(result["diagnostics"][0]["code"], "PARSER_UNAVAILABLE")
+
+    def test_registry_owns_complete_builtin_source_suffix_vocabulary(self):
+        expected = {
+            ".py", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx",
+            ".html", ".htm", ".css",
+            ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx",
+            ".cs", ".java", ".kt", ".kts", ".go", ".rs", ".php", ".hgi",
+        }
+        self.assertEqual(set(recognized_suffixes()), expected)
+        self.assertTrue(is_recognized_source_path("web/view.jsx"))
+        self.assertTrue(is_recognized_source_path("web/index.html"))
+        self.assertTrue(is_recognized_source_path("web/theme.css"))
+        self.assertFalse(is_recognized_source_path("docs/readme.md"))
+
+    def test_web_source_without_extractor_is_recognized_not_guessed(self):
+        for path, language_id in (
+            ("web/view.jsx", "javascript"),
+            ("web/index.html", "html"),
+            ("web/theme.css", "css"),
+        ):
+            with self.subTest(path=path):
+                result = extract(path, "source\n")
+                self.assertEqual(result["language_id"], language_id)
+                self.assertFalse(result["parser_available"])
+                self.assertEqual(result["diagnostics"][0]["code"], "PARSER_UNAVAILABLE")
 
     def test_unknown_suffix_is_not_guessed(self):
         result = extract("notes.weird", "hello\n")
