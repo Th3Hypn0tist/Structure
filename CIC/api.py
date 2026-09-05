@@ -1,0 +1,231 @@
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from CIC.modules.python import extract_python
+from CIC.modules.registry import extract as extract_language_ir
+from CIC.modules.registry import install_builtin_modules
+
+SPECIFICATION_REF = "github:Th3Hypn0tist/Structure@c5c6cae8de9f27c04b2ecc1491b73a9c953893f0:spec/canonical/Structure_CW_Specification_Set_v1.2.0.json"
+
+DEFAULT_EXCLUDED_DIRS = frozenset({
+    ".git", ".hg", ".svn", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache",
+    ".ruff_cache", ".tox", ".venv", "venv", "dist", "build", "target", "bin", "obj",
+})
+
+
+@dataclass(frozen=True)
+class ImportResult:
+    code_folder: Path
+    cw_folder: Path
+    cw_path: Path
+    ir_path: Path
+    files_seen: int
+    files_imported: int
+    diagnostics: int
+
+
+def _normalize_relative(path: Path, root: Path) -> str:
+    relative = path.relative_to(root).as_posix()
+    pure = PurePosixPath(relative)
+    if pure.is_absolute() or any(part in {"", ".", ".."} for part in pure.parts):
+        raise ValueError(f"invalid source path: {relative!r}")
+    return str(pure)
+
+
+def _read_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        try:
+            return path.read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            return None
+
+
+def _walk_source_files(root: Path, excluded_dirs: frozenset[str]) -> list[Path]:
+    files: list[Path] = []
+    for path in root.rglob("*"):
+        if any(part in excluded_dirs for part in path.relative_to(root).parts[:-1]):
+            continue
+        if path.is_file():
+            files.append(path)
+    return sorted(files, key=lambda item: item.relative_to(root).as_posix().lower())
+
+
+def _function_properties(file_ref: str, symbols: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    properties: list[dict[str, Any]] = []
+
+    def add_function(symbol: dict[str, Any], *, owner: str | None = None) -> None:
+        name = symbol.get("name")
+        if not isinstance(name, str) or not name:
+            return
+        scoped = f"{owner}.{name}" if owner else name
+        prop_id = f"FUNCTION::{file_ref.removeprefix('FILE::')}::{scoped}"
+        properties.append({
+            "id": prop_id,
+            "property_type_ref": "function",
+            "ruleset_ref": "RULESET_FUNCTION",
+            "status": "unlocked",
+            "value": {
+                "function_type_ref": "implementation_function",
+                "properties": {
+                    "owner_file_ref": file_ref,
+                    "name": name,
+                    "owner": owner,
+                    "async": bool(symbol.get("async")),
+                    "parameters": symbol.get("parameters", []),
+                    "returns_annotation": symbol.get("returns_annotation"),
+                    "decorators": symbol.get("decorators", []),
+                    "span": symbol.get("span"),
+                    "decomposition_state": symbol.get("decomposition_state", "none"),
+                    "logic": symbol.get("logic", {}),
+                },
+            },
+        })
+
+    for symbol in symbols:
+        if not isinstance(symbol, dict):
+            continue
+        if symbol.get("kind") == "function":
+            add_function(symbol)
+        elif symbol.get("kind") == "class":
+            owner = symbol.get("name") if isinstance(symbol.get("name"), str) else None
+            for method in symbol.get("methods", []):
+                if isinstance(method, dict):
+                    add_function(method, owner=owner)
+    return properties
+
+
+def _file_entity(path: str, language_ir: dict[str, Any]) -> dict[str, Any]:
+    file_ref = f"FILE::{path}"
+    properties: list[dict[str, Any]] = [
+        {
+            "id": f"DATA::{path}::PATH",
+            "property_type_ref": "data",
+            "ruleset_ref": "RULESET_DATA",
+            "status": "unlocked",
+            "value": {
+                "data_type_ref": "source_path",
+                "value": path,
+                "properties": {},
+            },
+        },
+        {
+            "id": f"DATA::{path}::LANGUAGE",
+            "property_type_ref": "data",
+            "ruleset_ref": "RULESET_DATA",
+            "status": "unlocked",
+            "value": {
+                "data_type_ref": "language_id",
+                "value": language_ir.get("language_id", "unclassified"),
+                "properties": {},
+            },
+        },
+    ]
+    properties.extend(_function_properties(file_ref, language_ir.get("symbols", [])))
+    return {
+        "id": file_ref,
+        "name": PurePosixPath(path).name,
+        "entity_type_ref": "generic",
+        "status": "unlocked",
+        "properties": properties,
+    }
+
+
+def _cw_document(files: list[dict[str, Any]]) -> dict[str, Any]:
+    entities = [_file_entity(item["path"], item["language_ir"]) for item in files]
+    return {
+        "format": {"contract_format": "CANONICAL_CONTRACT", "format_version": "2.1"},
+        "identity": {
+            "id": "CIC_IMPORTED_CODE_MODEL",
+            "name": "CIC Imported Code Model",
+            "type": "code_model",
+            "version": "0.1.0",
+        },
+        "specification_ref": SPECIFICATION_REF,
+        "status": "unlocked",
+        "purpose": "Active CW candidate produced from deterministic source-code import. Rich parser evidence is retained separately in import.ir.json.",
+        "scope": {
+            "owns": ["active imported code model"],
+            "does_not_own": ["parser evidence archive", "Structure runtime state", "renderer state"],
+        },
+        "entities": entities,
+        "constraints": {
+            "invariants": [
+                {"id": "CIC_ONE_FILE_ONE_ENTITY", "rule": "Every imported source file has exactly one FILE::<normalized relative path> Entity identity."},
+                {"id": "CIC_FUNCTION_IS_FILE_PROPERTY", "rule": "Functions and methods remain Properties of their owning FILE Entity and never become Entities."},
+                {"id": "CIC_NO_GUESSED_LINKS", "rule": "Implementation import evidence does not become canonical Link truth without explicit resolution/authority."},
+            ]
+        },
+        "references": [],
+        "gaps": [],
+        "prose": {"summary": "CIC code import active model."},
+    }
+
+
+def import_folder(
+    code_folder: str | Path,
+    cw_folder: str | Path,
+    *,
+    excluded_dirs: frozenset[str] = DEFAULT_EXCLUDED_DIRS,
+) -> ImportResult:
+    install_builtin_modules(python_extractor=extract_python)
+
+    source_root = Path(code_folder).expanduser().resolve()
+    output_root = Path(cw_folder).expanduser().resolve()
+    if not source_root.is_dir():
+        raise ValueError(f"code folder not found: {source_root}")
+    output_root.mkdir(parents=True, exist_ok=True)
+
+    source_paths = _walk_source_files(source_root, excluded_dirs)
+    imported: list[dict[str, Any]] = []
+    skipped_binary: list[str] = []
+    diagnostics = 0
+
+    for source_path in source_paths:
+        source = _read_text(source_path)
+        relative = _normalize_relative(source_path, source_root)
+        if source is None:
+            skipped_binary.append(relative)
+            continue
+        language_ir = extract_language_ir(relative, source)
+        diagnostics += len(language_ir.get("diagnostics", []))
+        imported.append({
+            "path": relative,
+            "file_ref": f"FILE::{relative}",
+            "language_ir": language_ir,
+        })
+
+    ir_document = {
+        "kind": "cic_code_ir",
+        "version": "0.1.0",
+        "canonical_semantic_authority": False,
+        "policy": {
+            "maximum_extraction": True,
+            "zero_semantic_guessing": True,
+            "one_source_file_one_file_identity": True,
+            "function_is_file_property": True,
+        },
+        "files": imported,
+        "skipped_binary": skipped_binary,
+    }
+    cw_document = _cw_document(imported)
+
+    ir_path = output_root / "import.ir.json"
+    cw_path = output_root / "model.cw.json"
+    ir_path.write_text(json.dumps(ir_document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    cw_path.write_text(json.dumps(cw_document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    return ImportResult(
+        code_folder=source_root,
+        cw_folder=output_root,
+        cw_path=cw_path,
+        ir_path=ir_path,
+        files_seen=len(source_paths),
+        files_imported=len(imported),
+        diagnostics=diagnostics,
+    )
