@@ -154,11 +154,15 @@ def evaluate_required_links(
 
         min_count = obligation["min_count"]
         max_count = obligation["max_count"]
-        count_ok = actual_count >= min_count and (max_count is None or actual_count <= max_count)
+        below_minimum = actual_count < min_count
+        above_maximum = max_count is not None and actual_count > max_count
 
-        if count_ok:
+        if not below_minimum and not above_maximum:
             state = "SATISFIED"
             reason = None
+        elif above_maximum:
+            state = "INVALID"
+            reason = "resolved semantic link cardinality exceeds max_count"
         elif invalid_candidates:
             state = "INVALID"
             reason = "explicit candidate has invalid type, direction, target, or resolution"
@@ -167,7 +171,7 @@ def evaluate_required_links(
             reason = "explicit candidate target is unresolved"
         else:
             state = "MISSING"
-            reason = "required cardinality is not satisfied by resolved semantic links"
+            reason = "required minimum cardinality is not satisfied by resolved semantic links"
 
         verdicts.append(ObligationVerdict(
             obligation_id=obligation_id,
