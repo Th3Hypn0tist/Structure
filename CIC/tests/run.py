@@ -18,6 +18,7 @@ GROUPS = {
     "events": "events",
     "links": "links",
     "cw": "cw",
+    "modules": "modules",
 }
 
 
@@ -32,7 +33,7 @@ def load_group(name: str) -> unittest.TestSuite:
 
 def load_all() -> unittest.TestSuite:
     suite = unittest.TestSuite()
-    for group in ("integrity", "FILE", "functions", "events", "links", "cw"):
+    for group in ("integrity", "modules", "FILE", "functions", "events", "links", "cw"):
         suite.addTests(load_group(group))
     return suite
 
@@ -40,7 +41,7 @@ def load_all() -> unittest.TestSuite:
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if len(argv) > 1:
-        print("usage: python CIC/tests/run.py [integrity|FILE|functions|events|links|cw]", file=sys.stderr)
+        print("usage: python CIC/tests/run.py [integrity|modules|FILE|functions|events|links|cw]", file=sys.stderr)
         return 2
 
     if argv:
