@@ -1,0 +1,98 @@
+from __future__ import annotations
+
+import unittest
+
+from server.cic_repository_projection import build_cic_repository_projection
+
+
+class CICRepositoryProjectionTests(unittest.TestCase):
+    def test_python_functions_come_from_cic_cw_and_remain_file_properties(self):
+        projection = build_cic_repository_projection([
+            {
+                "path": "src/a.py",
+                "content": (
+                    "def outer(x):\n"
+                    "    def inner(y):\n"
+                    "        return y + 1\n"
+                    "    return inner(x)\n"
+                ),
+            },
+        ], source_id="repo:cic")
+
+        self.assertEqual(projection["adapter"], "cic-cw")
+        self.assertTrue(projection["cic_import"]["used"])
+        self.assertEqual(projection["projection_policy"]["code_semantic_source"], "CIC_CW")
+        self.assertEqual(projection["cic_import"]["cw_file_refs"], ["FILE::src/a.py"])
+
+        file_nodes = [
+            node for node in projection["nodes"]
+            if node.get("identity_ref") == "FILE::src/a.py"
+        ]
+        self.assertEqual(len(file_nodes), 1)
+        self.assertFalse(any(node.get("source_kind") == "implementation_function" for node in projection["nodes"]))
+
+        surfaces = file_nodes[0]["function_surfaces"]
+        qualified = {surface["qualified_name"] for surface in surfaces}
+        self.assertEqual(qualified, {"outer", "outer.inner"})
+        self.assertTrue(all(str(surface.get("function_property_ref", "")).startswith("FUNCTION::") for surface in surfaces))
+        self.assertTrue(all(surface["owner_entity_ref"] == "FILE::src/a.py" for surface in surfaces))
+
+    def test_mixed_repo_has_one_file_inventory_and_only_code_enters_cic_cw(self):
+        projection = build_cic_repository_projection([
+            {"path": "src/a.py", "content": "VALUE = 1\n"},
+            {"path": "README.md", "content": "# Repo\n"},
+            {"path": "data/config.json", "content": '{"enabled": true}'},
+        ], source_id="repo:mixed")
+
+        expected = {"FILE::src/a.py", "FILE::README.md", "FILE::data/config.json"}
+        observed = {
+            node.get("identity_ref")
+            for node in projection["nodes"]
+            if isinstance(node.get("identity_ref"), str) and node["identity_ref"].startswith("FILE::")
+        }
+        self.assertEqual(observed, expected)
+        self.assertEqual(len(observed), 3)
+        self.assertEqual(set(projection["structure_tree"]["file_refs"]), expected)
+        self.assertEqual(projection["cic_import"]["cw_file_refs"], ["FILE::src/a.py"])
+
+    def test_python_import_is_implementation_evidence_not_canonical_dependency(self):
+        projection = build_cic_repository_projection([
+            {"path": "pkg/a.py", "content": "from pkg import b\n\ndef run():\n    return b.value()\n"},
+            {"path": "pkg/b.py", "content": "def value():\n    return 1\n"},
+        ], source_id="repo:imports")
+
+        evidence = projection["implementation_dependency_evidence"]
+        self.assertEqual(len(evidence), 1)
+        self.assertEqual(evidence[0]["source_entity_ref"], "FILE::pkg/a.py")
+        self.assertEqual(evidence[0]["target_entity_ref"], "FILE::pkg/b.py")
+        self.assertEqual(evidence[0]["resolution_status"], "RESOLVED")
+        self.assertEqual(evidence[0]["canonical_dependency_status"], "UNRESOLVED")
+        self.assertFalse(any(link.get("link_kind") == "dependency" for link in projection["links"]))
+
+    def test_recognized_parser_unavailable_language_stays_explicit(self):
+        projection = build_cic_repository_projection([
+            {"path": "src/app.js", "content": "export function run() { return 1; }\n"},
+        ], source_id="repo:js")
+
+        self.assertTrue(projection["cic_import"]["used"])
+        self.assertGreater(projection["cic_import"]["diagnostics"], 0)
+        node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/app.js")
+        self.assertEqual(node["target_lang"], "javascript")
+        self.assertEqual(node["function_surfaces"], [])
+        self.assertEqual(node["canonical_binding_state"], "MAPPED")
+
+    def test_directory_hierarchy_reuses_same_file_identity(self):
+        projection = build_cic_repository_projection([
+            {"path": "src/pkg/a.py", "content": "def run():\n    return 1\n"},
+        ], source_id="repo:hierarchy")
+
+        hierarchy = projection["hierarchies"][0]
+        memberships = [item for item in hierarchy["memberships"] if item.get("member_ref") == "FILE::src/pkg/a.py"]
+        self.assertEqual(len(memberships), 1)
+        self.assertEqual(memberships[0]["parent_ref"], "DIR::src/pkg")
+        file_nodes = [node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/pkg/a.py"]
+        self.assertEqual(len(file_nodes), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
