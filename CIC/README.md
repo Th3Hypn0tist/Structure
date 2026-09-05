@@ -30,8 +30,29 @@ Different derived topologies and abstractions may reference that same identity, 
 6. Required-link obligation checking with explicit `UNSOLVED` state when requirements are incomplete.
 7. Rich Code IR suitable for multiple consumers and derived abstractions.
 8. Explicit preservation of unresolved or not-yet-representable evidence.
+9. Mapping the resolved import model into CW for downstream consumers.
 
-## Boundary
+## Structure boundary
+
+Structure reads **CW only**.
+
+CIC does not expose a Structure-specific import format and Structure does not need to understand source code, parser IR or language-specific semantics.
+
+For Structure, the import path is:
+
+```text
+Source repository
+      ↓
+CIC
+      ↓
+CW
+      ↓
+Structure
+      ↓
+StructureTree / projections
+```
+
+In this architecture, StructureTree is a projection/view of the CW model, not an independent semantic authority and not a second import format.
 
 CIC MUST NOT depend on Structure-specific concepts such as:
 
@@ -41,9 +62,9 @@ CIC MUST NOT depend on Structure-specific concepts such as:
 - Structure projection layout
 - StructureTree visualization
 
-Structure consumes CIC through an adapter.
+There is therefore no Structure-specific CIC adapter in the semantic import path. The shared boundary is CW.
 
-Conceptually:
+## Internal pipeline
 
 ```text
 Language source
@@ -55,12 +76,13 @@ CIC Code IR
 resolver / analyzer
       ↓
 normalized semantic IR
-      ├── CW mapper
-      ├── Structure adapter
-      ├── comparator
-      ├── documentation resolver
-      └── other consumers
+      ↓
+CW mapper
+      ↓
+CW
 ```
+
+The rich CIC IR may also support other non-Structure consumers, but those consumers must not turn Structure into a parallel semantic authority.
 
 ## Conformance direction
 
