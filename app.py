@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server.abstractions import AbstractionLibrary
 from server.canonical_state import apply_canonical_state, extract_canonical_state
-from server.cic_repository_projection import build_cic_repository_projection
+from server.cic_repository_projection_dispatch import build_cic_repository_projection
 from server.self_projection import build_structure_self_projection
 from server.specification import load_current_structure_contracts
 from server.test_runner import run_startup_suite
