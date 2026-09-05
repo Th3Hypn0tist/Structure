@@ -34,6 +34,8 @@ def _operator(node: ast.AST) -> str:
 
 
 class _FunctionFacts(ast.NodeVisitor):
+    """Collect observable facts from one lexical function scope only."""
+
     def __init__(self) -> None:
         self.calls: list[dict[str, Any]] = []
         self.reads: list[dict[str, Any]] = []
@@ -47,6 +49,24 @@ class _FunctionFacts(ast.NodeVisitor):
         self.raises: list[dict[str, Any]] = []
         self.awaits: list[dict[str, Any]] = []
         self.yields: list[dict[str, Any]] = []
+        self.lambdas: list[dict[str, Any]] = []
+
+    # Nested lexical scopes are extracted separately. Their bodies must not be
+    # attributed to the parent function's observable logic.
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        return None
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        return None
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        return None
+
+    def visit_Lambda(self, node: ast.Lambda) -> None:
+        self.lambdas.append({"span": _span(node)})
+        # Lambda expression body executes only when the lambda is invoked, so it
+        # is not folded into the enclosing function's direct execution facts.
+        return None
 
     def visit_Name(self, node: ast.Name) -> None:
         fact = {"name": node.id, "span": _span(node)}
@@ -66,10 +86,7 @@ class _FunctionFacts(ast.NodeVisitor):
         self.generic_visit(node)
 
     def visit_Assign(self, node: ast.Assign) -> None:
-        self.assignments.append({
-            "targets": [_name(target) for target in node.targets],
-            "span": _span(node),
-        })
+        self.assignments.append({"targets": [_name(target) for target in node.targets], "span": _span(node)})
         self.generic_visit(node)
 
     def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
@@ -170,15 +187,26 @@ def _parameters(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[dict[str, 
     return result
 
 
+def _nested_functions(node: ast.FunctionDef | ast.AsyncFunctionDef, source: str, scope: str) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    for statement in node.body:
+        if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            nested_scope = f"{scope}.<locals>"
+            result.append(_function_record(statement, source, owner=nested_scope))
+    return result
+
+
 def _function_record(node: ast.FunctionDef | ast.AsyncFunctionDef, source: str, *, owner: str | None = None) -> dict[str, Any]:
     facts = _FunctionFacts()
     for statement in node.body:
         facts.visit(statement)
     exact_source = ast.get_source_segment(source, node)
+    scoped_name = f"{owner}.{node.name}" if owner else node.name
     return {
-        "kind": "method" if owner else "function",
+        "kind": "method" if owner and ".<locals>" not in owner else "function",
         "name": node.name,
         "owner": owner,
+        "qualified_name": scoped_name,
         "async": isinstance(node, ast.AsyncFunctionDef),
         "parameters": _parameters(node),
         "returns_annotation": ast.unparse(node.returns) if node.returns is not None else None,
@@ -187,6 +215,7 @@ def _function_record(node: ast.FunctionDef | ast.AsyncFunctionDef, source: str, 
         "source": exact_source,
         "source_state": "active",
         "decomposition_state": "partial",
+        "nested_functions": _nested_functions(node, source, scoped_name),
         "logic": {
             "calls": facts.calls,
             "reads": facts.reads,
@@ -200,6 +229,7 @@ def _function_record(node: ast.FunctionDef | ast.AsyncFunctionDef, source: str, 
             "raises": facts.raises,
             "awaits": facts.awaits,
             "yields": facts.yields,
+            "lambdas": facts.lambdas,
         },
     }
 
@@ -212,12 +242,7 @@ def extract_python(path: str, source: str) -> dict[str, Any]:
             "language_id": "python",
             "parser_id": "python",
             "parser_available": True,
-            "diagnostics": [{
-                "code": "SYNTAX_ERROR",
-                "message": exc.msg,
-                "line": exc.lineno,
-                "column": exc.offset,
-            }],
+            "diagnostics": [{"code": "SYNTAX_ERROR", "message": exc.msg, "line": exc.lineno, "column": exc.offset}],
             "symbols": [],
             "imports": [],
             "evidence": [],
