@@ -285,7 +285,7 @@ def import_folder(
     bundle.ir["skipped_binary"] = skipped_binary
 
     ir_path = output_root / "import.ir.json"
-    cw_path = output_root / "model.cw.json"
+    cw_path = output_root / "model.cw"
     ir_path.write_text(json.dumps(bundle.ir, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     cw_path.write_text(json.dumps(bundle.cw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
