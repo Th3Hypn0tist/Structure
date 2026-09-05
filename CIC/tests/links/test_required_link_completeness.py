@@ -121,6 +121,16 @@ class CICRequiredLinkCompletenessTests(unittest.TestCase):
         with self.assertRaisesRegex(LinkCompletenessError, "unknown obligations"):
             evaluate_required_links([_required()], [link])
 
+    def test_CW_REQUIRED_LINK_013_maximum_cardinality_overflow_is_invalid(self):
+        requirement = _required(child_ref=None, min_count=1, max_count=1)
+        first = _resolved(link_id="LINK_1", child_ref="FILE::b.py")
+        second = _resolved(link_id="LINK_2", child_ref="FILE::c.py")
+        result = evaluate_required_links([requirement], [first, second])
+        self.assertEqual(result.state, "UNSOLVED")
+        self.assertEqual(result.obligations[0].state, "INVALID")
+        self.assertEqual(result.obligations[0].actual_count, 2)
+        self.assertIn("max_count", result.obligations[0].reason)
+
 
 if __name__ == "__main__":
     unittest.main()
