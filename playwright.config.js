@@ -38,9 +38,6 @@ export default defineConfig({
             'webgl.forbid-software': false,
             'gfx.webrender.software': true,
           },
-          env: {
-            LIBGL_ALWAYS_SOFTWARE: '1',
-          },
         },
       },
     },
