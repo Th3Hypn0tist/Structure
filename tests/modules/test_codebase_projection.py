@@ -50,12 +50,14 @@ class CodeSemanticsInsideRepoStructureTreeTests(unittest.TestCase):
         self.assertEqual(files["server/main.py"]["canonical_ref"], "FILE::server/main.py")
         self.assertEqual(files["web/app.js"]["event_surfaces"], [])
         self.assertEqual(files["server/main.py"]["event_surfaces"], [])
-        self.assertEqual([item["label"] for item in files["web/app.js"]["implementation_functions"]], ["start()"])
-        self.assertEqual([item["label"] for item in files["server/main.py"]["implementation_functions"]], ["run()"])
+        self.assertEqual([item["label"] for item in files["web/app.js"]["function_surfaces"]], ["start()"])
+        self.assertEqual([item["label"] for item in files["server/main.py"]["function_surfaces"]], ["run()"])
         self.assertEqual(
-            files["server/main.py"]["implementation_functions"][0]["logic"],
+            files["server/main.py"]["function_surfaces"][0]["logic"],
             {"representation_ref": "python", "source": "return 1"},
         )
+        self.assertNotIn("implementation_functions", files["web/app.js"])
+        self.assertNotIn("implementation_functions", files["server/main.py"])
         self.assertIn("Browser behavior", files["web/app.js"]["description"])
         self.assertIn("Server module", files["server/main.py"]["description"])
 
