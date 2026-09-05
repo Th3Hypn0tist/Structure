@@ -52,7 +52,30 @@ Structure
 StructureTree / projections
 ```
 
-In this architecture, StructureTree is a projection/view of the CW model, not an independent semantic authority and not a second import format.
+## StructureTree projection rule
+
+StructureTree is the thin operational form of CW used by Structure.
+
+CW may contain active semantics together with archived source, provenance, evidence and other retained material. StructureTree MUST omit archived material and other provenance-only payload that is not required for the active model or its projections.
+
+Conceptually:
+
+```text
+CW
+├── active canonical semantics ───────────────► StructureTree
+├── active identities / links / events ─────► StructureTree
+├── active function surfaces / logic ───────► StructureTree
+├── active topology membership ─────────────► StructureTree
+├── unresolved active obligations ──────────► StructureTree when operationally relevant
+│
+├── archived function source ────────────────X
+├── archived representations ────────────────X
+└── provenance-only / historical evidence ───X
+```
+
+StructureTree therefore remains derived and rebuildable from CW. It is not an independent semantic authority, not a second canonical model and not a second import format.
+
+**CW is complete. StructureTree is intentionally thin.**
 
 CIC MUST NOT depend on Structure-specific concepts such as:
 
