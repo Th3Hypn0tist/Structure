@@ -4,7 +4,33 @@ CIC is verified by three independent gates.
 
 Passing importer tests does **not** prove CW conformance. Passing CW conformance does **not** prove that source semantics were imported correctly. Neither claim is accepted unless the test machinery itself is proven capable of detecting known defects.
 
-All three gates are required.
+All three gates are required for full CIC import acceptance, but every gate MUST also be independently runnable.
+
+## Standalone test modes
+
+The test runner MUST expose independent modes conceptually equivalent to:
+
+```text
+cic test integrity <test-fixtures>   # Gate 0 only
+cic test importer <code-folder>      # Gate A only
+cic test cw <cw-or-cw-folder>        # Gate B only
+cic test all <code-folder>           # Gate 0 + A + B for full CIC import acceptance
+```
+
+`cic test cw` is a first-class standalone CW integrity/conformance check. It MUST NOT require:
+
+- a source-code folder
+- CIC importer execution
+- language detection
+- a language module
+- Code IR
+- importer provenance
+
+Its input is CW only, and its question is only:
+
+> Is this input valid according to the selected/pinned CW standard closure?
+
+This mode is reusable for CIC output, hand-authored CW, generated CW, Structure exports and CW produced by other implementations.
 
 ## Gate 0 — Test Suite Integrity
 
@@ -13,8 +39,8 @@ Purpose: prove that the CIC test harness and its rule-specific assertions actual
 Each conformance rule MUST have both positive and negative controls wherever technically possible.
 
 ```text
-known-good fixture  → MUST PASS
-known-bad fixture   → MUST FAIL
+known-good fixture   → MUST PASS
+known-bad fixture    → MUST FAIL
 mutated valid output → MUST FAIL when the mutation violates the rule
 ```
 
@@ -99,9 +125,13 @@ Gate A answers:
 
 > Did CIC understand and preserve the source correctly?
 
-## Gate B — CW output conformance
+## Gate B — CW integrity / conformance
 
-Purpose: prove that CIC output is valid CW independently of whether the source importer extracted the right semantics.
+Purpose: prove that arbitrary CW input is structurally and semantically valid according to its selected/pinned CW standard closure.
+
+Gate B has no dependency on Gate A.
+
+For CIC output it appears in the full chain as:
 
 ```text
 CIC active import model
@@ -110,29 +140,41 @@ CW mapper
     ↓
 CW output
     ↓
-CW Conformance Suite
+CW Integrity / Conformance Suite
 ```
 
-The output MUST be validated against the repository's pinned/locked CW contract closure, not against CIC-specific assumptions.
+But the same validator MUST also support direct input:
+
+```text
+CW file or CW folder
+        ↓
+CW Integrity / Conformance Suite
+```
+
+The input MUST be validated against its applicable pinned/locked CW contract closure, not against CIC-specific assumptions.
 
 This suite checks at least:
 
 - canonical identity uniqueness
 - valid Entity and Property structure
-- function surfaces represented as Properties of the owning `#FILE` Entity
+- valid NodeType references and requirements
 - valid Property type and Ruleset references
-- valid Link semantics and direction
+- required Property cardinality
+- required Link obligations and cardinality
+- valid Link semantics, roles and direction
 - valid Event / Effect causal semantics
-- canonical references resolve or remain explicitly unresolved where the standard permits it
+- canonical references resolve or remain explicitly unresolved only where the standard permits it
 - no parallel semantic authority
 - no invented semantics
 - required provenance/specification references
-- active StructureTree-compatible projection contains no archived/provenance-only payload
-- CW output remains rebuildable/projectable into the thin StructureTree form
+- integrity of the selected specification closure
+- active StructureTree-compatible projections contain no archived/provenance-only payload when such a thin projection is being validated
+
+Importer-specific expectations MUST NOT leak into standalone CW validation. For example, `#FILE` identities and function-as-file-property rules are checked when the input declares/uses the corresponding code-import model semantics; they are not universal assumptions imposed on unrelated CW domains.
 
 Gate B answers:
 
-> Is the produced model actually CW?
+> Is this actually valid CW under its declared standard closure?
 
 ## Combined acceptance
 
@@ -156,4 +198,6 @@ Importer unresolved             = UNSOLVED
 CW required obligations missing = UNSOLVED / FAIL according to the violated CW rule
 ```
 
-The gates MUST remain independently runnable so failures identify whether the defect is in the test machinery, source interpretation or CW serialization/conformance.
+A standalone Gate B PASS is a CW integrity/conformance result only. It makes no claim that a source importer, generator or external implementation represented its original source correctly.
+
+The gates MUST remain independently runnable so failures identify whether the defect is in the test machinery, source interpretation or CW integrity/conformance.
