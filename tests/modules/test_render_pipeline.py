@@ -31,11 +31,19 @@ class RenderPipelineTests(unittest.TestCase):
         self.assertIn("addBeforeFrame('benchmark-metrics-start'", benchmark)
         self.assertIn("addAfterFrame('benchmark-metrics-end'", benchmark)
 
-    def test_pipeline_starts_only_after_workspace_exists(self):
+    def test_bootstrap_owns_render_start_after_scene_initialization(self):
+        app = self.source("app.js")
         pipeline = self.source("render_pipeline.js")
-        self.assertIn("function startWhenWorkspaceReady()", pipeline)
-        self.assertIn("if (state.workspace) { start(); return; }", pipeline)
-        self.assertIn("window.addEventListener('load', startWhenWorkspaceReady", pipeline)
+
+        self.assertNotIn("startWhenWorkspaceReady", pipeline)
+        self.assertNotIn("state.workspace", pipeline)
+        self.assertNotIn("window.addEventListener('load'", pipeline)
+        self.assertIn("await loadStartingScene();", app)
+        self.assertIn("StructureRenderPipeline.start();", app)
+        self.assertLess(
+            app.index("await loadStartingScene();"),
+            app.index("StructureRenderPipeline.start();"),
+        )
 
 
 if __name__ == "__main__":
