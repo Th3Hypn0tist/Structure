@@ -66,7 +66,9 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertEqual(evidence[0]["source_entity_ref"], "FILE::pkg/a.py")
         self.assertEqual(evidence[0]["target_entity_ref"], "FILE::pkg/b.py")
         self.assertEqual(evidence[0]["resolution_status"], "RESOLVED")
+        self.assertEqual(evidence[0]["resolution_reason"], "EXACT_LOCAL_MODULE")
         self.assertEqual(evidence[0]["canonical_dependency_status"], "UNRESOLVED")
+        self.assertFalse(evidence[0]["canonical_semantic_authority"])
         self.assertFalse(any(link.get("link_kind") == "dependency" for link in projection["links"]))
 
     def test_recognized_parser_unavailable_language_stays_explicit(self):
@@ -75,9 +77,11 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         ], source_id="repo:js")
 
         self.assertTrue(projection["cic_import"]["used"])
+        self.assertEqual(projection["cic_import"]["code_files"], 1)
         self.assertGreater(projection["cic_import"]["diagnostics"], 0)
         node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/app.js")
         self.assertEqual(node["target_lang"], "javascript")
+        self.assertEqual(node["content_classification"], ["code"])
         self.assertEqual(node["function_surfaces"], [])
         self.assertEqual(node["canonical_binding_state"], "MAPPED")
 
