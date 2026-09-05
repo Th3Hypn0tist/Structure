@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from CIC import import_folder
+from CIC import format_filetree, format_links, import_folder, ingest_cw
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -15,11 +15,24 @@ def _build_parser() -> argparse.ArgumentParser:
     import_cmd.add_argument("code_folder")
     import_cmd.add_argument("cw_folder")
 
+    test_cmd = sub.add_parser("test", help="run standalone CIC/CW checks")
+    test_sub = test_cmd.add_subparsers(dest="test_kind", required=True)
+    for name in ("cw", "filetree", "links"):
+        item = test_sub.add_parser(name)
+        item.add_argument("cw_input")
+
+    print_cmd = sub.add_parser("print", help="print deterministic CW projections")
+    print_sub = print_cmd.add_subparsers(dest="print_kind", required=True)
+    for name in ("filetree", "links"):
+        item = print_sub.add_parser(name)
+        item.add_argument("cw_input")
+
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
+
     if args.command == "import":
         result = import_folder(Path(args.code_folder), Path(args.cw_folder))
         print(json.dumps({
@@ -33,6 +46,27 @@ def main(argv: list[str] | None = None) -> int:
             "diagnostics": result.diagnostics,
         }, ensure_ascii=False))
         return 0
+
+    if args.command == "test":
+        document = ingest_cw(args.cw_input)
+        if args.test_kind == "filetree":
+            format_filetree(document)
+        elif args.test_kind == "links":
+            format_links(document)
+        print(json.dumps({"status": "PASS", "test": args.test_kind}, ensure_ascii=False))
+        return 0
+
+    if args.command == "print":
+        document = ingest_cw(args.cw_input)
+        if args.print_kind == "filetree":
+            print(format_filetree(document))
+            return 0
+        if args.print_kind == "links":
+            text = format_links(document)
+            if text:
+                print(text)
+            return 0
+
     return 2
 
 
