@@ -69,6 +69,20 @@ class CICFunctionPrimitiveEquivalenceTests(unittest.TestCase):
         self.assertEqual(result.status, "EQUIVALENT")
         self.assertEqual([item.primitive_result for item in result.observations], [False, False])
 
+    def test_while_body_local_is_not_definitely_assigned_after_zero_iterations(self):
+        compilation = compile_python_function(
+            "def maybe(active: bool):\n"
+            "    while active:\n"
+            "        x = True\n"
+            "        active = False\n"
+            "    return x\n",
+            "maybe",
+        )
+        self.assertEqual(compilation.decomposition_state, "partial")
+        self.assertFalse(compilation.canonical_ready)
+        self.assertTrue(any("name 'x' is not a proven function-local value" in item["reason"] for item in compilation.unresolved))
+        self.assertEqual(compilation.body[0]["op"], "while")
+
     def test_locked_xor_primitive_executes_odd_boolean_parity(self):
         body = [{
             "op": "return",
