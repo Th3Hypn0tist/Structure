@@ -91,6 +91,31 @@ Structure: code-folder ─► CIC ─► CW ─► Structure
 
 Structure MUST NOT call CIC language parsers, resolver stages or mapper internals directly. It consumes the public CIC result through the CW boundary.
 
+## Single CW ingestion rule
+
+Structure MUST use one shared CW integrity/conformance and load mechanism for every CW import, regardless of origin.
+
+```text
+CIC-produced CW ─────────┐
+CW file/folder ──────────┤
+generated CW ────────────┤
+external implementation ─┼─► shared CW integrity/conformance ─► Structure CW loader
+saved/exported CW ───────┤
+abstraction CW ──────────┘
+```
+
+There is no trusted-internal bypass. CW produced by CIC is validated and ingested through the same mechanism as CW received from any other source.
+
+Structure-specific entry points MAY differ at acquisition/UI level, but after CW has been obtained they MUST converge on the same validation and ingestion function before semantic state is accepted.
+
+Consequences:
+
+- Structure has one CW acceptance policy.
+- Standalone `cic test cw` and Structure CW import exercise the same CW integrity/conformance mechanism.
+- CIC output does not receive privileged treatment merely because it was produced locally.
+- Invalid CW cannot enter Structure through an alternate import path.
+- A change to CW validation behavior is implemented once and affects every CW ingress consistently.
+
 ## StructureTree projection rule
 
 StructureTree is the thin operational form of CW used by Structure.
