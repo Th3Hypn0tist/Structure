@@ -68,4 +68,4 @@ jobs:
         run: npx playwright install --with-deps chromium firefox
 
       - name: Run browser interaction tests
-        run: npm run test:browser
+        run: xvfb-run --auto-servernum npm run test:browser
