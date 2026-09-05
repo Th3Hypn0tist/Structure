@@ -99,8 +99,12 @@ def _function_properties(file_ref: str, symbols: list[dict[str, Any]]) -> list[d
                     "returns_annotation": symbol.get("returns_annotation"),
                     "decorators": symbol.get("decorators", []),
                     "span": symbol.get("span"),
-                    "decomposition_state": symbol.get("decomposition_state", "none"),
-                    "logic": symbol.get("logic", {}),
+                    # Parser decomposition and maximum-extraction logic are rich
+                    # implementation evidence. They do not become active CW
+                    # operational semantics until a later mapper establishes the
+                    # required canonical bindings and validates the primitive body.
+                    "decomposition_state": "none",
+                    "logic": {},
                 },
             },
         })
