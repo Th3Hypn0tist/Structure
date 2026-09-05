@@ -1,7 +1,7 @@
 // Explicit Structure render pipeline.
 // One scheduler owns frame execution. Projections register passes and backends.
+// Bootstrap owns readiness: this module never infers application readiness from partial state.
 import { renderBase } from './scene_view.js';
-import { state } from './structure_runtime.js';
 import { reportStructureError } from './ui_shell.js';
 
 const beforeFrame = new Map();
@@ -112,11 +112,6 @@ function stop() {
   if (rafId) cancelAnimationFrame(rafId);
   rafId = 0;
 }
-function startWhenWorkspaceReady() {
-  if (running) return;
-  if (state.workspace) { start(); return; }
-  requestAnimationFrame(startWhenWorkspaceReady);
-}
 
 export const StructureRenderPipeline = Object.freeze({
   addBeforeFrame: (name, fn, order = 0) => register(beforeFrame, name, fn, order),
@@ -135,5 +130,3 @@ export const StructureRenderPipeline = Object.freeze({
   isRunning: () => running,
   stats: () => ({ frame, fpsLimit, renderedFrames, skippedFrames, backend: backendName, passes: ordered(passes).map(item => item.name), running }),
 });
-
-window.addEventListener('load', startWhenWorkspaceReady, { once: true });
