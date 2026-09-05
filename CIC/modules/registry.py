@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import Callable, Protocol
+from typing import Protocol
 
 
 class Extractor(Protocol):
@@ -20,6 +20,22 @@ class LanguageModule:
         return self.extractor is not None
 
 
+BUILTIN_LANGUAGE_SUFFIXES: dict[str, tuple[str, ...]] = {
+    "python": (".py",),
+    "javascript": (".js", ".mjs", ".cjs", ".jsx"),
+    "typescript": (".ts", ".tsx"),
+    "html": (".html", ".htm"),
+    "css": (".css",),
+    "c_cpp": (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"),
+    "csharp": (".cs",),
+    "java": (".java",),
+    "kotlin": (".kt", ".kts"),
+    "go": (".go",),
+    "rust": (".rs",),
+    "php": (".php",),
+    "hgi": (".hgi",),
+}
+
 _MODULES: list[LanguageModule] = []
 
 
@@ -34,6 +50,18 @@ def register(module: LanguageModule, *, replace: bool = False) -> None:
 
 def modules() -> tuple[LanguageModule, ...]:
     return tuple(_MODULES)
+
+
+def recognized_suffixes() -> frozenset[str]:
+    return frozenset(
+        suffix
+        for suffixes in BUILTIN_LANGUAGE_SUFFIXES.values()
+        for suffix in suffixes
+    )
+
+
+def is_recognized_source_path(path: str) -> bool:
+    return PurePosixPath(path).suffix.lower() in recognized_suffixes()
 
 
 def detect(path: str) -> LanguageModule | None:
@@ -82,18 +110,9 @@ def extract(path: str, source: str) -> dict:
 def install_builtin_modules(*, python_extractor: Extractor | None = None) -> None:
     if _MODULES:
         return
-    builtins = [
-        LanguageModule("python", (".py",), python_extractor),
-        LanguageModule("javascript", (".js", ".mjs", ".cjs")),
-        LanguageModule("typescript", (".ts", ".tsx")),
-        LanguageModule("c_cpp", (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx")),
-        LanguageModule("csharp", (".cs",)),
-        LanguageModule("java", (".java",)),
-        LanguageModule("kotlin", (".kt", ".kts")),
-        LanguageModule("go", (".go",)),
-        LanguageModule("rust", (".rs",)),
-        LanguageModule("php", (".php",)),
-        LanguageModule("hgi", (".hgi",)),
-    ]
-    for module in builtins:
-        register(module)
+    for language_id, suffixes in BUILTIN_LANGUAGE_SUFFIXES.items():
+        register(LanguageModule(
+            language_id,
+            suffixes,
+            python_extractor if language_id == "python" else None,
+        ))
