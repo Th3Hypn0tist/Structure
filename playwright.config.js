@@ -26,11 +26,16 @@ export default defineConfig({
       name: 'firefox',
       use: {
         ...devices['Desktop Firefox'],
+        // Playwright Firefox headless on Linux does not reliably expose a
+        // WebGL2 context. Run the real renderer headed under Xvfb in CI rather
+        // than weakening Structure's production WebGL2 requirement.
+        headless: false,
         launchOptions: {
           firefoxUserPrefs: {
             'webgl.disabled': false,
             'webgl.force-enabled': true,
             'webgl.enable-webgl2': true,
+            'webgl.forbid-software': false,
             'gfx.webrender.software': true,
           },
           env: {
