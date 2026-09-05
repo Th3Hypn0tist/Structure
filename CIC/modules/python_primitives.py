@@ -189,7 +189,21 @@ class _Compiler:
             if condition.value_type != "bool":
                 self._reject(node.test, "while condition is not proven boolean")
                 return None
+            before_locals = set(self.locals)
+            before_types = dict(self.types)
             body, complete = self.block(node.body)
+            body_types = dict(self.types)
+
+            # A Python while may execute zero times. Therefore locals introduced
+            # only inside the body are not definitely assigned after the loop.
+            # Existing locals remain definitely present, but their proven type is
+            # retained only when the body preserves the same type evidence.
+            self.locals = set(before_locals)
+            self.types = {
+                name: before_types.get(name) if body_types.get(name) == before_types.get(name) else None
+                for name in before_locals
+            }
+
             if node.orelse:
                 self._reject(node, "Python while-else has no direct CW while primitive semantics")
                 return None
