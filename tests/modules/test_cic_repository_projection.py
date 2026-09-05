@@ -57,7 +57,7 @@ class CICRepositoryProjectionTests(unittest.TestCase):
 
     def test_python_import_is_implementation_evidence_not_canonical_dependency(self):
         projection = build_cic_repository_projection([
-            {"path": "pkg/a.py", "content": "from pkg import b\n\ndef run():\n    return b.value()\n"},
+            {"path": "pkg/a.py", "content": "import pkg.b\n\ndef run():\n    return pkg.b.value()\n"},
             {"path": "pkg/b.py", "content": "def value():\n    return 1\n"},
         ], source_id="repo:imports")
 
