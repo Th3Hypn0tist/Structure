@@ -79,7 +79,8 @@ def _function_properties(file_ref: str, symbols: list[dict[str, Any]]) -> list[d
         name = symbol.get("name")
         if not isinstance(name, str) or not name:
             return
-        scoped = f"{owner}.{name}" if owner else name
+        qualified_name = symbol.get("qualified_name")
+        scoped = qualified_name if isinstance(qualified_name, str) and qualified_name else (f"{owner}.{name}" if owner else name)
         prop_id = f"FUNCTION::{file_ref.removeprefix('FILE::')}::{scoped}"
         properties.append({
             "id": prop_id,
@@ -91,7 +92,8 @@ def _function_properties(file_ref: str, symbols: list[dict[str, Any]]) -> list[d
                 "properties": {
                     "owner_file_ref": file_ref,
                     "name": name,
-                    "owner": owner,
+                    "qualified_name": scoped,
+                    "owner": symbol.get("owner", owner),
                     "async": bool(symbol.get("async")),
                     "parameters": symbol.get("parameters", []),
                     "returns_annotation": symbol.get("returns_annotation"),
@@ -102,6 +104,9 @@ def _function_properties(file_ref: str, symbols: list[dict[str, Any]]) -> list[d
                 },
             },
         })
+        for nested in symbol.get("nested_functions", []):
+            if isinstance(nested, dict):
+                add_function(nested, owner=scoped)
 
     for symbol in symbols:
         if not isinstance(symbol, dict):
