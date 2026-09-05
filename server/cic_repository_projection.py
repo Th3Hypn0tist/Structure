@@ -7,8 +7,8 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from CIC import import_files, validate_cw
+from CIC.modules.registry import is_recognized_source_path
 from CIC.reference_resolution import resolve_code_references
-from server.codebase_projection import CODE_SUFFIXES
 from server.directory_hierarchy_projection import apply_directory_hierarchy_authority
 from server.repository_projection import MAX_FILE_CHARS, RepositoryProjectionError
 
@@ -71,7 +71,7 @@ def _file_ref(path: str) -> str:
 
 def _classification(path: str, content: str) -> list[str]:
     suffix = PurePosixPath(path).suffix.lower()
-    if suffix in CODE_SUFFIXES:
+    if is_recognized_source_path(path):
         return ["code"]
     if suffix == ".md":
         return ["documentation"]
@@ -177,7 +177,7 @@ def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, 
     """
     source_id = _safe_source_id(source_id)
     normalized = _normalize_files(files)
-    code_files = [item for item in normalized if PurePosixPath(item["path"]).suffix.lower() in CODE_SUFFIXES]
+    code_files = [item for item in normalized if is_recognized_source_path(item["path"])]
 
     cw: dict[str, Any] | None = None
     ir: dict[str, Any] | None = None
