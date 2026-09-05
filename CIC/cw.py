@@ -1,0 +1,201 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+
+class CWValidationError(ValueError):
+    pass
+
+
+PROPERTY_TYPES = frozenset({"mount", "link", "event", "effect", "data", "function"})
+
+
+def load_cw(path: str | Path) -> dict[str, Any]:
+    candidate = Path(path)
+    if candidate.is_dir():
+        candidate = candidate / "model.cw.json"
+    if not candidate.is_file():
+        raise CWValidationError(f"CW input not found: {candidate}")
+    try:
+        value = json.loads(candidate.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise CWValidationError(f"invalid CW JSON: {exc}") from exc
+    if not isinstance(value, dict):
+        raise CWValidationError("CW root must be an object")
+    return value
+
+
+def validate_cw(document: dict[str, Any]) -> dict[str, Any]:
+    format_block = document.get("format")
+    if not isinstance(format_block, dict):
+        raise CWValidationError("CW format block missing")
+    if format_block.get("contract_format") != "CANONICAL_CONTRACT":
+        raise CWValidationError("CW contract_format must be CANONICAL_CONTRACT")
+    if not isinstance(format_block.get("format_version"), str) or not format_block.get("format_version"):
+        raise CWValidationError("CW format_version missing")
+
+    identity = document.get("identity")
+    if not isinstance(identity, dict) or not isinstance(identity.get("id"), str) or not identity.get("id"):
+        raise CWValidationError("CW identity.id missing")
+    specification_ref = document.get("specification_ref")
+    if not isinstance(specification_ref, str) or not specification_ref:
+        raise CWValidationError("CW specification_ref missing")
+
+    entities = document.get("entities")
+    if not isinstance(entities, list):
+        raise CWValidationError("CW entities must be an array")
+
+    identities: dict[str, tuple[str, str | None]] = {}
+    links: list[dict[str, Any]] = []
+
+    for entity in entities:
+        if not isinstance(entity, dict):
+            raise CWValidationError("CW entity must be an object")
+        entity_id = entity.get("id")
+        if not isinstance(entity_id, str) or not entity_id:
+            raise CWValidationError("CW entity id missing")
+        if entity_id in identities:
+            raise CWValidationError(f"duplicate canonical identity: {entity_id}")
+        identities[entity_id] = ("entity", None)
+
+        properties = entity.get("properties")
+        if not isinstance(properties, list):
+            raise CWValidationError(f"CW entity {entity_id} properties must be an array")
+        for prop in properties:
+            if not isinstance(prop, dict):
+                raise CWValidationError(f"CW entity {entity_id} contains non-object Property")
+            prop_id = prop.get("id")
+            if not isinstance(prop_id, str) or not prop_id:
+                raise CWValidationError(f"CW entity {entity_id} Property id missing")
+            if prop_id in identities:
+                raise CWValidationError(f"duplicate canonical identity: {prop_id}")
+            identities[prop_id] = ("property", entity_id)
+
+            prop_type = prop.get("property_type_ref")
+            ruleset_ref = prop.get("ruleset_ref")
+            value = prop.get("value")
+            if prop_type not in PROPERTY_TYPES:
+                raise CWValidationError(f"Property {prop_id} has unsupported property_type_ref: {prop_type!r}")
+            if not isinstance(ruleset_ref, str) or not ruleset_ref:
+                raise CWValidationError(f"Property {prop_id} ruleset_ref missing")
+            if not isinstance(value, dict):
+                raise CWValidationError(f"Property {prop_id} value must be an object")
+
+            if prop_type == "link":
+                for field in ("link_type_ref", "parent_ref", "child_ref"):
+                    if not isinstance(value.get(field), str) or not value.get(field):
+                        raise CWValidationError(f"Link Property {prop_id} missing {field}")
+                links.append(prop)
+            elif prop_type == "function":
+                if not isinstance(value.get("function_type_ref"), str) or not value.get("function_type_ref"):
+                    raise CWValidationError(f"Function Property {prop_id} function_type_ref missing")
+            elif prop_type == "data":
+                if not isinstance(value.get("data_type_ref"), str) or not value.get("data_type_ref"):
+                    raise CWValidationError(f"Data Property {prop_id} data_type_ref missing")
+            elif prop_type == "event":
+                if not isinstance(value.get("event_type_ref"), str) or not value.get("event_type_ref"):
+                    raise CWValidationError(f"Event Property {prop_id} event_type_ref missing")
+            elif prop_type == "effect":
+                if not isinstance(value.get("effect_type_ref"), str) or not value.get("effect_type_ref"):
+                    raise CWValidationError(f"Effect Property {prop_id} effect_type_ref missing")
+            elif prop_type == "mount":
+                if not isinstance(value.get("abstraction_ref"), str) or not value.get("abstraction_ref"):
+                    raise CWValidationError(f"Mount Property {prop_id} abstraction_ref missing")
+
+    for prop in links:
+        value = prop["value"]
+        for field in ("parent_ref", "child_ref"):
+            ref = value[field]
+            if ref not in identities:
+                raise CWValidationError(f"Link Property {prop['id']} has dangling {field}: {ref}")
+
+    return document
+
+
+def ingest_cw(path: str | Path) -> dict[str, Any]:
+    return validate_cw(load_cw(path))
+
+
+def file_refs(document: dict[str, Any]) -> list[str]:
+    validate_cw(document)
+    refs = [
+        entity["id"]
+        for entity in document.get("entities", [])
+        if isinstance(entity, dict) and isinstance(entity.get("id"), str) and entity["id"].startswith("FILE::")
+    ]
+    return sorted(refs, key=str.lower)
+
+
+def filetree(document: dict[str, Any]) -> dict[str, Any]:
+    root: dict[str, Any] = {}
+    for ref in file_refs(document):
+        path = ref.removeprefix("FILE::")
+        pure = PurePosixPath(path)
+        if pure.is_absolute() or any(part in {"", ".", ".."} for part in pure.parts):
+            raise CWValidationError(f"invalid FILE identity path: {ref}")
+        cursor = root
+        for part in pure.parts[:-1]:
+            cursor = cursor.setdefault(part, {})
+            if not isinstance(cursor, dict):
+                raise CWValidationError(f"FILE hierarchy collision at {part}")
+        leaf = pure.parts[-1]
+        if leaf in cursor:
+            raise CWValidationError(f"FILE hierarchy collision at {path}")
+        cursor[leaf] = ref
+    return root
+
+
+def _tree_lines(tree: dict[str, Any], prefix: str = "") -> list[str]:
+    items = sorted(tree.items(), key=lambda item: item[0].lower())
+    lines: list[str] = []
+    for index, (name, value) in enumerate(items):
+        last = index == len(items) - 1
+        branch = "└── " if last else "├── "
+        lines.append(prefix + branch + name)
+        if isinstance(value, dict):
+            extension = "    " if last else "│   "
+            lines.extend(_tree_lines(value, prefix + extension))
+    return lines
+
+
+def format_filetree(document: dict[str, Any]) -> str:
+    tree = filetree(document)
+    lines = ["#FILE"]
+    lines.extend(_tree_lines(tree))
+    return "\n".join(lines)
+
+
+def links(document: dict[str, Any]) -> list[dict[str, Any]]:
+    validate_cw(document)
+    result: list[dict[str, Any]] = []
+    for entity in document.get("entities", []):
+        for prop in entity.get("properties", []):
+            if prop.get("property_type_ref") != "link":
+                continue
+            value = prop["value"]
+            result.append({
+                "id": prop["id"],
+                "owner_ref": entity["id"],
+                "ruleset_ref": prop["ruleset_ref"],
+                "link_type_ref": value["link_type_ref"],
+                "parent_ref": value["parent_ref"],
+                "child_ref": value["child_ref"],
+                "properties": value.get("properties", {}),
+            })
+    return sorted(result, key=lambda item: item["id"].lower())
+
+
+def format_links(document: dict[str, Any]) -> str:
+    records = links(document)
+    blocks: list[str] = []
+    for item in records:
+        blocks.append("\n".join([
+            f"LINK {item['id']}",
+            f"  type: {item['link_type_ref']}",
+            f"  parent: {item['parent_ref']}",
+            f"  child: {item['child_ref']}",
+            f"  ruleset: {item['ruleset_ref']}",
+        ]))
+    return "\n\n".join(blocks)
