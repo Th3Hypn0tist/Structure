@@ -42,11 +42,9 @@ class FunctionSurfaceIdentityTests(unittest.TestCase):
         self.assertEqual(len(node["function_surfaces"]), 1)
         self.assertIn("function_ref", node["function_surfaces"][0])
         self.assertEqual(node["event_surfaces"], [])
-        self.assertEqual(len(node["implementation_functions"]), 1)
-        self.assertEqual(
-            node["implementation_functions"][0]["function_ref"],
-            node["function_surfaces"][0]["function_ref"],
-        )
+        self.assertNotIn("implementation_functions", node)
+        self.assertTrue(model["projection_policy"]["function_is_file_property"])
+        self.assertFalse(model["projection_policy"]["function_is_structure_tree_node"])
 
 
 if __name__ == "__main__":
