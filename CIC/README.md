@@ -32,25 +32,64 @@ Different derived topologies and abstractions may reference that same identity, 
 8. Explicit preservation of unresolved or not-yet-representable evidence.
 9. Mapping the resolved import model into CW for downstream consumers.
 
+## Public import boundary
+
+CIC MUST be runnable independently of Structure as a folder-to-folder importer:
+
+```text
+code-folder
+    ↓
+CIC public import chain
+    ↓
+CW-folder
+```
+
+The command-line surface is a thin wrapper around the same public API used by embedded consumers:
+
+```bash
+python -m CIC import <code-folder> <cw-folder>
+```
+
+Programmatic consumers use the same chain conceptually as:
+
+```python
+CIC.import_folder(code_folder, cw_folder)
+```
+
+There MUST NOT be a separate Structure importer implementation with independent parsing, extraction, resolution or CW mapping logic.
+
+The CLI, tests and Structure integration MUST exercise the same CIC import chain.
+
 ## Structure boundary
 
 Structure reads **CW only**.
 
 CIC does not expose a Structure-specific import format and Structure does not need to understand source code, parser IR or language-specific semantics.
 
-For Structure, the import path is:
+Structure repository import therefore includes the same public CIC chain used externally:
 
 ```text
-Source repository
+Structure repository selection
       ↓
-CIC
+CIC public import chain
       ↓
 CW
       ↓
-Structure
+Structure CW reader
       ↓
 StructureTree / projections
 ```
+
+The external and embedded paths MUST be semantically identical:
+
+```text
+External:  code-folder ─► CIC ─► CW-folder
+Structure: code-folder ─► CIC ─► CW ─► Structure
+                         ^^^^^
+                         same chain
+```
+
+Structure MUST NOT call CIC language parsers, resolver stages or mapper internals directly. It consumes the public CIC result through the CW boundary.
 
 ## StructureTree projection rule
 
