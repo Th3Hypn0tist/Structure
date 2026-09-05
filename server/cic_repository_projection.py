@@ -7,6 +7,7 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from CIC import import_files, validate_cw
+from CIC.reference_resolution import resolve_code_references
 from server.codebase_projection import CODE_SUFFIXES
 from server.directory_hierarchy_projection import apply_directory_hierarchy_authority
 from server.repository_projection import MAX_FILE_CHARS, RepositoryProjectionError
@@ -148,67 +149,6 @@ def _function_surfaces(entity: dict[str, Any], path: str, language_id: str) -> l
     return surfaces
 
 
-def _python_import_target(path: str, record: dict[str, Any], available: set[str]) -> str | None:
-    if record.get("kind") == "import":
-        module = record.get("module")
-        if not isinstance(module, str) or not module:
-            return None
-        bases = [PurePosixPath(*module.split("."))]
-    elif record.get("kind") == "from_import":
-        module = record.get("module") or ""
-        level = record.get("level") if isinstance(record.get("level"), int) else 0
-        base = PurePosixPath(path).parent
-        for _ in range(max(0, level - 1)):
-            base = base.parent
-        module_path = PurePosixPath(*[part for part in str(module).split(".") if part])
-        bases = [base / module_path] if level else [module_path]
-    else:
-        return None
-
-    candidates: list[str] = []
-    for base in bases:
-        text = str(base)
-        if text in {"", "."}:
-            continue
-        candidates.extend([f"{text}.py", f"{text}/__init__.py"])
-    matches = [candidate for candidate in candidates if candidate in available]
-    return matches[0] if len(matches) == 1 else None
-
-
-def _implementation_import_evidence(ir: dict[str, Any], available: set[str]) -> list[dict[str, Any]]:
-    evidence: list[dict[str, Any]] = []
-    for file_record in ir.get("files", []):
-        if not isinstance(file_record, dict):
-            continue
-        path = file_record.get("path")
-        language_ir = file_record.get("language_ir")
-        if not isinstance(path, str) or not isinstance(language_ir, dict):
-            continue
-        language_id = language_ir.get("language_id")
-        for index, record in enumerate(language_ir.get("imports", [])):
-            if not isinstance(record, dict):
-                continue
-            target = _python_import_target(path, record, available) if language_id == "python" else None
-            span = record.get("span") if isinstance(record.get("span"), dict) else {}
-            target_reference = record.get("module")
-            if not isinstance(target_reference, str) or not target_reference:
-                target_reference = repr(record)
-            evidence.append({
-                "evidence_id": _projection_id("CIC", "implementation-import", f"{path}:{index}:{target_reference}"),
-                "source_entity_ref": _file_ref(path),
-                "target_entity_ref": _file_ref(target) if target else None,
-                "target_reference": target_reference,
-                "resolution_status": "RESOLVED" if target else "UNRESOLVED",
-                "import_kind": record.get("kind"),
-                "line": span.get("line"),
-                "provenance": path,
-                "evidence_kind": "implementation_import",
-                "canonical_dependency_status": "UNRESOLVED",
-                "cic_ir": copy.deepcopy(record),
-            })
-    return evidence
-
-
 def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[dict[str, Any]]:
     buckets: dict[str, list[str]] = {}
     for item in files:
@@ -322,7 +262,7 @@ def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, 
         "skipped": [],
         "derived_abstractions": _derived_abstractions(source_id, normalized),
         "semantic_projections": [],
-        "implementation_dependency_evidence": _implementation_import_evidence(ir or {}, {item["path"] for item in code_files}),
+        "implementation_dependency_evidence": resolve_code_references(ir) if ir is not None else [],
         "cic_import": {
             "used": bool(code_files),
             "code_files": len(code_files),
