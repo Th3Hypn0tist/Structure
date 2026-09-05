@@ -61,11 +61,15 @@ def compare_python_fixture(
     source: str,
     function_name: str,
     vectors: list[dict[str, Any]],
+    *,
+    primitive_body_override: list[dict[str, Any]] | None = None,
 ) -> FunctionEquivalenceResult:
     """Differentially execute explicit test fixture source vs compiled primitives.
 
     This function is intentionally not used by CIC import/scan paths. Arbitrary
     user/repository source is never executed by normal static import analysis.
+    `primitive_body_override` exists only for negative-control tests proving that
+    semantic mutation is reported as MISMATCH.
     """
     compilation = compile_python_function(source, function_name)
     if compilation.decomposition_state != "complete":
@@ -79,6 +83,7 @@ def compare_python_fixture(
 
     function = _source_function(source, function_name)
     expected_params = set(compilation.parameters)
+    primitive_body = list(compilation.body) if primitive_body_override is None else list(primitive_body_override)
     observations: list[FunctionObservation] = []
     for vector in vectors:
         if set(vector) != expected_params:
@@ -86,7 +91,7 @@ def compare_python_fixture(
                 f"equivalence vector keys must match function parameters exactly: expected {sorted(expected_params)}, got {sorted(vector)}"
             )
         source_result, source_error = _run_source(function, vector)
-        primitive_result, primitive_error = _run_primitives(list(compilation.body), vector)
+        primitive_result, primitive_error = _run_primitives(primitive_body, vector)
         equivalent = (
             source_error == primitive_error
             and source_result == primitive_result
