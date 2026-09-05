@@ -1,10 +1,39 @@
 # CIC Test Architecture
 
-CIC is verified by two independent gates.
+CIC is verified by three independent gates.
 
-Passing importer tests does **not** prove CW conformance. Passing CW conformance does **not** prove that source semantics were imported correctly.
+Passing importer tests does **not** prove CW conformance. Passing CW conformance does **not** prove that source semantics were imported correctly. Neither claim is accepted unless the test machinery itself is proven capable of detecting known defects.
 
-Both gates are required.
+All three gates are required.
+
+## Gate 0 — Test Suite Integrity
+
+Purpose: prove that the CIC test harness and its rule-specific assertions actually detect the failures they claim to detect.
+
+Each conformance rule MUST have both positive and negative controls wherever technically possible.
+
+```text
+known-good fixture  → MUST PASS
+known-bad fixture   → MUST FAIL
+mutated valid output → MUST FAIL when the mutation violates the rule
+```
+
+Gate 0 must verify at least:
+
+- a known-valid fixture is accepted
+- a known-invalid fixture is rejected for the expected reason
+- failure is attributed to the expected rule/test id rather than only producing a generic failure
+- mutations of identity, ownership, Property type, Ruleset, Link direction, Event target, primitive result or other tested semantics are detected
+- removing a required semantic observation causes failure
+- adding unsupported guessed semantics causes failure where zero-guessing is required
+- expected `UNSOLVED` states are not silently promoted to PASS
+- the negative-control fixture itself is demonstrably different from its valid control
+
+The suite should use mutation testing for critical rules: begin with a known-good artifact or importer result, alter exactly one semantic fact and require the corresponding test to fail.
+
+Gate 0 answers:
+
+> Do the tests actually test what they claim to test?
 
 ## Gate A — Importer correctness
 
@@ -108,6 +137,8 @@ Gate B answers:
 ## Combined acceptance
 
 ```text
+Gate 0 PASS
+AND
 Gate A PASS
 AND
 Gate B PASS
@@ -118,10 +149,11 @@ CIC import accepted
 Any other combination is not an accepted import:
 
 ```text
+Test integrity not proven       = TEST INVALID
 Importer correct + CW invalid   = FAIL
 Importer wrong + CW valid       = FAIL
 Importer unresolved             = UNSOLVED
 CW required obligations missing = UNSOLVED / FAIL according to the violated CW rule
 ```
 
-The gates MUST remain independently runnable so failures identify whether the defect is in source interpretation or CW serialization/conformance.
+The gates MUST remain independently runnable so failures identify whether the defect is in the test machinery, source interpretation or CW serialization/conformance.
