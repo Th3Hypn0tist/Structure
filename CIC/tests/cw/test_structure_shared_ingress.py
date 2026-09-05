@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import unittest
 
+from CIC.cw import CWValidationError, validate_cw
 from CIC.structuretree import canonical_contract_to_structure_tree as cic_to_tree
 from server.structure_tree import StructureTreeError, canonical_contract_to_structure_tree as structure_to_tree
 
@@ -40,13 +41,13 @@ class StructureSharedCWIngressTests(unittest.TestCase):
         document = _document()
         self.assertEqual(structure_to_tree(document), cic_to_tree(document))
 
-    def test_STRUCTURE_CW_INGRESS_002_invalid_cw_is_rejected_through_structure(self):
+    def test_STRUCTURE_CW_INGRESS_002_duplicate_entity_identity_is_rejected_by_adapter(self):
         document = _document()
         document["entities"].append(copy.deepcopy(document["entities"][0]))
-        with self.assertRaisesRegex(StructureTreeError, "duplicate canonical identity"):
+        with self.assertRaisesRegex(StructureTreeError, "duplicate canonical Entity id"):
             structure_to_tree(document)
 
-    def test_STRUCTURE_CW_INGRESS_003_structure_cannot_bypass_dangling_link_check(self):
+    def test_STRUCTURE_CW_INGRESS_003_adapter_preserves_shape_while_gate_b_rejects_dangling_link(self):
         document = _document()
         document["entities"][0]["properties"].append({
             "id": "LINK_BAD",
@@ -60,8 +61,13 @@ class StructureSharedCWIngressTests(unittest.TestCase):
                 "properties": {},
             },
         })
-        with self.assertRaisesRegex(StructureTreeError, "dangling parent_ref"):
-            structure_to_tree(document)
+
+        tree = structure_to_tree(document)
+        self.assertEqual(tree["source_kind"], "canonical_contract")
+        self.assertEqual(tree["source_snapshot"], document)
+
+        with self.assertRaisesRegex(CWValidationError, "dangling parent_ref"):
+            validate_cw(document)
 
 
 if __name__ == "__main__":
