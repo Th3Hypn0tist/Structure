@@ -33,7 +33,7 @@ class CICRepositoryProjectionTests(unittest.TestCase):
 
         surfaces = file_nodes[0]["function_surfaces"]
         qualified = {surface["qualified_name"] for surface in surfaces}
-        self.assertEqual(qualified, {"outer", "outer.inner"})
+        self.assertEqual(qualified, {"outer", "outer.<locals>.inner"})
         self.assertTrue(all(str(surface.get("function_property_ref", "")).startswith("FUNCTION::") for surface in surfaces))
         self.assertTrue(all(surface["owner_entity_ref"] == "FILE::src/a.py" for surface in surfaces))
 
