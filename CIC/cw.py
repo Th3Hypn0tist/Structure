@@ -10,18 +10,24 @@ class CWValidationError(ValueError):
 
 
 PROPERTY_TYPES = frozenset({"mount", "link", "event", "effect", "data", "function"})
+CW_EXTENSION = ".cw"
+CW_FOLDER_ENTRY = "model.cw"
 
 
 def load_cw(path: str | Path) -> dict[str, Any]:
     candidate = Path(path)
     if candidate.is_dir():
-        candidate = candidate / "model.cw.json"
+        candidate = candidate / CW_FOLDER_ENTRY
+    elif candidate.suffix != CW_EXTENSION:
+        raise CWValidationError(f"CW input must use {CW_EXTENSION} extension: {candidate}")
     if not candidate.is_file():
         raise CWValidationError(f"CW input not found: {candidate}")
+    if candidate.suffix != CW_EXTENSION:
+        raise CWValidationError(f"CW input must use {CW_EXTENSION} extension: {candidate}")
     try:
         value = json.loads(candidate.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        raise CWValidationError(f"invalid CW JSON: {exc}") from exc
+        raise CWValidationError(f"invalid CW JSON serialization: {exc}") from exc
     if not isinstance(value, dict):
         raise CWValidationError("CW root must be an object")
     return value
