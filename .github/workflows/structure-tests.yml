@@ -50,8 +50,8 @@ jobs:
       - name: Install browser test dependencies
         run: npm ci
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium firefox
 
       - name: Run browser interaction tests
         run: npm run test:browser
