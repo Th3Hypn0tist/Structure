@@ -32,15 +32,26 @@ class CICNestedFunctionPropertyTests(unittest.TestCase):
                 "content": "def outer(value):\n    def inner(item):\n        hidden_call(item)\n        return item + 1\n    return inner(value)\n",
             }
         ])
+
+        # Gate A: rich implementation call facts live in Code IR and preserve
+        # lexical scope separation.
+        symbols = bundle.ir["files"][0]["language_ir"]["symbols"]
+        outer = next(item for item in symbols if item.get("kind") == "function" and item.get("name") == "outer")
+        inner = outer["nested_functions"][0]
+        outer_calls = [item.get("target") for item in outer["logic"]["calls"]]
+        inner_calls = [item.get("target") for item in inner["logic"]["calls"]]
+        self.assertEqual(outer_calls, ["inner"])
+        self.assertEqual(inner_calls, ["hidden_call"])
+
+        # Gate B boundary: those parser facts are not silently promoted into
+        # active CW operational logic before canonical bindings are established.
         functions = {
             prop["value"]["properties"]["qualified_name"]: prop["value"]["properties"]
             for prop in bundle.cw["entities"][0]["properties"]
             if prop.get("property_type_ref") == "function"
         }
-        outer_calls = [item.get("target") for item in functions["outer"]["logic"]["calls"]]
-        inner_calls = [item.get("target") for item in functions["outer.<locals>.inner"]["logic"]["calls"]]
-        self.assertEqual(outer_calls, ["inner"])
-        self.assertEqual(inner_calls, ["hidden_call"])
+        self.assertEqual(functions["outer"]["logic"], {})
+        self.assertEqual(functions["outer.<locals>.inner"]["logic"], {})
 
 
 if __name__ == "__main__":
