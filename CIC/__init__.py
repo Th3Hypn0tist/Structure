@@ -1,4 +1,4 @@
-from .api import ImportResult, import_folder
+from .api import ImportBundle, ImportResult, import_files, import_folder
 from .cw import (
     CWValidationError,
     file_refs,
@@ -12,7 +12,9 @@ from .cw import (
 )
 
 __all__ = [
+    "ImportBundle",
     "ImportResult",
+    "import_files",
     "import_folder",
     "CWValidationError",
     "load_cw",
