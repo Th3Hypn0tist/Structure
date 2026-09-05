@@ -15,8 +15,12 @@ REQUIRED_CONTRACT_SCOPES = (
     "projection",
     "runtime_view",
     "reader",
+    "code_import",
+    "solver",
     "hierarchy",
     "implementation_correspondence",
+    "structuretree_comparison",
+    "pipeline",
 )
 
 PINNED_BASELINE = {

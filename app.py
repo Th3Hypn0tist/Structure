@@ -103,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/contracts":
                 return self._json({"ok": True, **current_contract_payload()})
             if path == "/api/contracts/projection":
-                return self._json({"ok": True, "projection": build_structure_self_projection(current_contract_payload())})
+                return self._json({"ok": True, "projection": build_structure_self_projection()})
             if path == "/api/canonical-state":
                 return self._json({"ok": True, "canonical_state": extract_canonical_state(STORE.load())})
             if path == "/api/workspace":
