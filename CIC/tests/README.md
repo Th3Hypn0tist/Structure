@@ -16,6 +16,8 @@ cic test importer <code-folder>      # Gate A only
 cic test cw <cw-or-cw-folder>        # Gate B only
 cic test filetree <cw-input>         # derive and validate StructureTree #FILE tree
 cic print filetree <cw-input>        # print StructureTree #FILE tree only
+cic test links <cw-input>            # derive and validate StructureTree links
+cic print links <cw-input>           # print StructureTree links only
 cic test all <code-folder>           # Gate 0 + A + B for full CIC import acceptance
 ```
 
@@ -88,6 +90,75 @@ This check answers:
 > Can this CW produce one coherent StructureTree `#FILE` tree without duplicate identity or invented structure?
 
 Structure MUST use the same `#FILE` projection logic when it builds the file-tree view from imported CW.
+
+## Standalone StructureTree links
+
+The next primary projection check is whether CW can deterministically produce the active StructureTree Link set over the same canonical identities and Property surfaces.
+
+```text
+CW input
+   ↓
+shared CW integrity / conformance validation
+   ↓
+StructureTree active projection
+   ↓
+Link projection
+   ↓
+validate or print
+```
+
+`cic test links <cw-input>` MUST verify at least:
+
+- every emitted Link is backed by one canonical CW Link Property
+- each Link has one canonical identity
+- `link_type_ref` resolves through the applicable Ruleset closure
+- the Link direction is the canonical direction defined by its Ruleset
+- `parent_ref` and `child_ref` resolve to existing canonical Entity or Property identities when resolved links are required
+- Property-surface endpoints remain Property references; they are not promoted into duplicate Entity nodes
+- Link endpoint roles match the selected Ruleset semantics
+- identical projection of one canonical Link does not create duplicate Link truth
+- different canonical Links are not collapsed merely because they share endpoints or a visual route
+- unresolved endpoints remain explicitly unresolved where the standard permits them
+- an unresolved endpoint MUST NOT be silently substituted by name/path similarity
+- archived/provenance-only relations are not emitted as active StructureTree Links
+- implementation evidence such as an import/include does not automatically become canonical dependency truth unless the CW model actually contains the corresponding canonical Link
+- required Link obligations are reported independently from optional/extra Links
+- a required Link with wrong type, direction, role or target type does not satisfy the obligation
+- the active Link projection is deterministic for the accepted CW input
+
+`cic print links <cw-input>` MUST run the same CW validation and Link projection logic, but stdout contains **only the active StructureTree Link set**.
+
+A stable text form should expose enough information to diff the semantic Link set without renderer data. Conceptually:
+
+```text
+cic print links model.cw.json
+
+LINK DEP_AUTH
+  type: dependency
+  parent: FILE::auth.py
+  child: FILE::service.py
+  roles: dependency_target -> dependent
+
+LINK CALL_VALIDATE
+  type: function_call
+  parent: FUNCTION::service.py::handle_request
+  child: FUNCTION::auth.py::validate_user
+```
+
+The exact printable syntax may change while CIC is under development, but the semantic fields MUST remain explicit:
+
+- Link id
+- Link type
+- direction
+- endpoint refs
+- endpoint roles
+- resolution state when not fully resolved
+
+This check answers:
+
+> Can this CW produce the same active Link semantics Structure would draw, without inventing, dropping, reversing or duplicating Links?
+
+Structure MUST use this same Link projection logic when rendering or otherwise consuming Links from imported CW.
 
 ## Gate 0 — Test Suite Integrity
 
