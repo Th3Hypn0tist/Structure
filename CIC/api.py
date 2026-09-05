@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, Iterable
 
 from CIC.modules.python import extract_python
 from CIC.modules.registry import extract as extract_language_ir
@@ -18,6 +18,15 @@ DEFAULT_EXCLUDED_DIRS = frozenset({
 
 
 @dataclass(frozen=True)
+class ImportBundle:
+    cw: dict[str, Any]
+    ir: dict[str, Any]
+    files_seen: int
+    files_imported: int
+    diagnostics: int
+
+
+@dataclass(frozen=True)
 class ImportResult:
     code_folder: Path
     cw_folder: Path
@@ -28,12 +37,18 @@ class ImportResult:
     diagnostics: int
 
 
-def _normalize_relative(path: Path, root: Path) -> str:
-    relative = path.relative_to(root).as_posix()
-    pure = PurePosixPath(relative)
+def _normalize_source_path(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("CIC source path must be a non-empty string")
+    normalized = value.replace("\\", "/").strip()
+    pure = PurePosixPath(normalized)
     if pure.is_absolute() or any(part in {"", ".", ".."} for part in pure.parts):
-        raise ValueError(f"invalid source path: {relative!r}")
+        raise ValueError(f"invalid CIC source path: {value!r}")
     return str(pure)
+
+
+def _normalize_relative(path: Path, root: Path) -> str:
+    return _normalize_source_path(path.relative_to(root).as_posix())
 
 
 def _read_text(path: Path) -> str | None:
@@ -49,7 +64,8 @@ def _read_text(path: Path) -> str | None:
 def _walk_source_files(root: Path, excluded_dirs: frozenset[str]) -> list[Path]:
     files: list[Path] = []
     for path in root.rglob("*"):
-        if any(part in excluded_dirs for part in path.relative_to(root).parts[:-1]):
+        relative_parts = path.relative_to(root).parts
+        if any(part in excluded_dirs for part in relative_parts[:-1]):
             continue
         if path.is_file():
             files.append(path)
@@ -167,36 +183,40 @@ def _cw_document(files: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def import_folder(
-    code_folder: str | Path,
-    cw_folder: str | Path,
-    *,
-    excluded_dirs: frozenset[str] = DEFAULT_EXCLUDED_DIRS,
-) -> ImportResult:
+def import_files(files: Iterable[dict[str, Any]]) -> ImportBundle:
+    """Run the shared CIC semantic import chain over acquired in-memory text files.
+
+    Acquisition transport is deliberately outside this function. Directory,
+    browser picker, GitHub and other transports converge here once they have
+    produced normalized path/content records.
+    """
     install_builtin_modules(python_extractor=extract_python)
 
-    source_root = Path(code_folder).expanduser().resolve()
-    output_root = Path(cw_folder).expanduser().resolve()
-    if not source_root.is_dir():
-        raise ValueError(f"code folder not found: {source_root}")
-    output_root.mkdir(parents=True, exist_ok=True)
+    normalized: list[dict[str, str]] = []
+    seen: set[str] = set()
+    files_seen = 0
+    for item in files:
+        files_seen += 1
+        if not isinstance(item, dict):
+            raise ValueError("CIC file entry must be an object")
+        path = _normalize_source_path(item.get("path"))
+        if path in seen:
+            raise ValueError(f"duplicate CIC source path: {path}")
+        seen.add(path)
+        content = item.get("content")
+        if not isinstance(content, str):
+            raise ValueError(f"CIC source content must be text: {path}")
+        normalized.append({"path": path, "content": content})
+    normalized.sort(key=lambda item: item["path"].lower())
 
-    source_paths = _walk_source_files(source_root, excluded_dirs)
     imported: list[dict[str, Any]] = []
-    skipped_binary: list[str] = []
     diagnostics = 0
-
-    for source_path in source_paths:
-        source = _read_text(source_path)
-        relative = _normalize_relative(source_path, source_root)
-        if source is None:
-            skipped_binary.append(relative)
-            continue
-        language_ir = extract_language_ir(relative, source)
+    for item in normalized:
+        language_ir = extract_language_ir(item["path"], item["content"])
         diagnostics += len(language_ir.get("diagnostics", []))
         imported.append({
-            "path": relative,
-            "file_ref": f"FILE::{relative}",
+            "path": item["path"],
+            "file_ref": f"FILE::{item['path']}",
             "language_ir": language_ir,
         })
 
@@ -211,14 +231,47 @@ def import_folder(
             "function_is_file_property": True,
         },
         "files": imported,
-        "skipped_binary": skipped_binary,
+        "skipped_binary": [],
     }
-    cw_document = _cw_document(imported)
+    return ImportBundle(
+        cw=_cw_document(imported),
+        ir=ir_document,
+        files_seen=files_seen,
+        files_imported=len(imported),
+        diagnostics=diagnostics,
+    )
+
+
+def import_folder(
+    code_folder: str | Path,
+    cw_folder: str | Path,
+    *,
+    excluded_dirs: frozenset[str] = DEFAULT_EXCLUDED_DIRS,
+) -> ImportResult:
+    source_root = Path(code_folder).expanduser().resolve()
+    output_root = Path(cw_folder).expanduser().resolve()
+    if not source_root.is_dir():
+        raise ValueError(f"code folder not found: {source_root}")
+    output_root.mkdir(parents=True, exist_ok=True)
+
+    source_paths = _walk_source_files(source_root, excluded_dirs)
+    text_files: list[dict[str, str]] = []
+    skipped_binary: list[str] = []
+    for source_path in source_paths:
+        relative = _normalize_relative(source_path, source_root)
+        source = _read_text(source_path)
+        if source is None:
+            skipped_binary.append(relative)
+            continue
+        text_files.append({"path": relative, "content": source})
+
+    bundle = import_files(text_files)
+    bundle.ir["skipped_binary"] = skipped_binary
 
     ir_path = output_root / "import.ir.json"
     cw_path = output_root / "model.cw.json"
-    ir_path.write_text(json.dumps(ir_document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    cw_path.write_text(json.dumps(cw_document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    ir_path.write_text(json.dumps(bundle.ir, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    cw_path.write_text(json.dumps(bundle.cw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     return ImportResult(
         code_folder=source_root,
@@ -226,6 +279,6 @@ def import_folder(
         cw_path=cw_path,
         ir_path=ir_path,
         files_seen=len(source_paths),
-        files_imported=len(imported),
-        diagnostics=diagnostics,
+        files_imported=bundle.files_imported,
+        diagnostics=bundle.diagnostics,
     )
