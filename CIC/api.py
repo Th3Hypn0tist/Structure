@@ -8,6 +8,7 @@ from typing import Any, Iterable
 from CIC.modules.python import extract_python
 from CIC.modules.registry import extract as extract_language_ir
 from CIC.modules.registry import install_builtin_modules
+from CIC.solver import SolverPolicy, run_solver
 
 SPECIFICATION_REF = "github:Th3Hypn0tist/Structure@c5c6cae8de9f27c04b2ecc1491b73a9c953893f0:spec/canonical/Structure_CW_Specification_Set_v1.2.0.json"
 
@@ -99,10 +100,6 @@ def _function_properties(file_ref: str, symbols: list[dict[str, Any]]) -> list[d
                     "returns_annotation": symbol.get("returns_annotation"),
                     "decorators": symbol.get("decorators", []),
                     "span": symbol.get("span"),
-                    # Parser decomposition and maximum-extraction logic are rich
-                    # implementation evidence. They do not become active CW
-                    # operational semantics until a later mapper establishes the
-                    # required canonical bindings and validates the primitive body.
                     "decomposition_state": "none",
                     "logic": {},
                 },
@@ -192,12 +189,15 @@ def _cw_document(files: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def import_files(files: Iterable[dict[str, Any]]) -> ImportBundle:
+def import_files(
+    files: Iterable[dict[str, Any]],
+    *,
+    solver_policy: SolverPolicy | None = None,
+) -> ImportBundle:
     """Run the shared CIC semantic import chain over acquired in-memory text files.
 
-    Acquisition transport is deliberately outside this function. Directory,
-    browser picker, GitHub and other transports converge here once they have
-    produced normalized path/content records.
+    The solver stage is always present in the pipeline but defaults to OFF with
+    a zero token budget. No unresolved observation can activate it implicitly.
     """
     install_builtin_modules(python_extractor=extract_python)
 
@@ -238,13 +238,19 @@ def import_files(files: Iterable[dict[str, Any]]) -> ImportBundle:
             "zero_semantic_guessing": True,
             "one_source_file_one_file_identity": True,
             "function_is_file_property": True,
+            "solver_requires_explicit_opt_in": True,
         },
         "files": imported,
         "skipped_binary": [],
     }
+
+    solver_result = run_solver(ir_document, policy=solver_policy)
+    solved_ir = solver_result.ir
+    solved_ir["solver"] = solver_result.report()
+
     return ImportBundle(
-        cw=_cw_document(imported),
-        ir=ir_document,
+        cw=_cw_document(solved_ir.get("files", [])),
+        ir=solved_ir,
         files_seen=files_seen,
         files_imported=len(imported),
         diagnostics=diagnostics,
@@ -256,6 +262,7 @@ def import_folder(
     cw_folder: str | Path,
     *,
     excluded_dirs: frozenset[str] = DEFAULT_EXCLUDED_DIRS,
+    solver_policy: SolverPolicy | None = None,
 ) -> ImportResult:
     source_root = Path(code_folder).expanduser().resolve()
     output_root = Path(cw_folder).expanduser().resolve()
@@ -274,7 +281,7 @@ def import_folder(
             continue
         text_files.append({"path": relative, "content": source})
 
-    bundle = import_files(text_files)
+    bundle = import_files(text_files, solver_policy=solver_policy)
     bundle.ir["skipped_binary"] = skipped_binary
 
     ir_path = output_root / "import.ir.json"
