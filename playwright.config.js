@@ -14,13 +14,21 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
-  projects: [{
-    name: 'chromium',
-    use: {
-      ...devices['Desktop Chrome'],
-      launchOptions: { args: ['--enable-webgl', '--use-angle=swiftshader'] },
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: { args: ['--enable-webgl', '--use-angle=swiftshader'] },
+      },
     },
-  }],
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+      },
+    },
+  ],
   webServer: {
     command: 'python app.py',
     url: 'http://127.0.0.1:8765/api/health',
