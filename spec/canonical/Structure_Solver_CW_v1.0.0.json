@@ -1,0 +1,341 @@
+{
+  "format": {
+    "contract_format": "CANONICAL_CONTRACT",
+    "format_version": "2.1"
+  },
+  "identity": {
+    "id": "STRUCTURE_SOLVER_CONTRACT",
+    "name": "Structure Solver Contract",
+    "type": "solver_contract",
+    "version": "1.0.0"
+  },
+  "specification_ref": "github:Th3Hypn0tist/Structure@c5c6cae8de9f27c04b2ecc1491b73a9c953893f0:spec/canonical/Structure_CW_Specification_Set_v1.2.0.json",
+  "status": "locked",
+  "purpose": "Define the bot-assisted semantic alignment stage that combines imported StructureTree evidence with documentation evidence to produce an unlocked CW candidate while keeping proposals, evidence, canonical claims and deterministic validation distinct.",
+  "scope": {
+    "owns": [
+      "solver inputs",
+      "documentation fragment alignment",
+      "bot-assisted correspondence proposals",
+      "evidence-backed semantic mapping",
+      "ambiguity handling",
+      "unlocked CW candidate production",
+      "solver provenance"
+    ],
+    "does_not_own": [
+      "source-code parsing",
+      "Code IR extraction",
+      "documentation file transport",
+      "canonical CW Ruleset semantics",
+      "CW validator semantics",
+      "automatic canonical truth from bot output",
+      "implementation equivalence comparison",
+      "renderer behavior"
+    ]
+  },
+  "entities": [
+    {
+      "id": "STRUCTURE_SOLVER_SYSTEM",
+      "name": "Solver System",
+      "entity_type_ref": "system",
+      "status": "locked",
+      "properties": []
+    },
+    {
+      "id": "STRUCTURE_SOLVER_STRUCTURETREE_INPUT",
+      "name": "Imported StructureTree Input",
+      "entity_type_ref": "generic",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_SOLVER_STRUCTURETREE_INPUT",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SOLVER_SYSTEM",
+            "child_ref": "STRUCTURE_SOLVER_STRUCTURETREE_INPUT",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_SOLVER_STRUCTURETREE_INPUT",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "solver_contract",
+            "value": {
+              "source": "Structure Code Import / Reader derived StructureTree",
+              "authority": "implementation evidence",
+              "canonical_semantic_authority": false,
+              "all_available_topologies_address_same_underlying_observed_identities": true
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_SOLVER_DOCUMENTATION_INPUT",
+      "name": "Documentation Evidence",
+      "entity_type_ref": "generic",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_SOLVER_DOCUMENTATION_INPUT",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SOLVER_SYSTEM",
+            "child_ref": "STRUCTURE_SOLVER_DOCUMENTATION_INPUT",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_SOLVER_DOCUMENTATION_INPUT",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "solver_contract",
+            "value": {
+              "source": "documentation fragments with provenance and source location",
+              "authority": "explanatory/evidentiary input",
+              "canonical_semantic_authority": false,
+              "free_text_alone_satisfies_canonical_requirement": false,
+              "fragment_target_cardinality": "zero, one or many StructureTree semantic surfaces"
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_SOLVER_ALIGNMENT",
+      "name": "Semantic Alignment Solver",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_SOLVER_ALIGNMENT",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SOLVER_SYSTEM",
+            "child_ref": "STRUCTURE_SOLVER_ALIGNMENT",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_SOLVER_ALIGNMENT",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "solver_contract",
+            "value": {
+              "bot_assistance": true,
+              "bot_role": "propose which documentation fragments describe which observed StructureTree identities/surfaces and what structured canonical claims may be supported",
+              "bot_output_is_canonical_authority": false,
+              "proposal_states": [
+                "proposed",
+                "supported",
+                "conflict",
+                "unresolved",
+                "rejected"
+              ],
+              "many_to_many_alignment": true,
+              "semantic_similarity_alone_promotes_to_canonical": false,
+              "ambiguity_result": "UNRESOLVED",
+              "evidence_refs_required_for_supported_claim": true
+            },
+            "properties": {}
+          }
+        },
+        {
+          "id": "DEP_SOLVER_ALIGNMENT_TREE",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "dependency",
+            "parent_ref": "STRUCTURE_SOLVER_STRUCTURETREE_INPUT",
+            "child_ref": "STRUCTURE_SOLVER_ALIGNMENT",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DEP_SOLVER_ALIGNMENT_DOCUMENTATION",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "dependency",
+            "parent_ref": "STRUCTURE_SOLVER_DOCUMENTATION_INPUT",
+            "child_ref": "STRUCTURE_SOLVER_ALIGNMENT",
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_SOLVER_MAPPING_EVIDENCE",
+      "name": "Mapping Evidence",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_SOLVER_MAPPING_EVIDENCE",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SOLVER_SYSTEM",
+            "child_ref": "STRUCTURE_SOLVER_MAPPING_EVIDENCE",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_SOLVER_MAPPING_EVIDENCE",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "solver_contract",
+            "value": {
+              "preserve": [
+                "documentation_fragment_ref",
+                "implementation_evidence_ref",
+                "source_span_or_location",
+                "proposal_rationale",
+                "resolution_state"
+              ],
+              "implementation_observation_remains_distinct_from_canonical_claim": true,
+              "documentation_remains_distinct_from_canonical_claim": true,
+              "mapping_does_not_rewrite_source_evidence": true
+            },
+            "properties": {}
+          }
+        },
+        {
+          "id": "DEP_SOLVER_MAPPING_ALIGNMENT",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "dependency",
+            "parent_ref": "STRUCTURE_SOLVER_ALIGNMENT",
+            "child_ref": "STRUCTURE_SOLVER_MAPPING_EVIDENCE",
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_SOLVER_CW_CANDIDATE",
+      "name": "Unlocked CW Candidate",
+      "entity_type_ref": "generic",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_SOLVER_CW_CANDIDATE",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SOLVER_SYSTEM",
+            "child_ref": "STRUCTURE_SOLVER_CW_CANDIDATE",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_SOLVER_CW_CANDIDATE",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "solver_contract",
+            "value": {
+              "status": "unlocked until canonical validation/readiness and explicit authoring/locking requirements are satisfied",
+              "canonical_identity_must_be_explicit": true,
+              "observed_FILE_path_identity_is_not_automatically_canonical_identity": true,
+              "missing_semantics": "explicit gaps/unresolved",
+              "prose_only_claim_is_not_machine_semantics": true,
+              "validation": "deterministic validator after solver"
+            },
+            "properties": {}
+          }
+        },
+        {
+          "id": "DEP_SOLVER_CW_CANDIDATE_ALIGNMENT",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "dependency",
+            "parent_ref": "STRUCTURE_SOLVER_ALIGNMENT",
+            "child_ref": "STRUCTURE_SOLVER_CW_CANDIDATE",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DEP_SOLVER_CW_CANDIDATE_EVIDENCE",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "dependency",
+            "parent_ref": "STRUCTURE_SOLVER_MAPPING_EVIDENCE",
+            "child_ref": "STRUCTURE_SOLVER_CW_CANDIDATE",
+            "properties": {}
+          }
+        }
+      ]
+    }
+  ],
+  "constraints": {
+    "invariants": [
+      {
+        "id": "SOLVER_BOT_NOT_AUTHORITY",
+        "rule": "Bot output is a proposal/evidence interpretation and MUST NOT become canonical truth merely because the bot produced it."
+      },
+      {
+        "id": "SOLVER_DOCUMENTATION_NOT_AUTHORITY",
+        "rule": "Documentation prose is evidence/context and MUST NOT by itself satisfy machine-readable CW semantics."
+      },
+      {
+        "id": "SOLVER_AMBIGUITY_UNRESOLVED",
+        "rule": "When documentation-to-StructureTree alignment or a semantic claim cannot be supported uniquely enough for the applicable contract, the result MUST remain UNRESOLVED rather than guessed."
+      },
+      {
+        "id": "SOLVER_EVIDENCE_TRACE",
+        "rule": "Every supported solver mapping or canonical candidate claim derived from imported implementation/documentation MUST retain inspectable provenance back to its evidence."
+      },
+      {
+        "id": "SOLVER_NO_OBSERVED_IDENTITY_PROMOTION",
+        "rule": "Observed StructureTree identity such as FILE::<path> MUST NOT silently become canonical Entity identity; canonical identity is an explicit canonical claim."
+      },
+      {
+        "id": "SOLVER_OUTPUT_UNLOCKED",
+        "rule": "Solver output is an unlocked CW candidate. Deterministic CW validation and authoring lifecycle remain separate from bot-assisted alignment."
+      }
+    ]
+  },
+  "references": [],
+  "gaps": [],
+  "prose": {
+    "summary": "The Solver is the ambiguity-resolution layer between imported implementation evidence plus documentation and CW. A bot may propose alignments, but evidence, proposals, canonical claims and validator results remain separate.",
+    "notes": "The solver exists because determining which documentation describes which implementation surface is not a pure syntax-parsing problem."
+  },
+  "architecture": {
+    "root_ref": "STRUCTURE_SOLVER_SYSTEM"
+  }
+}
