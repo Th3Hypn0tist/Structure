@@ -218,38 +218,44 @@ class _Compiler:
         return None
 
 
-def compile_python_function(source: str, function_name: str) -> PythonPrimitiveCompilation:
-    """Compile only a semantics-preserving Python subset to CW logic primitive shape.
+def _parameter_names(function: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[str, ...]:
+    return tuple(arg.arg for arg in [
+        *function.args.posonlyargs,
+        *function.args.args,
+        *function.args.kwonlyargs,
+    ])
 
-    The result is implementation evidence for Gate A. `canonical_ready` remains
-    false because parameter/data/call canonical bindings are not established by
-    source syntax alone.
+
+def compile_python_function_node(
+    function: ast.FunctionDef | ast.AsyncFunctionDef,
+) -> PythonPrimitiveCompilation:
+    """Compile one already-parsed Python function AST node.
+
+    This is the importer-facing entry point. It preserves the parser's lexical
+    node identity and avoids reparsing detached method/nested-function source.
+    The result remains implementation evidence; `canonical_ready` is always
+    false until canonical parameter/data/call bindings are established later.
     """
-    tree = ast.parse(source, filename="<cic-equivalence>", type_comments=True)
-    matches = [
-        node for node in tree.body
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == function_name
-    ]
-    if len(matches) != 1:
-        raise ValueError(f"expected exactly one top-level function named {function_name!r}")
-    function = matches[0]
+    parameters = _parameter_names(function)
     if isinstance(function, ast.AsyncFunctionDef):
         return PythonPrimitiveCompilation(
-            function_name=function_name,
-            parameters=tuple(arg.arg for arg in function.args.args),
+            function_name=function.name,
+            parameters=parameters,
             primitive_set_ref="CW_LOGIC_PRIMITIVES",
             body=(),
             decomposition_state="none",
-            unresolved=({"kind": "AsyncFunctionDef", "reason": "async execution is outside current equivalence harness"},),
+            unresolved=({
+                "kind": "AsyncFunctionDef",
+                "reason": "async execution is outside current equivalence harness",
+            },),
             canonical_ready=False,
         )
 
     compiler = _Compiler(function)
     body, complete = compiler.block(function.body)
     state = "complete" if complete and not compiler.unresolved else "partial" if body else "none"
-    parameters = tuple(arg.arg for arg in [*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs])
     return PythonPrimitiveCompilation(
-        function_name=function_name,
+        function_name=function.name,
         parameters=parameters,
         primitive_set_ref="CW_LOGIC_PRIMITIVES",
         body=tuple(body),
@@ -257,3 +263,15 @@ def compile_python_function(source: str, function_name: str) -> PythonPrimitiveC
         unresolved=tuple(compiler.unresolved),
         canonical_ready=False,
     )
+
+
+def compile_python_function(source: str, function_name: str) -> PythonPrimitiveCompilation:
+    """Compile one top-level fixture function through the node-level compiler."""
+    tree = ast.parse(source, filename="<cic-equivalence>", type_comments=True)
+    matches = [
+        node for node in tree.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == function_name
+    ]
+    if len(matches) != 1:
+        raise ValueError(f"expected exactly one top-level function named {function_name!r}")
+    return compile_python_function_node(matches[0])
