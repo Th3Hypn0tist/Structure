@@ -30,6 +30,9 @@ class CICAcquisitionEquivalenceTests(unittest.TestCase):
                 path.write_text(item["content"], encoding="utf-8")
 
             folder_result = import_folder(root, cw_dir)
+            self.assertEqual(folder_result.cw_path.name, "model.cw")
+            self.assertEqual(folder_result.cw_path.suffix, ".cw")
+            self.assertFalse((Path(cw_dir) / "model.cw.json").exists())
             folder_cw = json.loads(folder_result.cw_path.read_text(encoding="utf-8"))
             folder_ir = json.loads(folder_result.ir_path.read_text(encoding="utf-8"))
 
