@@ -159,8 +159,15 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     run_startup_suite()
+    try:
+        server = ThreadingHTTPServer((HOST, PORT), Handler)
+    except OSError as exc:
+        raise RuntimeError(f"Structure failed to bind http://{HOST}:{PORT}: {exc}") from exc
     print(f"Structure {WORKSPACE_VERSION} -> http://{HOST}:{PORT}")
-    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
 
 
 if __name__ == "__main__":
