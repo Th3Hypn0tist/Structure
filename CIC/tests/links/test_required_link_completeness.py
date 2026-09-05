@@ -76,7 +76,7 @@ class CICRequiredLinkCompletenessTests(unittest.TestCase):
         result = evaluate_required_links([requirement], [first, second])
         self.assertEqual(result.state, "UNSOLVED")
         self.assertEqual(result.obligations[0].actual_count, 1)
-        self.assertEqual(result.obligations[0].state, "INVALID")
+        self.assertEqual(result.obligations[0].state, "MISSING")
 
     def test_CW_REQUIRED_LINK_008_distinct_targets_satisfy_explicit_cardinality(self):
         requirement = _required(child_ref=None, min_count=2)
