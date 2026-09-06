@@ -53,11 +53,7 @@ def modules() -> tuple[LanguageModule, ...]:
 
 
 def recognized_suffixes() -> frozenset[str]:
-    return frozenset(
-        suffix
-        for suffixes in BUILTIN_LANGUAGE_SUFFIXES.values()
-        for suffix in suffixes
-    )
+    return frozenset(suffix for suffixes in BUILTIN_LANGUAGE_SUFFIXES.values() for suffix in suffixes)
 
 
 def is_recognized_source_path(path: str) -> bool:
@@ -72,28 +68,33 @@ def detect(path: str) -> LanguageModule | None:
     return matches[0] if matches else None
 
 
+def _empty_language_ir(language_id: str, *, parser_id: str | None, diagnostic: dict) -> dict:
+    return {
+        "language_id": language_id,
+        "parser_id": parser_id,
+        "parser_available": False,
+        "diagnostics": [diagnostic],
+        "symbols": [],
+        "imports": [],
+        "exports": [],
+        "evidence": [],
+    }
+
+
 def extract(path: str, source: str) -> dict:
     module = detect(path)
     if module is None:
-        return {
-            "language_id": "unclassified",
-            "parser_id": None,
-            "parser_available": False,
-            "diagnostics": [{"code": "LANGUAGE_UNCLASSIFIED", "message": "no registered language evidence matched this path"}],
-            "symbols": [],
-            "imports": [],
-            "evidence": [],
-        }
+        return _empty_language_ir(
+            "unclassified",
+            parser_id=None,
+            diagnostic={"code": "LANGUAGE_UNCLASSIFIED", "message": "no registered language evidence matched this path"},
+        )
     if module.extractor is None:
-        return {
-            "language_id": module.language_id,
-            "parser_id": module.language_id,
-            "parser_available": False,
-            "diagnostics": [{"code": "PARSER_UNAVAILABLE", "message": f"no CIC extractor is registered for {module.language_id}"}],
-            "symbols": [],
-            "imports": [],
-            "evidence": [],
-        }
+        return _empty_language_ir(
+            module.language_id,
+            parser_id=module.language_id,
+            diagnostic={"code": "PARSER_UNAVAILABLE", "message": f"no CIC extractor is registered for {module.language_id}"},
+        )
     result = module.extractor(path, source)
     if not isinstance(result, dict):
         raise TypeError(f"CIC module {module.language_id} returned non-dict IR")
@@ -103,28 +104,25 @@ def extract(path: str, source: str) -> dict:
     result.setdefault("diagnostics", [])
     result.setdefault("symbols", [])
     result.setdefault("imports", [])
+    result.setdefault("exports", [])
     result.setdefault("evidence", [])
     return result
 
 
-def install_builtin_modules(
-    *,
-    python_extractor: Extractor | None = None,
-    javascript_extractor: Extractor | None = None,
-    typescript_extractor: Extractor | None = None,
-) -> None:
-    extractors = {
-        "python": python_extractor,
-        "javascript": javascript_extractor,
-        "typescript": typescript_extractor,
-    }
+def install_builtin_modules(*, python_extractor: Extractor | None = None) -> None:
+    """Install the dependency-free built-in language registry.
 
+    Only the Python frontend is implemented in CIC core today because it is
+    backed by the Python standard library. Other recognized languages remain
+    explicit PARSER_UNAVAILABLE entries until CIC has an equally self-contained
+    frontend for them.
+    """
     existing = {module.language_id: module for module in _MODULES}
     for language_id, suffixes in BUILTIN_LANGUAGE_SUFFIXES.items():
-        supplied = extractors.get(language_id)
+        supplied = python_extractor if language_id == "python" else None
         current = existing.get(language_id)
         if current is None:
             register(LanguageModule(language_id, suffixes, supplied))
             continue
-        if supplied is not None and current.extractor is not supplied:
+        if language_id == "python" and supplied is not None and current.extractor is not supplied:
             register(LanguageModule(language_id, suffixes, supplied), replace=True)
