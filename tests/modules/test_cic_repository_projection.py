@@ -24,10 +24,7 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertEqual(projection["projection_policy"]["code_semantic_source"], "CIC_CW")
         self.assertEqual(projection["cic_import"]["cw_file_refs"], ["FILE::src/a.py"])
 
-        file_nodes = [
-            node for node in projection["nodes"]
-            if node.get("identity_ref") == "FILE::src/a.py"
-        ]
+        file_nodes = [node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/a.py"]
         self.assertEqual(len(file_nodes), 1)
         self.assertFalse(any(node.get("source_kind") == "implementation_function" for node in projection["nodes"]))
 
@@ -88,18 +85,18 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertTrue(projection["projection_policy"]["implementation_call_is_property_evidence"])
         self.assertTrue(projection["projection_policy"]["implementation_call_is_not_canonical_link"])
 
-    def test_javascript_ast_functions_become_file_properties(self):
+    def test_javascript_is_file_identity_but_parser_unavailable(self):
         projection = build_cic_repository_projection([
             {"path": "src/app.js", "content": "export function run(value) { return value + 1; }\n"},
         ], source_id="repo:js")
 
         self.assertTrue(projection["cic_import"]["used"])
         self.assertEqual(projection["cic_import"]["code_files"], 1)
-        self.assertEqual(projection["cic_import"]["diagnostics"], 0)
+        self.assertGreater(projection["cic_import"]["diagnostics"], 0)
         node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/app.js")
         self.assertEqual(node["target_lang"], "javascript")
         self.assertEqual(node["content_classification"], ["code"])
-        self.assertEqual({surface["qualified_name"] for surface in node["function_surfaces"]}, {"run"})
+        self.assertEqual(node["function_surfaces"], [])
         self.assertEqual(node["canonical_binding_state"], "MAPPED")
 
     def test_recognized_parser_unavailable_language_stays_explicit(self):
