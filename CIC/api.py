@@ -8,6 +8,7 @@ from typing import Any, Iterable
 from CIC.event_canonicalization import apply_canonical_event, approve_canonical_event, propose_canonical_event
 from CIC.event_logic import EventTriggerRule, detect_event_candidates
 from CIC.event_mapping import propose_event_mapping
+from CIC.modules.javascript import extract_javascript, extract_typescript
 from CIC.modules.python import extract_python
 from CIC.modules.registry import extract as extract_language_ir
 from CIC.modules.registry import install_builtin_modules
@@ -223,15 +224,12 @@ def import_files(
     event_rules: Iterable[EventTriggerRule | dict[str, Any]] = (),
     materialize_events: bool = True,
 ) -> ImportBundle:
-    """Run the shared CIC semantic import chain over acquired in-memory text files.
-
-    Deterministic extraction is followed by reference resolution and explicit
-    Event evidence detection. The solver then runs (OFF/0 tokens by default),
-    followed by the CW mapper. Exact Event candidates are materialized only
-    through target validation + proposal approval; no Event exists without an
-    explicit matching Event rule.
-    """
-    install_builtin_modules(python_extractor=extract_python)
+    """Run the shared CIC semantic import chain over acquired in-memory text files."""
+    install_builtin_modules(
+        python_extractor=extract_python,
+        javascript_extractor=extract_javascript,
+        typescript_extractor=extract_typescript,
+    )
 
     normalized: list[dict[str, str]] = []
     seen: set[str] = set()
