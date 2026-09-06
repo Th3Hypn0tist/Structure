@@ -7,6 +7,7 @@ from typing import Any, Iterable
 
 from CIC import import_files, validate_cw
 from CIC.event_logic import EventTriggerRule
+from CIC.identity import canonical_file_ref, observed_file_ref
 from CIC.modules.registry import is_recognized_source_path
 from server.directory_hierarchy_projection import apply_directory_hierarchy_authority
 from server.repository_projection import MAX_FILE_CHARS, RepositoryProjectionError
@@ -65,7 +66,7 @@ def _projection_id(source_id: str, kind: str, value: str) -> str:
 
 
 def _file_ref(path: str) -> str:
-    return f"FILE::{path}"
+    return observed_file_ref(path)
 
 
 def _classification(path: str, content: str) -> list[str]:
@@ -82,11 +83,7 @@ def _classification(path: str, content: str) -> list[str]:
 
 
 def _cw_entity_by_ref(cw: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    return {
-        entity["id"]: entity
-        for entity in cw.get("entities", [])
-        if isinstance(entity, dict) and isinstance(entity.get("id"), str)
-    }
+    return {entity["id"]: entity for entity in cw.get("entities", []) if isinstance(entity, dict) and isinstance(entity.get("id"), str)}
 
 
 def _data_value(entity: dict[str, Any], data_type_ref: str) -> Any:
@@ -152,7 +149,6 @@ def _event_surfaces(entity: dict[str, Any], path: str) -> list[dict[str, Any]]:
         child_ref = value.get("child_ref")
         if isinstance(parent_ref, str) and isinstance(child_ref, str):
             handlers_by_event.setdefault(parent_ref, []).append(child_ref)
-
     surfaces: list[dict[str, Any]] = []
     for prop in properties:
         if prop.get("property_type_ref") != "event":
@@ -189,7 +185,7 @@ def _canonical_relation_records(cw: dict[str, Any] | None) -> list[dict[str, Any
         if not isinstance(entity, dict):
             continue
         owner_ref = entity.get("id")
-        source_path = owner_ref.removeprefix("FILE::") if isinstance(owner_ref, str) and owner_ref.startswith("FILE::") else None
+        source_path = _data_value(entity, "source_path")
         for prop in entity.get("properties", []):
             if not isinstance(prop, dict) or prop.get("property_type_ref") != "link":
                 continue
@@ -229,32 +225,20 @@ def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[d
     for item in files:
         for classification in _classification(item["path"], item["content"]):
             buckets.setdefault(classification, []).append(_file_ref(item["path"]))
-    return [
-        {
-            "abstraction_id": f"ABSTRACTION::{source_id}::{kind.upper()}",
-            "abstraction_kind": kind,
-            "label": kind.replace("_", " ").title(),
-            "derived": True,
-            "member_refs": sorted(set(refs)),
-            "maps_to_structure_tree": True,
-        }
-        for kind, refs in sorted(buckets.items())
-    ]
+    return [{
+        "abstraction_id": f"ABSTRACTION::{source_id}::{kind.upper()}",
+        "abstraction_kind": kind,
+        "label": kind.replace("_", " ").title(),
+        "derived": True,
+        "member_refs": sorted(set(refs)),
+        "maps_to_structure_tree": True,
+    } for kind, refs in sorted(buckets.items())]
 
 
-def build_cic_repository_projection(
-    files: Any,
-    *,
-    source_id: str,
-    event_rules: Iterable[EventTriggerRule | dict[str, Any]] = (),
-) -> dict[str, Any]:
+def build_cic_repository_projection(files: Any, *, source_id: str, event_rules: Iterable[EventTriggerRule | dict[str, Any]] = ()) -> dict[str, Any]:
     source_id = _safe_source_id(source_id)
     normalized = _normalize_files(files)
     code_files = [item for item in normalized if is_recognized_source_path(item["path"])]
-
-    # Structure and external CIC acquisition must converge on the exact same
-    # semantic core. Every acquired text file therefore enters import_files();
-    # language recognition controls parsing, not FILE identity membership.
     bundle = import_files(normalized, event_rules=event_rules)
     cw = validate_cw(bundle.cw)
     ir = bundle.ir
@@ -267,9 +251,10 @@ def build_cic_repository_projection(
 
     for order, item in enumerate(normalized):
         path = item["path"]
-        file_ref = _file_ref(path)
+        observed_ref = _file_ref(path)
+        canonical_ref = canonical_file_ref(path)
         classes = _classification(path, item["content"])
-        entity = cw_entities.get(file_ref)
+        entity = cw_entities.get(canonical_ref)
         language_id = str(_data_value(entity, "language_id") or "unclassified") if entity else "unclassified"
         surfaces = _function_surfaces(entity, path, language_id) if entity else []
         event_surfaces = _event_surfaces(entity, path) if entity else []
@@ -279,11 +264,11 @@ def build_cic_repository_projection(
             "source_id": source_id,
             "source_path": path,
             "source_kind": "code_file" if is_code else "file",
-            "canonical_ref": file_ref,
-            "entity_id": file_ref,
-            "identity_ref": file_ref,
-            "observed_entity_ref": file_ref,
-            "canonical_binding_ref": file_ref if entity else None,
+            "canonical_ref": canonical_ref if entity else None,
+            "entity_id": observed_ref,
+            "identity_ref": observed_ref,
+            "observed_entity_ref": observed_ref,
+            "canonical_binding_ref": canonical_ref if entity else None,
             "canonical_binding_state": "MAPPED" if entity else "UNRESOLVED",
             "label": PurePosixPath(path).name,
             "structural_kind": "code_entity" if is_code else "file",
@@ -291,7 +276,7 @@ def build_cic_repository_projection(
             "semantic_node": True,
             "content_classification": classes,
             "target_lang": language_id if is_code else None,
-            "properties": {"target_lang": language_id} if is_code else {},
+            "properties": {"target_lang": language_id, "canonical_file_ref": canonical_ref} if is_code else {"canonical_file_ref": canonical_ref},
             "function_surfaces": surfaces,
             "function_candidates": [copy.deepcopy(surface) for surface in surfaces],
             "event_surfaces": event_surfaces,
@@ -301,10 +286,10 @@ def build_cic_repository_projection(
         files_out.append({
             "path": path,
             "source_kind": "code_file" if is_code else "file",
-            "entity_id": file_ref,
-            "identity_ref": file_ref,
-            "observed_entity_ref": file_ref,
-            "canonical_binding_ref": file_ref if entity else None,
+            "entity_id": observed_ref,
+            "identity_ref": observed_ref,
+            "observed_entity_ref": observed_ref,
+            "canonical_binding_ref": canonical_ref if entity else None,
             "canonical_binding_state": "MAPPED" if entity else "UNRESOLVED",
             "canonical": entity is not None,
             "contract_format": "CANONICAL_CONTRACT" if "cw" in classes else None,
@@ -314,9 +299,6 @@ def build_cic_repository_projection(
             "function_candidates": len(surfaces),
             "event_surfaces": len(event_surfaces),
         })
-
-    reference_evidence = copy.deepcopy(ir.get("reference_evidence", []))
-    call_evidence = copy.deepcopy(ir.get("call_evidence", []))
 
     model: dict[str, Any] = {
         "kind": "repository_projection_model",
@@ -331,6 +313,7 @@ def build_cic_repository_projection(
             "canonical_semantic_authority": False,
             "source_id": source_id,
             "file_refs": sorted(_file_ref(item["path"]) for item in normalized),
+            "canonical_file_refs": sorted(cw_entities),
         },
         "files": files_out,
         "nodes": nodes,
@@ -338,8 +321,8 @@ def build_cic_repository_projection(
         "skipped": [],
         "derived_abstractions": _derived_abstractions(source_id, normalized),
         "semantic_projections": [],
-        "implementation_dependency_evidence": reference_evidence,
-        "implementation_function_call_evidence": call_evidence,
+        "implementation_dependency_evidence": copy.deepcopy(ir.get("reference_evidence", [])),
+        "implementation_function_call_evidence": copy.deepcopy(ir.get("call_evidence", [])),
         "cic_canonical_relation_records": copy.deepcopy(cic_relation_records),
         "canonical_relation_records": copy.deepcopy(cic_relation_records),
         "cic_import": {
@@ -347,6 +330,7 @@ def build_cic_repository_projection(
             "files_imported": bundle.files_imported,
             "code_files": len(code_files),
             "diagnostics": diagnostics,
+            "diagnostic_summary": copy.deepcopy(ir.get("diagnostic_summary", {})),
             "cw_identity_ref": cw.get("identity", {}).get("id"),
             "cw_specification_ref": cw.get("specification_ref"),
             "cw_file_refs": sorted(cw_entities),
@@ -356,7 +340,9 @@ def build_cic_repository_projection(
         "projection_policy": {
             "code_semantic_source": "CIC_CW",
             "same_text_file_set_as_public_cic_import": True,
-            "one_source_file_one_file_identity": True,
+            "observed_file_identity_preserves_source_suffix": True,
+            "canonical_file_identity_is_language_agnostic": True,
+            "source_suffix_is_not_canonical_identity": True,
             "function_is_file_property": True,
             "function_is_structure_tree_node": False,
             "implementation_import_is_evidence": True,
@@ -393,9 +379,6 @@ def build_cic_repository_projection(
         "event_properties": sum(len(node.get("event_surfaces", [])) for node in nodes),
         "canonical_relation_records": len(cic_relation_records),
         "cic_diagnostics": diagnostics,
-        "content_classification": {
-            abstraction["abstraction_kind"]: len(abstraction["member_refs"])
-            for abstraction in model["derived_abstractions"]
-        },
+        "content_classification": {abstraction["abstraction_kind"]: len(abstraction["member_refs"]) for abstraction in model["derived_abstractions"]},
     })
     return model
