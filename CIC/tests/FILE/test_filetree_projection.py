@@ -12,9 +12,9 @@ def _document() -> dict:
         "specification_ref": "TEST_SPEC@1.0.0",
         "status": "unlocked",
         "entities": [
-            {"id": "FILE::app.py", "name": "app.py", "entity_type_ref": "generic", "status": "unlocked", "properties": []},
-            {"id": "FILE::core/parser.py", "name": "parser.py", "entity_type_ref": "generic", "status": "unlocked", "properties": []},
-            {"id": "FILE::core/resolver.py", "name": "resolver.py", "entity_type_ref": "generic", "status": "unlocked", "properties": []},
+            {"id": "#FILE:app", "name": "app", "entity_type_ref": "generic", "status": "unlocked", "properties": []},
+            {"id": "#FILE:core:parser", "name": "parser", "entity_type_ref": "generic", "status": "unlocked", "properties": []},
+            {"id": "#FILE:core:resolver", "name": "resolver", "entity_type_ref": "generic", "status": "unlocked", "properties": []},
             {"id": "NON_FILE_ENTITY", "name": "Other", "entity_type_ref": "generic", "status": "unlocked", "properties": []},
         ],
         "references": [],
@@ -23,21 +23,21 @@ def _document() -> dict:
 
 
 class CICFiletreeProjectionTests(unittest.TestCase):
-    def test_CW_FILE_TREE_020_only_file_identities_enter_filetree(self):
+    def test_CW_FILE_TREE_020_only_canonical_file_identities_enter_filetree(self):
         tree = filetree(_document())
-        self.assertEqual(tree["app.py"], "FILE::app.py")
+        self.assertEqual(tree["app"], "#FILE:app")
         self.assertNotIn("NON_FILE_ENTITY", tree)
 
     def test_CW_FILE_TREE_021_directory_is_topology_not_identity(self):
         tree = filetree(_document())
         self.assertIsInstance(tree["core"], dict)
-        self.assertEqual(tree["core"]["parser.py"], "FILE::core/parser.py")
-        self.assertEqual(tree["core"]["resolver.py"], "FILE::core/resolver.py")
+        self.assertEqual(tree["core"]["parser"], "#FILE:core:parser")
+        self.assertEqual(tree["core"]["resolver"], "#FILE:core:resolver")
 
-    def test_CW_FILE_TREE_022_print_is_deterministic_and_filetree_only(self):
+    def test_CW_FILE_TREE_022_print_is_deterministic_language_agnostic_filetree(self):
         self.assertEqual(
             format_filetree(_document()),
-            "#FILE\n├── app.py\n└── core\n    ├── parser.py\n    └── resolver.py",
+            "#FILE\n├── app\n└── core\n    ├── parser\n    └── resolver",
         )
 
 
