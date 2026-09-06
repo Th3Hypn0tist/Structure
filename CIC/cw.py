@@ -17,18 +17,57 @@ CW_EXTENSION = ".cw"
 CW_FOLDER_ENTRY = "model.cw"
 
 
+def _parse_cw_json_text(content: str, label: str) -> dict[str, Any]:
+    try:
+        value = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise CWValidationError(f"invalid CW JSON serialization in {label}: {exc}") from exc
+    if not isinstance(value, dict):
+        raise CWValidationError(f"CW root must be an object: {label}")
+    return value
+
+
 def _read_cw_json(candidate: Path) -> dict[str, Any]:
     if not candidate.is_file():
         raise CWValidationError(f"CW input not found: {candidate}")
     if candidate.suffix != CW_EXTENSION:
         raise CWValidationError(f"CW input must use {CW_EXTENSION} extension: {candidate}")
-    try:
-        value = json.loads(candidate.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise CWValidationError(f"invalid CW JSON serialization: {exc}") from exc
-    if not isinstance(value, dict):
-        raise CWValidationError("CW root must be an object")
-    return value
+    return _parse_cw_json_text(candidate.read_text(encoding="utf-8"), str(candidate))
+
+
+def _validated_manifest_record(record: Any) -> tuple[str, str]:
+    if not isinstance(record, dict):
+        raise CWValidationError("CW shard manifest entry must be an object")
+    entity_ref = record.get("entity_ref")
+    artifact_ref = record.get("artifact_ref")
+    if not isinstance(entity_ref, str) or not entity_ref.startswith("#FILE:"):
+        raise CWValidationError(f"CW shard entity_ref must be canonical #FILE identity: {entity_ref!r}")
+    if not isinstance(artifact_ref, str) or not artifact_ref:
+        raise CWValidationError(f"CW shard artifact_ref missing for {entity_ref}")
+    expected_artifact_ref = canonical_file_shard_path(entity_ref)
+    if artifact_ref != expected_artifact_ref:
+        raise CWValidationError(
+            f"CW shard artifact_ref must match canonical #FILE identity exactly: "
+            f"{entity_ref} -> {expected_artifact_ref}, got {artifact_ref}"
+        )
+    relative = PurePosixPath(artifact_ref.replace("\\", "/"))
+    if relative.is_absolute() or any(part in {"", ".", ".."} for part in relative.parts):
+        raise CWValidationError(f"invalid CW shard artifact_ref: {artifact_ref}")
+    if relative.suffix != CW_EXTENSION:
+        raise CWValidationError(f"CW shard must use .cw extension: {artifact_ref}")
+    return entity_ref, artifact_ref
+
+
+def _validate_shard_entity(shard: dict[str, Any], entity_ref: str, artifact_ref: str) -> dict[str, Any]:
+    shard_entities = shard.get("entities")
+    if not isinstance(shard_entities, list) or len(shard_entities) != 1 or not isinstance(shard_entities[0], dict):
+        raise CWValidationError(f"CW shard must contain exactly one Entity: {artifact_ref}")
+    entity = shard_entities[0]
+    if entity.get("id") != entity_ref:
+        raise CWValidationError(
+            f"CW shard identity mismatch: manifest {entity_ref}, shard {entity.get('id')!r}"
+        )
+    return entity
 
 
 def _assemble_sharded_model(manifest_path: Path, manifest: dict[str, Any]) -> dict[str, Any]:
@@ -42,43 +81,16 @@ def _assemble_sharded_model(manifest_path: Path, manifest: dict[str, Any]) -> di
     seen_artifacts: set[str] = set()
 
     for record in shards:
-        if not isinstance(record, dict):
-            raise CWValidationError("CW shard manifest entry must be an object")
-        entity_ref = record.get("entity_ref")
-        artifact_ref = record.get("artifact_ref")
-        if not isinstance(entity_ref, str) or not entity_ref.startswith("#FILE:"):
-            raise CWValidationError(f"CW shard entity_ref must be canonical #FILE identity: {entity_ref!r}")
-        if not isinstance(artifact_ref, str) or not artifact_ref:
-            raise CWValidationError(f"CW shard artifact_ref missing for {entity_ref}")
-
-        expected_artifact_ref = canonical_file_shard_path(entity_ref)
-        if artifact_ref != expected_artifact_ref:
-            raise CWValidationError(
-                f"CW shard artifact_ref must match canonical #FILE identity exactly: "
-                f"{entity_ref} -> {expected_artifact_ref}, got {artifact_ref}"
-            )
+        entity_ref, artifact_ref = _validated_manifest_record(record)
         if artifact_ref in seen_artifacts:
             raise CWValidationError(f"duplicate CW shard artifact_ref: {artifact_ref}")
         seen_artifacts.add(artifact_ref)
 
-        relative = PurePosixPath(artifact_ref.replace("\\", "/"))
-        if relative.is_absolute() or any(part in {"", ".", ".."} for part in relative.parts):
-            raise CWValidationError(f"invalid CW shard artifact_ref: {artifact_ref}")
-        if relative.suffix != CW_EXTENSION:
-            raise CWValidationError(f"CW shard must use .cw extension: {artifact_ref}")
+        relative = PurePosixPath(artifact_ref)
         shard_path = (root / Path(*relative.parts)).resolve()
         if root not in shard_path.parents:
             raise CWValidationError(f"CW shard escapes model folder: {artifact_ref}")
-
-        shard = _read_cw_json(shard_path)
-        shard_entities = shard.get("entities")
-        if not isinstance(shard_entities, list) or len(shard_entities) != 1 or not isinstance(shard_entities[0], dict):
-            raise CWValidationError(f"CW shard must contain exactly one Entity: {artifact_ref}")
-        entity = shard_entities[0]
-        if entity.get("id") != entity_ref:
-            raise CWValidationError(
-                f"CW shard identity mismatch: manifest {entity_ref}, shard {entity.get('id')!r}"
-            )
+        entity = _validate_shard_entity(_read_cw_json(shard_path), entity_ref, artifact_ref)
         if entity_ref in seen_entities:
             raise CWValidationError(f"duplicate canonical shard Entity: {entity_ref}")
         seen_entities.add(entity_ref)
@@ -88,6 +100,89 @@ def _assemble_sharded_model(manifest_path: Path, manifest: dict[str, Any]) -> di
     assembled["entities"] = entities
     assembled.setdefault("serialization", {})["assembled_from_shards"] = True
     return assembled
+
+
+def _normalize_uploaded_cw_path(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise CWValidationError("CW upload path must be a non-empty string")
+    normalized = value.replace("\\", "/").strip()
+    path = PurePosixPath(normalized)
+    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+        raise CWValidationError(f"invalid CW upload path: {value!r}")
+    if path.suffix != CW_EXTENSION:
+        raise CWValidationError(f"Structure accepts only {CW_EXTENSION} CW artifacts: {value}")
+    return str(path)
+
+
+def ingest_cw_files(files: Any) -> dict[str, Any]:
+    """Assemble and validate one CW model from uploaded .cw artifacts only.
+
+    Browser directory uploads may include one outer folder component. The model
+    root is therefore discovered from the unique `model.cw` path, and every
+    shard must resolve relative to that root exactly as declared by the manifest.
+    No source-code or generic JSON content is accepted here.
+    """
+    if not isinstance(files, list) or not files:
+        raise CWValidationError("CW ingress requires a non-empty .cw files array")
+
+    uploaded: dict[str, str] = {}
+    for item in files:
+        if not isinstance(item, dict):
+            raise CWValidationError("CW upload entry must be an object")
+        path = _normalize_uploaded_cw_path(item.get("path"))
+        content = item.get("content")
+        if not isinstance(content, str):
+            raise CWValidationError(f"CW artifact content must be text: {path}")
+        if path in uploaded:
+            raise CWValidationError(f"duplicate CW upload path: {path}")
+        uploaded[path] = content
+
+    manifest_paths = [
+        path for path in uploaded
+        if PurePosixPath(path).name == CW_FOLDER_ENTRY
+    ]
+    if len(manifest_paths) != 1:
+        raise CWValidationError(
+            f"CW upload must contain exactly one {CW_FOLDER_ENTRY}; found {len(manifest_paths)}"
+        )
+
+    manifest_path = PurePosixPath(manifest_paths[0])
+    root = manifest_path.parent
+    manifest = _parse_cw_json_text(uploaded[str(manifest_path)], str(manifest_path))
+    shards = manifest.get("shards")
+    if not isinstance(shards, list):
+        return validate_cw(manifest)
+
+    entities: list[dict[str, Any]] = []
+    seen_entities: set[str] = set()
+    seen_artifacts: set[str] = set()
+    required_paths: set[str] = {str(manifest_path)}
+
+    for record in shards:
+        entity_ref, artifact_ref = _validated_manifest_record(record)
+        if artifact_ref in seen_artifacts:
+            raise CWValidationError(f"duplicate CW shard artifact_ref: {artifact_ref}")
+        seen_artifacts.add(artifact_ref)
+        upload_path = str(root / PurePosixPath(artifact_ref)) if str(root) != "." else artifact_ref
+        required_paths.add(upload_path)
+        content = uploaded.get(upload_path)
+        if content is None:
+            raise CWValidationError(f"CW shard missing from upload: {artifact_ref}")
+        shard = _parse_cw_json_text(content, upload_path)
+        entity = _validate_shard_entity(shard, entity_ref, artifact_ref)
+        if entity_ref in seen_entities:
+            raise CWValidationError(f"duplicate canonical shard Entity: {entity_ref}")
+        seen_entities.add(entity_ref)
+        entities.append(entity)
+
+    extras = sorted(set(uploaded) - required_paths)
+    if extras:
+        raise CWValidationError(f"CW upload contains artifacts outside the manifest closure: {extras}")
+
+    assembled = copy.deepcopy(manifest)
+    assembled["entities"] = entities
+    assembled.setdefault("serialization", {})["assembled_from_shards"] = True
+    return validate_cw(assembled)
 
 
 def load_cw(path: str | Path) -> dict[str, Any]:
