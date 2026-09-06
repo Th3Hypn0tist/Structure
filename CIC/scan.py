@@ -6,6 +6,7 @@ from typing import Any
 
 from CIC.api import DEFAULT_EXCLUDED_DIRS, _normalize_relative, _read_text, _walk_source_files, import_files
 from CIC.cw import CWValidationError, validate_cw
+from CIC.diagnostics import summarize_diagnostics
 
 
 def _function_properties(cw: dict[str, Any]) -> list[dict[str, Any]]:
@@ -18,11 +19,17 @@ def _function_properties(cw: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def _resolution_summary(records: Any, *, target_key: str) -> dict[str, Any]:
+def _resolution_summary(
+    records: Any,
+    *,
+    target_key: str,
+    canonical_target_key: str | None = None,
+) -> dict[str, Any]:
     items = [item for item in records if isinstance(item, dict)] if isinstance(records, list) else []
     status: Counter[str] = Counter()
     reasons: Counter[str] = Counter()
     resolved_targets: set[str] = set()
+    resolved_canonical_targets: set[str] = set()
     unresolved: list[dict[str, Any]] = []
 
     for item in items:
@@ -33,6 +40,9 @@ def _resolution_summary(records: Any, *, target_key: str) -> dict[str, Any]:
         target = item.get(target_key)
         if resolution_status == "RESOLVED" and isinstance(target, str) and target:
             resolved_targets.add(target)
+            canonical_target = item.get(canonical_target_key) if canonical_target_key else None
+            if isinstance(canonical_target, str) and canonical_target:
+                resolved_canonical_targets.add(canonical_target)
         elif resolution_status != "RESOLVED":
             unresolved.append({
                 "id": item.get("call_id") or item.get("evidence_id"),
@@ -42,13 +52,16 @@ def _resolution_summary(records: Any, *, target_key: str) -> dict[str, Any]:
                 "candidates": item.get("candidate_function_refs") or item.get("candidate_paths") or [],
             })
 
-    return {
+    result = {
         "total": len(items),
         "by_status": dict(sorted(status.items())),
         "by_reason": dict(sorted(reasons.items())),
         "resolved_targets": sorted(resolved_targets),
         "unresolved": unresolved,
     }
+    if canonical_target_key is not None:
+        result["resolved_canonical_targets"] = sorted(resolved_canonical_targets)
+    return result
 
 
 def scan_folder(
@@ -75,7 +88,6 @@ def scan_folder(
     bundle = import_files(text_files)
     languages: Counter[str] = Counter()
     parser_status: Counter[str] = Counter()
-    diagnostic_codes: Counter[str] = Counter()
     imports = 0
 
     language_by_file: dict[str, str] = {}
@@ -85,14 +97,14 @@ def scan_folder(
             continue
         language_id = str(language_ir.get("language_id") or "unclassified")
         path = file_record.get("path")
-        if isinstance(path, str):
+        file_ref = file_record.get("file_ref")
+        if isinstance(file_ref, str):
+            language_by_file[file_ref] = language_id
+        elif isinstance(path, str):
             language_by_file[f"FILE::{path}"] = language_id
         languages[language_id] += 1
         parser_status["available" if language_ir.get("parser_available") else "unavailable"] += 1
         imports += len(language_ir.get("imports", [])) if isinstance(language_ir.get("imports"), list) else 0
-        for diagnostic in language_ir.get("diagnostics", []):
-            if isinstance(diagnostic, dict):
-                diagnostic_codes[str(diagnostic.get("code") or "UNKNOWN")] += 1
 
     functions = _function_properties(bundle.cw)
     nested_functions = 0
@@ -106,8 +118,16 @@ def scan_folder(
         if details.get("decomposition_state") != "full":
             partial_functions += 1
 
-    reference_summary = _resolution_summary(bundle.ir.get("reference_evidence", []), target_key="target_entity_ref")
-    call_summary = _resolution_summary(bundle.ir.get("call_evidence", []), target_key="target_function_ref")
+    reference_summary = _resolution_summary(
+        bundle.ir.get("reference_evidence", []),
+        target_key="target_entity_ref",
+        canonical_target_key="target_canonical_entity_ref",
+    )
+    call_summary = _resolution_summary(
+        bundle.ir.get("call_evidence", []),
+        target_key="target_function_ref",
+        canonical_target_key="target_canonical_file_ref",
+    )
     calls_by_language: dict[str, Counter[str]] = {}
     for item in bundle.ir.get("call_evidence", []):
         if not isinstance(item, dict):
@@ -127,9 +147,11 @@ def scan_folder(
         gate_b_status = "FAIL"
         gate_b_error = str(exc)
 
+    diagnostics = summarize_diagnostics(bundle.ir.get("files", []))
+
     return {
         "kind": "cic_corpus_scan",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "root": str(root),
         "files": {
             "seen": len(source_paths),
@@ -152,10 +174,7 @@ def scan_folder(
             "materialized": len(bundle.ir.get("event_materialization", [])),
         },
         "solver": dict(bundle.ir.get("solver", {})),
-        "diagnostics": {
-            "total": bundle.diagnostics,
-            "by_code": dict(sorted(diagnostic_codes.items())),
-        },
+        "diagnostics": diagnostics,
         "cw_gate_b": {
             "status": gate_b_status,
             "error": gate_b_error,
@@ -165,6 +184,8 @@ def scan_folder(
             "same_import_chain_as_import_folder": True,
             "maximum_extraction": True,
             "zero_semantic_guessing": True,
+            "observed_identity_preserves_source_suffix": True,
+            "canonical_identity_is_language_agnostic": True,
             "reference_and_call_resolution_are_evidence_only": True,
             "scan_is_not_canonical_authority": True,
         },
