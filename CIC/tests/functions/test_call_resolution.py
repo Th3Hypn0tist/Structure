@@ -63,7 +63,7 @@ class CICFunctionCallResolutionTests(unittest.TestCase):
         item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"].endswith("::run"))
         self.assertEqual(item["target_function_ref"], "FUNCTION::dep.py::helper")
 
-    def test_CALL_020_js_named_import_alias_resolves_target_surface(self):
+    def test_CALL_020_js_named_import_alias_requires_and_resolves_exported_surface(self):
         bundle = import_files([
             {
                 "path": "web/app.js",
@@ -76,7 +76,7 @@ class CICFunctionCallResolutionTests(unittest.TestCase):
         self.assertEqual(item["target_function_ref"], "FUNCTION::web/dep.js::helper")
         self.assertEqual(item["resolution_status"], "RESOLVED")
 
-    def test_CALL_021_js_namespace_import_resolves_member_surface(self):
+    def test_CALL_021_js_namespace_import_requires_and_resolves_exported_member(self):
         bundle = import_files([
             {
                 "path": "web/app.js",
@@ -102,7 +102,7 @@ class CICFunctionCallResolutionTests(unittest.TestCase):
         item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"].endswith("::Controller.open"))
         self.assertEqual(item["target_function_ref"], "FUNCTION::web/controller.js::Controller.close")
 
-    def test_CALL_023_default_import_is_not_guessed_without_export_identity(self):
+    def test_CALL_023_default_import_resolves_explicit_default_function_export(self):
         bundle = import_files([
             {
                 "path": "web/app.js",
@@ -111,9 +111,9 @@ class CICFunctionCallResolutionTests(unittest.TestCase):
             {"path": "web/dep.js", "content": "export default function helper() { return 1; }\n"},
         ])
         item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"].endswith("::run"))
-        self.assertIsNone(item["target_function_ref"])
-        self.assertEqual(item["resolution_status"], "UNRESOLVED")
-        self.assertEqual(item["resolution_reason"], "NO_PROVEN_FUNCTION_SURFACE")
+        self.assertEqual(item["target_file_ref"], "FILE::web/dep.js")
+        self.assertEqual(item["target_function_ref"], "FUNCTION::web/dep.js::helper")
+        self.assertEqual(item["resolution_status"], "RESOLVED")
 
     def test_CALL_024_unproven_runtime_call_remains_explicit_unresolved(self):
         bundle = import_files([
@@ -142,6 +142,61 @@ class CICFunctionCallResolutionTests(unittest.TestCase):
             {"path": "app.py", "content": "def helper():\n    return 1\n\ndef run():\n    return helper()\n"},
         ])
         self.assertEqual(bundle.ir["call_evidence"], resolve_function_calls(bundle.ir))
+
+    def test_CALL_027_named_import_does_not_resolve_private_same_name_function(self):
+        bundle = import_files([
+            {
+                "path": "web/app.js",
+                "content": "import { helper } from './dep.js';\nexport function run() { return helper(); }\n",
+            },
+            {"path": "web/dep.js", "content": "function helper() { return 1; }\nexport const other = 2;\n"},
+        ])
+        item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"].endswith("::run"))
+        self.assertIsNone(item["target_function_ref"])
+        self.assertEqual(item["resolution_status"], "UNRESOLVED")
+        self.assertEqual(item["resolution_reason"], "NO_PROVEN_FUNCTION_SURFACE")
+
+    def test_CALL_028_namespace_import_does_not_resolve_private_member(self):
+        bundle = import_files([
+            {
+                "path": "web/app.js",
+                "content": "import * as dep from './dep.js';\nexport function run() { return dep.helper(); }\n",
+            },
+            {"path": "web/dep.js", "content": "function helper() { return 1; }\nexport const other = 2;\n"},
+        ])
+        item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"].endswith("::run"))
+        self.assertIsNone(item["target_function_ref"])
+        self.assertEqual(item["resolution_status"], "UNRESOLVED")
+
+    def test_CALL_029_export_alias_resolves_by_exported_name_to_local_function(self):
+        bundle = import_files([
+            {
+                "path": "web/app.js",
+                "content": "import { publicHelper } from './dep.js';\nexport function run() { return publicHelper(); }\n",
+            },
+            {
+                "path": "web/dep.js",
+                "content": "function helper() { return 1; }\nexport { helper as publicHelper };\n",
+            },
+        ])
+        item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"].endswith("::run"))
+        self.assertEqual(item["target_function_ref"], "FUNCTION::web/dep.js::helper")
+        self.assertEqual(item["resolution_status"], "RESOLVED")
+
+    def test_CALL_030_default_export_identifier_resolves_local_function(self):
+        bundle = import_files([
+            {
+                "path": "web/app.js",
+                "content": "import helper from './dep.js';\nexport function run() { return helper(); }\n",
+            },
+            {
+                "path": "web/dep.js",
+                "content": "function internal() { return 1; }\nexport default internal;\n",
+            },
+        ])
+        item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"].endswith("::run"))
+        self.assertEqual(item["target_function_ref"], "FUNCTION::web/dep.js::internal")
+        self.assertEqual(item["resolution_status"], "RESOLVED")
 
 
 if __name__ == "__main__":
