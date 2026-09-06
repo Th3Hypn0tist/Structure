@@ -236,6 +236,108 @@ function importRecord(node) {
   return null;
 }
 
+function declarationExportRecords(declaration, source, mode = 'named') {
+  if (!declaration) return [];
+  const records = [];
+  if (declaration.type === 'FunctionDeclaration') {
+    const local = declaration.id?.name || (mode === 'default' ? 'default' : null);
+    if (local) records.push({
+      kind: 'local_export',
+      exported_name: mode === 'default' ? 'default' : local,
+      local_name: local,
+      target_kind: 'function',
+      target_qualified_name: local,
+      span: span(declaration),
+    });
+  } else if (declaration.type === 'ClassDeclaration') {
+    const local = declaration.id?.name || (mode === 'default' ? 'default' : null);
+    if (local) records.push({
+      kind: 'local_export',
+      exported_name: mode === 'default' ? 'default' : local,
+      local_name: local,
+      target_kind: 'class',
+      target_qualified_name: local,
+      span: span(declaration),
+    });
+  } else if (declaration.type === 'VariableDeclaration') {
+    for (const declarator of declaration.declarations || []) {
+      const local = patternName(declarator.id, source);
+      if (!local) continue;
+      const isFunction = declarator.init && ['FunctionExpression', 'ArrowFunctionExpression'].includes(declarator.init.type);
+      records.push({
+        kind: 'local_export',
+        exported_name: local,
+        local_name: local,
+        target_kind: isFunction ? 'function' : 'variable',
+        target_qualified_name: isFunction ? local : null,
+        span: span(declarator),
+      });
+    }
+  } else if (declaration.type === 'Identifier' && mode === 'default') {
+    records.push({
+      kind: 'local_export',
+      exported_name: 'default',
+      local_name: declaration.name,
+      target_kind: 'reference',
+      target_qualified_name: declaration.name,
+      span: span(declaration),
+    });
+  } else if (['FunctionExpression', 'ArrowFunctionExpression'].includes(declaration.type) && mode === 'default') {
+    records.push({
+      kind: 'local_export',
+      exported_name: 'default',
+      local_name: 'default',
+      target_kind: 'function',
+      target_qualified_name: 'default',
+      span: span(declaration),
+    });
+  }
+  return records;
+}
+
+function exportRecords(node, source) {
+  if (node.type === 'ExportDefaultDeclaration') {
+    return declarationExportRecords(node.declaration, source, 'default');
+  }
+  if (node.type === 'ExportNamedDeclaration') {
+    if (node.source) {
+      return (node.specifiers || []).map((specifier) => ({
+        kind: 're_export',
+        exported_name: expressionName(specifier.exported, source),
+        local_name: expressionName(specifier.local, source),
+        source_module: node.source.value,
+        target_kind: 'unresolved_re_export',
+        target_qualified_name: null,
+        span: span(specifier),
+      }));
+    }
+    const records = declarationExportRecords(node.declaration, source, 'named');
+    for (const specifier of node.specifiers || []) {
+      records.push({
+        kind: 'local_export',
+        exported_name: expressionName(specifier.exported, source),
+        local_name: expressionName(specifier.local, source),
+        target_kind: 'reference',
+        target_qualified_name: expressionName(specifier.local, source),
+        span: span(specifier),
+      });
+    }
+    return records;
+  }
+  if (node.type === 'ExportAllDeclaration') {
+    return [{
+      kind: 're_export_all',
+      exported_name: '*',
+      local_name: null,
+      source_module: node.source?.value ?? null,
+      target_kind: 'unresolved_re_export',
+      target_qualified_name: null,
+      span: span(node),
+    }];
+  }
+  return [];
+}
+
 function unwrapExport(node) {
   if (node?.type === 'ExportNamedDeclaration' || node?.type === 'ExportDefaultDeclaration') return node.declaration || node;
   return node;
@@ -269,22 +371,27 @@ function extract(payload) {
         line: error?.loc?.line ?? null,
         column: error?.loc?.column ?? null,
       }],
-      symbols: [], imports: [], evidence: [],
+      symbols: [], imports: [], exports: [], evidence: [],
     };
   }
 
   const imports = [];
+  const exports = [];
   const symbols = [];
   const evidence = [];
 
   for (const original of tree.program.body || []) {
     const importFact = importRecord(original);
     if (importFact) imports.push(importFact);
+    exports.push(...exportRecords(original, source));
 
     const node = unwrapExport(original);
     if (!node) continue;
     if (node.type === 'FunctionDeclaration') {
-      symbols.push(functionRecord(node, source));
+      const forcedName = original.type === 'ExportDefaultDeclaration' && !node.id ? 'default' : null;
+      symbols.push(functionRecord(node, source, null, forcedName));
+    } else if (['FunctionExpression', 'ArrowFunctionExpression'].includes(node.type) && original.type === 'ExportDefaultDeclaration') {
+      symbols.push(functionRecord(node, source, null, 'default'));
     } else if (node.type === 'ClassDeclaration') {
       const methods = [];
       for (const child of node.body?.body || []) {
@@ -292,7 +399,7 @@ function extract(payload) {
       }
       symbols.push({
         kind: 'class',
-        name: node.id?.name || '<anonymous_class>',
+        name: node.id?.name || (original.type === 'ExportDefaultDeclaration' ? 'default' : '<anonymous_class>'),
         bases: node.superClass ? [expressionName(node.superClass, source)] : [],
         decorators: decoratorTexts(node, source),
         methods,
@@ -324,6 +431,7 @@ function extract(payload) {
     diagnostics: [],
     symbols,
     imports,
+    exports,
     evidence,
   };
 }
@@ -337,7 +445,7 @@ try {
   process.stdout.write(JSON.stringify({
     language_id: 'unclassified', parser_id: 'babel-parser-7.28.4', parser_available: true,
     diagnostics: [{ code: 'PARSER_BRIDGE_ERROR', message: error?.message || String(error) }],
-    symbols: [], imports: [], evidence: [],
+    symbols: [], imports: [], exports: [], evidence: [],
   }));
   process.exitCode = 1;
 }
