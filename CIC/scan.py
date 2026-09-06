@@ -18,6 +18,39 @@ def _function_properties(cw: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _resolution_summary(records: Any, *, target_key: str) -> dict[str, Any]:
+    items = [item for item in records if isinstance(item, dict)] if isinstance(records, list) else []
+    status: Counter[str] = Counter()
+    reasons: Counter[str] = Counter()
+    resolved_targets: set[str] = set()
+    unresolved: list[dict[str, Any]] = []
+
+    for item in items:
+        resolution_status = str(item.get("resolution_status") or "UNKNOWN")
+        resolution_reason = str(item.get("resolution_reason") or "UNKNOWN")
+        status[resolution_status] += 1
+        reasons[resolution_reason] += 1
+        target = item.get(target_key)
+        if resolution_status == "RESOLVED" and isinstance(target, str) and target:
+            resolved_targets.add(target)
+        elif resolution_status != "RESOLVED":
+            unresolved.append({
+                "id": item.get("call_id") or item.get("evidence_id"),
+                "source": item.get("source_function_ref") or item.get("source_entity_ref"),
+                "target_expression": item.get("target_expression") or item.get("target_reference"),
+                "reason": resolution_reason,
+                "candidates": item.get("candidate_function_refs") or item.get("candidate_paths") or [],
+            })
+
+    return {
+        "total": len(items),
+        "by_status": dict(sorted(status.items())),
+        "by_reason": dict(sorted(reasons.items())),
+        "resolved_targets": sorted(resolved_targets),
+        "unresolved": unresolved,
+    }
+
+
 def scan_folder(
     code_folder: str | Path,
     *,
@@ -45,11 +78,16 @@ def scan_folder(
     diagnostic_codes: Counter[str] = Counter()
     imports = 0
 
+    language_by_file: dict[str, str] = {}
     for file_record in bundle.ir.get("files", []):
         language_ir = file_record.get("language_ir") if isinstance(file_record, dict) else None
         if not isinstance(language_ir, dict):
             continue
-        languages[str(language_ir.get("language_id") or "unclassified")] += 1
+        language_id = str(language_ir.get("language_id") or "unclassified")
+        path = file_record.get("path")
+        if isinstance(path, str):
+            language_by_file[f"FILE::{path}"] = language_id
+        languages[language_id] += 1
         parser_status["available" if language_ir.get("parser_available") else "unavailable"] += 1
         imports += len(language_ir.get("imports", [])) if isinstance(language_ir.get("imports"), list) else 0
         for diagnostic in language_ir.get("diagnostics", []):
@@ -68,6 +106,19 @@ def scan_folder(
         if details.get("decomposition_state") != "full":
             partial_functions += 1
 
+    reference_summary = _resolution_summary(bundle.ir.get("reference_evidence", []), target_key="target_entity_ref")
+    call_summary = _resolution_summary(bundle.ir.get("call_evidence", []), target_key="target_function_ref")
+    calls_by_language: dict[str, Counter[str]] = {}
+    for item in bundle.ir.get("call_evidence", []):
+        if not isinstance(item, dict):
+            continue
+        language = language_by_file.get(str(item.get("source_file_ref")), "unclassified")
+        calls_by_language.setdefault(language, Counter())[str(item.get("resolution_status") or "UNKNOWN")] += 1
+    call_summary["by_language"] = {
+        language: dict(sorted(counter.items()))
+        for language, counter in sorted(calls_by_language.items())
+    }
+
     gate_b_status = "PASS"
     gate_b_error = None
     try:
@@ -78,7 +129,7 @@ def scan_folder(
 
     return {
         "kind": "cic_corpus_scan",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "root": str(root),
         "files": {
             "seen": len(source_paths),
@@ -94,6 +145,13 @@ def scan_folder(
             "not_fully_decomposed": partial_functions,
         },
         "imports": imports,
+        "references": reference_summary,
+        "calls": call_summary,
+        "events": {
+            "candidates": len(bundle.ir.get("event_candidates", [])),
+            "materialized": len(bundle.ir.get("event_materialization", [])),
+        },
+        "solver": dict(bundle.ir.get("solver", {})),
         "diagnostics": {
             "total": bundle.diagnostics,
             "by_code": dict(sorted(diagnostic_codes.items())),
@@ -107,6 +165,7 @@ def scan_folder(
             "same_import_chain_as_import_folder": True,
             "maximum_extraction": True,
             "zero_semantic_guessing": True,
+            "reference_and_call_resolution_are_evidence_only": True,
             "scan_is_not_canonical_authority": True,
         },
     }
