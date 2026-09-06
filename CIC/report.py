@@ -2,14 +2,15 @@ from __future__ import annotations
 
 from collections import Counter
 from copy import deepcopy
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from CIC.cw import CWValidationError, file_refs, filetree, links, load_cw, validate_cw
 from CIC.event_causality import EventCausalityError, evaluate_code_event_causality
+from CIC.identity import canonical_file_key_from_ref
 
 
-REPORT_VERSION = "1.0"
+REPORT_VERSION = "1.1"
 
 
 def _sorted_counter(counter: Counter[str]) -> dict[str, int]:
@@ -40,13 +41,20 @@ def _properties(document: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     return result
 
 
+def _canonical_file_paths(refs: list[str]) -> list[str]:
+    result: list[str] = []
+    for ref in refs:
+        result.append(canonical_file_key_from_ref(ref))
+    return result
+
+
 def _max_file_depth(refs: list[str]) -> int:
-    depths = [len(ref.removeprefix("FILE::").split("/")) for ref in refs]
+    depths = [len(PurePosixPath(path).parts) for path in _canonical_file_paths(refs)]
     return max(depths, default=0)
 
 
 def _top_level_file_entries(refs: list[str]) -> list[str]:
-    values = {ref.removeprefix("FILE::").split("/", 1)[0] for ref in refs}
+    values = {PurePosixPath(path).parts[0] for path in _canonical_file_paths(refs) if PurePosixPath(path).parts}
     return sorted(values, key=str.lower)
 
 
@@ -76,16 +84,12 @@ def _gap_summary(document: dict[str, Any]) -> tuple[list[dict[str, Any]], list[s
 
 
 def build_cw_report(document: dict[str, Any], *, source: str | None = None) -> dict[str, Any]:
-    """Build one deterministic diagnostic summary from already-loaded CW.
-
-    The report reuses the same CW validator, FILE projection, Link projection and
-    code-event causality evaluator used elsewhere by CIC. It never reparses or
-    invents semantic truth for reporting purposes.
-    """
     validate_cw(document)
     snapshot = deepcopy(document)
     identity = document.get("identity") if isinstance(document.get("identity"), dict) else {}
     format_block = document.get("format") if isinstance(document.get("format"), dict) else {}
+    serialization = document.get("serialization") if isinstance(document.get("serialization"), dict) else {}
+    shards = document.get("shards") if isinstance(document.get("shards"), list) else []
     entities = [entity for entity in document.get("entities", []) if isinstance(entity, dict)]
     property_records = _properties(document)
     index = _identity_index(document)
@@ -212,6 +216,12 @@ def build_cw_report(document: dict[str, Any], *, source: str | None = None) -> d
             "specification_ref": document.get("specification_ref"),
             "purpose": document.get("purpose"),
         },
+        "serialization": {
+            "mode": serialization.get("mode") or ("cw_file_shards" if shards else "single_document"),
+            "shard_count": len(shards),
+            "assembled_from_shards": bool(serialization.get("assembled_from_shards")),
+            "source_suffix_in_shard_name": serialization.get("source_suffix_in_shard_name"),
+        },
         "integrity": {
             "status": "PASS",
             "validator": "CIC.validate_cw",
@@ -287,6 +297,7 @@ def _counter_lines(values: dict[str, int], *, indent: str = "  ") -> list[str]:
 
 def format_cw_report(report: dict[str, Any]) -> str:
     document = report["document"]
+    serialization = report.get("serialization", {})
     entities = report["entities"]
     properties = report["properties"]
     files = report["files"]
@@ -310,6 +321,11 @@ def format_cw_report(report: dict[str, Any]) -> str:
         f"  status: {document.get('status')}",
         f"  format: {document.get('contract_format')} {document.get('format_version')}",
         f"  specification: {document.get('specification_ref')}",
+        "",
+        "Serialization",
+        f"  mode: {serialization.get('mode')}",
+        f"  shards: {serialization.get('shard_count', 0)}",
+        f"  assembled: {'yes' if serialization.get('assembled_from_shards') else 'no'}",
         "",
         "Integrity",
         f"  CW: {report['integrity']['status']}",
