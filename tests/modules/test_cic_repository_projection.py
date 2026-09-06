@@ -22,11 +22,11 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertEqual(projection["adapter"], "cic-cw")
         self.assertTrue(projection["cic_import"]["used"])
         self.assertEqual(projection["projection_policy"]["code_semantic_source"], "CIC_CW")
-        self.assertEqual(projection["cic_import"]["cw_file_refs"], ["FILE::src/a.py"])
+        self.assertEqual(projection["cic_import"]["cw_file_refs"], ["#FILE:src:a"])
 
         file_nodes = [
             node for node in projection["nodes"]
-            if node.get("identity_ref") == "FILE::src/a.py"
+            if node.get("canonical_binding_ref") == "#FILE:src:a"
         ]
         self.assertEqual(len(file_nodes), 1)
         self.assertFalse(any(node.get("source_kind") == "implementation_function" for node in projection["nodes"]))
@@ -34,25 +34,26 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         surfaces = file_nodes[0]["function_surfaces"]
         qualified = {surface["qualified_name"] for surface in surfaces}
         self.assertEqual(qualified, {"outer", "outer.<locals>.inner"})
-        self.assertTrue(all(str(surface.get("function_property_ref", "")).startswith("FUNCTION::") for surface in surfaces))
-        self.assertTrue(all(surface["owner_entity_ref"] == "FILE::src/a.py" for surface in surfaces))
+        self.assertTrue(all(str(surface.get("function_property_ref", "")).startswith("FUNCTION::#FILE:src:a::") for surface in surfaces))
+        self.assertTrue(all(surface["owner_entity_ref"] == "#FILE:src:a" for surface in surfaces))
 
-    def test_mixed_repo_uses_same_text_file_identity_set_in_cic_and_structure(self):
+    def test_mixed_repo_preserves_observed_evidence_but_canonicalizes_cw_file_set(self):
         projection = build_cic_repository_projection([
             {"path": "src/a.py", "content": "VALUE = 1\n"},
             {"path": "README.md", "content": "# Repo\n"},
             {"path": "data/config.json", "content": '{"enabled": true}'},
         ], source_id="repo:mixed")
 
-        expected = {"FILE::src/a.py", "FILE::README.md", "FILE::data/config.json"}
+        observed_expected = {"FILE::src/a.py", "FILE::README.md", "FILE::data/config.json"}
+        canonical_expected = {"#FILE:src:a", "#FILE:README", "#FILE:data:config"}
         observed = {
             node.get("identity_ref")
             for node in projection["nodes"]
             if isinstance(node.get("identity_ref"), str) and node["identity_ref"].startswith("FILE::")
         }
-        self.assertEqual(observed, expected)
-        self.assertEqual(set(projection["structure_tree"]["file_refs"]), expected)
-        self.assertEqual(set(projection["cic_import"]["cw_file_refs"]), expected)
+        self.assertEqual(observed, observed_expected)
+        self.assertEqual(set(projection["structure_tree"]["file_refs"]), observed_expected)
+        self.assertEqual(set(projection["cic_import"]["cw_file_refs"]), canonical_expected)
         self.assertEqual(projection["cic_import"]["files_imported"], 3)
         self.assertEqual(projection["cic_import"]["code_files"], 1)
         self.assertTrue(projection["projection_policy"]["same_text_file_set_as_public_cic_import"])
@@ -67,6 +68,8 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertEqual(len(evidence), 1)
         self.assertEqual(evidence[0]["source_entity_ref"], "FILE::pkg/a.py")
         self.assertEqual(evidence[0]["target_entity_ref"], "FILE::pkg/b.py")
+        self.assertEqual(evidence[0]["source_canonical_entity_ref"], "#FILE:pkg:a")
+        self.assertEqual(evidence[0]["target_canonical_entity_ref"], "#FILE:pkg:b")
         self.assertEqual(evidence[0]["resolution_status"], "RESOLVED")
         self.assertEqual(evidence[0]["resolution_reason"], "EXACT_LOCAL_MODULE")
         self.assertEqual(evidence[0]["canonical_dependency_status"], "UNRESOLVED")
@@ -76,9 +79,11 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         call = calls[0]
         self.assertEqual(call["source_file_ref"], "FILE::pkg/a.py")
-        self.assertEqual(call["source_function_ref"], "FUNCTION::pkg/a.py::run")
+        self.assertEqual(call["source_canonical_file_ref"], "#FILE:pkg:a")
+        self.assertEqual(call["source_function_ref"], "FUNCTION::#FILE:pkg:a::run")
         self.assertEqual(call["target_file_ref"], "FILE::pkg/b.py")
-        self.assertEqual(call["target_function_ref"], "FUNCTION::pkg/b.py::value")
+        self.assertEqual(call["target_canonical_file_ref"], "#FILE:pkg:b")
+        self.assertEqual(call["target_function_ref"], "FUNCTION::#FILE:pkg:b::value")
         self.assertEqual(call["resolution_status"], "RESOLVED")
         self.assertTrue(call["function_refs_are_property_refs"])
         self.assertFalse(call["canonical_semantic_authority"])
@@ -96,7 +101,7 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertTrue(projection["cic_import"]["used"])
         self.assertEqual(projection["cic_import"]["code_files"], 1)
         self.assertEqual(projection["cic_import"]["diagnostics"], 0)
-        node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/app.js")
+        node = next(node for node in projection["nodes"] if node.get("canonical_binding_ref") == "#FILE:src:app")
         self.assertEqual(node["target_lang"], "javascript")
         self.assertEqual(node["content_classification"], ["code"])
         self.assertEqual({surface["qualified_name"] for surface in node["function_surfaces"]}, {"run"})
@@ -111,8 +116,8 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertTrue(projection["cic_import"]["used"])
         self.assertEqual(projection["cic_import"]["code_files"], 2)
         self.assertEqual(projection["cic_import"]["diagnostics"], 0)
-        html_node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::web/index.html")
-        css_node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::web/theme.css")
+        html_node = next(node for node in projection["nodes"] if node.get("canonical_binding_ref") == "#FILE:web:index")
+        css_node = next(node for node in projection["nodes"] if node.get("canonical_binding_ref") == "#FILE:web:theme")
         self.assertEqual(html_node["target_lang"], "html")
         self.assertEqual(css_node["target_lang"], "css")
         self.assertEqual(html_node["function_surfaces"], [])
@@ -127,11 +132,11 @@ class CICRepositoryProjectionTests(unittest.TestCase):
 
         self.assertTrue(projection["cic_import"]["used"])
         self.assertGreater(projection["cic_import"]["diagnostics"], 0)
-        node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/view.ts")
+        node = next(node for node in projection["nodes"] if node.get("canonical_binding_ref") == "#FILE:src:view")
         self.assertEqual(node["target_lang"], "typescript")
         self.assertEqual(node["function_surfaces"], [])
 
-    def test_directory_hierarchy_reuses_same_file_identity(self):
+    def test_directory_hierarchy_reuses_observed_file_identity_inside_cic_projection(self):
         projection = build_cic_repository_projection([
             {"path": "src/pkg/a.py", "content": "def run():\n    return 1\n"},
         ], source_id="repo:hierarchy")
@@ -142,6 +147,7 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertEqual(memberships[0]["parent_ref"], "DIR::src/pkg")
         file_nodes = [node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/pkg/a.py"]
         self.assertEqual(len(file_nodes), 1)
+        self.assertEqual(file_nodes[0]["canonical_binding_ref"], "#FILE:src:pkg:a")
 
 
 if __name__ == "__main__":
