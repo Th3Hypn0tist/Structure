@@ -25,6 +25,7 @@ def _walk_function(symbol: dict[str, Any], path: str):
             "owner": symbol.get("owner"),
             "qualified_name": qualified,
             "function_ref": _function_ref(path, qualified),
+            "parameters": symbol.get("parameters") if isinstance(symbol.get("parameters"), list) else [],
             "logic": symbol.get("logic") if isinstance(symbol.get("logic"), dict) else {},
         }
     for nested in symbol.get("nested_functions", []):
@@ -85,7 +86,6 @@ def _exported_function_map(
     exports_by_path: dict[str, list[dict[str, Any]]],
     by_file: dict[str, list[dict[str, Any]]],
 ) -> dict[str, dict[str, tuple[str, ...]]]:
-    """Map explicit JS/TS exported names to proven local Function surfaces."""
     result: dict[str, dict[str, tuple[str, ...]]] = {}
     for path, exports in exports_by_path.items():
         function_names = {item["qualified_name"] for item in by_file.get(path, [])}
@@ -99,10 +99,7 @@ def _exported_function_map(
                 continue
             if target in function_names:
                 candidates[exported].add(target)
-        result[path] = {
-            exported: tuple(sorted(values))
-            for exported, values in candidates.items()
-        }
+        result[path] = {exported: tuple(sorted(values)) for exported, values in candidates.items()}
     return result
 
 
@@ -113,13 +110,6 @@ def _resolved_import_bindings(
     references: list[dict[str, Any]],
     exported_functions: dict[str, dict[str, tuple[str, ...]]],
 ) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
-    """Return local-symbol and namespace bindings proven by resolved imports.
-
-    Python import semantics bind directly to the proven target module surface.
-    JS/TS bindings additionally require explicit export evidence from the target
-    file. This prevents an imported name from resolving to a private function
-    merely because that private function happens to have the same identifier.
-    """
     symbols: dict[str, tuple[str, str]] = {}
     namespaces: dict[str, str] = {}
     ref_by_index = {
@@ -180,30 +170,76 @@ def _resolved_import_bindings(
     return symbols, namespaces
 
 
-def _same_file_candidates(source: dict[str, Any], target: str, by_file: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+def _simple_binding_name(value: Any) -> str | None:
+    if not isinstance(value, str) or not value or value.startswith("..."):
+        return None
+    if any(token in value for token in (".", "[", "]", "{", "}", "(", ")", ",", " ")):
+        return None
+    return value
+
+
+def _shadowed_names(source: dict[str, Any]) -> set[str]:
+    names: set[str] = set()
+    for parameter in source.get("parameters", []):
+        if not isinstance(parameter, dict):
+            continue
+        name = _simple_binding_name(parameter.get("name"))
+        if name:
+            names.add(name)
+    logic = source.get("logic") if isinstance(source.get("logic"), dict) else {}
+    for write in logic.get("writes", []):
+        if isinstance(write, dict):
+            name = _simple_binding_name(write.get("name"))
+            if name:
+                names.add(name)
+    for assignment in logic.get("assignments", []):
+        if not isinstance(assignment, dict):
+            continue
+        for target in assignment.get("targets", []):
+            name = _simple_binding_name(target)
+            if name:
+                names.add(name)
+    return names
+
+
+def _function_matches(functions: list[dict[str, Any]], qualified_name: str) -> list[dict[str, Any]]:
+    return [function for function in functions if function["qualified_name"] == qualified_name]
+
+
+def _same_file_candidates(
+    source: dict[str, Any],
+    target: str,
+    by_file: dict[str, list[dict[str, Any]]],
+    shadowed: set[str],
+) -> list[dict[str, Any]]:
     functions = by_file.get(source["path"], [])
-    qualified: list[str] = []
 
     if "." not in target:
+        # A function nested inside the source function is the nearest lexical
+        # declaration and wins before any enclosing/global candidate.
+        child_name = f"{source['qualified_name']}.<locals>.{target}"
+        child = _function_matches(functions, child_name)
+        if child:
+            return child
+
         owner = source.get("owner")
-        if isinstance(owner, str) and owner:
-            qualified.append(f"{owner}.{target}")
-        qualified.append(f"{source['qualified_name']}.<locals>.{target}")
-        qualified.append(target)
-    elif target.startswith("self.") or target.startswith("this."):
+        if isinstance(owner, str) and "<locals>" in owner:
+            sibling = _function_matches(functions, f"{owner}.{target}")
+            if sibling:
+                return sibling
+
+        # Parameters and local assignments conservatively block fallback to a
+        # module/global function or imported binding of the same simple name.
+        if target in shadowed:
+            return []
+        return _function_matches(functions, target)
+
+    if target.startswith("self.") or target.startswith("this."):
         owner = source.get("owner")
         method = target.split(".", 1)[1]
         if isinstance(owner, str) and owner and ".<locals>" not in owner:
-            qualified.append(f"{owner}.{method}")
-
-    result: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for candidate_name in qualified:
-        for function in functions:
-            if function["qualified_name"] == candidate_name and function["function_ref"] not in seen:
-                result.append(function)
-                seen.add(function["function_ref"])
-    return result
+            return _function_matches(functions, f"{owner}.{method}")
+    return []
 
 
 def _import_candidates(
@@ -212,22 +248,23 @@ def _import_candidates(
     namespace_bindings: dict[str, str],
     exported_functions: dict[str, dict[str, tuple[str, ...]]],
     by_file: dict[str, list[dict[str, Any]]],
+    shadowed: set[str],
 ) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     seen: set[str] = set()
 
-    direct = symbol_bindings.get(target)
-    if direct:
-        path, target_name = direct
-        for function in by_file.get(path, []):
-            if function["qualified_name"] == target_name and function["function_ref"] not in seen:
-                result.append(function)
-                seen.add(function["function_ref"])
+    if "." not in target and target not in shadowed:
+        direct = symbol_bindings.get(target)
+        if direct:
+            path, target_name = direct
+            for function in by_file.get(path, []):
+                if function["qualified_name"] == target_name and function["function_ref"] not in seen:
+                    result.append(function)
+                    seen.add(function["function_ref"])
 
-    # Namespace member calls also require explicit export evidence from the
-    # target JS/TS file. Python namespace imports do not have an `exports` list,
-    # so they retain ordinary module-attribute matching.
     for namespace in sorted(namespace_bindings, key=len, reverse=True):
+        if namespace in shadowed:
+            continue
         prefix = f"{namespace}."
         if not target.startswith(prefix):
             continue
@@ -246,12 +283,11 @@ def _import_candidates(
 
 
 def resolve_function_calls(ir: dict[str, Any]) -> list[dict[str, Any]]:
-    """Resolve provable Function Property call targets from deterministic IR.
+    """Resolve only Function calls whose lexical/import target is provable.
 
-    This is implementation evidence only. Functions remain FILE-owned Properties;
-    calls do not become Entities or canonical Link Properties. JS/TS imported
-    calls require both an exact local module target and an explicit exported
-    Function surface. Dynamic dispatch and ambiguous targets remain UNRESOLVED.
+    Parameters and local writes conservatively shadow global/import bindings.
+    Nested Function surfaces and explicit self/this method calls are handled as
+    lexical/property targets. Calls remain implementation evidence only.
     """
     if not isinstance(ir, dict) or not isinstance(ir.get("files"), list):
         raise CallResolutionError("CIC Code IR requires files array")
@@ -273,6 +309,7 @@ def resolve_function_calls(ir: dict[str, Any]) -> list[dict[str, Any]]:
         calls = source.get("logic", {}).get("calls", [])
         if not isinstance(calls, list):
             continue
+        shadowed = _shadowed_names(source)
         symbol_bindings, namespace_bindings = _resolved_import_bindings(
             path,
             str(language_by_path.get(path) or ""),
@@ -288,13 +325,14 @@ def resolve_function_calls(ir: dict[str, Any]) -> list[dict[str, Any]]:
             target_text = target if isinstance(target, str) and target else None
             candidates: list[dict[str, Any]] = []
             if target_text:
-                candidates.extend(_same_file_candidates(source, target_text, by_file))
+                candidates.extend(_same_file_candidates(source, target_text, by_file, shadowed))
                 for candidate in _import_candidates(
                     target_text,
                     symbol_bindings,
                     namespace_bindings,
                     exported_functions,
                     by_file,
+                    shadowed,
                 ):
                     if all(existing["function_ref"] != candidate["function_ref"] for existing in candidates):
                         candidates.append(candidate)
@@ -323,6 +361,7 @@ def resolve_function_calls(ir: dict[str, Any]) -> list[dict[str, Any]]:
                 "resolution_status": status,
                 "resolution_reason": reason,
                 "candidate_function_refs": [item["function_ref"] for item in candidates],
+                "shadowed_names": sorted(shadowed),
                 "function_property_scope": "FILE",
                 "function_refs_are_property_refs": True,
                 "canonical_link_status": "UNRESOLVED",
