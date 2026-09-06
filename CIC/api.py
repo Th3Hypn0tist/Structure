@@ -9,6 +9,9 @@ from CIC.call_resolution import resolve_function_calls
 from CIC.event_canonicalization import apply_canonical_event, approve_canonical_event, propose_canonical_event
 from CIC.event_logic import EventTriggerRule, detect_event_candidates
 from CIC.event_mapping import propose_event_mapping
+from CIC.modules.css import extract_css
+from CIC.modules.html import extract_html
+from CIC.modules.javascript import extract_javascript
 from CIC.modules.python import extract_python
 from CIC.modules.registry import extract as extract_language_ir
 from CIC.modules.registry import install_builtin_modules
@@ -182,7 +185,7 @@ def _cw_document(files: list[dict[str, Any]]) -> dict[str, Any]:
                 {"id": "CIC_ONE_FILE_ONE_ENTITY", "rule": "Every imported source file has exactly one FILE::<normalized relative path> Entity identity."},
                 {"id": "CIC_FUNCTION_IS_FILE_PROPERTY", "rule": "Functions and methods remain Properties of their owning FILE Entity and never become Entities."},
                 {"id": "CIC_NO_GUESSED_LINKS", "rule": "Implementation import or call evidence does not become canonical Link truth without explicit resolution/authority."},
-                {"id": "CIC_STDLIB_CORE", "rule": "CIC core and built-in parser chain use Python standard-library capabilities only and require no Node/npm runtime."},
+                {"id": "CIC_STDLIB_CORE", "rule": "CIC core and built-in parser chain are self-contained Python code and require no Node/npm or external parser runtime."},
             ]
         },
         "references": [],
@@ -219,7 +222,12 @@ def import_files(
     materialize_events: bool = True,
 ) -> ImportBundle:
     """Run the shared CIC semantic import chain over acquired in-memory text files."""
-    install_builtin_modules(python_extractor=extract_python)
+    install_builtin_modules(
+        python_extractor=extract_python,
+        javascript_extractor=extract_javascript,
+        html_extractor=extract_html,
+        css_extractor=extract_css,
+    )
 
     normalized: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -264,6 +272,7 @@ def import_files(
             "solver_requires_explicit_opt_in": True,
             "stdlib_core_only": True,
             "external_parser_runtime_required": False,
+            "builtin_frontends": ["python", "javascript", "html", "css"],
         },
         "files": imported,
         "skipped_binary": [],
