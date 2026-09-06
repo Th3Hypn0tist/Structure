@@ -35,6 +35,8 @@ class ApprovedCanonicalEventChange:
 def _safe_fragment(value: str) -> str:
     return (
         value.replace("::", "__")
+        .replace("#", "")
+        .replace(":", "_")
         .replace("/", "_")
         .replace("\\", "_")
         .replace("<", "_")
@@ -58,7 +60,6 @@ def _identity_index(cw: dict[str, Any]) -> dict[str, tuple[str, dict[str, Any]]]
 
 
 def propose_canonical_event(mapping: EventMappingProposal) -> CanonicalEventProposal:
-    """Build a CW-shaped Event + event_handler proposal without mutating CW."""
     if not isinstance(mapping, EventMappingProposal):
         raise EventCanonicalizationError("canonical Event proposal requires EventMappingProposal")
     if mapping.status != "TARGET_VALIDATED":
@@ -82,10 +83,10 @@ def propose_canonical_event(mapping: EventMappingProposal) -> CanonicalEventProp
         if not isinstance(value, str) or not value:
             raise EventCanonicalizationError(f"Event canonicalization {label} missing")
 
-    if not owner_ref.startswith("FILE::"):
-        raise EventCanonicalizationError(f"Event owner must be FILE identity: {owner_ref}")
+    if not owner_ref.startswith("#FILE:"):
+        raise EventCanonicalizationError(f"Event owner must be canonical #FILE identity: {owner_ref}")
 
-    event_id = f"EVENT::{owner_ref.removeprefix('FILE::')}::{qualified_name}::{trigger_rule_ref}"
+    event_id = f"EVENT::{_safe_fragment(owner_ref)}::{qualified_name}::{trigger_rule_ref}"
     handler_id = f"LINK::EVENT_HANDLER::{_safe_fragment(event_id)}"
 
     event_property = {
@@ -127,15 +128,7 @@ def propose_canonical_event(mapping: EventMappingProposal) -> CanonicalEventProp
     )
 
 
-def approve_canonical_event(
-    cw: dict[str, Any],
-    proposal: CanonicalEventProposal,
-) -> ApprovedCanonicalEventChange:
-    """Validate exact Event/handler proposal shape and collision freedom.
-
-    Approval makes the change safe to apply; it does not itself modify CW or
-    become canonical semantic authority.
-    """
+def approve_canonical_event(cw: dict[str, Any], proposal: CanonicalEventProposal) -> ApprovedCanonicalEventChange:
     validate_cw(cw)
     if not isinstance(proposal, CanonicalEventProposal):
         raise EventCanonicalizationError("Event approval requires CanonicalEventProposal")
@@ -144,8 +137,8 @@ def approve_canonical_event(
 
     index = _identity_index(cw)
     owner_hit = index.get(proposal.owner_entity_ref)
-    if owner_hit is None or owner_hit[0] != "entity" or not proposal.owner_entity_ref.startswith("FILE::"):
-        raise EventCanonicalizationError(f"Event owner FILE does not exist: {proposal.owner_entity_ref}")
+    if owner_hit is None or owner_hit[0] != "entity" or not proposal.owner_entity_ref.startswith("#FILE:"):
+        raise EventCanonicalizationError(f"Event owner #FILE does not exist: {proposal.owner_entity_ref}")
 
     event = proposal.event_property
     handler = proposal.handler_link_property
@@ -177,18 +170,12 @@ def approve_canonical_event(
 
     target_hit = index.get(proposal.target_function_ref)
     if target_hit is None or target_hit[0] != "property" or target_hit[1].get("property_type_ref") != "function":
-        raise EventCanonicalizationError(
-            f"proposed Event target must resolve to Function Property: {proposal.target_function_ref}"
-        )
+        raise EventCanonicalizationError(f"proposed Event target must resolve to Function Property: {proposal.target_function_ref}")
 
     return ApprovedCanonicalEventChange(proposal=proposal)
 
 
-def apply_canonical_event(
-    cw: dict[str, Any],
-    approved: ApprovedCanonicalEventChange,
-) -> dict[str, Any]:
-    """Apply an approved Event change to a deep copy and revalidate it."""
+def apply_canonical_event(cw: dict[str, Any], approved: ApprovedCanonicalEventChange) -> dict[str, Any]:
     validate_cw(cw)
     if not isinstance(approved, ApprovedCanonicalEventChange):
         raise EventCanonicalizationError("Event apply requires ApprovedCanonicalEventChange")
@@ -197,12 +184,9 @@ def apply_canonical_event(
 
     proposal = approved.proposal
     result = copy.deepcopy(cw)
-    owner = next(
-        (entity for entity in result.get("entities", []) if entity.get("id") == proposal.owner_entity_ref),
-        None,
-    )
+    owner = next((entity for entity in result.get("entities", []) if entity.get("id") == proposal.owner_entity_ref), None)
     if owner is None:
-        raise EventCanonicalizationError(f"Event owner FILE disappeared before apply: {proposal.owner_entity_ref}")
+        raise EventCanonicalizationError(f"Event owner #FILE disappeared before apply: {proposal.owner_entity_ref}")
 
     owner["properties"].append(copy.deepcopy(proposal.event_property))
     owner["properties"].append(copy.deepcopy(proposal.handler_link_property))
