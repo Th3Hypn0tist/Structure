@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from CIC import format_filetree, format_links, import_folder, ingest_cw
+from CIC import CWValidationError, format_filetree, format_links, import_folder, ingest_cw
 from CIC.report import format_cw_report, report_cw
 from CIC.scan import scan_folder
 
@@ -39,6 +39,26 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _report_failure(path: str, error: Exception) -> dict:
+    return {
+        "report_version": "1.0",
+        "source": path,
+        "verdict": "FAIL",
+        "integrity": {
+            "status": "FAIL",
+            "validator": "CIC.validate_cw",
+            "error": str(error),
+        },
+        "issues": [
+            {
+                "kind": "CW_INTEGRITY",
+                "severity": "FAIL",
+                "detail": str(error),
+            }
+        ],
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
 
@@ -62,7 +82,29 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "report":
-        report = report_cw(Path(args.cw_input))
+        try:
+            report = report_cw(Path(args.cw_input))
+        except (CWValidationError, OSError) as exc:
+            failure = _report_failure(args.cw_input, exc)
+            if args.as_json:
+                print(json.dumps(failure, ensure_ascii=False, indent=2))
+            else:
+                print("\n".join([
+                    "CW REPORT",
+                    "=========",
+                    f"Source: {args.cw_input}",
+                    "VERDICT: FAIL",
+                    "",
+                    "Integrity",
+                    "  CW: FAIL",
+                    f"  error: {exc}",
+                    "",
+                    "Issues",
+                    f"  [FAIL] CW_INTEGRITY: {exc}",
+                    "",
+                    "VERDICT: FAIL",
+                ]))
+            return 1
         if args.as_json:
             print(json.dumps(report, ensure_ascii=False, indent=2))
         else:
