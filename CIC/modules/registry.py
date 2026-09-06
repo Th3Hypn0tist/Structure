@@ -81,6 +81,37 @@ def _empty_language_ir(language_id: str, *, parser_id: str | None, diagnostic: d
     }
 
 
+def _python_module_function_exports(symbols: object) -> list[dict]:
+    """Derive exact Python module function bindings from parser symbols.
+
+    A top-level ``def name`` deterministically binds ``name`` on the module
+    object. This is not JavaScript-style export inference; it is the concrete
+    module attribute required to prove ``import module as m; m.name()`` calls.
+    Nested functions and class methods are intentionally excluded.
+    """
+    if not isinstance(symbols, list):
+        return []
+    exports: list[dict] = []
+    for symbol in symbols:
+        if not isinstance(symbol, dict) or symbol.get("kind") != "function":
+            continue
+        name = symbol.get("name")
+        qualified = symbol.get("qualified_name")
+        if not isinstance(name, str) or not name:
+            continue
+        if not isinstance(qualified, str) or not qualified:
+            qualified = name
+        exports.append({
+            "kind": "local_export",
+            "exported_name": name,
+            "local_name": name,
+            "target_kind": "function",
+            "target_qualified_name": qualified,
+            "evidence_kind": "python_module_binding",
+        })
+    return exports
+
+
 def extract(path: str, source: str) -> dict:
     module = detect(path)
     if module is None:
@@ -104,6 +135,8 @@ def extract(path: str, source: str) -> dict:
     result.setdefault("diagnostics", [])
     result.setdefault("symbols", [])
     result.setdefault("imports", [])
+    if module.language_id == "python" and "exports" not in result:
+        result["exports"] = _python_module_function_exports(result.get("symbols"))
     result.setdefault("exports", [])
     result.setdefault("evidence", [])
     return result
@@ -116,11 +149,12 @@ def install_builtin_modules(
     html_extractor: Extractor | None = None,
     css_extractor: Extractor | None = None,
 ) -> None:
-    """Install CIC's dependency-free built-in language frontends.
+    """Install self-contained CIC built-in frontends.
 
-    Built-in extractors must be self-contained and require no Node/npm or other
-    external parser runtime. Languages without such a frontend remain explicit
-    PARSER_UNAVAILABLE entries rather than being guessed.
+    Built-in availability is limited to implementations that ship inside CIC
+    and require no external parser runtime. TypeScript and other recognized
+    languages remain explicit PARSER_UNAVAILABLE entries until they have an
+    equally self-contained frontend.
     """
     extractors = {
         "python": python_extractor,
