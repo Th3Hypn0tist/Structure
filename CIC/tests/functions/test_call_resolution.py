@@ -12,8 +12,11 @@ class CICFunctionCallResolutionTests(unittest.TestCase):
             {"path": "app.py", "content": "def helper():\n    return 1\n\ndef run():\n    return helper()\n"},
         ])
         item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"].endswith("::run"))
+        self.assertEqual(item["source_file_ref"], "FILE::app.py")
+        self.assertEqual(item["source_canonical_file_ref"], "#FILE:app")
         self.assertEqual(item["target_file_ref"], "FILE::app.py")
-        self.assertEqual(item["target_function_ref"], "FUNCTION::app.py::helper")
+        self.assertEqual(item["target_canonical_file_ref"], "#FILE:app")
+        self.assertEqual(item["target_function_ref"], "FUNCTION::#FILE:app::helper")
         self.assertEqual(item["resolution_status"], "RESOLVED")
         self.assertEqual(item["resolution_reason"], "EXACT_FUNCTION_SURFACE")
         self.assertTrue(item["function_refs_are_property_refs"])
@@ -26,8 +29,8 @@ class CICFunctionCallResolutionTests(unittest.TestCase):
                 "content": "def outer():\n    def inner():\n        return 1\n    return inner()\n",
             },
         ])
-        item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"] == "FUNCTION::app.py::outer")
-        self.assertEqual(item["target_function_ref"], "FUNCTION::app.py::outer.<locals>.inner")
+        item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"] == "FUNCTION::#FILE:app::outer")
+        self.assertEqual(item["target_function_ref"], "FUNCTION::#FILE:app::outer.<locals>.inner")
         self.assertEqual(item["resolution_status"], "RESOLVED")
 
     def test_CALL_003_python_self_method_resolves_same_class_surface(self):
@@ -44,7 +47,7 @@ class CICFunctionCallResolutionTests(unittest.TestCase):
             },
         ])
         item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"].endswith("::Controller.open"))
-        self.assertEqual(item["target_function_ref"], "FUNCTION::controller.py::Controller.close")
+        self.assertEqual(item["target_function_ref"], "FUNCTION::#FILE:controller::Controller.close")
 
     def test_CALL_004_python_from_import_resolves_target_file_function(self):
         bundle = import_files([
@@ -53,7 +56,8 @@ class CICFunctionCallResolutionTests(unittest.TestCase):
         ])
         item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"].endswith("::run"))
         self.assertEqual(item["target_file_ref"], "FILE::dep.py")
-        self.assertEqual(item["target_function_ref"], "FUNCTION::dep.py::helper")
+        self.assertEqual(item["target_canonical_file_ref"], "#FILE:dep")
+        self.assertEqual(item["target_function_ref"], "FUNCTION::#FILE:dep::helper")
 
     def test_CALL_005_python_module_alias_resolves_target_surface(self):
         bundle = import_files([
@@ -61,7 +65,7 @@ class CICFunctionCallResolutionTests(unittest.TestCase):
             {"path": "dep.py", "content": "def helper():\n    return 1\n"},
         ])
         item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"].endswith("::run"))
-        self.assertEqual(item["target_function_ref"], "FUNCTION::dep.py::helper")
+        self.assertEqual(item["target_function_ref"], "FUNCTION::#FILE:dep::helper")
 
     def test_CALL_006_unproven_runtime_call_remains_explicit_unresolved(self):
         bundle = import_files([
@@ -101,7 +105,9 @@ class CICFunctionCallResolutionTests(unittest.TestCase):
         self.assertEqual(language_ir["diagnostics"], [])
         self.assertEqual(len(bundle.ir["call_evidence"]), 1)
         item = bundle.ir["call_evidence"][0]
-        self.assertEqual(item["source_function_ref"], "FUNCTION::web/app.js::run")
+        self.assertEqual(item["source_file_ref"], "FILE::web/app.js")
+        self.assertEqual(item["source_canonical_file_ref"], "#FILE:web:app")
+        self.assertEqual(item["source_function_ref"], "FUNCTION::#FILE:web:app::run")
         self.assertEqual(item["target_expression"], "helper")
         self.assertIsNone(item["target_function_ref"])
         self.assertEqual(item["resolution_status"], "UNRESOLVED")
