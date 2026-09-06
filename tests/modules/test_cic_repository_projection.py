@@ -24,7 +24,10 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertEqual(projection["projection_policy"]["code_semantic_source"], "CIC_CW")
         self.assertEqual(projection["cic_import"]["cw_file_refs"], ["FILE::src/a.py"])
 
-        file_nodes = [node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/a.py"]
+        file_nodes = [
+            node for node in projection["nodes"]
+            if node.get("identity_ref") == "FILE::src/a.py"
+        ]
         self.assertEqual(len(file_nodes), 1)
         self.assertFalse(any(node.get("source_kind") == "implementation_function" for node in projection["nodes"]))
 
@@ -85,33 +88,48 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertTrue(projection["projection_policy"]["implementation_call_is_property_evidence"])
         self.assertTrue(projection["projection_policy"]["implementation_call_is_not_canonical_link"])
 
-    def test_javascript_is_file_identity_but_parser_unavailable(self):
+    def test_javascript_functions_become_file_properties_without_external_runtime(self):
         projection = build_cic_repository_projection([
             {"path": "src/app.js", "content": "export function run(value) { return value + 1; }\n"},
         ], source_id="repo:js")
 
         self.assertTrue(projection["cic_import"]["used"])
         self.assertEqual(projection["cic_import"]["code_files"], 1)
-        self.assertGreater(projection["cic_import"]["diagnostics"], 0)
+        self.assertEqual(projection["cic_import"]["diagnostics"], 0)
         node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/app.js")
         self.assertEqual(node["target_lang"], "javascript")
         self.assertEqual(node["content_classification"], ["code"])
-        self.assertEqual(node["function_surfaces"], [])
+        self.assertEqual({surface["qualified_name"] for surface in node["function_surfaces"]}, {"run"})
         self.assertEqual(node["canonical_binding_state"], "MAPPED")
 
-    def test_recognized_parser_unavailable_language_stays_explicit(self):
+    def test_html_and_css_are_parsed_as_same_file_entities_without_function_promotion(self):
         projection = build_cic_repository_projection([
-            {"path": "src/index.html", "content": "<main>hello</main>\n"},
-        ], source_id="repo:html")
+            {"path": "web/index.html", "content": '<main id="app"><link rel="stylesheet" href="./theme.css"></main>\n'},
+            {"path": "web/theme.css", "content": "#app { color: red; }\n"},
+        ], source_id="repo:web")
 
         self.assertTrue(projection["cic_import"]["used"])
-        self.assertEqual(projection["cic_import"]["code_files"], 1)
+        self.assertEqual(projection["cic_import"]["code_files"], 2)
+        self.assertEqual(projection["cic_import"]["diagnostics"], 0)
+        html_node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::web/index.html")
+        css_node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::web/theme.css")
+        self.assertEqual(html_node["target_lang"], "html")
+        self.assertEqual(css_node["target_lang"], "css")
+        self.assertEqual(html_node["function_surfaces"], [])
+        self.assertEqual(css_node["function_surfaces"], [])
+        self.assertEqual(html_node["canonical_binding_state"], "MAPPED")
+        self.assertEqual(css_node["canonical_binding_state"], "MAPPED")
+
+    def test_typescript_remains_explicit_parser_unavailable(self):
+        projection = build_cic_repository_projection([
+            {"path": "src/view.ts", "content": "export const value: number = 1;\n"},
+        ], source_id="repo:ts")
+
+        self.assertTrue(projection["cic_import"]["used"])
         self.assertGreater(projection["cic_import"]["diagnostics"], 0)
-        node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/index.html")
-        self.assertEqual(node["target_lang"], "html")
-        self.assertEqual(node["content_classification"], ["code"])
+        node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/view.ts")
+        self.assertEqual(node["target_lang"], "typescript")
         self.assertEqual(node["function_surfaces"], [])
-        self.assertEqual(node["canonical_binding_state"], "MAPPED")
 
     def test_directory_hierarchy_reuses_same_file_identity(self):
         projection = build_cic_repository_projection([
