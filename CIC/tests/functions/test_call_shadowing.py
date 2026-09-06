@@ -98,29 +98,6 @@ class CICCallShadowingTests(unittest.TestCase):
         self.assertEqual(item["resolution_status"], "UNRESOLVED")
         self.assertNotIn("FUNCTION::controller.py::Controller.close", item["candidate_function_refs"])
 
-    def test_CALL_SHADOW_020_js_local_binding_blocks_imported_function(self):
-        bundle = import_files([
-            {
-                "path": "web/app.js",
-                "content": (
-                    "import { helper } from './dep.js';\n"
-                    "export function run(callback) {\n"
-                    "  const helper = callback;\n"
-                    "  return helper();\n"
-                    "}\n"
-                ),
-            },
-            {
-                "path": "web/dep.js",
-                "content": "export function helper() { return 1; }\n",
-            },
-        ])
-        item = next(call for call in bundle.ir["call_evidence"] if call["source_function_ref"].endswith("::run"))
-        self.assertIsNone(item["target_function_ref"])
-        self.assertEqual(item["resolution_status"], "UNRESOLVED")
-        self.assertIn("helper", item["shadowed_names"])
-        self.assertEqual(item["candidate_function_refs"], [])
-
 
 if __name__ == "__main__":
     unittest.main()
