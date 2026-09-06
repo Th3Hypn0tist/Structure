@@ -93,17 +93,27 @@ class CICReferenceResolutionTests(unittest.TestCase):
         projection = build_cic_repository_projection(files, source_id="resolver-boundary")
         self.assertEqual(projection["implementation_dependency_evidence"], bundle.ir["reference_evidence"])
 
-    def test_CIC_RESOLVE_009_unavailable_js_parser_does_not_invent_import_evidence(self):
+    def test_CIC_RESOLVE_009_builtin_js_parser_produces_exact_local_import_evidence(self):
         bundle = import_files([
             {"path": "web/app.js", "content": "import { value } from './dep.js';\n"},
             {"path": "web/dep.js", "content": "export const value = 1;\n"},
         ])
-        self.assertEqual(bundle.ir["reference_evidence"], [])
+        self.assertEqual(len(bundle.ir["reference_evidence"]), 1)
+        item = bundle.ir["reference_evidence"][0]
+        self.assertEqual(item["source_entity_ref"], "FILE::web/app.js")
+        self.assertEqual(item["target_reference"], "./dep.js")
+        self.assertEqual(item["candidate_paths"], ["web/dep.js"])
+        self.assertEqual(item["matched_paths"], ["web/dep.js"])
+        self.assertEqual(item["target_entity_ref"], "FILE::web/dep.js")
+        self.assertEqual(item["resolution_status"], "RESOLVED")
+        self.assertEqual(item["resolution_reason"], "EXACT_LOCAL_RELATIVE_MODULE")
+        self.assertEqual(item["canonical_dependency_status"], "UNRESOLVED")
+        self.assertFalse(item["canonical_semantic_authority"])
         for file_record in bundle.ir["files"]:
             language_ir = file_record["language_ir"]
             self.assertEqual(language_ir["language_id"], "javascript")
-            self.assertFalse(language_ir["parser_available"])
-            self.assertEqual(language_ir["diagnostics"][0]["code"], "PARSER_UNAVAILABLE")
+            self.assertTrue(language_ir["parser_available"])
+            self.assertEqual(language_ir["diagnostics"], [])
 
 
 if __name__ == "__main__":
