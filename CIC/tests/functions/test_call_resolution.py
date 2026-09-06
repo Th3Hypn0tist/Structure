@@ -91,15 +91,22 @@ class CICFunctionCallResolutionTests(unittest.TestCase):
         ])
         self.assertEqual(bundle.ir["call_evidence"], resolve_function_calls(bundle.ir))
 
-    def test_CALL_009_recognized_unavailable_language_does_not_invent_call_evidence(self):
+    def test_CALL_009_builtin_js_parser_preserves_unresolved_runtime_call_evidence(self):
         bundle = import_files([
             {"path": "web/app.js", "content": "export function run() { return helper(); }\n"},
         ])
         language_ir = bundle.ir["files"][0]["language_ir"]
         self.assertEqual(language_ir["language_id"], "javascript")
-        self.assertFalse(language_ir["parser_available"])
-        self.assertEqual(language_ir["diagnostics"][0]["code"], "PARSER_UNAVAILABLE")
-        self.assertEqual(bundle.ir["call_evidence"], [])
+        self.assertTrue(language_ir["parser_available"])
+        self.assertEqual(language_ir["diagnostics"], [])
+        self.assertEqual(len(bundle.ir["call_evidence"]), 1)
+        item = bundle.ir["call_evidence"][0]
+        self.assertEqual(item["source_function_ref"], "FUNCTION::web/app.js::run")
+        self.assertEqual(item["target_expression"], "helper")
+        self.assertIsNone(item["target_function_ref"])
+        self.assertEqual(item["resolution_status"], "UNRESOLVED")
+        self.assertEqual(item["resolution_reason"], "NO_PROVEN_FUNCTION_SURFACE")
+        self.assertFalse(item["canonical_semantic_authority"])
 
 
 if __name__ == "__main__":
