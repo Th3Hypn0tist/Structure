@@ -119,6 +119,31 @@ class CICEventLogicGateTests(unittest.TestCase):
         )
         self.assertEqual(detect_event_candidates(ir, [mutated]), ())
 
+    def test_EVENT_LOGIC_011_pipeline_records_candidate_only_with_explicit_rule(self):
+        source = "@external_trigger\ndef handle():\n    return 1\n"
+        without_rule = import_files([{"path": "service.py", "content": source}])
+        with_rule = import_files([{"path": "service.py", "content": source}], event_rules=[RULE])
+        self.assertEqual(without_rule.ir["event_candidates"], [])
+        self.assertEqual(len(with_rule.ir["event_candidates"]), 1)
+        self.assertEqual(with_rule.ir["event_candidates"][0]["owner_entity_ref"], "FILE::service.py")
+        self.assertFalse(with_rule.ir["event_candidates"][0]["canonical_ready"])
+
+    def test_EVENT_LOGIC_012_candidate_does_not_become_canonical_event_property(self):
+        bundle = import_files(
+            [{"path": "service.py", "content": "@external_trigger\ndef handle():\n    return 1\n"}],
+            event_rules=[RULE],
+        )
+        event_properties = [
+            prop
+            for entity in bundle.cw["entities"]
+            for prop in entity["properties"]
+            if prop.get("property_type_ref") == "event"
+        ]
+        self.assertEqual(len(bundle.ir["event_candidates"]), 1)
+        self.assertEqual(event_properties, [])
+        self.assertEqual(bundle.ir["solver"]["tokens_used"], 0)
+        self.assertEqual(bundle.ir["solver"]["canonical_changes"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
