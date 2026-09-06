@@ -107,12 +107,18 @@ def extract(path: str, source: str) -> dict:
     return result
 
 
-def install_builtin_modules(*, python_extractor: Extractor | None = None) -> None:
+def install_builtin_modules(
+    *,
+    python_extractor: Extractor | None = None,
+    javascript_extractor: Extractor | None = None,
+    typescript_extractor: Extractor | None = None,
+) -> None:
     if _MODULES:
         return
+    extractors = {
+        "python": python_extractor,
+        "javascript": javascript_extractor,
+        "typescript": typescript_extractor,
+    }
     for language_id, suffixes in BUILTIN_LANGUAGE_SUFFIXES.items():
-        register(LanguageModule(
-            language_id,
-            suffixes,
-            python_extractor if language_id == "python" else None,
-        ))
+        register(LanguageModule(language_id, suffixes, extractors.get(language_id)))
