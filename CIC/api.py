@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import shutil
 from dataclasses import asdict, dataclass
@@ -11,6 +12,15 @@ from CIC.diagnostics import summarize_diagnostics
 from CIC.event_canonicalization import apply_canonical_event, approve_canonical_event, propose_canonical_event
 from CIC.event_logic import EventTriggerRule, detect_event_candidates
 from CIC.event_mapping import propose_event_mapping
+from CIC.identity import (
+    CICIdentityError,
+    canonical_file_key,
+    canonical_file_ref,
+    canonical_file_shard_path,
+    canonical_function_ref,
+    normalize_source_path,
+    observed_file_ref,
+)
 from CIC.modules.css import extract_css
 from CIC.modules.html import extract_html
 from CIC.modules.javascript import extract_javascript
@@ -47,20 +57,15 @@ class ImportResult:
     files_imported: int
     diagnostics: int
     diagnostic_summary: dict[str, Any]
+    shard_count: int
 
 
 def _normalize_source_path(value: Any) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("CIC source path must be a non-empty string")
-    normalized = value.replace("\\", "/").strip()
-    pure = PurePosixPath(normalized)
-    if pure.is_absolute() or any(part in {"", ".", ".."} for part in pure.parts):
-        raise ValueError(f"invalid CIC source path: {value!r}")
-    return str(pure)
+    return normalize_source_path(value)
 
 
 def _normalize_relative(path: Path, root: Path) -> str:
-    return _normalize_source_path(path.relative_to(root).as_posix())
+    return normalize_source_path(path.relative_to(root).as_posix())
 
 
 def _read_text(path: Path) -> str | None:
@@ -86,8 +91,10 @@ def _walk_source_files(root: Path, excluded_dirs: frozenset[str]) -> list[Path]:
     return sorted(files, key=lambda item: item.relative_to(root).as_posix().lower())
 
 
-def _function_properties(file_ref: str, symbols: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _function_properties(file_record: dict[str, Any], symbols: list[dict[str, Any]]) -> list[dict[str, Any]]:
     properties: list[dict[str, Any]] = []
+    source_path = file_record["path"]
+    canonical_owner_ref = file_record["canonical_file_ref"]
 
     def add_function(symbol: dict[str, Any], *, owner: str | None = None) -> None:
         name = symbol.get("name")
@@ -95,7 +102,7 @@ def _function_properties(file_ref: str, symbols: list[dict[str, Any]]) -> list[d
             return
         qualified_name = symbol.get("qualified_name")
         scoped = qualified_name if isinstance(qualified_name, str) and qualified_name else (f"{owner}.{name}" if owner else name)
-        prop_id = f"FUNCTION::{file_ref.removeprefix('FILE::')}::{scoped}"
+        prop_id = canonical_function_ref(source_path, scoped)
         properties.append({
             "id": prop_id,
             "property_type_ref": "function",
@@ -104,7 +111,10 @@ def _function_properties(file_ref: str, symbols: list[dict[str, Any]]) -> list[d
             "value": {
                 "function_type_ref": "implementation_function",
                 "properties": {
-                    "owner_file_ref": file_ref,
+                    "owner_file_ref": canonical_owner_ref,
+                    "source_file_ref": file_record["file_ref"],
+                    "source_path": source_path,
+                    "source_language": file_record["language_ir"].get("language_id", "unclassified"),
                     "name": name,
                     "qualified_name": scoped,
                     "owner": symbol.get("owner", owner),
@@ -135,32 +145,39 @@ def _function_properties(file_ref: str, symbols: list[dict[str, Any]]) -> list[d
     return properties
 
 
-def _file_entity(path: str, language_ir: dict[str, Any]) -> dict[str, Any]:
-    file_ref = f"FILE::{path}"
+def _file_entity(file_record: dict[str, Any]) -> dict[str, Any]:
+    source_path = file_record["path"]
+    language_ir = file_record["language_ir"]
+    file_ref = file_record["canonical_file_ref"]
+    key = file_record["canonical_file_key"]
     properties: list[dict[str, Any]] = [
         {
-            "id": f"DATA::{path}::PATH",
+            "id": f"DATA::{file_ref}::SOURCE_PATH",
             "property_type_ref": "data",
             "ruleset_ref": "RULESET_DATA",
             "status": "unlocked",
-            "value": {"data_type_ref": "source_path", "value": path, "properties": {}},
+            "value": {
+                "data_type_ref": "source_path",
+                "value": source_path,
+                "properties": {"provenance_only": True},
+            },
         },
         {
-            "id": f"DATA::{path}::LANGUAGE",
+            "id": f"DATA::{file_ref}::SOURCE_LANGUAGE",
             "property_type_ref": "data",
             "ruleset_ref": "RULESET_DATA",
             "status": "unlocked",
             "value": {
                 "data_type_ref": "language_id",
                 "value": language_ir.get("language_id", "unclassified"),
-                "properties": {},
+                "properties": {"provenance_only": True},
             },
         },
     ]
-    properties.extend(_function_properties(file_ref, language_ir.get("symbols", [])))
+    properties.extend(_function_properties(file_record, language_ir.get("symbols", [])))
     return {
         "id": file_ref,
-        "name": PurePosixPath(path).name,
+        "name": PurePosixPath(key).name,
         "entity_type_ref": "generic",
         "status": "unlocked",
         "properties": properties,
@@ -168,18 +185,18 @@ def _file_entity(path: str, language_ir: dict[str, Any]) -> dict[str, Any]:
 
 
 def _cw_document(files: list[dict[str, Any]]) -> dict[str, Any]:
-    entities = [_file_entity(item["path"], item["language_ir"]) for item in files]
+    entities = [_file_entity(item) for item in files]
     return {
         "format": {"contract_format": "CANONICAL_CONTRACT", "format_version": "2.1"},
         "identity": {
             "id": "CIC_IMPORTED_CODE_MODEL",
             "name": "CIC Imported Code Model",
             "type": "code_model",
-            "version": "0.1.0",
+            "version": "0.2.0",
         },
         "specification_ref": SPECIFICATION_REF,
         "status": "unlocked",
-        "purpose": "Active CW candidate produced from deterministic source-code import. Rich parser evidence is retained separately in import.ir.json.",
+        "purpose": "Language-agnostic active CW candidate produced from deterministic source-code import. Source-format evidence remains metadata; rich parser evidence is retained separately in import.ir.json.",
         "scope": {
             "owns": ["active imported code model"],
             "does_not_own": ["parser evidence archive", "Structure runtime state", "renderer state"],
@@ -187,15 +204,17 @@ def _cw_document(files: list[dict[str, Any]]) -> dict[str, Any]:
         "entities": entities,
         "constraints": {
             "invariants": [
-                {"id": "CIC_ONE_FILE_ONE_ENTITY", "rule": "Every imported source file has exactly one FILE::<normalized relative path> Entity identity."},
-                {"id": "CIC_FUNCTION_IS_FILE_PROPERTY", "rule": "Functions and methods remain Properties of their owning FILE Entity and never become Entities."},
+                {"id": "CIC_ONE_FILE_ONE_ENTITY", "rule": "Every imported source file maps to exactly one language-agnostic #FILE canonical Entity identity."},
+                {"id": "CIC_SOURCE_SUFFIX_NOT_CANONICAL_IDENTITY", "rule": "Source-format suffixes such as .py, .js, .html, .css and .hgi are provenance and MUST NOT appear in canonical #FILE identity or physical shard basename."},
+                {"id": "CIC_ONE_FILE_ONE_SHARD", "rule": "Every canonical #FILE Entity is serialized to exactly one FILE/<canonical path>.cw shard."},
+                {"id": "CIC_FUNCTION_IS_FILE_PROPERTY", "rule": "Functions and methods remain Properties of their owning #FILE Entity and never become Entities."},
                 {"id": "CIC_NO_GUESSED_LINKS", "rule": "Implementation import or call evidence does not become canonical Link truth without explicit resolution/authority."},
                 {"id": "CIC_STDLIB_CORE", "rule": "CIC core and built-in parser chain are self-contained Python code and require no Node/npm or external parser runtime."},
             ]
         },
         "references": [],
         "gaps": [],
-        "prose": {"summary": "CIC code import active model."},
+        "prose": {"summary": "CIC code import active model; source-language identity ends at the import boundary."},
     }
 
 
@@ -241,7 +260,7 @@ def import_files(
         files_seen += 1
         if not isinstance(item, dict):
             raise ValueError("CIC file entry must be an object")
-        path = _normalize_source_path(item.get("path"))
+        path = normalize_source_path(item.get("path"))
         if path in seen:
             raise ValueError(f"duplicate CIC source path: {path}")
         seen.add(path)
@@ -253,23 +272,38 @@ def import_files(
 
     imported: list[dict[str, Any]] = []
     diagnostics = 0
+    canonical_owners: dict[str, str] = {}
     for item in normalized:
         language_ir = extract_language_ir(item["path"], item["content"])
         diagnostics += len(language_ir.get("diagnostics", []))
+        canonical_ref = canonical_file_ref(item["path"])
+        previous = canonical_owners.get(canonical_ref)
+        if previous is not None and previous != item["path"]:
+            raise CICIdentityError(
+                f"canonical #FILE identity collision: {previous!r} and {item['path']!r} both map to {canonical_ref}"
+            )
+        canonical_owners[canonical_ref] = item["path"]
         imported.append({
             "path": item["path"],
-            "file_ref": f"FILE::{item['path']}",
+            "file_ref": observed_file_ref(item["path"]),
+            "canonical_file_ref": canonical_ref,
+            "canonical_file_key": canonical_file_key(item["path"]),
+            "cw_shard_path": canonical_file_shard_path(canonical_ref),
             "language_ir": language_ir,
         })
 
     ir_document = {
         "kind": "cic_code_ir",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "canonical_semantic_authority": False,
         "policy": {
             "maximum_extraction": True,
             "zero_semantic_guessing": True,
             "one_source_file_one_file_identity": True,
+            "observed_file_identity_preserves_source_path": True,
+            "canonical_file_identity_is_language_agnostic": True,
+            "source_suffix_is_not_canonical_identity": True,
+            "one_canonical_file_one_cw_shard": True,
             "function_is_file_property": True,
             "call_is_property_evidence": True,
             "event_requires_explicit_trigger_evidence": True,
@@ -311,11 +345,7 @@ def import_files(
 def _prepare_output_folder(source_root: Path, output_root: Path, *, force: bool) -> None:
     if source_root == output_root:
         raise ValueError("CW output folder must differ from code folder")
-    if source_root in output_root.parents:
-        # Output inside source is supported. It is removed before acquisition
-        # when forced and created only after source acquisition completes.
-        pass
-    elif output_root in source_root.parents:
+    if output_root in source_root.parents:
         raise ValueError(f"CW output folder cannot contain the code folder: {output_root}")
 
     if output_root.exists():
@@ -324,6 +354,76 @@ def _prepare_output_folder(source_root: Path, output_root: Path, *, force: bool)
         if not force:
             raise ValueError(f"CW output folder already exists: {output_root}; use --force to replace it")
         shutil.rmtree(output_root)
+
+
+def _manifest_document(cw: dict[str, Any], files: list[dict[str, Any]]) -> dict[str, Any]:
+    manifest = copy.deepcopy(cw)
+    manifest["entities"] = []
+    manifest["shards"] = [
+        {
+            "entity_ref": item["canonical_file_ref"],
+            "artifact_ref": item["cw_shard_path"],
+        }
+        for item in sorted(files, key=lambda value: value["canonical_file_ref"].lower())
+    ]
+    manifest.setdefault("serialization", {}).update({
+        "mode": "cw_file_shards",
+        "one_file_one_shard": True,
+        "manifest": "model.cw",
+        "shard_root": "FILE/",
+        "source_suffix_in_shard_name": False,
+    })
+    return manifest
+
+
+def _shard_document(cw: dict[str, Any], entity: dict[str, Any]) -> dict[str, Any]:
+    entity_ref = entity["id"]
+    return {
+        "format": copy.deepcopy(cw["format"]),
+        "identity": {
+            "id": f"CIC_CW_SHARD::{entity_ref}",
+            "name": f"CW shard {entity_ref}",
+            "type": "cw_file_shard",
+            "version": cw.get("identity", {}).get("version", "0.2.0"),
+        },
+        "specification_ref": cw["specification_ref"],
+        "status": cw.get("status", "unlocked"),
+        "purpose": "Physical CW shard for exactly one language-agnostic #FILE Entity.",
+        "shard": {
+            "model_ref": cw.get("identity", {}).get("id"),
+            "entity_ref": entity_ref,
+        },
+        "entities": [copy.deepcopy(entity)],
+        "references": [],
+        "gaps": [],
+    }
+
+
+def _write_sharded_cw(output_root: Path, bundle: ImportBundle) -> tuple[Path, int]:
+    files = [item for item in bundle.ir.get("files", []) if isinstance(item, dict)]
+    entities = {
+        entity["id"]: entity
+        for entity in bundle.cw.get("entities", [])
+        if isinstance(entity, dict) and isinstance(entity.get("id"), str)
+    }
+    manifest = _manifest_document(bundle.cw, files)
+    cw_path = output_root / "model.cw"
+    cw_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    shard_count = 0
+    for item in files:
+        entity_ref = item["canonical_file_ref"]
+        entity = entities.get(entity_ref)
+        if entity is None:
+            raise ValueError(f"CW shard entity missing from active model: {entity_ref}")
+        shard_path = output_root / item["cw_shard_path"]
+        shard_path.parent.mkdir(parents=True, exist_ok=True)
+        shard_path.write_text(
+            json.dumps(_shard_document(bundle.cw, entity), indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        shard_count += 1
+    return cw_path, shard_count
 
 
 def import_folder(
@@ -363,9 +463,8 @@ def import_folder(
 
     output_root.mkdir(parents=True, exist_ok=False)
     ir_path = output_root / "import.ir.json"
-    cw_path = output_root / "model.cw"
     ir_path.write_text(json.dumps(bundle.ir, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    cw_path.write_text(json.dumps(bundle.cw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    cw_path, shard_count = _write_sharded_cw(output_root, bundle)
 
     return ImportResult(
         code_folder=source_root,
@@ -376,4 +475,5 @@ def import_folder(
         files_imported=bundle.files_imported,
         diagnostics=bundle.diagnostics,
         diagnostic_summary=dict(bundle.ir.get("diagnostic_summary", {})),
+        shard_count=shard_count,
     )
