@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
 
+from CIC.call_resolution import resolve_function_calls
 from CIC.event_canonicalization import apply_canonical_event, approve_canonical_event, propose_canonical_event
 from CIC.event_logic import EventTriggerRule, detect_event_candidates
 from CIC.event_mapping import propose_event_mapping
@@ -185,7 +186,7 @@ def _cw_document(files: list[dict[str, Any]]) -> dict[str, Any]:
             "invariants": [
                 {"id": "CIC_ONE_FILE_ONE_ENTITY", "rule": "Every imported source file has exactly one FILE::<normalized relative path> Entity identity."},
                 {"id": "CIC_FUNCTION_IS_FILE_PROPERTY", "rule": "Functions and methods remain Properties of their owning FILE Entity and never become Entities."},
-                {"id": "CIC_NO_GUESSED_LINKS", "rule": "Implementation import evidence does not become canonical Link truth without explicit resolution/authority."},
+                {"id": "CIC_NO_GUESSED_LINKS", "rule": "Implementation import or call evidence does not become canonical Link truth without explicit resolution/authority."},
             ]
         },
         "references": [],
@@ -268,6 +269,7 @@ def import_files(
             "zero_semantic_guessing": True,
             "one_source_file_one_file_identity": True,
             "function_is_file_property": True,
+            "call_is_property_evidence": True,
             "event_requires_explicit_trigger_evidence": True,
             "event_materialization_requires_validated_target": True,
             "solver_requires_explicit_opt_in": True,
@@ -277,6 +279,7 @@ def import_files(
     }
 
     ir_document["reference_evidence"] = resolve_code_references(ir_document)
+    ir_document["call_evidence"] = resolve_function_calls(ir_document)
     ir_document["event_candidates"] = [
         asdict(candidate)
         for candidate in detect_event_candidates(ir_document, event_rules)
