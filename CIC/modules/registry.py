@@ -113,12 +113,18 @@ def install_builtin_modules(
     javascript_extractor: Extractor | None = None,
     typescript_extractor: Extractor | None = None,
 ) -> None:
-    if _MODULES:
-        return
     extractors = {
         "python": python_extractor,
         "javascript": javascript_extractor,
         "typescript": typescript_extractor,
     }
+
+    existing = {module.language_id: module for module in _MODULES}
     for language_id, suffixes in BUILTIN_LANGUAGE_SUFFIXES.items():
-        register(LanguageModule(language_id, suffixes, extractors.get(language_id)))
+        supplied = extractors.get(language_id)
+        current = existing.get(language_id)
+        if current is None:
+            register(LanguageModule(language_id, suffixes, supplied))
+            continue
+        if supplied is not None and current.extractor is not supplied:
+            register(LanguageModule(language_id, suffixes, supplied), replace=True)
