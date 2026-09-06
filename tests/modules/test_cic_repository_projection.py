@@ -71,16 +71,30 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertFalse(evidence[0]["canonical_semantic_authority"])
         self.assertFalse(any(link.get("link_kind") == "dependency" for link in projection["links"]))
 
-    def test_recognized_parser_unavailable_language_stays_explicit(self):
+    def test_javascript_ast_functions_become_file_properties(self):
         projection = build_cic_repository_projection([
-            {"path": "src/app.js", "content": "export function run() { return 1; }\n"},
+            {"path": "src/app.js", "content": "export function run(value) { return value + 1; }\n"},
         ], source_id="repo:js")
 
         self.assertTrue(projection["cic_import"]["used"])
         self.assertEqual(projection["cic_import"]["code_files"], 1)
-        self.assertGreater(projection["cic_import"]["diagnostics"], 0)
+        self.assertEqual(projection["cic_import"]["diagnostics"], 0)
         node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/app.js")
         self.assertEqual(node["target_lang"], "javascript")
+        self.assertEqual(node["content_classification"], ["code"])
+        self.assertEqual({surface["qualified_name"] for surface in node["function_surfaces"]}, {"run"})
+        self.assertEqual(node["canonical_binding_state"], "MAPPED")
+
+    def test_recognized_parser_unavailable_language_stays_explicit(self):
+        projection = build_cic_repository_projection([
+            {"path": "src/index.html", "content": "<main>hello</main>\n"},
+        ], source_id="repo:html")
+
+        self.assertTrue(projection["cic_import"]["used"])
+        self.assertEqual(projection["cic_import"]["code_files"], 1)
+        self.assertGreater(projection["cic_import"]["diagnostics"], 0)
+        node = next(node for node in projection["nodes"] if node.get("identity_ref") == "FILE::src/index.html")
+        self.assertEqual(node["target_lang"], "html")
         self.assertEqual(node["content_classification"], ["code"])
         self.assertEqual(node["function_surfaces"], [])
         self.assertEqual(node["canonical_binding_state"], "MAPPED")
