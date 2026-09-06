@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
 
+from CIC.event_logic import EventTriggerRule, detect_event_candidates
 from CIC.modules.python import extract_python
 from CIC.modules.registry import extract as extract_language_ir
 from CIC.modules.registry import install_builtin_modules
@@ -194,12 +195,14 @@ def import_files(
     files: Iterable[dict[str, Any]],
     *,
     solver_policy: SolverPolicy | None = None,
+    event_rules: Iterable[EventTriggerRule | dict[str, Any]] = (),
 ) -> ImportBundle:
     """Run the shared CIC semantic import chain over acquired in-memory text files.
 
-    Deterministic extraction is followed by deterministic reference resolution,
-    then by the explicit solver branch. The solver defaults to OFF with zero
-    tokens and cannot be activated by unresolved evidence alone.
+    Deterministic extraction is followed by deterministic reference resolution
+    and explicit Event Logic evidence detection. Only then does the explicit
+    solver branch run. Event rules default to empty: no framework/name heuristic
+    may create an Event candidate implicitly.
     """
     install_builtin_modules(python_extractor=extract_python)
 
@@ -240,6 +243,7 @@ def import_files(
             "zero_semantic_guessing": True,
             "one_source_file_one_file_identity": True,
             "function_is_file_property": True,
+            "event_requires_explicit_trigger_evidence": True,
             "solver_requires_explicit_opt_in": True,
         },
         "files": imported,
@@ -247,6 +251,10 @@ def import_files(
     }
 
     ir_document["reference_evidence"] = resolve_code_references(ir_document)
+    ir_document["event_candidates"] = [
+        asdict(candidate)
+        for candidate in detect_event_candidates(ir_document, event_rules)
+    ]
 
     solver_result = run_solver(ir_document, policy=solver_policy)
     solved_ir = solver_result.ir
@@ -267,6 +275,7 @@ def import_folder(
     *,
     excluded_dirs: frozenset[str] = DEFAULT_EXCLUDED_DIRS,
     solver_policy: SolverPolicy | None = None,
+    event_rules: Iterable[EventTriggerRule | dict[str, Any]] = (),
 ) -> ImportResult:
     source_root = Path(code_folder).expanduser().resolve()
     output_root = Path(cw_folder).expanduser().resolve()
@@ -285,7 +294,7 @@ def import_folder(
             continue
         text_files.append({"path": relative, "content": source})
 
-    bundle = import_files(text_files, solver_policy=solver_policy)
+    bundle = import_files(text_files, solver_policy=solver_policy, event_rules=event_rules)
     bundle.ir["skipped_binary"] = skipped_binary
 
     ir_path = output_root / "import.ir.json"
