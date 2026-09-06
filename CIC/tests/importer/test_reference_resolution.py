@@ -4,6 +4,7 @@ import unittest
 
 from CIC import import_files
 from CIC.reference_resolution import resolve_code_references
+from server.cic_repository_projection import build_cic_repository_projection
 
 
 class CICReferenceResolutionTests(unittest.TestCase):
@@ -12,7 +13,7 @@ class CICReferenceResolutionTests(unittest.TestCase):
             {"path": "app.py", "content": "import pkg.service\n"},
             {"path": "pkg/service.py", "content": "VALUE = 1\n"},
         ])
-        evidence = resolve_code_references(bundle.ir)
+        evidence = bundle.ir["reference_evidence"]
         self.assertEqual(len(evidence), 1)
         item = evidence[0]
         self.assertEqual(item["source_entity_ref"], "FILE::app.py")
@@ -27,7 +28,7 @@ class CICReferenceResolutionTests(unittest.TestCase):
             {"path": "app.py", "content": "from pkg.service import handler\n"},
             {"path": "pkg/service.py", "content": "def handler():\n    return True\n"},
         ])
-        item = resolve_code_references(bundle.ir)[0]
+        item = bundle.ir["reference_evidence"][0]
         self.assertEqual(item["target_reference"], "pkg.service")
         self.assertEqual(item["target_entity_ref"], "FILE::pkg/service.py")
         self.assertNotIn("handler.py", item["candidate_paths"])
@@ -37,7 +38,7 @@ class CICReferenceResolutionTests(unittest.TestCase):
             {"path": "pkg/app.py", "content": "from .service import handler\n"},
             {"path": "pkg/service.py", "content": "def handler():\n    return True\n"},
         ])
-        item = resolve_code_references(bundle.ir)[0]
+        item = bundle.ir["reference_evidence"][0]
         self.assertEqual(item["target_entity_ref"], "FILE::pkg/service.py")
         self.assertEqual(item["candidate_paths"], ["pkg/service.py", "pkg/service/__init__.py"])
 
@@ -45,7 +46,7 @@ class CICReferenceResolutionTests(unittest.TestCase):
         bundle = import_files([
             {"path": "app.py", "content": "import os\n"},
         ])
-        item = resolve_code_references(bundle.ir)[0]
+        item = bundle.ir["reference_evidence"][0]
         self.assertIsNone(item["target_entity_ref"])
         self.assertEqual(item["resolution_status"], "UNRESOLVED")
         self.assertEqual(item["resolution_reason"], "NO_PROVEN_LOCAL_TARGET")
@@ -57,7 +58,7 @@ class CICReferenceResolutionTests(unittest.TestCase):
             {"path": "pkg.py", "content": "VALUE = 1\n"},
             {"path": "pkg/__init__.py", "content": "VALUE = 2\n"},
         ])
-        item = resolve_code_references(bundle.ir)[0]
+        item = bundle.ir["reference_evidence"][0]
         self.assertIsNone(item["target_entity_ref"])
         self.assertEqual(item["resolution_status"], "UNRESOLVED")
         self.assertEqual(item["resolution_reason"], "AMBIGUOUS_LOCAL_TARGET")
@@ -68,23 +69,31 @@ class CICReferenceResolutionTests(unittest.TestCase):
             {"path": "app.py", "content": "import helper\n"},
             {"path": "helper.py", "content": "VALUE = 1\n"},
         ])
-        before = [
+        links = [
             prop
             for entity in bundle.cw["entities"]
             for prop in entity["properties"]
             if prop.get("property_type_ref") == "link"
         ]
-        evidence = resolve_code_references(bundle.ir)
-        after = [
-            prop
-            for entity in bundle.cw["entities"]
-            for prop in entity["properties"]
-            if prop.get("property_type_ref") == "link"
+        self.assertEqual(links, [])
+        self.assertEqual(bundle.ir["reference_evidence"][0]["target_entity_ref"], "FILE::helper.py")
+        self.assertEqual(bundle.ir["reference_evidence"][0]["canonical_dependency_status"], "UNRESOLVED")
+
+    def test_CIC_RESOLVE_007_pipeline_evidence_matches_pure_resolver(self):
+        bundle = import_files([
+            {"path": "app.py", "content": "import helper\n"},
+            {"path": "helper.py", "content": "VALUE = 1\n"},
+        ])
+        self.assertEqual(bundle.ir["reference_evidence"], resolve_code_references(bundle.ir))
+
+    def test_CIC_RESOLVE_008_structure_consumes_same_cic_reference_evidence(self):
+        files = [
+            {"path": "app.py", "content": "import helper\n"},
+            {"path": "helper.py", "content": "VALUE = 1\n"},
         ]
-        self.assertEqual(before, [])
-        self.assertEqual(after, [])
-        self.assertEqual(evidence[0]["target_entity_ref"], "FILE::helper.py")
-        self.assertEqual(evidence[0]["canonical_dependency_status"], "UNRESOLVED")
+        bundle = import_files(files)
+        projection = build_cic_repository_projection(files, source_id="resolver-boundary")
+        self.assertEqual(projection["implementation_dependency_evidence"], bundle.ir["reference_evidence"])
 
 
 if __name__ == "__main__":
