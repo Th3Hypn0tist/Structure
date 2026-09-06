@@ -36,12 +36,7 @@ def propose_event_mapping(
     cw: dict[str, Any],
     candidate: EventCandidate | dict[str, Any],
 ) -> EventMappingProposal:
-    """Validate an Event candidate's exact CW target without mutating CW.
-
-    This boundary proves only that the candidate points to an existing FILE
-    Entity and one existing Function Property surface. It does not create an
-    Event Property and does not grant canonical authority.
-    """
+    """Validate an Event candidate's exact canonical CW target without mutating CW."""
     validate_cw(cw)
 
     owner_ref = _candidate_value(candidate, "owner_entity_ref")
@@ -59,9 +54,9 @@ def propose_event_mapping(
 
     owner = next((entity for entity in cw.get("entities", []) if entity.get("id") == owner_ref), None)
     if owner is None:
-        raise EventMappingError(f"Event candidate owner FILE does not exist in CW: {owner_ref}")
-    if not str(owner_ref).startswith("FILE::"):
-        raise EventMappingError(f"Event candidate owner must be a FILE identity: {owner_ref}")
+        raise EventMappingError(f"Event candidate owner #FILE does not exist in CW: {owner_ref}")
+    if not str(owner_ref).startswith("#FILE:"):
+        raise EventMappingError(f"Event candidate owner must be canonical #FILE identity: {owner_ref}")
 
     matches: list[dict[str, Any]] = []
     for prop in owner.get("properties", []):
