@@ -14,78 +14,76 @@ def data_value(entity: dict, property_id: str) -> dict:
     return prop["value"]["value"]
 
 
+def invariant_index(contract: dict) -> dict[str, dict]:
+    return {
+        item["id"]: item
+        for item in contract.get("constraints", {}).get("invariants", [])
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    }
+
+
 class ReaderHierarchyContractTests(unittest.TestCase):
     def setUp(self):
         self.contracts = load_current_structure_contracts()["contracts"]
 
-    def test_reader_locks_repo_structuretree_as_derived_not_canonical_authority(self):
+    def test_reader_accepts_only_cw_artifacts(self):
         reader = self.contracts["reader"]
         entities = entity_index(reader)
-        repo = data_value(entities["STRUCTURE_REPO_READER"], "DATA_READER_REPO")
-        evidence = data_value(entities["STRUCTURE_READER_EVIDENCE"], "DATA_READER_EVIDENCE")
-        self.assertEqual(repo["structure_tree_role"], "Repo Abstraction / derived rebuildable structural IR")
-        self.assertFalse(repo["source_transport_is_content_semantics"])
-        self.assertTrue(repo["mixed_content_supported"])
-        self.assertTrue(evidence["structure_tree_is_derived_and_rebuildable"])
+        rules = data_value(entities["STRUCTURE_CW_ARTIFACT_READER"], "DATA_READER_CW_ARTIFACT")
+        self.assertEqual(rules["accepted_extension"], ".cw")
+        self.assertFalse(rules["generic_json_accepted"])
+        self.assertFalse(rules["source_code_accepted"])
+        self.assertEqual(rules["manifest_name"], "model.cw")
+        self.assertTrue(rules["shard_manifest_supported"])
 
-    def test_reader_separates_observed_file_identity_from_canonical_binding(self):
+    def test_reader_owns_cw_not_source_language_semantics(self):
         reader = self.contracts["reader"]
-        entities = entity_index(reader)
-        rules = data_value(entities["STRUCTURE_CODE_ENTITY_READER"], "DATA_READER_CODE_ENTITY")
-        self.assertEqual(rules["implementation_identity_pattern"], "FILE::<normalized relative path>")
-        self.assertEqual(
-            rules["one_source_file"],
-            "one observed implementation Entity = one semantic Structure Node",
-        )
-        self.assertIn("explicit marker-derived identity", rules["canonical_binding_ref"])
-        self.assertFalse(rules["function_or_method_creates_node"])
+        self.assertIn("CW artifact acquisition", reader["scope"]["owns"])
+        self.assertIn("thin StructureTree construction", reader["scope"]["owns"])
+        self.assertIn("source code acquisition", reader["scope"]["does_not_own"])
+        self.assertIn("language parsing", reader["scope"]["does_not_own"])
+        self.assertIn("source-language provenance interpretation", reader["scope"]["does_not_own"])
 
-    def test_reader_locks_directory_as_structural_abstraction(self):
+    def test_reader_uses_language_agnostic_canonical_file_identity(self):
         reader = self.contracts["reader"]
         entities = entity_index(reader)
-        rules = data_value(entities["STRUCTURE_DIRECTORY_ABSTRACTION_READER"], "DATA_READER_DIRECTORY_ABSTRACTION")
-        self.assertEqual(rules["identity_pattern"], "DIR::<normalized relative path>")
-        self.assertTrue(rules["contains_direct_file_nodes"])
-        self.assertTrue(rules["contains_child_directory_abstractions"])
-        self.assertFalse(rules["abstraction_is_file_entity"])
-        self.assertFalse(rules["abstraction_is_semantic_file_node"])
-        self.assertFalse(rules["semantic_authority"])
+        rules = data_value(entities["STRUCTURE_FILE_ENTITY_READER"], "DATA_READER_FILE_ENTITY")
+        self.assertEqual(rules["identity_pattern"], "#FILE:<canonical path>")
+        self.assertFalse(rules["source_suffix_in_identity"])
+        self.assertFalse(rules["source_language_in_identity"])
+        self.assertTrue(rules["creates_one_structure_node"])
 
-    def test_directory_hierarchy_is_highest_structuretree_structural_truth_not_canonical_truth(self):
+    def test_reader_keeps_functions_as_file_properties(self):
         reader = self.contracts["reader"]
         entities = entity_index(reader)
-        rules = data_value(entities["STRUCTURE_DIRECTORY_HIERARCHY_READER"], "DATA_READER_DIRECTORY_HIERARCHY")
-        self.assertEqual(rules["authority"], "highest structural truth inside the derived StructureTree")
-        self.assertFalse(rules["canonical_semantic_authority"])
-        self.assertTrue(rules["all_other_structural_views_must_map_to_structure_tree"])
-        self.assertTrue(rules["derived_view_may_not_override_directory_membership"])
+        rules = data_value(entities["STRUCTURE_FUNCTION_PROPERTY_READER"], "DATA_READER_FUNCTION_PROPERTY")
+        self.assertFalse(rules["function_is_entity"])
+        self.assertTrue(rules["function_is_property_surface"])
+        self.assertEqual(rules["owner"], "canonical #FILE Entity")
 
-    def test_marker_contract_separates_identity_binding_from_implementation_truth(self):
+    def test_reader_derives_relation_topology_from_canonical_links(self):
         reader = self.contracts["reader"]
         entities = entity_index(reader)
-        rules = data_value(entities["STRUCTURE_MARKER_READER"], "DATA_READER_MARKER")
-        self.assertEqual(rules["grammar"], "#TYPE:identity")
-        self.assertTrue(rules["exact_marker_is_identity_binding_evidence"])
-        self.assertFalse(rules["marker_is_implementation_truth"])
-        self.assertEqual(rules["missing_marker_binding_state"], "UNRESOLVED")
+        rules = data_value(entities["STRUCTURE_LINK_PROPERTY_READER"], "DATA_READER_LINK_PROPERTY")
+        self.assertEqual(rules["hierarchy_source"], "exact canonical link_type_ref")
+        self.assertEqual(rules["direction"], "parent_ref -> child_ref")
+        self.assertTrue(rules["multi_parent_supported"])
 
-    def test_reader_does_not_turn_every_function_into_event(self):
+    def test_reader_assembles_shards_before_cross_shard_validation(self):
         reader = self.contracts["reader"]
         entities = entity_index(reader)
-        rules = data_value(entities["STRUCTURE_EVENT_READER"], "DATA_READER_EVENT")
-        self.assertFalse(rules["function_or_method_is_event_by_default"])
-        self.assertTrue(rules["target_required"])
-        self.assertTrue(rules["unresolved_target_allowed"])
-        self.assertTrue(rules["marker_event_claim_requires_observed_event_evidence"])
+        self.assertIn("STRUCTURE_CW_SHARD_ASSEMBLER", entities)
+        self.assertIn("STRUCTURE_CW_VALIDATOR_READER", entities)
+        invariants = invariant_index(reader)
+        self.assertIn("READER_ASSEMBLE_BEFORE_VALIDATE", invariants)
+        self.assertIn("one model identity closure", invariants["READER_ASSEMBLE_BEFORE_VALIDATE"]["rule"])
 
-    def test_reader_keeps_dependencies_semantically_independent_from_directory_hierarchy(self):
+    def test_structuretree_is_thin_cw_not_second_truth(self):
         reader = self.contracts["reader"]
-        entities = entity_index(reader)
-        rules = data_value(entities["STRUCTURE_DEPENDENCY_READER"], "DATA_READER_DEPENDENCY")
-        self.assertEqual(rules["observed_direction"], "importing implementation Entity -> imported implementation Entity")
-        self.assertTrue(rules["dependency_topology_independent_of_directory_hierarchy"])
-        self.assertTrue(rules["dependency_view_is_mirrored_against_directory_hierarchy"])
-        self.assertFalse(rules["invent_internal_entity"])
+        invariants = invariant_index(reader)
+        self.assertIn("READER_STRUCTURETREE_THIN_CW", invariants)
+        self.assertIn("validated CW", invariants["READER_STRUCTURETREE_THIN_CW"]["rule"])
+        self.assertIn("MUST NOT add semantic truth absent from CW", invariants["READER_STRUCTURETREE_THIN_CW"]["rule"])
 
     def test_hierarchy_selector_exposes_structuretree_baseline_and_derived_views(self):
         hierarchy = self.contracts["hierarchy"]
