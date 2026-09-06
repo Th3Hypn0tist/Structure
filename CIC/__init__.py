@@ -10,6 +10,7 @@ from .cw import (
     load_cw,
     validate_cw,
 )
+from .report import build_cw_report, format_cw_report, report_cw
 
 __all__ = [
     "ImportBundle",
@@ -25,4 +26,7 @@ __all__ = [
     "format_filetree",
     "links",
     "format_links",
+    "build_cw_report",
+    "format_cw_report",
+    "report_cw",
 ]
