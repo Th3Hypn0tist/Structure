@@ -9,6 +9,19 @@ from typing import Any
 _HELPER = Path(__file__).with_name("javascript_parser.mjs")
 
 
+def _empty_result(language_id: str, diagnostic: dict[str, Any], *, parser_available: bool) -> dict[str, Any]:
+    return {
+        "language_id": language_id,
+        "parser_id": "babel-parser-7.28.4",
+        "parser_available": parser_available,
+        "diagnostics": [diagnostic],
+        "symbols": [],
+        "imports": [],
+        "exports": [],
+        "evidence": [],
+    }
+
+
 def _extract(path: str, source: str, *, language_id: str) -> dict[str, Any]:
     payload = json.dumps({"path": path, "source": source, "language_id": language_id}, ensure_ascii=False)
     try:
@@ -21,25 +34,17 @@ def _extract(path: str, source: str, *, language_id: str) -> dict[str, Any]:
             timeout=20,
         )
     except FileNotFoundError:
-        return {
-            "language_id": language_id,
-            "parser_id": "babel-parser-7.28.4",
-            "parser_available": False,
-            "diagnostics": [{"code": "NODE_RUNTIME_UNAVAILABLE", "message": "Node.js runtime is required for CIC JS/TS parsing"}],
-            "symbols": [],
-            "imports": [],
-            "evidence": [],
-        }
+        return _empty_result(
+            language_id,
+            {"code": "NODE_RUNTIME_UNAVAILABLE", "message": "Node.js runtime is required for CIC JS/TS parsing"},
+            parser_available=False,
+        )
     except subprocess.TimeoutExpired:
-        return {
-            "language_id": language_id,
-            "parser_id": "babel-parser-7.28.4",
-            "parser_available": True,
-            "diagnostics": [{"code": "PARSER_TIMEOUT", "message": f"JS/TS parser timed out for {path}"}],
-            "symbols": [],
-            "imports": [],
-            "evidence": [],
-        }
+        return _empty_result(
+            language_id,
+            {"code": "PARSER_TIMEOUT", "message": f"JS/TS parser timed out for {path}"},
+            parser_available=True,
+        )
 
     stdout = process.stdout.strip()
     try:
@@ -49,15 +54,11 @@ def _extract(path: str, source: str, *, language_id: str) -> dict[str, Any]:
 
     if not isinstance(result, dict):
         detail = process.stderr.strip() or stdout or f"exit code {process.returncode}"
-        return {
-            "language_id": language_id,
-            "parser_id": "babel-parser-7.28.4",
-            "parser_available": True,
-            "diagnostics": [{"code": "PARSER_BRIDGE_ERROR", "message": detail}],
-            "symbols": [],
-            "imports": [],
-            "evidence": [],
-        }
+        return _empty_result(
+            language_id,
+            {"code": "PARSER_BRIDGE_ERROR", "message": detail},
+            parser_available=True,
+        )
 
     result.setdefault("language_id", language_id)
     result.setdefault("parser_id", "babel-parser-7.28.4")
@@ -65,6 +66,7 @@ def _extract(path: str, source: str, *, language_id: str) -> dict[str, Any]:
     result.setdefault("diagnostics", [])
     result.setdefault("symbols", [])
     result.setdefault("imports", [])
+    result.setdefault("exports", [])
     result.setdefault("evidence", [])
     if process.returncode != 0 and not result["diagnostics"]:
         result["diagnostics"].append({"code": "PARSER_BRIDGE_ERROR", "message": process.stderr.strip() or f"exit code {process.returncode}"})
