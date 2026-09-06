@@ -3,9 +3,10 @@ from __future__ import annotations
 import copy
 import hashlib
 from pathlib import PurePosixPath
-from typing import Any
+from typing import Any, Iterable
 
 from CIC import import_files, validate_cw
+from CIC.event_logic import EventTriggerRule
 from CIC.modules.registry import is_recognized_source_path
 from server.directory_hierarchy_projection import apply_directory_hierarchy_authority
 from server.repository_projection import MAX_FILE_CHARS, RepositoryProjectionError
@@ -138,6 +139,47 @@ def _function_surfaces(entity: dict[str, Any], path: str, language_id: str) -> l
     return surfaces
 
 
+def _event_surfaces(entity: dict[str, Any], path: str) -> list[dict[str, Any]]:
+    properties = [prop for prop in entity.get("properties", []) if isinstance(prop, dict)]
+    handlers_by_event: dict[str, list[str]] = {}
+    for prop in properties:
+        if prop.get("property_type_ref") != "link":
+            continue
+        value = prop.get("value")
+        if not isinstance(value, dict) or value.get("link_type_ref") != "event_handler":
+            continue
+        parent_ref = value.get("parent_ref")
+        child_ref = value.get("child_ref")
+        if isinstance(parent_ref, str) and isinstance(child_ref, str):
+            handlers_by_event.setdefault(parent_ref, []).append(child_ref)
+
+    surfaces: list[dict[str, Any]] = []
+    for prop in properties:
+        if prop.get("property_type_ref") != "event":
+            continue
+        event_ref = prop.get("id")
+        value = prop.get("value")
+        if not isinstance(event_ref, str) or not isinstance(value, dict):
+            continue
+        details = value.get("properties") if isinstance(value.get("properties"), dict) else {}
+        handler_refs = sorted(set(handlers_by_event.get(event_ref, [])))
+        surfaces.append({
+            "event_property_ref": event_ref,
+            "event_type_ref": value.get("event_type_ref"),
+            "owner_entity_ref": entity.get("id"),
+            "handler_function_refs": handler_refs,
+            "target_function_ref": handler_refs[0] if len(handler_refs) == 1 else None,
+            "trigger_rule_ref": details.get("trigger_rule_ref"),
+            "implementation_evidence_ref": details.get("implementation_evidence_ref"),
+            "label": details.get("target_function_qualified_name") or value.get("event_type_ref") or event_ref,
+            "provenance": path,
+            "evidence_kind": "canonical_cw_event",
+            "semantic_status": "active_cw",
+            "canonical": True,
+        })
+    return sorted(surfaces, key=lambda item: item["event_property_ref"].lower())
+
+
 def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[dict[str, Any]]:
     buckets: dict[str, list[str]] = {}
     for item in files:
@@ -156,7 +198,12 @@ def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[d
     ]
 
 
-def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, Any]:
+def build_cic_repository_projection(
+    files: Any,
+    *,
+    source_id: str,
+    event_rules: Iterable[EventTriggerRule | dict[str, Any]] = (),
+) -> dict[str, Any]:
     source_id = _safe_source_id(source_id)
     normalized = _normalize_files(files)
     code_files = [item for item in normalized if is_recognized_source_path(item["path"])]
@@ -165,7 +212,7 @@ def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, 
     ir: dict[str, Any] | None = None
     diagnostics = 0
     if code_files:
-        bundle = import_files(code_files)
+        bundle = import_files(code_files, event_rules=event_rules)
         cw = validate_cw(bundle.cw)
         ir = bundle.ir
         diagnostics = bundle.diagnostics
@@ -181,6 +228,7 @@ def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, 
         entity = cw_entities.get(file_ref)
         language_id = str(_data_value(entity, "language_id") or "unclassified") if entity else "unclassified"
         surfaces = _function_surfaces(entity, path, language_id) if entity else []
+        event_surfaces = _event_surfaces(entity, path) if entity else []
         is_code = "code" in classes
         nodes.append({
             "projection_id": _projection_id(source_id, "file", path),
@@ -202,7 +250,7 @@ def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, 
             "properties": {"target_lang": language_id} if is_code else {},
             "function_surfaces": surfaces,
             "function_candidates": [copy.deepcopy(surface) for surface in surfaces],
-            "event_surfaces": [],
+            "event_surfaces": event_surfaces,
             "cw_property_refs": [prop.get("id") for prop in entity.get("properties", []) if isinstance(prop, dict)] if entity else [],
             "layout_slot": {"group": 0, "depth": len(PurePosixPath(path).parts), "order": order},
         })
@@ -220,6 +268,7 @@ def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, 
             "target_lang": language_id if is_code else None,
             "unresolved_count": 0,
             "function_candidates": len(surfaces),
+            "event_surfaces": len(event_surfaces),
         })
 
     reference_evidence = copy.deepcopy(ir.get("reference_evidence", [])) if isinstance(ir, dict) else []
@@ -262,6 +311,7 @@ def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, 
             "implementation_import_is_evidence": True,
             "implementation_import_is_not_canonical_dependency": True,
             "event_requires_explicit_trigger_evidence": True,
+            "event_surface_source": "CANONICAL_CW_EVENT_PROPERTY",
             "mixed_repo_content_supported": True,
             "structure_tree_is_canonical_semantic_authority": False,
             "cw_is_active_code_semantic_source": True,
@@ -283,6 +333,7 @@ def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, 
         "derived_abstractions": len(model["derived_abstractions"]),
         "implementation_dependency_evidence": len(model["implementation_dependency_evidence"]),
         "function_properties": sum(len(node.get("function_surfaces", [])) for node in nodes),
+        "event_properties": sum(len(node.get("event_surfaces", [])) for node in nodes),
         "cic_diagnostics": diagnostics,
         "content_classification": {
             abstraction["abstraction_kind"]: len(abstraction["member_refs"])
