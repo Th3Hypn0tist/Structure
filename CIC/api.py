@@ -8,6 +8,7 @@ from typing import Any, Iterable
 from CIC.modules.python import extract_python
 from CIC.modules.registry import extract as extract_language_ir
 from CIC.modules.registry import install_builtin_modules
+from CIC.reference_resolution import resolve_code_references
 from CIC.solver import SolverPolicy, run_solver
 
 SPECIFICATION_REF = "github:Th3Hypn0tist/Structure@c5c6cae8de9f27c04b2ecc1491b73a9c953893f0:spec/canonical/Structure_CW_Specification_Set_v1.2.0.json"
@@ -196,8 +197,9 @@ def import_files(
 ) -> ImportBundle:
     """Run the shared CIC semantic import chain over acquired in-memory text files.
 
-    The solver stage is always present in the pipeline but defaults to OFF with
-    a zero token budget. No unresolved observation can activate it implicitly.
+    Deterministic extraction is followed by deterministic reference resolution,
+    then by the explicit solver branch. The solver defaults to OFF with zero
+    tokens and cannot be activated by unresolved evidence alone.
     """
     install_builtin_modules(python_extractor=extract_python)
 
@@ -243,6 +245,8 @@ def import_files(
         "files": imported,
         "skipped_binary": [],
     }
+
+    ir_document["reference_evidence"] = resolve_code_references(ir_document)
 
     solver_result = run_solver(ir_document, policy=solver_policy)
     solved_ir = solver_result.ir
