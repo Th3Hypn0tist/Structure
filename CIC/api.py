@@ -7,6 +7,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
 
 from CIC.call_resolution import resolve_function_calls
+from CIC.diagnostics import summarize_diagnostics
 from CIC.event_canonicalization import apply_canonical_event, approve_canonical_event, propose_canonical_event
 from CIC.event_logic import EventTriggerRule, detect_event_candidates
 from CIC.event_mapping import propose_event_mapping
@@ -45,6 +46,7 @@ class ImportResult:
     files_seen: int
     files_imported: int
     diagnostics: int
+    diagnostic_summary: dict[str, Any]
 
 
 def _normalize_source_path(value: Any) -> str:
@@ -75,6 +77,8 @@ def _walk_source_files(root: Path, excluded_dirs: frozenset[str]) -> list[Path]:
     files: list[Path] = []
     for path in root.rglob("*"):
         relative_parts = path.relative_to(root).parts
+        if path.name in excluded_dirs:
+            continue
         if any(part in excluded_dirs for part in relative_parts[:-1]):
             continue
         if path.is_file():
@@ -279,6 +283,7 @@ def import_files(
         "skipped_binary": [],
     }
 
+    ir_document["diagnostic_summary"] = summarize_diagnostics(imported)
     ir_document["reference_evidence"] = resolve_code_references(ir_document)
     ir_document["call_evidence"] = resolve_function_calls(ir_document)
     ir_document["event_candidates"] = [asdict(candidate) for candidate in detect_event_candidates(ir_document, event_rules)]
@@ -306,7 +311,11 @@ def import_files(
 def _prepare_output_folder(source_root: Path, output_root: Path, *, force: bool) -> None:
     if source_root == output_root:
         raise ValueError("CW output folder must differ from code folder")
-    if output_root in source_root.parents:
+    if source_root in output_root.parents:
+        # Output inside source is supported. It is removed before acquisition
+        # when forced and created only after source acquisition completes.
+        pass
+    elif output_root in source_root.parents:
         raise ValueError(f"CW output folder cannot contain the code folder: {output_root}")
 
     if output_root.exists():
@@ -315,8 +324,6 @@ def _prepare_output_folder(source_root: Path, output_root: Path, *, force: bool)
         if not force:
             raise ValueError(f"CW output folder already exists: {output_root}; use --force to replace it")
         shutil.rmtree(output_root)
-
-    output_root.mkdir(parents=True, exist_ok=False)
 
 
 def import_folder(
@@ -354,6 +361,7 @@ def import_folder(
     )
     bundle.ir["skipped_binary"] = skipped_binary
 
+    output_root.mkdir(parents=True, exist_ok=False)
     ir_path = output_root / "import.ir.json"
     cw_path = output_root / "model.cw"
     ir_path.write_text(json.dumps(bundle.ir, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -367,4 +375,5 @@ def import_folder(
         files_seen=len(source_paths),
         files_imported=bundle.files_imported,
         diagnostics=bundle.diagnostics,
+        diagnostic_summary=dict(bundle.ir.get("diagnostic_summary", {})),
     )
