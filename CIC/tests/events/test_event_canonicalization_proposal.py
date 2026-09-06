@@ -23,6 +23,7 @@ class CICCanonicalEventProposalTests(unittest.TestCase):
         bundle = import_files(
             [{"path": "service.py", "content": "@external_trigger\ndef handle():\n    return True\n"}],
             event_rules=[RULE],
+            materialize_events=False,
         )
         mapping = propose_event_mapping(bundle.cw, bundle.ir["event_candidates"][0])
         return bundle, mapping
