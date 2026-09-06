@@ -17,6 +17,7 @@ class ContractApiTests(unittest.TestCase):
                 "runtime_view",
                 "reader",
                 "code_import",
+                "cw_sharding",
                 "solver",
                 "hierarchy",
                 "implementation_correspondence",
@@ -24,13 +25,14 @@ class ContractApiTests(unittest.TestCase):
                 "pipeline",
             },
         )
-        self.assertEqual(payload["index"]["version"], "1.10.0")
-        self.assertEqual(payload["contracts"]["application_architecture"]["identity"]["version"], "1.3.0")
+        self.assertEqual(payload["index"]["version"], "1.12.0")
+        self.assertEqual(payload["contracts"]["application_architecture"]["identity"]["version"], "1.4.0")
         self.assertEqual(payload["contracts"]["interaction"]["identity"]["version"], "1.5.0")
         self.assertEqual(payload["contracts"]["projection"]["identity"]["version"], "1.6.0")
         self.assertEqual(payload["contracts"]["runtime_view"]["identity"]["version"], "1.5.0")
-        self.assertEqual(payload["contracts"]["reader"]["identity"]["version"], "1.6.0")
+        self.assertEqual(payload["contracts"]["reader"]["identity"]["version"], "1.7.0")
         self.assertEqual(payload["contracts"]["code_import"]["identity"]["version"], "1.0.0")
+        self.assertEqual(payload["contracts"]["cw_sharding"]["identity"]["version"], "1.0.0")
         self.assertEqual(payload["contracts"]["solver"]["identity"]["version"], "1.0.0")
         self.assertEqual(payload["contracts"]["hierarchy"]["identity"]["version"], "1.5.0")
         self.assertEqual(payload["contracts"]["implementation_correspondence"]["identity"]["version"], "1.3.0")
