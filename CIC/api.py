@@ -5,7 +5,9 @@ from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
 
+from CIC.event_canonicalization import apply_canonical_event, approve_canonical_event, propose_canonical_event
 from CIC.event_logic import EventTriggerRule, detect_event_candidates
+from CIC.event_mapping import propose_event_mapping
 from CIC.modules.python import extract_python
 from CIC.modules.registry import extract as extract_language_ir
 from CIC.modules.registry import install_builtin_modules
@@ -191,18 +193,43 @@ def _cw_document(files: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _materialize_event_candidates(
+    cw: dict[str, Any],
+    candidates: list[dict[str, Any]],
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    result = cw
+    audit: list[dict[str, Any]] = []
+    for candidate in candidates:
+        mapping = propose_event_mapping(result, candidate)
+        proposal = propose_canonical_event(mapping)
+        approved = approve_canonical_event(result, proposal)
+        result = apply_canonical_event(result, approved)
+        audit.append({
+            "candidate_id": candidate.get("candidate_id"),
+            "mapping_proposal_id": mapping.proposal_id,
+            "event_property_ref": proposal.event_property["id"],
+            "event_handler_link_ref": proposal.handler_link_property["id"],
+            "target_function_ref": proposal.target_function_ref,
+            "status": "MATERIALIZED",
+            "canonical_semantic_authority": False,
+        })
+    return result, audit
+
+
 def import_files(
     files: Iterable[dict[str, Any]],
     *,
     solver_policy: SolverPolicy | None = None,
     event_rules: Iterable[EventTriggerRule | dict[str, Any]] = (),
+    materialize_events: bool = True,
 ) -> ImportBundle:
     """Run the shared CIC semantic import chain over acquired in-memory text files.
 
-    Deterministic extraction is followed by deterministic reference resolution
-    and explicit Event Logic evidence detection. Only then does the explicit
-    solver branch run. Event rules default to empty: no framework/name heuristic
-    may create an Event candidate implicitly.
+    Deterministic extraction is followed by reference resolution and explicit
+    Event evidence detection. The solver then runs (OFF/0 tokens by default),
+    followed by the CW mapper. Exact Event candidates are materialized only
+    through target validation + proposal approval; no Event exists without an
+    explicit matching Event rule.
     """
     install_builtin_modules(python_extractor=extract_python)
 
@@ -244,6 +271,7 @@ def import_files(
             "one_source_file_one_file_identity": True,
             "function_is_file_property": True,
             "event_requires_explicit_trigger_evidence": True,
+            "event_materialization_requires_validated_target": True,
             "solver_requires_explicit_opt_in": True,
         },
         "files": imported,
@@ -260,8 +288,15 @@ def import_files(
     solved_ir = solver_result.ir
     solved_ir["solver"] = solver_result.report()
 
+    cw = _cw_document(solved_ir.get("files", []))
+    if materialize_events:
+        cw, event_materialization = _materialize_event_candidates(cw, solved_ir.get("event_candidates", []))
+    else:
+        event_materialization = []
+    solved_ir["event_materialization"] = event_materialization
+
     return ImportBundle(
-        cw=_cw_document(solved_ir.get("files", [])),
+        cw=cw,
         ir=solved_ir,
         files_seen=files_seen,
         files_imported=len(imported),
@@ -276,6 +311,7 @@ def import_folder(
     excluded_dirs: frozenset[str] = DEFAULT_EXCLUDED_DIRS,
     solver_policy: SolverPolicy | None = None,
     event_rules: Iterable[EventTriggerRule | dict[str, Any]] = (),
+    materialize_events: bool = True,
 ) -> ImportResult:
     source_root = Path(code_folder).expanduser().resolve()
     output_root = Path(cw_folder).expanduser().resolve()
@@ -294,7 +330,12 @@ def import_folder(
             continue
         text_files.append({"path": relative, "content": source})
 
-    bundle = import_files(text_files, solver_policy=solver_policy, event_rules=event_rules)
+    bundle = import_files(
+        text_files,
+        solver_policy=solver_policy,
+        event_rules=event_rules,
+        materialize_events=materialize_events,
+    )
     bundle.ir["skipped_binary"] = skipped_binary
 
     ir_path = output_root / "import.ir.json"
