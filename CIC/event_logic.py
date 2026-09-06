@@ -78,13 +78,7 @@ def detect_event_candidates(
     ir: dict[str, Any],
     rules: Iterable[EventTriggerRule | dict[str, Any]],
 ) -> tuple[EventCandidate, ...]:
-    """Detect externally-triggerable function surfaces from explicit evidence rules only.
-
-    This is a Gate-A implementation-evidence detector, not a canonical Event mapper.
-    Function names, callability, visibility, prefixes, suffixes, or framework guesses
-    never create Event candidates. A candidate exists only when an explicit rule matches
-    an exact extracted evidence value on a concrete function surface.
-    """
+    """Detect externally-triggerable function surfaces from explicit evidence rules only."""
     if not isinstance(ir, dict):
         raise EventLogicError("Code IR must be an object")
 
@@ -104,11 +98,18 @@ def detect_event_candidates(
         if not isinstance(file_record, dict):
             continue
         path = file_record.get("path")
+        canonical_owner_ref = file_record.get("canonical_file_ref")
         language_ir = file_record.get("language_ir")
-        if not isinstance(path, str) or not path or not isinstance(language_ir, dict):
+        if (
+            not isinstance(path, str)
+            or not path
+            or not isinstance(canonical_owner_ref, str)
+            or not canonical_owner_ref.startswith("#FILE:")
+            or not isinstance(language_ir, dict)
+        ):
             continue
         language_id = language_ir.get("language_id")
-        owner_entity_ref = f"FILE::{path}"
+        owner_entity_ref = canonical_owner_ref
 
         for function in _function_records(language_ir.get("symbols", [])):
             name = function.get("name")
