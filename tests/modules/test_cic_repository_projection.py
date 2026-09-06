@@ -37,7 +37,7 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertTrue(all(str(surface.get("function_property_ref", "")).startswith("FUNCTION::") for surface in surfaces))
         self.assertTrue(all(surface["owner_entity_ref"] == "FILE::src/a.py" for surface in surfaces))
 
-    def test_mixed_repo_has_one_file_inventory_and_only_code_enters_cic_cw(self):
+    def test_mixed_repo_uses_same_text_file_identity_set_in_cic_and_structure(self):
         projection = build_cic_repository_projection([
             {"path": "src/a.py", "content": "VALUE = 1\n"},
             {"path": "README.md", "content": "# Repo\n"},
@@ -51,11 +51,13 @@ class CICRepositoryProjectionTests(unittest.TestCase):
             if isinstance(node.get("identity_ref"), str) and node["identity_ref"].startswith("FILE::")
         }
         self.assertEqual(observed, expected)
-        self.assertEqual(len(observed), 3)
         self.assertEqual(set(projection["structure_tree"]["file_refs"]), expected)
-        self.assertEqual(projection["cic_import"]["cw_file_refs"], ["FILE::src/a.py"])
+        self.assertEqual(set(projection["cic_import"]["cw_file_refs"]), expected)
+        self.assertEqual(projection["cic_import"]["files_imported"], 3)
+        self.assertEqual(projection["cic_import"]["code_files"], 1)
+        self.assertTrue(projection["projection_policy"]["same_text_file_set_as_public_cic_import"])
 
-    def test_python_import_is_implementation_evidence_not_canonical_dependency(self):
+    def test_python_import_and_call_are_evidence_not_canonical_links(self):
         projection = build_cic_repository_projection([
             {"path": "pkg/a.py", "content": "import pkg.b\n\ndef run():\n    return pkg.b.value()\n"},
             {"path": "pkg/b.py", "content": "def value():\n    return 1\n"},
@@ -69,7 +71,22 @@ class CICRepositoryProjectionTests(unittest.TestCase):
         self.assertEqual(evidence[0]["resolution_reason"], "EXACT_LOCAL_MODULE")
         self.assertEqual(evidence[0]["canonical_dependency_status"], "UNRESOLVED")
         self.assertFalse(evidence[0]["canonical_semantic_authority"])
+
+        calls = projection["implementation_function_call_evidence"]
+        self.assertEqual(len(calls), 1)
+        call = calls[0]
+        self.assertEqual(call["source_file_ref"], "FILE::pkg/a.py")
+        self.assertEqual(call["source_function_ref"], "FUNCTION::pkg/a.py::run")
+        self.assertEqual(call["target_file_ref"], "FILE::pkg/b.py")
+        self.assertEqual(call["target_function_ref"], "FUNCTION::pkg/b.py::value")
+        self.assertEqual(call["resolution_status"], "RESOLVED")
+        self.assertTrue(call["function_refs_are_property_refs"])
+        self.assertFalse(call["canonical_semantic_authority"])
+        self.assertEqual(call["canonical_link_status"], "UNRESOLVED")
+
         self.assertFalse(any(link.get("link_kind") == "dependency" for link in projection["links"]))
+        self.assertTrue(projection["projection_policy"]["implementation_call_is_property_evidence"])
+        self.assertTrue(projection["projection_policy"]["implementation_call_is_not_canonical_link"])
 
     def test_javascript_ast_functions_become_file_properties(self):
         projection = build_cic_repository_projection([
