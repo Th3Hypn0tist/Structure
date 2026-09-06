@@ -19,13 +19,13 @@ def _base_document() -> dict:
         "purpose": "report fixture",
         "entities": [
             {
-                "id": "FILE::app.py",
-                "name": "app.py",
+                "id": "#FILE:app",
+                "name": "app",
                 "entity_type_ref": "generic",
                 "status": "unlocked",
                 "properties": [
                     {
-                        "id": "FUNCTION::app.py::run",
+                        "id": "FUNCTION::#FILE:app::run",
                         "property_type_ref": "function",
                         "ruleset_ref": "RULESET_FUNCTION",
                         "status": "unlocked",
@@ -35,11 +35,11 @@ def _base_document() -> dict:
                         },
                     },
                     {
-                        "id": "DATA::app.py::PATH",
+                        "id": "DATA::#FILE:app::SOURCE_PATH",
                         "property_type_ref": "data",
                         "ruleset_ref": "RULESET_DATA",
                         "status": "unlocked",
-                        "value": {"data_type_ref": "source_path", "value": "app.py", "properties": {}},
+                        "value": {"data_type_ref": "source_path", "value": "app.py", "properties": {"provenance_only": True}},
                     },
                 ],
             }
@@ -58,6 +58,8 @@ class CICCWReportTests(unittest.TestCase):
         self.assertEqual(report["entities"]["file_entities"], 1)
         self.assertEqual(report["properties"]["by_type"], {"data": 1, "function": 1})
         self.assertEqual(report["files"]["tree_status"], "PASS")
+        self.assertEqual(report["files"]["max_depth"], 1)
+        self.assertEqual(report["files"]["top_level_entries"], ["app"])
         self.assertEqual(report["functions"]["total"], 1)
         self.assertEqual(report["events"]["total"], 0)
         self.assertEqual(report["links"]["total"], 0)
@@ -73,7 +75,7 @@ class CICCWReportTests(unittest.TestCase):
         document = _base_document()
         document["identity"]["type"] = "code_model"
         document["entities"][0]["properties"].append({
-            "id": "EVENT::app.py::run",
+            "id": "EVENT::app::run",
             "property_type_ref": "event",
             "ruleset_ref": "RULESET_EVENT",
             "status": "unlocked",
@@ -82,7 +84,7 @@ class CICCWReportTests(unittest.TestCase):
         report = build_cw_report(document)
         self.assertEqual(report["verdict"], "UNSOLVED")
         self.assertEqual(report["events"]["by_causality_status"], {"UNSOLVED": 1})
-        self.assertEqual(report["unresolved"]["unsolved_event_refs"], ["EVENT::app.py::run"])
+        self.assertEqual(report["unresolved"]["unsolved_event_refs"], ["EVENT::app::run"])
         self.assertTrue(any(item["kind"] == "EVENT_CAUSALITY" for item in report["issues"]))
 
     def test_REPORT_004_code_event_with_handler_is_solved(self):
@@ -90,7 +92,7 @@ class CICCWReportTests(unittest.TestCase):
         document["identity"]["type"] = "code_model"
         document["entities"][0]["properties"].extend([
             {
-                "id": "EVENT::app.py::run",
+                "id": "EVENT::app::run",
                 "property_type_ref": "event",
                 "ruleset_ref": "RULESET_EVENT",
                 "status": "unlocked",
@@ -103,8 +105,8 @@ class CICCWReportTests(unittest.TestCase):
                 "status": "unlocked",
                 "value": {
                     "link_type_ref": "event_handler",
-                    "parent_ref": "EVENT::app.py::run",
-                    "child_ref": "FUNCTION::app.py::run",
+                    "parent_ref": "EVENT::app::run",
+                    "child_ref": "FUNCTION::#FILE:app::run",
                     "properties": {},
                 },
             },
@@ -132,8 +134,8 @@ class CICCWReportTests(unittest.TestCase):
             "status": "unlocked",
             "value": {
                 "link_type_ref": "dependency",
-                "parent_ref": "FILE::missing.py",
-                "child_ref": "FILE::app.py",
+                "parent_ref": "#FILE:missing",
+                "child_ref": "#FILE:app",
             },
         })
         with self.assertRaisesRegex(CWValidationError, "dangling parent_ref"):
@@ -142,7 +144,7 @@ class CICCWReportTests(unittest.TestCase):
     def test_REPORT_007_text_format_contains_core_sections_and_verdict(self):
         report = build_cw_report(_base_document(), source="fixture.cw")
         text = format_cw_report(report)
-        for heading in ("CW REPORT", "Document", "Integrity", "Entities", "Properties", "#FILE topology", "Functions", "Events", "Links", "Unresolved / Gaps"):
+        for heading in ("CW REPORT", "Document", "Serialization", "Integrity", "Entities", "Properties", "#FILE topology", "Functions", "Events", "Links", "Unresolved / Gaps"):
             self.assertIn(heading, text)
         self.assertTrue(text.rstrip().endswith("VERDICT: PASS"))
 
