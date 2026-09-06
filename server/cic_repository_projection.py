@@ -252,16 +252,15 @@ def build_cic_repository_projection(
     normalized = _normalize_files(files)
     code_files = [item for item in normalized if is_recognized_source_path(item["path"])]
 
-    cw: dict[str, Any] | None = None
-    ir: dict[str, Any] | None = None
-    diagnostics = 0
-    if code_files:
-        bundle = import_files(code_files, event_rules=event_rules)
-        cw = validate_cw(bundle.cw)
-        ir = bundle.ir
-        diagnostics = bundle.diagnostics
+    # Structure and external CIC acquisition must converge on the exact same
+    # semantic core. Every acquired text file therefore enters import_files();
+    # language recognition controls parsing, not FILE identity membership.
+    bundle = import_files(normalized, event_rules=event_rules)
+    cw = validate_cw(bundle.cw)
+    ir = bundle.ir
+    diagnostics = bundle.diagnostics
 
-    cw_entities = _cw_entity_by_ref(cw) if cw is not None else {}
+    cw_entities = _cw_entity_by_ref(cw)
     cic_relation_records = _canonical_relation_records(cw)
     nodes: list[dict[str, Any]] = []
     files_out: list[dict[str, Any]] = []
@@ -316,7 +315,8 @@ def build_cic_repository_projection(
             "event_surfaces": len(event_surfaces),
         })
 
-    reference_evidence = copy.deepcopy(ir.get("reference_evidence", [])) if isinstance(ir, dict) else []
+    reference_evidence = copy.deepcopy(ir.get("reference_evidence", []))
+    call_evidence = copy.deepcopy(ir.get("call_evidence", []))
 
     model: dict[str, Any] = {
         "kind": "repository_projection_model",
@@ -339,25 +339,30 @@ def build_cic_repository_projection(
         "derived_abstractions": _derived_abstractions(source_id, normalized),
         "semantic_projections": [],
         "implementation_dependency_evidence": reference_evidence,
+        "implementation_function_call_evidence": call_evidence,
         "cic_canonical_relation_records": copy.deepcopy(cic_relation_records),
         "canonical_relation_records": copy.deepcopy(cic_relation_records),
         "cic_import": {
-            "used": bool(code_files),
+            "used": True,
+            "files_imported": bundle.files_imported,
             "code_files": len(code_files),
             "diagnostics": diagnostics,
-            "cw_identity_ref": cw.get("identity", {}).get("id") if cw else None,
-            "cw_specification_ref": cw.get("specification_ref") if cw else None,
+            "cw_identity_ref": cw.get("identity", {}).get("id"),
+            "cw_specification_ref": cw.get("specification_ref"),
             "cw_file_refs": sorted(cw_entities),
             "canonical_link_properties": len(cic_relation_records),
             "ir_is_canonical_authority": False,
         },
         "projection_policy": {
             "code_semantic_source": "CIC_CW",
+            "same_text_file_set_as_public_cic_import": True,
             "one_source_file_one_file_identity": True,
             "function_is_file_property": True,
             "function_is_structure_tree_node": False,
             "implementation_import_is_evidence": True,
             "implementation_import_is_not_canonical_dependency": True,
+            "implementation_call_is_property_evidence": True,
+            "implementation_call_is_not_canonical_link": True,
             "event_requires_explicit_trigger_evidence": True,
             "event_surface_source": "CANONICAL_CW_EVENT_PROPERTY",
             "canonical_link_source": "CANONICAL_CW_LINK_PROPERTY",
@@ -383,6 +388,7 @@ def build_cic_repository_projection(
         "rendered_objects": len(model.get("nodes", [])),
         "derived_abstractions": len(model["derived_abstractions"]),
         "implementation_dependency_evidence": len(model["implementation_dependency_evidence"]),
+        "implementation_function_call_evidence": len(model["implementation_function_call_evidence"]),
         "function_properties": sum(len(node.get("function_surfaces", [])) for node in nodes),
         "event_properties": sum(len(node.get("event_surfaces", [])) for node in nodes),
         "canonical_relation_records": len(cic_relation_records),
