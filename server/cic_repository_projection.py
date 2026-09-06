@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import json
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -75,18 +74,9 @@ def _classification(path: str, content: str) -> list[str]:
         return ["code"]
     if suffix == ".md":
         return ["documentation"]
+    if suffix == ".cw":
+        return ["specification", "cw"]
     if suffix == ".json":
-        try:
-            document = json.loads(content)
-        except json.JSONDecodeError:
-            return ["structured_data"]
-        if isinstance(document, dict):
-            format_block = document.get("format")
-            contract_format = format_block.get("contract_format") if isinstance(format_block, dict) else None
-            if contract_format == "CANONICAL_CONTRACT":
-                return ["specification", "cw"]
-            if isinstance(contract_format, str) and contract_format:
-                return ["specification"]
         return ["structured_data"]
     return ["unclassified"]
 
@@ -168,13 +158,6 @@ def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[d
 
 
 def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, Any]:
-    """Project one acquired Repo through CIC without creating a second FILE truth.
-
-    All text files participate in one StructureTree FILE inventory. Only code
-    files enter CIC language extraction. Active code semantics are projected
-    from the CIC-produced CW document; richer parser evidence remains IR/evidence
-    and is never promoted into canonical Link truth by this adapter.
-    """
     source_id = _safe_source_id(source_id)
     normalized = _normalize_files(files)
     code_files = [item for item in normalized if is_recognized_source_path(item["path"])]
@@ -221,9 +204,7 @@ def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, 
             "function_surfaces": surfaces,
             "function_candidates": [copy.deepcopy(surface) for surface in surfaces],
             "event_surfaces": [],
-            "cw_property_refs": [
-                prop.get("id") for prop in entity.get("properties", []) if isinstance(prop, dict)
-            ] if entity else [],
+            "cw_property_refs": [prop.get("id") for prop in entity.get("properties", []) if isinstance(prop, dict)] if entity else [],
             "layout_slot": {"group": 0, "depth": len(PurePosixPath(path).parts), "order": order},
         })
         files_out.append({
