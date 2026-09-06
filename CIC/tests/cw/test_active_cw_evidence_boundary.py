@@ -9,10 +9,7 @@ from CIC import import_files, validate_cw
 class CICActiveCWEvidenceBoundaryTests(unittest.TestCase):
     def test_rich_function_evidence_stays_in_ir_while_active_cw_stays_thin(self):
         bundle = import_files([
-            {
-                "path": "service.py",
-                "content": "def identity(flag: bool):\n    return flag\n",
-            }
+            {"path": "service.py", "content": "def identity(flag: bool):\n    return flag\n"}
         ])
         validate_cw(bundle.cw)
 
@@ -27,13 +24,15 @@ class CICActiveCWEvidenceBoundaryTests(unittest.TestCase):
         self.assertTrue(ir_function["primitive_decomposition"]["body"])
         self.assertFalse(ir_function["primitive_decomposition"]["canonical_ready"])
 
-        file_entity = next(entity for entity in bundle.cw["entities"] if entity["id"] == "FILE::service.py")
-        function_property = next(
-            prop for prop in file_entity["properties"]
-            if prop.get("property_type_ref") == "function"
-        )
+        file_entity = next(entity for entity in bundle.cw["entities"] if entity["id"] == "#FILE:service")
+        function_property = next(prop for prop in file_entity["properties"] if prop.get("property_type_ref") == "function")
         details = function_property["value"]["properties"]
 
+        self.assertEqual(function_property["id"], "FUNCTION::#FILE:service::identity")
+        self.assertEqual(details["owner_file_ref"], "#FILE:service")
+        self.assertEqual(details["source_file_ref"], "FILE::service.py")
+        self.assertEqual(details["source_path"], "service.py")
+        self.assertEqual(details["source_language"], "python")
         self.assertEqual(details["decomposition_state"], "none")
         self.assertEqual(details["logic"], {})
         self.assertNotIn("source", details)
@@ -46,12 +45,7 @@ class CICActiveCWEvidenceBoundaryTests(unittest.TestCase):
         self.assertNotIn("return flag", serialized_cw)
 
     def test_complete_implementation_decomposition_cannot_silently_promote_active_cw_logic(self):
-        bundle = import_files([
-            {
-                "path": "service.py",
-                "content": "def enabled():\n    return True\n",
-            }
-        ])
+        bundle = import_files([{"path": "service.py", "content": "def enabled():\n    return True\n"}])
         function_property = next(
             prop
             for entity in bundle.cw["entities"]
