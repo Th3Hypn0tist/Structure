@@ -3,17 +3,19 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
+from CIC.identity import canonical_file_ref, canonical_function_ref, observed_file_ref
+
 
 class CallResolutionError(ValueError):
     pass
 
 
 def _function_ref(path: str, qualified_name: str) -> str:
-    return f"FUNCTION::{path}::{qualified_name}"
+    return canonical_function_ref(path, qualified_name)
 
 
 def _file_ref(path: str) -> str:
-    return f"FILE::{path}"
+    return observed_file_ref(path)
 
 
 def _walk_function(symbol: dict[str, Any], path: str):
@@ -215,8 +217,6 @@ def _same_file_candidates(
     functions = by_file.get(source["path"], [])
 
     if "." not in target:
-        # A function nested inside the source function is the nearest lexical
-        # declaration and wins before any enclosing/global candidate.
         child_name = f"{source['qualified_name']}.<locals>.{target}"
         child = _function_matches(functions, child_name)
         if child:
@@ -228,8 +228,6 @@ def _same_file_candidates(
             if sibling:
                 return sibling
 
-        # Parameters and local assignments conservatively block fallback to a
-        # module/global function or imported binding of the same simple name.
         if target in shadowed:
             return []
         return _function_matches(functions, target)
@@ -283,12 +281,7 @@ def _import_candidates(
 
 
 def resolve_function_calls(ir: dict[str, Any]) -> list[dict[str, Any]]:
-    """Resolve only Function calls whose lexical/import target is provable.
-
-    Parameters and local writes conservatively shadow global/import bindings.
-    Nested Function surfaces and explicit self/this method calls are handled as
-    lexical/property targets. Calls remain implementation evidence only.
-    """
+    """Resolve Function calls to canonical Function Property refs without promoting Links."""
     if not isinstance(ir, dict) or not isinstance(ir.get("files"), list):
         raise CallResolutionError("CIC Code IR requires files array")
 
@@ -354,16 +347,20 @@ def resolve_function_calls(ir: dict[str, Any]) -> list[dict[str, Any]]:
             evidence.append({
                 "call_id": f"CALL::{path}::{source['qualified_name']}::{index}",
                 "source_file_ref": _file_ref(path),
+                "source_canonical_file_ref": canonical_file_ref(path),
                 "source_function_ref": source["function_ref"],
                 "target_file_ref": _file_ref(resolved["path"]) if resolved else None,
+                "target_canonical_file_ref": canonical_file_ref(resolved["path"]) if resolved else None,
                 "target_function_ref": resolved["function_ref"] if resolved else None,
                 "target_expression": target_text,
                 "resolution_status": status,
                 "resolution_reason": reason,
                 "candidate_function_refs": [item["function_ref"] for item in candidates],
                 "shadowed_names": sorted(shadowed),
-                "function_property_scope": "FILE",
+                "function_property_scope": "#FILE",
                 "function_refs_are_property_refs": True,
+                "observed_file_refs_preserve_source_suffix": True,
+                "canonical_file_refs_are_language_agnostic": True,
                 "canonical_link_status": "UNRESOLVED",
                 "canonical_semantic_authority": False,
                 "line": span.get("line"),
