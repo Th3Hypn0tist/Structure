@@ -7,7 +7,6 @@ from typing import Any
 
 from CIC import import_files, validate_cw
 from CIC.modules.registry import is_recognized_source_path
-from CIC.reference_resolution import resolve_code_references
 from server.directory_hierarchy_projection import apply_directory_hierarchy_authority
 from server.repository_projection import MAX_FILE_CHARS, RepositoryProjectionError
 
@@ -223,6 +222,8 @@ def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, 
             "function_candidates": len(surfaces),
         })
 
+    reference_evidence = copy.deepcopy(ir.get("reference_evidence", [])) if isinstance(ir, dict) else []
+
     model: dict[str, Any] = {
         "kind": "repository_projection_model",
         "source_id": source_id,
@@ -243,7 +244,7 @@ def build_cic_repository_projection(files: Any, *, source_id: str) -> dict[str, 
         "skipped": [],
         "derived_abstractions": _derived_abstractions(source_id, normalized),
         "semantic_projections": [],
-        "implementation_dependency_evidence": resolve_code_references(ir) if ir is not None else [],
+        "implementation_dependency_evidence": reference_evidence,
         "cic_import": {
             "used": bool(code_files),
             "code_files": len(code_files),
