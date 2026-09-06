@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from CIC import format_filetree, format_links, import_folder, ingest_cw
+from CIC.report import format_cw_report, report_cw
 from CIC.scan import scan_folder
 
 
@@ -18,6 +19,10 @@ def _build_parser() -> argparse.ArgumentParser:
     import_cmd = sub.add_parser("import", help="import a code folder into a CW folder")
     import_cmd.add_argument("code_folder")
     import_cmd.add_argument("cw_folder")
+
+    report_cmd = sub.add_parser("report", help="produce one comprehensive diagnostic report from a .cw document")
+    report_cmd.add_argument("cw_input")
+    report_cmd.add_argument("--json", action="store_true", dest="as_json", help="emit machine-readable JSON report")
 
     test_cmd = sub.add_parser("test", help="run standalone CIC/CW checks")
     test_sub = test_cmd.add_subparsers(dest="test_kind", required=True)
@@ -55,6 +60,14 @@ def main(argv: list[str] | None = None) -> int:
             "diagnostics": result.diagnostics,
         }, ensure_ascii=False))
         return 0
+
+    if args.command == "report":
+        report = report_cw(Path(args.cw_input))
+        if args.as_json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(format_cw_report(report))
+        return 0 if report["verdict"] == "PASS" else 1
 
     if args.command == "test":
         document = ingest_cw(args.cw_input)
