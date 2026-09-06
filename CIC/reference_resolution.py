@@ -49,13 +49,55 @@ def _python_import_base(source_path: str, record: dict[str, Any]) -> PurePosixPa
     return base.joinpath(*module_parts) if module_parts else base
 
 
+_JS_TS_SUFFIXES = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx")
+
+
+def _lexical_relative_path(source_path: str, reference: str) -> PurePosixPath | None:
+    if not (reference.startswith("./") or reference.startswith("../")):
+        return None
+    parts = list(PurePosixPath(source_path).parent.parts)
+    for part in reference.replace("\\", "/").split("/"):
+        if part in {"", "."}:
+            continue
+        if part == "..":
+            if not parts:
+                return None
+            parts.pop()
+            continue
+        parts.append(part)
+    if not parts:
+        return None
+    return PurePosixPath(*parts)
+
+
+def _js_ts_candidates(source_path: str, record: dict[str, Any]) -> tuple[tuple[str, ...], str | None]:
+    reference = record.get("module")
+    if not isinstance(reference, str) or not reference:
+        return (), None
+    base = _lexical_relative_path(source_path, reference)
+    if base is None:
+        return (), "EXTERNAL_OR_UNPROVEN_REFERENCE"
+
+    if base.suffix:
+        return (str(base),), None
+
+    text = str(base)
+    candidates: list[str] = []
+    for suffix in _JS_TS_SUFFIXES:
+        candidates.append(f"{text}{suffix}")
+    for suffix in _JS_TS_SUFFIXES:
+        candidates.append(f"{text}/index{suffix}")
+    return tuple(candidates), None
+
+
 def resolve_code_references(ir: dict[str, Any]) -> list[dict[str, Any]]:
     """Resolve only exact local implementation references proven by Code IR.
 
-    No missing target is invented. Zero local matches remain UNRESOLVED because
-    the static repository alone cannot prove whether a reference is external.
-    Multiple local matches remain UNRESOLVED with AMBIGUOUS_LOCAL_TARGET.
-    Results are implementation evidence and never canonical CW Link authority.
+    Python module syntax and JS/TS relative module syntax have separate,
+    deterministic candidate builders. Bare JS/TS package names are deliberately
+    not resolved without project/package configuration. Zero or ambiguous local
+    matches remain UNRESOLVED. Results are implementation evidence only and can
+    never create canonical CW dependency truth by themselves.
     """
     if not isinstance(ir, dict) or not isinstance(ir.get("files"), list):
         raise ReferenceResolutionError("CIC Code IR requires files array")
@@ -89,19 +131,31 @@ def resolve_code_references(ir: dict[str, Any]) -> list[dict[str, Any]]:
                     target_reference = repr(record)
 
             candidates: tuple[str, ...] = ()
+            forced_unresolved_reason: str | None = None
+            resolved_reason = "EXACT_LOCAL_MODULE"
+            ambiguous_reason = "AMBIGUOUS_LOCAL_TARGET"
+
             if language_id == "python":
                 base = _python_import_base(source_path, record)
                 if base is not None and str(base) not in {"", "."}:
                     candidates = _module_candidates(base)
+            elif language_id in {"javascript", "typescript"}:
+                candidates, forced_unresolved_reason = _js_ts_candidates(source_path, record)
+                resolved_reason = "EXACT_LOCAL_RELATIVE_MODULE"
+                ambiguous_reason = "AMBIGUOUS_LOCAL_RELATIVE_MODULE"
 
             matches = tuple(candidate for candidate in candidates if candidate in available)
-            if len(matches) == 1:
+            if forced_unresolved_reason is not None:
+                resolution_status = "UNRESOLVED"
+                resolution_reason = forced_unresolved_reason
+                target_path = None
+            elif len(matches) == 1:
                 resolution_status = "RESOLVED"
-                resolution_reason = "EXACT_LOCAL_MODULE"
+                resolution_reason = resolved_reason
                 target_path = matches[0]
             elif len(matches) > 1:
                 resolution_status = "UNRESOLVED"
-                resolution_reason = "AMBIGUOUS_LOCAL_TARGET"
+                resolution_reason = ambiguous_reason
                 target_path = None
             else:
                 resolution_status = "UNRESOLVED"
