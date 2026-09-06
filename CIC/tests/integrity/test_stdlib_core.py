@@ -11,30 +11,35 @@ class CICStdlibCoreTests(unittest.TestCase):
         bundle = import_files([
             {"path": "app.py", "content": "def run():\n    return True\n"},
             {"path": "web/app.js", "content": "export function run() { return true; }\n"},
+            {"path": "web/index.html", "content": "<main id=\"app\"><script src=\"./app.js\"></script></main>\n"},
+            {"path": "web/style.css", "content": "#app { background-image: url('./bg.png'); }\n"},
             {"path": "web/view.ts", "content": "export const value: number = 1;\n"},
         ])
 
         self.assertTrue(bundle.ir["policy"]["stdlib_core_only"])
         self.assertFalse(bundle.ir["policy"]["external_parser_runtime_required"])
+        self.assertEqual(bundle.ir["policy"]["builtin_frontends"], ["python", "javascript", "html", "css"])
 
         by_path = {item["path"]: item["language_ir"] for item in bundle.ir["files"]}
-        self.assertTrue(by_path["app.py"]["parser_available"])
-        for path in ("web/app.js", "web/view.ts"):
+        for path in ("app.py", "web/app.js", "web/index.html", "web/style.css"):
             with self.subTest(path=path):
-                self.assertFalse(by_path[path]["parser_available"])
-                self.assertEqual(by_path[path]["diagnostics"][0]["code"], "PARSER_UNAVAILABLE")
-                self.assertEqual(by_path[path]["symbols"], [])
+                self.assertTrue(by_path[path]["parser_available"])
+                self.assertFalse(any(item.get("code") == "PARSER_UNAVAILABLE" for item in by_path[path]["diagnostics"]))
 
-    def test_CIC_CORE_002_only_python_builtin_frontend_is_parser_available(self):
+        self.assertFalse(by_path["web/view.ts"]["parser_available"])
+        self.assertEqual(by_path["web/view.ts"]["diagnostics"][0]["code"], "PARSER_UNAVAILABLE")
+
+    def test_CIC_CORE_002_dependency_free_builtin_frontends_are_parser_available(self):
         expected = {
             "service.py": True,
-            "app.js": False,
+            "app.js": True,
+            "index.html": True,
+            "theme.css": True,
             "view.ts": False,
-            "index.html": False,
             "main.cpp": False,
             "logic.hgi": False,
         }
-        import_files([])  # installs the dependency-free built-in registry
+        import_files([])
         for path, parser_available in expected.items():
             with self.subTest(path=path):
                 module = detect(path)
