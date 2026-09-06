@@ -19,6 +19,15 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install CIC parser dependencies
+        run: npm ci
+
       - name: Run CIC importer and CW conformance gates
         run: python CIC/tests/run.py
 
