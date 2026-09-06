@@ -180,6 +180,50 @@ def _event_surfaces(entity: dict[str, Any], path: str) -> list[dict[str, Any]]:
     return sorted(surfaces, key=lambda item: item["event_property_ref"].lower())
 
 
+def _canonical_relation_records(cw: dict[str, Any] | None) -> list[dict[str, Any]]:
+    if not isinstance(cw, dict):
+        return []
+    validate_cw(cw)
+    records: list[dict[str, Any]] = []
+    for entity in cw.get("entities", []):
+        if not isinstance(entity, dict):
+            continue
+        owner_ref = entity.get("id")
+        source_path = owner_ref.removeprefix("FILE::") if isinstance(owner_ref, str) and owner_ref.startswith("FILE::") else None
+        for prop in entity.get("properties", []):
+            if not isinstance(prop, dict) or prop.get("property_type_ref") != "link":
+                continue
+            value = prop.get("value")
+            if not isinstance(value, dict):
+                continue
+            property_id = prop.get("id")
+            link_type_ref = value.get("link_type_ref")
+            parent_ref = value.get("parent_ref")
+            child_ref = value.get("child_ref")
+            if not all(isinstance(item, str) and item for item in (property_id, link_type_ref, parent_ref, child_ref)):
+                continue
+            records.append({
+                "property_id": property_id,
+                "property_type_ref": "link",
+                "ruleset_ref": prop.get("ruleset_ref"),
+                "status": prop.get("status"),
+                "link_type_ref": link_type_ref,
+                "parent_ref": parent_ref,
+                "child_ref": child_ref,
+                "property_owner_entity_ref": owner_ref,
+                "source_path": source_path,
+                "semantic_status": "canonical",
+                "authority": "canonical",
+                "value": copy.deepcopy(value),
+                "properties": copy.deepcopy(value.get("properties")) if isinstance(value.get("properties"), dict) else {},
+                "required_link_ref": copy.deepcopy(value.get("required_link_ref")) if "required_link_ref" in value else None,
+                "endpoint_resolution_state": "RESOLVED",
+                "unresolved_endpoint_refs": [],
+                "origin": "CIC_CW",
+            })
+    return sorted(records, key=lambda item: str(item["property_id"]).lower())
+
+
 def _derived_abstractions(source_id: str, files: list[dict[str, str]]) -> list[dict[str, Any]]:
     buckets: dict[str, list[str]] = {}
     for item in files:
@@ -218,6 +262,7 @@ def build_cic_repository_projection(
         diagnostics = bundle.diagnostics
 
     cw_entities = _cw_entity_by_ref(cw) if cw is not None else {}
+    cic_relation_records = _canonical_relation_records(cw)
     nodes: list[dict[str, Any]] = []
     files_out: list[dict[str, Any]] = []
 
@@ -294,6 +339,8 @@ def build_cic_repository_projection(
         "derived_abstractions": _derived_abstractions(source_id, normalized),
         "semantic_projections": [],
         "implementation_dependency_evidence": reference_evidence,
+        "cic_canonical_relation_records": copy.deepcopy(cic_relation_records),
+        "canonical_relation_records": copy.deepcopy(cic_relation_records),
         "cic_import": {
             "used": bool(code_files),
             "code_files": len(code_files),
@@ -301,6 +348,7 @@ def build_cic_repository_projection(
             "cw_identity_ref": cw.get("identity", {}).get("id") if cw else None,
             "cw_specification_ref": cw.get("specification_ref") if cw else None,
             "cw_file_refs": sorted(cw_entities),
+            "canonical_link_properties": len(cic_relation_records),
             "ir_is_canonical_authority": False,
         },
         "projection_policy": {
@@ -312,6 +360,9 @@ def build_cic_repository_projection(
             "implementation_import_is_not_canonical_dependency": True,
             "event_requires_explicit_trigger_evidence": True,
             "event_surface_source": "CANONICAL_CW_EVENT_PROPERTY",
+            "canonical_link_source": "CANONICAL_CW_LINK_PROPERTY",
+            "canonical_link_property_identity_is_preserved": True,
+            "canonical_link_endpoint_orientation_is_preserved": True,
             "mixed_repo_content_supported": True,
             "structure_tree_is_canonical_semantic_authority": False,
             "cw_is_active_code_semantic_source": True,
@@ -334,6 +385,7 @@ def build_cic_repository_projection(
         "implementation_dependency_evidence": len(model["implementation_dependency_evidence"]),
         "function_properties": sum(len(node.get("function_surfaces", [])) for node in nodes),
         "event_properties": sum(len(node.get("event_surfaces", [])) for node in nodes),
+        "canonical_relation_records": len(cic_relation_records),
         "cic_diagnostics": diagnostics,
         "content_classification": {
             abstraction["abstraction_kind"]: len(abstraction["member_refs"])
