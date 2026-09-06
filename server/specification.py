@@ -16,6 +16,7 @@ REQUIRED_CONTRACT_SCOPES = (
     "runtime_view",
     "reader",
     "code_import",
+    "cw_sharding",
     "solver",
     "hierarchy",
     "implementation_correspondence",
@@ -30,9 +31,7 @@ PINNED_BASELINE = {
     "format_version": "2.1",
 }
 
-IMMUTABLE_GITHUB_REF = re.compile(
-    r"^github:Th3Hypn0tist/Structure@([0-9a-f]{40}):(.+)$"
-)
+IMMUTABLE_GITHUB_REF = re.compile(r"^github:Th3Hypn0tist/Structure@([0-9a-f]{40}):(.+)$")
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -73,9 +72,7 @@ def _validate_specification_ref(value: Any, specification_filename: str) -> str:
     path = match.group(2)
     expected_path = f"spec/canonical/{specification_filename}"
     if path != expected_path:
-        raise ValueError(
-            f"specification_ref must resolve the indexed specification set {expected_path}; got {path}"
-        )
+        raise ValueError(f"specification_ref must resolve the indexed specification set {expected_path}; got {path}")
     return value
 
 
@@ -86,18 +83,14 @@ def load_contract_index() -> dict[str, Any]:
     if index.get("status") != "locked":
         raise ValueError("Structure contract index must be locked")
     if index.get("baseline") != PINNED_BASELINE:
-        raise ValueError(
-            f"Structure contract index baseline must be exactly {PINNED_BASELINE}"
-        )
+        raise ValueError(f"Structure contract index baseline must be exactly {PINNED_BASELINE}")
 
     authority = index.get("canonical_authority")
     if not isinstance(authority, dict):
         raise ValueError("Structure contract index requires canonical_authority")
     required_keys = set(REQUIRED_CONTRACT_SCOPES) | {"specification_set"}
     if set(authority) != required_keys:
-        raise ValueError(
-            f"canonical_authority must contain exactly {sorted(required_keys)}"
-        )
+        raise ValueError(f"canonical_authority must contain exactly {sorted(required_keys)}")
     for filename in authority.values():
         _indexed_file(filename)
 
@@ -111,9 +104,7 @@ def load_contract_index() -> dict[str, Any]:
     return index
 
 
-def _validate_specification_set(
-    specification_set: dict[str, Any], index: dict[str, Any]
-) -> None:
+def _validate_specification_set(specification_set: dict[str, Any], index: dict[str, Any]) -> None:
     if specification_set.get("type") != "immutable_specification_set":
         raise ValueError("current Structure specification set has wrong type")
     if specification_set.get("status") != "locked":
@@ -153,9 +144,7 @@ def _validate_specification_set(
             raise ValueError(f"specification set member {identity} is not immutable")
         actual_members[identity] = version
     if actual_members != expected_members:
-        raise ValueError(
-            f"specification set members {actual_members} do not match pinned baseline {expected_members}"
-        )
+        raise ValueError(f"specification set members {actual_members} do not match pinned baseline {expected_members}")
 
     dispatch = specification_set.get("validation_dispatch")
     if not isinstance(dispatch, dict):
@@ -199,9 +188,7 @@ def load_current_structure_contracts() -> dict[str, Any]:
             raise ValueError(f"duplicate current Structure contract identity: {identity_id}")
         seen_identity_ids.add(identity_id)
 
-        current_ref = _validate_specification_ref(
-            document.get("specification_ref"), specification_filename
-        )
+        current_ref = _validate_specification_ref(document.get("specification_ref"), specification_filename)
         if specification_ref is None:
             specification_ref = current_ref
         elif current_ref != specification_ref:
