@@ -69,14 +69,40 @@ def _reference_by_source(ir: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     return grouped
 
 
-def _imports_by_path(ir: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+def _language_records_by_path(ir: dict[str, Any], field: str) -> dict[str, list[dict[str, Any]]]:
     result: dict[str, list[dict[str, Any]]] = {}
     for file_record in ir.get("files", []):
         if not isinstance(file_record, dict) or not isinstance(file_record.get("path"), str):
             continue
         language_ir = file_record.get("language_ir")
-        if isinstance(language_ir, dict) and isinstance(language_ir.get("imports"), list):
-            result[file_record["path"]] = [item for item in language_ir["imports"] if isinstance(item, dict)]
+        value = language_ir.get(field) if isinstance(language_ir, dict) else None
+        if isinstance(value, list):
+            result[file_record["path"]] = [item for item in value if isinstance(item, dict)]
+    return result
+
+
+def _exported_function_map(
+    exports_by_path: dict[str, list[dict[str, Any]]],
+    by_file: dict[str, list[dict[str, Any]]],
+) -> dict[str, dict[str, tuple[str, ...]]]:
+    """Map explicit JS/TS exported names to proven local Function surfaces."""
+    result: dict[str, dict[str, tuple[str, ...]]] = {}
+    for path, exports in exports_by_path.items():
+        function_names = {item["qualified_name"] for item in by_file.get(path, [])}
+        candidates: dict[str, set[str]] = defaultdict(set)
+        for record in exports:
+            if record.get("kind") != "local_export":
+                continue
+            exported = record.get("exported_name")
+            target = record.get("target_qualified_name")
+            if not isinstance(exported, str) or not exported or not isinstance(target, str) or not target:
+                continue
+            if target in function_names:
+                candidates[exported].add(target)
+        result[path] = {
+            exported: tuple(sorted(values))
+            for exported, values in candidates.items()
+        }
     return result
 
 
@@ -85,11 +111,14 @@ def _resolved_import_bindings(
     language_id: str,
     imports: list[dict[str, Any]],
     references: list[dict[str, Any]],
+    exported_functions: dict[str, dict[str, tuple[str, ...]]],
 ) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
     """Return local-symbol and namespace bindings proven by resolved imports.
 
-    symbol binding value = (target_file_path, target_function_name)
-    namespace binding value = target_file_path
+    Python import semantics bind directly to the proven target module surface.
+    JS/TS bindings additionally require explicit export evidence from the target
+    file. This prevents an imported name from resolving to a private function
+    merely because that private function happens to have the same identifier.
     """
     symbols: dict[str, tuple[str, str]] = {}
     namespaces: dict[str, str] = {}
@@ -127,6 +156,7 @@ def _resolved_import_bindings(
                         symbols[local] = (target_path, imported)
 
         elif language_id in {"javascript", "typescript"} and record.get("kind") == "import":
+            target_exports = exported_functions.get(target_path, {})
             for name_record in record.get("names", []):
                 if not isinstance(name_record, dict):
                     continue
@@ -137,10 +167,15 @@ def _resolved_import_bindings(
                     continue
                 if kind == "ImportNamespaceSpecifier":
                     namespaces[local] = target_path
-                elif kind == "ImportSpecifier" and isinstance(imported, str) and imported:
-                    symbols[local] = (target_path, imported)
-                # Default imports are intentionally unresolved until export
-                # identity/default-export semantics are modeled explicitly.
+                    continue
+                if kind not in {"ImportSpecifier", "ImportDefaultSpecifier"}:
+                    continue
+                exported_name = "default" if kind == "ImportDefaultSpecifier" else imported
+                if not isinstance(exported_name, str) or not exported_name:
+                    continue
+                targets = target_exports.get(exported_name, ())
+                if len(targets) == 1:
+                    symbols[local] = (target_path, targets[0])
 
     return symbols, namespaces
 
@@ -175,6 +210,7 @@ def _import_candidates(
     target: str,
     symbol_bindings: dict[str, tuple[str, str]],
     namespace_bindings: dict[str, str],
+    exported_functions: dict[str, dict[str, tuple[str, ...]]],
     by_file: dict[str, list[dict[str, Any]]],
 ) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
@@ -188,18 +224,22 @@ def _import_candidates(
                 result.append(function)
                 seen.add(function["function_ref"])
 
-    # Longest namespace first so `pkg.service.run` binds to `pkg.service`
-    # rather than a shorter prefix if both happen to exist.
+    # Namespace member calls also require explicit export evidence from the
+    # target JS/TS file. Python namespace imports do not have an `exports` list,
+    # so they retain ordinary module-attribute matching.
     for namespace in sorted(namespace_bindings, key=len, reverse=True):
         prefix = f"{namespace}."
         if not target.startswith(prefix):
             continue
         target_name = target[len(prefix):]
         path = namespace_bindings[namespace]
-        for function in by_file.get(path, []):
-            if function["qualified_name"] == target_name and function["function_ref"] not in seen:
-                result.append(function)
-                seen.add(function["function_ref"])
+        export_map = exported_functions.get(path)
+        allowed_names = export_map.get(target_name, ()) if export_map is not None else (target_name,)
+        for allowed_name in allowed_names:
+            for function in by_file.get(path, []):
+                if function["qualified_name"] == allowed_name and function["function_ref"] not in seen:
+                    result.append(function)
+                    seen.add(function["function_ref"])
         if result:
             break
     return result
@@ -209,16 +249,18 @@ def resolve_function_calls(ir: dict[str, Any]) -> list[dict[str, Any]]:
     """Resolve provable Function Property call targets from deterministic IR.
 
     This is implementation evidence only. Functions remain FILE-owned Properties;
-    calls do not become Entities or canonical Link Properties. Dynamic dispatch,
-    defaults, aliases without exact import evidence, and ambiguous targets remain
-    explicit UNRESOLVED evidence.
+    calls do not become Entities or canonical Link Properties. JS/TS imported
+    calls require both an exact local module target and an explicit exported
+    Function surface. Dynamic dispatch and ambiguous targets remain UNRESOLVED.
     """
     if not isinstance(ir, dict) or not isinstance(ir.get("files"), list):
         raise CallResolutionError("CIC Code IR requires files array")
 
     functions, by_file = _function_inventory(ir)
     references = _reference_by_source(ir)
-    imports_by_path = _imports_by_path(ir)
+    imports_by_path = _language_records_by_path(ir, "imports")
+    exports_by_path = _language_records_by_path(ir, "exports")
+    exported_functions = _exported_function_map(exports_by_path, by_file)
     language_by_path = {
         item["path"]: item.get("language_ir", {}).get("language_id")
         for item in ir["files"]
@@ -236,6 +278,7 @@ def resolve_function_calls(ir: dict[str, Any]) -> list[dict[str, Any]]:
             str(language_by_path.get(path) or ""),
             imports_by_path.get(path, []),
             references.get(path, []),
+            exported_functions,
         )
 
         for index, call in enumerate(calls):
@@ -246,7 +289,13 @@ def resolve_function_calls(ir: dict[str, Any]) -> list[dict[str, Any]]:
             candidates: list[dict[str, Any]] = []
             if target_text:
                 candidates.extend(_same_file_candidates(source, target_text, by_file))
-                for candidate in _import_candidates(target_text, symbol_bindings, namespace_bindings, by_file):
+                for candidate in _import_candidates(
+                    target_text,
+                    symbol_bindings,
+                    namespace_bindings,
+                    exported_functions,
+                    by_file,
+                ):
                     if all(existing["function_ref"] != candidate["function_ref"] for existing in candidates):
                         candidates.append(candidate)
 
