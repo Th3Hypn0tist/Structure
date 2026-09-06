@@ -1,5 +1,6 @@
 // Structure browser bootstrap. One native module graph, no compatibility layer.
 import './ui_shell.js';
+import './error_report_viewer.js';
 import './entity_create_dialog.js';
 import './progress.js';
 import './app.js';
