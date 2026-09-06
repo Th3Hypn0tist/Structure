@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
@@ -302,6 +303,22 @@ def import_files(
     )
 
 
+def _prepare_output_folder(source_root: Path, output_root: Path, *, force: bool) -> None:
+    if source_root == output_root:
+        raise ValueError("CW output folder must differ from code folder")
+    if output_root in source_root.parents:
+        raise ValueError(f"CW output folder cannot contain the code folder: {output_root}")
+
+    if output_root.exists():
+        if not output_root.is_dir():
+            raise ValueError(f"CW output path exists and is not a directory: {output_root}")
+        if not force:
+            raise ValueError(f"CW output folder already exists: {output_root}; use --force to replace it")
+        shutil.rmtree(output_root)
+
+    output_root.mkdir(parents=True, exist_ok=False)
+
+
 def import_folder(
     code_folder: str | Path,
     cw_folder: str | Path,
@@ -310,12 +327,13 @@ def import_folder(
     solver_policy: SolverPolicy | None = None,
     event_rules: Iterable[EventTriggerRule | dict[str, Any]] = (),
     materialize_events: bool = True,
+    force: bool = False,
 ) -> ImportResult:
     source_root = Path(code_folder).expanduser().resolve()
     output_root = Path(cw_folder).expanduser().resolve()
     if not source_root.is_dir():
         raise ValueError(f"code folder not found: {source_root}")
-    output_root.mkdir(parents=True, exist_ok=True)
+    _prepare_output_folder(source_root, output_root, force=force)
 
     source_paths = _walk_source_files(source_root, excluded_dirs)
     text_files: list[dict[str, str]] = []
