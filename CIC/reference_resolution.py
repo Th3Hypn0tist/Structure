@@ -3,13 +3,15 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 from typing import Any
 
+from CIC.identity import canonical_file_ref, observed_file_ref
+
 
 class ReferenceResolutionError(ValueError):
     pass
 
 
 def _file_ref(path: str) -> str:
-    return f"FILE::{path}"
+    return observed_file_ref(path)
 
 
 def _module_candidates(base: PurePosixPath) -> tuple[str, str]:
@@ -91,13 +93,11 @@ def _js_ts_candidates(source_path: str, record: dict[str, Any]) -> tuple[tuple[s
 
 
 def resolve_code_references(ir: dict[str, Any]) -> list[dict[str, Any]]:
-    """Resolve only exact local implementation references proven by Code IR.
+    """Resolve exact local implementation references while preserving both identity layers.
 
-    Python module syntax and JS/TS relative module syntax have separate,
-    deterministic candidate builders. Bare JS/TS package names are deliberately
-    not resolved without project/package configuration. Zero or ambiguous local
-    matches remain UNRESOLVED. Results are implementation evidence only and can
-    never create canonical CW dependency truth by themselves.
+    Observed FILE refs preserve source-format paths for implementation evidence.
+    Canonical endpoint refs are language-agnostic #FILE identities. Neither form
+    grants canonical dependency semantics; dependency promotion stays separate.
     """
     if not isinstance(ir, dict) or not isinstance(ir.get("files"), list):
         raise ReferenceResolutionError("CIC Code IR requires files array")
@@ -166,6 +166,8 @@ def resolve_code_references(ir: dict[str, Any]) -> list[dict[str, Any]]:
                 "evidence_id": f"IMPORT::{source_path}::{index}",
                 "source_entity_ref": _file_ref(source_path),
                 "target_entity_ref": _file_ref(target_path) if target_path else None,
+                "source_canonical_entity_ref": canonical_file_ref(source_path),
+                "target_canonical_entity_ref": canonical_file_ref(target_path) if target_path else None,
                 "target_reference": target_reference,
                 "resolution_status": resolution_status,
                 "resolution_reason": resolution_reason,
@@ -175,6 +177,8 @@ def resolve_code_references(ir: dict[str, Any]) -> list[dict[str, Any]]:
                 "line": span.get("line"),
                 "provenance": source_path,
                 "evidence_kind": "implementation_import",
+                "observed_identity_preserves_source_suffix": True,
+                "canonical_identity_is_language_agnostic": True,
                 "canonical_dependency_status": "UNRESOLVED",
                 "canonical_semantic_authority": False,
                 "cic_ir": dict(record),
