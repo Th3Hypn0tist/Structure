@@ -9,7 +9,6 @@ from CIC.call_resolution import resolve_function_calls
 from CIC.event_canonicalization import apply_canonical_event, approve_canonical_event, propose_canonical_event
 from CIC.event_logic import EventTriggerRule, detect_event_candidates
 from CIC.event_mapping import propose_event_mapping
-from CIC.modules.javascript import extract_javascript, extract_typescript
 from CIC.modules.python import extract_python
 from CIC.modules.registry import extract as extract_language_ir
 from CIC.modules.registry import install_builtin_modules
@@ -136,11 +135,7 @@ def _file_entity(path: str, language_ir: dict[str, Any]) -> dict[str, Any]:
             "property_type_ref": "data",
             "ruleset_ref": "RULESET_DATA",
             "status": "unlocked",
-            "value": {
-                "data_type_ref": "source_path",
-                "value": path,
-                "properties": {},
-            },
+            "value": {"data_type_ref": "source_path", "value": path, "properties": {}},
         },
         {
             "id": f"DATA::{path}::LANGUAGE",
@@ -187,6 +182,7 @@ def _cw_document(files: list[dict[str, Any]]) -> dict[str, Any]:
                 {"id": "CIC_ONE_FILE_ONE_ENTITY", "rule": "Every imported source file has exactly one FILE::<normalized relative path> Entity identity."},
                 {"id": "CIC_FUNCTION_IS_FILE_PROPERTY", "rule": "Functions and methods remain Properties of their owning FILE Entity and never become Entities."},
                 {"id": "CIC_NO_GUESSED_LINKS", "rule": "Implementation import or call evidence does not become canonical Link truth without explicit resolution/authority."},
+                {"id": "CIC_STDLIB_CORE", "rule": "CIC core and built-in parser chain use Python standard-library capabilities only and require no Node/npm runtime."},
             ]
         },
         "references": [],
@@ -195,10 +191,7 @@ def _cw_document(files: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _materialize_event_candidates(
-    cw: dict[str, Any],
-    candidates: list[dict[str, Any]],
-) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def _materialize_event_candidates(cw: dict[str, Any], candidates: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     result = cw
     audit: list[dict[str, Any]] = []
     for candidate in candidates:
@@ -226,11 +219,7 @@ def import_files(
     materialize_events: bool = True,
 ) -> ImportBundle:
     """Run the shared CIC semantic import chain over acquired in-memory text files."""
-    install_builtin_modules(
-        python_extractor=extract_python,
-        javascript_extractor=extract_javascript,
-        typescript_extractor=extract_typescript,
-    )
+    install_builtin_modules(python_extractor=extract_python)
 
     normalized: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -273,6 +262,8 @@ def import_files(
             "event_requires_explicit_trigger_evidence": True,
             "event_materialization_requires_validated_target": True,
             "solver_requires_explicit_opt_in": True,
+            "stdlib_core_only": True,
+            "external_parser_runtime_required": False,
         },
         "files": imported,
         "skipped_binary": [],
@@ -280,10 +271,7 @@ def import_files(
 
     ir_document["reference_evidence"] = resolve_code_references(ir_document)
     ir_document["call_evidence"] = resolve_function_calls(ir_document)
-    ir_document["event_candidates"] = [
-        asdict(candidate)
-        for candidate in detect_event_candidates(ir_document, event_rules)
-    ]
+    ir_document["event_candidates"] = [asdict(candidate) for candidate in detect_event_candidates(ir_document, event_rules)]
 
     solver_result = run_solver(ir_document, policy=solver_policy)
     solved_ir = solver_result.ir
