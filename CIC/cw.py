@@ -5,7 +5,7 @@ import json
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from CIC.identity import canonical_file_key_from_ref
+from CIC.identity import canonical_file_key_from_ref, canonical_file_shard_path
 
 
 class CWValidationError(ValueError):
@@ -50,6 +50,13 @@ def _assemble_sharded_model(manifest_path: Path, manifest: dict[str, Any]) -> di
             raise CWValidationError(f"CW shard entity_ref must be canonical #FILE identity: {entity_ref!r}")
         if not isinstance(artifact_ref, str) or not artifact_ref:
             raise CWValidationError(f"CW shard artifact_ref missing for {entity_ref}")
+
+        expected_artifact_ref = canonical_file_shard_path(entity_ref)
+        if artifact_ref != expected_artifact_ref:
+            raise CWValidationError(
+                f"CW shard artifact_ref must match canonical #FILE identity exactly: "
+                f"{entity_ref} -> {expected_artifact_ref}, got {artifact_ref}"
+            )
         if artifact_ref in seen_artifacts:
             raise CWValidationError(f"duplicate CW shard artifact_ref: {artifact_ref}")
         seen_artifacts.add(artifact_ref)
