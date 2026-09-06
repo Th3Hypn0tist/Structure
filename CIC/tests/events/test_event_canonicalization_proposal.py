@@ -36,7 +36,7 @@ class CICCanonicalEventProposalTests(unittest.TestCase):
         self.assertEqual(event["ruleset_ref"], "RULESET_EVENT")
         self.assertEqual(event["value"]["event_type_ref"], "external_trigger")
         self.assertEqual(event["value"]["properties"]["trigger_rule_ref"], RULE.rule_id)
-        self.assertEqual(proposal.owner_entity_ref, "FILE::service.py")
+        self.assertEqual(proposal.owner_entity_ref, "#FILE:service")
         self.assertFalse(proposal.canonical_ready)
         self.assertFalse(proposal.canonical_semantic_authority)
 
@@ -50,6 +50,7 @@ class CICCanonicalEventProposalTests(unittest.TestCase):
         self.assertEqual(link["value"]["link_type_ref"], "event_handler")
         self.assertEqual(link["value"]["parent_ref"], event["id"])
         self.assertEqual(link["value"]["child_ref"], mapping.target_function_ref)
+        self.assertEqual(mapping.target_function_ref, "FUNCTION::#FILE:service::handle")
         self.assertNotEqual(link["value"]["parent_ref"], mapping.target_function_ref)
 
     def test_EVENT_CANON_003_handler_binding_does_not_claim_effect_or_causality(self):
@@ -84,17 +85,17 @@ class CICCanonicalEventProposalTests(unittest.TestCase):
         with self.assertRaisesRegex(EventCanonicalizationError, "must be validated"):
             propose_canonical_event(invalid)
 
-    def test_EVENT_CANON_006_non_file_owner_is_rejected(self):
+    def test_EVENT_CANON_006_non_canonical_file_owner_is_rejected(self):
         _, mapping = self._bundle_and_mapping()
         invalid = EventMappingProposal(
             proposal_id=mapping.proposal_id,
-            owner_entity_ref="OTHER::service.py",
+            owner_entity_ref="OTHER::service",
             target_function_ref=mapping.target_function_ref,
             target_function_qualified_name=mapping.target_function_qualified_name,
             event_type_ref=mapping.event_type_ref,
             trigger_rule_ref=mapping.trigger_rule_ref,
         )
-        with self.assertRaisesRegex(EventCanonicalizationError, "owner must be FILE identity"):
+        with self.assertRaisesRegex(EventCanonicalizationError, "owner must be canonical #FILE identity"):
             propose_canonical_event(invalid)
 
 
