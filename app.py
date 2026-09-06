@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server.abstractions import AbstractionLibrary
 from server.canonical_state import apply_canonical_state, extract_canonical_state
-from server.cic_repository_projection_dispatch import build_cic_repository_projection
+from server.cw_projection import build_cw_projection
 from server.self_projection import build_structure_self_projection
 from server.specification import load_current_structure_contracts
 from server.test_runner import run_startup_suite
@@ -125,11 +125,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         path = urllib.parse.urlparse(self.path).path
         try:
-            if path in {"/api/repository/projection", "/api/cic/repository/projection"}:
+            if path == "/api/cw/projection":
                 payload = self._body()
                 return self._json({
                     "ok": True,
-                    "projection": build_cic_repository_projection(
+                    "projection": build_cw_projection(
                         payload.get("files"),
                         source_id=payload.get("source_id"),
                     ),
