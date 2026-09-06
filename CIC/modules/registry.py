@@ -109,20 +109,31 @@ def extract(path: str, source: str) -> dict:
     return result
 
 
-def install_builtin_modules(*, python_extractor: Extractor | None = None) -> None:
-    """Install the dependency-free built-in language registry.
+def install_builtin_modules(
+    *,
+    python_extractor: Extractor | None = None,
+    javascript_extractor: Extractor | None = None,
+    html_extractor: Extractor | None = None,
+    css_extractor: Extractor | None = None,
+) -> None:
+    """Install CIC's dependency-free built-in language frontends.
 
-    Only the Python frontend is implemented in CIC core today because it is
-    backed by the Python standard library. Other recognized languages remain
-    explicit PARSER_UNAVAILABLE entries until CIC has an equally self-contained
-    frontend for them.
+    Built-in extractors must be self-contained and require no Node/npm or other
+    external parser runtime. Languages without such a frontend remain explicit
+    PARSER_UNAVAILABLE entries rather than being guessed.
     """
+    extractors = {
+        "python": python_extractor,
+        "javascript": javascript_extractor,
+        "html": html_extractor,
+        "css": css_extractor,
+    }
     existing = {module.language_id: module for module in _MODULES}
     for language_id, suffixes in BUILTIN_LANGUAGE_SUFFIXES.items():
-        supplied = python_extractor if language_id == "python" else None
+        supplied = extractors.get(language_id)
         current = existing.get(language_id)
         if current is None:
             register(LanguageModule(language_id, suffixes, supplied))
             continue
-        if language_id == "python" and supplied is not None and current.extractor is not supplied:
+        if supplied is not None and current.extractor is not supplied:
             register(LanguageModule(language_id, suffixes, supplied), replace=True)
