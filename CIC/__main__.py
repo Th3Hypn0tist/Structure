@@ -16,11 +16,12 @@ def _build_parser() -> argparse.ArgumentParser:
     scan_cmd = sub.add_parser("scan", help="scan a real code corpus through CIC without writing artifacts")
     scan_cmd.add_argument("code_folder")
 
-    import_cmd = sub.add_parser("import", help="import a code folder into a CW folder")
+    import_cmd = sub.add_parser("import", help="import a code folder into a sharded CW folder")
     import_cmd.add_argument("code_folder")
     import_cmd.add_argument("cw_folder")
+    import_cmd.add_argument("--force", action="store_true", help="replace an existing CW output folder completely")
 
-    report_cmd = sub.add_parser("report", help="produce one comprehensive diagnostic report from a .cw document")
+    report_cmd = sub.add_parser("report", help="produce one comprehensive diagnostic report from a .cw document or CW folder")
     report_cmd.add_argument("cw_input")
     report_cmd.add_argument("--json", action="store_true", dest="as_json", help="emit machine-readable JSON report")
 
@@ -44,18 +45,8 @@ def _report_failure(path: str, error: Exception) -> dict:
         "report_version": "1.0",
         "source": path,
         "verdict": "FAIL",
-        "integrity": {
-            "status": "FAIL",
-            "validator": "CIC.validate_cw",
-            "error": str(error),
-        },
-        "issues": [
-            {
-                "kind": "CW_INTEGRITY",
-                "severity": "FAIL",
-                "detail": str(error),
-            }
-        ],
+        "integrity": {"status": "FAIL", "validator": "CIC.validate_cw", "error": str(error)},
+        "issues": [{"kind": "CW_INTEGRITY", "severity": "FAIL", "detail": str(error)}],
     }
 
 
@@ -68,16 +59,31 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if report["cw_gate_b"]["status"] == "PASS" else 1
 
     if args.command == "import":
-        result = import_folder(Path(args.code_folder), Path(args.cw_folder))
+        code_input = args.code_folder
+        cw_input = args.cw_folder
+        try:
+            result = import_folder(Path(code_input), Path(cw_input), force=bool(args.force))
+        except (ValueError, OSError) as exc:
+            print(json.dumps({
+                "status": "ERROR",
+                "code_folder_input": code_input,
+                "cw_folder_input": cw_input,
+                "error": str(exc),
+            }, ensure_ascii=False))
+            return 1
         print(json.dumps({
             "status": "OK",
+            "code_folder_input": code_input,
+            "cw_folder_input": cw_input,
             "code_folder": str(result.code_folder),
             "cw_folder": str(result.cw_folder),
             "cw_path": str(result.cw_path),
             "ir_path": str(result.ir_path),
+            "serialization": "cw_file_shards",
+            "shards": result.shard_count,
             "files_seen": result.files_seen,
             "files_imported": result.files_imported,
-            "diagnostics": result.diagnostics,
+            "diagnostics": result.diagnostic_summary,
         }, ensure_ascii=False))
         return 0
 
@@ -90,19 +96,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps(failure, ensure_ascii=False, indent=2))
             else:
                 print("\n".join([
-                    "CW REPORT",
-                    "=========",
-                    f"Source: {args.cw_input}",
-                    "VERDICT: FAIL",
-                    "",
-                    "Integrity",
-                    "  CW: FAIL",
-                    f"  error: {exc}",
-                    "",
-                    "Issues",
-                    f"  [FAIL] CW_INTEGRITY: {exc}",
-                    "",
-                    "VERDICT: FAIL",
+                    "CW REPORT", "=========", f"Source: {args.cw_input}", "VERDICT: FAIL", "",
+                    "Integrity", "  CW: FAIL", f"  error: {exc}", "", "Issues",
+                    f"  [FAIL] CW_INTEGRITY: {exc}", "", "VERDICT: FAIL",
                 ]))
             return 1
         if args.as_json:
