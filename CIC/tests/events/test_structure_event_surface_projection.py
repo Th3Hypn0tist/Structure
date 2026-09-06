@@ -16,7 +16,7 @@ RULE = EventTriggerRule(
 
 
 class StructureCanonicalEventSurfaceTests(unittest.TestCase):
-    def test_STRUCTURE_EVENT_001_canonical_event_stays_on_same_file_node(self):
+    def test_STRUCTURE_EVENT_001_canonical_event_stays_on_same_observed_file_node(self):
         model = build_cic_repository_projection(
             [{"path": "service.py", "content": "@external_trigger\ndef handle():\n    return True\n"}],
             source_id="canonical-event-surface",
@@ -25,12 +25,13 @@ class StructureCanonicalEventSurfaceTests(unittest.TestCase):
         file_nodes = [node for node in model["nodes"] if node.get("identity_ref") == "FILE::service.py"]
         self.assertEqual(len(file_nodes), 1)
         node = file_nodes[0]
+        self.assertEqual(node["canonical_binding_ref"], "#FILE:service")
         self.assertEqual(len(node["function_surfaces"]), 1)
         self.assertEqual(len(node["event_surfaces"]), 1)
         event = node["event_surfaces"][0]
-        self.assertEqual(event["owner_entity_ref"], "FILE::service.py")
-        self.assertEqual(event["target_function_ref"], "FUNCTION::service.py::handle")
-        self.assertEqual(event["handler_function_refs"], ["FUNCTION::service.py::handle"])
+        self.assertEqual(event["owner_entity_ref"], "#FILE:service")
+        self.assertEqual(event["target_function_ref"], "FUNCTION::#FILE:service::handle")
+        self.assertEqual(event["handler_function_refs"], ["FUNCTION::#FILE:service::handle"])
         self.assertEqual(event["event_type_ref"], "external_trigger")
         self.assertEqual(event["trigger_rule_ref"], RULE.rule_id)
         self.assertEqual(event["evidence_kind"], "canonical_cw_event")
@@ -43,6 +44,7 @@ class StructureCanonicalEventSurfaceTests(unittest.TestCase):
             source_id="no-event-rule",
         )
         node = next(node for node in model["nodes"] if node.get("identity_ref") == "FILE::service.py")
+        self.assertEqual(node["canonical_binding_ref"], "#FILE:service")
         self.assertEqual(node["event_surfaces"], [])
         self.assertEqual(model["summary"]["event_properties"], 0)
 
@@ -54,6 +56,7 @@ class StructureCanonicalEventSurfaceTests(unittest.TestCase):
         )
         identities = [node.get("identity_ref") for node in model["nodes"]]
         self.assertEqual(identities, ["FILE::service.py"])
+        self.assertEqual(model["nodes"][0]["canonical_binding_ref"], "#FILE:service")
         self.assertFalse(any(isinstance(identity, str) and identity.startswith("EVENT::") for identity in identities))
 
 
