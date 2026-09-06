@@ -22,6 +22,7 @@ class CICEventMappingProposalTests(unittest.TestCase):
         return import_files(
             [{"path": "service.py", "content": "@external_trigger\ndef handle():\n    return True\n"}],
             event_rules=[RULE],
+            materialize_events=False,
         )
 
     def test_EVENT_MAP_001_valid_candidate_resolves_exact_function_property(self):
