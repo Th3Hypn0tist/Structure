@@ -24,6 +24,7 @@ function suffix(path) {
   return dot < 0 ? '' : path.slice(dot).toLowerCase();
 }
 function relativePath(file) { return (file.webkitRelativePath || file.name || '').replace(/\\/g, '/'); }
+function cwFiles(files) { return [...files].filter(file => suffix(relativePath(file)) === CW_SUFFIX); }
 function modelName(files, fallback = 'CW') {
   const first = relativePath(files[0]);
   return first.includes('/') ? first.split('/')[0] : fallback;
@@ -335,19 +336,23 @@ function fitSourcesToView() {
 
 async function projectFiles(sourceId, files) {
   const source = descriptor(sourceId); if (!source) throw new Error(`CW model not found: ${sourceId}`);
-  const selected = [...files];
-  if (!selected.length || selected.some(file => suffix(relativePath(file)) !== CW_SUFFIX)) throw new Error('Structure accepts only .cw artifacts');
+  const received = [...files];
+  const selected = cwFiles(received);
+  if (!selected.length) throw new Error('No .cw artifacts found in selected folder');
   const payloadFiles = [];
   for (const file of selected) payloadFiles.push({ path: relativePath(file), content: await file.text() });
-  status(`reading CW ${source.name || sourceId} · ${payloadFiles.length} artifacts`);
+  const ignored = received.length - selected.length;
+  status(`reading CW ${source.name || sourceId} · ${payloadFiles.length} artifacts${ignored ? ` · ignored ${ignored} non-CW file${ignored === 1 ? '' : 's'}` : ''}`);
   const payload = await fetchJson('/api/cw/projection', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source_id: sourceId, files: payloadFiles }) });
   projections.set(sourceId, payload.projection); attachedFiles.set(sourceId, selected); removeProjectionInstancesForSource(sourceId); ensurePrimaryProjection(sourceId);
   StructureRenderBatch.invalidate(`cw_loaded:${sourceId}`); renderSourcesPanel(); fitSourcesToView(); return payload.projection;
 }
 async function addCW(files) {
-  const name = modelName(files); const source = { id: nextSourceId(name), name, transport: 'cw', origin: name, read_only: true, visible: true };
+  const selected = cwFiles(files);
+  if (!selected.length) throw new Error('No .cw artifacts found in selected folder');
+  const name = modelName(selected); const source = { id: nextSourceId(name), name, transport: 'cw', origin: name, read_only: true, visible: true };
   assertWorkspace().sources.push(source);
-  try { await projectFiles(source.id, files); } catch (error) { assertWorkspace().sources = assertWorkspace().sources.filter(item => item.id !== source.id); throw error; }
+  try { await projectFiles(source.id, selected); } catch (error) { assertWorkspace().sources = assertWorkspace().sources.filter(item => item.id !== source.id); throw error; }
   return source.id;
 }
 async function reloadSource(sourceId) {
