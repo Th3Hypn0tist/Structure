@@ -275,6 +275,8 @@ def build_cw_projection(files: Any, *, source_id: str) -> dict[str, Any]:
     for order, entity in enumerate(sorted(file_entities, key=lambda item: item["id"].lower())):
         ref = entity["id"]
         path = canonical_file_key_from_ref(ref)
+        entity_name = entity.get("name")
+        display_name = entity_name.strip() if isinstance(entity_name, str) and entity_name.strip() else PurePosixPath(path).name
         surfaces = _function_surfaces(entity)
         event_surfaces = _event_surfaces(entity)
         node = {
@@ -287,7 +289,7 @@ def build_cw_projection(files: Any, *, source_id: str) -> dict[str, Any]:
             "canonical_binding_state": "CANONICAL",
             "entity_id": ref,
             "identity_ref": ref,
-            "label": PurePosixPath(path).name,
+            "label": display_name,
             "structural_kind": "file",
             "semantic_status": "canonical",
             "semantic_node": True,
