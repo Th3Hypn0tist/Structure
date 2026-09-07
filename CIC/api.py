@@ -8,6 +8,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
 
 from CIC.call_resolution import resolve_function_calls
+from CIC.cw import ingest_cw
 from CIC.diagnostics import summarize_diagnostics
 from CIC.event_canonicalization import apply_canonical_event, approve_canonical_event, propose_canonical_event
 from CIC.event_logic import EventTriggerRule, detect_event_candidates
@@ -462,9 +463,18 @@ def import_folder(
     bundle.ir["skipped_binary"] = skipped_binary
 
     output_root.mkdir(parents=True, exist_ok=False)
-    ir_path = output_root / "import.ir.json"
-    ir_path.write_text(json.dumps(bundle.ir, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    cw_path, shard_count = _write_sharded_cw(output_root, bundle)
+    try:
+        ir_path = output_root / "import.ir.json"
+        ir_path.write_text(json.dumps(bundle.ir, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        cw_path, shard_count = _write_sharded_cw(output_root, bundle)
+        # A successful import must be consumable by the same shared CW ingress
+        # that Structure uses. This proves the physical shard closure, including
+        # every cross-shard Link endpoint, after serialization rather than only
+        # validating the pre-write in-memory model.
+        ingest_cw(output_root)
+    except Exception:
+        shutil.rmtree(output_root, ignore_errors=True)
+        raise
 
     return ImportResult(
         code_folder=source_root,
