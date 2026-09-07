@@ -23,7 +23,7 @@ class CICNestedFunctionPropertyTests(unittest.TestCase):
             for prop in functions
         }
         self.assertEqual(qualified, {"outer", "outer.<locals>.inner"})
-        self.assertEqual([item["id"] for item in bundle.cw["entities"]], ["FILE::service.py"])
+        self.assertEqual([item["id"] for item in bundle.cw["entities"]], ["#FILE:service"])
 
     def test_CIC_FUNCTION_021_nested_body_does_not_leak_into_parent_logic(self):
         bundle = import_files([
