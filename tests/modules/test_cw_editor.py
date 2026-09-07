@@ -33,6 +33,7 @@ class StructureCWEditorTests(unittest.TestCase):
         ref = "#FILE:pkg:service"
         initial_node = next(node for node in initial["nodes"] if node.get("canonical_ref") == ref)
         self.assertEqual(initial_node["canonical_ref"], ref)
+        self.assertEqual(initial_node["label"], "service")
 
         result = store.rename_entity(source_id="dogfood", entity_ref=ref, name="Service Core")
 
@@ -40,6 +41,7 @@ class StructureCWEditorTests(unittest.TestCase):
         self.assertEqual(result["entity"]["name"], "Service Core")
         projected = next(node for node in result["projection"]["nodes"] if node.get("canonical_ref") == ref)
         self.assertEqual(projected["canonical_ref"], ref)
+        self.assertEqual(projected["label"], "Service Core")
         self.assertEqual(store.entity(source_id="dogfood", entity_ref=ref)["name"], "Service Core")
 
     def test_STRUCTURE_CW_EDITOR_002_monolithic_entity_name_edit_uses_same_boundary(self):
@@ -50,6 +52,8 @@ class StructureCWEditorTests(unittest.TestCase):
         result = store.rename_entity(source_id="manual", entity_ref=ref, name="Manual Service")
 
         self.assertEqual(result["entity"]["name"], "Manual Service")
+        projected = next(node for node in result["projection"]["nodes"] if node.get("canonical_ref") == ref)
+        self.assertEqual(projected["label"], "Manual Service")
         self.assertTrue(result["projection"]["projection_policy"]["structure_reads_only_cw"])
         self.assertFalse(result["projection"]["projection_policy"]["source_code_ingress"])
 
@@ -70,10 +74,15 @@ class StructureCWEditorTests(unittest.TestCase):
         ref = "#FILE:pkg:service"
 
         result = store.rename_entity(source_id="dogfood", entity_ref=ref, name="Renamed Display")
+        projected = next(node for node in result["projection"]["nodes"] if node.get("canonical_ref") == ref)
+        hierarchy = next(item for item in result["projection"]["hierarchies"] if item["hierarchy_id"] == "cw_structure")
 
         self.assertEqual(result["entity"]["id"], ref)
+        self.assertEqual(projected["label"], "Renamed Display")
+        self.assertEqual(projected["source_path"], "pkg/service")
         self.assertIn(ref, result["projection"]["structure_tree"]["canonical_file_refs"])
         self.assertEqual(result["projection"]["cw"]["file_refs"], [ref])
+        self.assertIn(ref, {item["member_ref"] for item in hierarchy["memberships"]})
 
 
 if __name__ == "__main__":
