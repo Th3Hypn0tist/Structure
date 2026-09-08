@@ -13,6 +13,8 @@ class CWValidationError(ValueError):
 
 
 CW_EXTENSION = ".cw"
+JSON_EXTENSION = ".json"
+MONOLITHIC_EXTENSIONS = frozenset({CW_EXTENSION, JSON_EXTENSION})
 CW_FOLDER_ENTRY = "model.cw"
 
 
@@ -26,12 +28,18 @@ def _parse_cw_json_text(content: str, label: str) -> dict[str, Any]:
     return value
 
 
-def _read_cw_json(candidate: Path) -> dict[str, Any]:
+def _read_serialized_object(candidate: Path, *, allowed_extensions: frozenset[str]) -> dict[str, Any]:
     if not candidate.is_file():
         raise CWValidationError(f"CW input not found: {candidate}")
-    if candidate.suffix != CW_EXTENSION:
-        raise CWValidationError(f"CW input must use {CW_EXTENSION} extension: {candidate}")
+    suffix = candidate.suffix.lower()
+    if suffix not in allowed_extensions:
+        allowed = " or ".join(sorted(allowed_extensions))
+        raise CWValidationError(f"CW input must use {allowed} extension: {candidate}")
     return _parse_cw_json_text(candidate.read_text(encoding="utf-8"), str(candidate))
+
+
+def _read_cw_shard(candidate: Path) -> dict[str, Any]:
+    return _read_serialized_object(candidate, allowed_extensions=frozenset({CW_EXTENSION}))
 
 
 def _normalize_artifact_ref(value: Any) -> str:
@@ -41,7 +49,7 @@ def _normalize_artifact_ref(value: Any) -> str:
     path = PurePosixPath(normalized)
     if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
         raise CWValidationError(f"invalid CW shard artifact_ref: {value!r}")
-    if path.suffix != CW_EXTENSION:
+    if path.suffix.lower() != CW_EXTENSION:
         raise CWValidationError(f"CW shard must use {CW_EXTENSION} extension: {value!r}")
     return str(path)
 
@@ -108,6 +116,9 @@ def _compose_manifest(manifest: dict[str, Any], shard_loader) -> dict[str, Any]:
 
 
 def _assemble_sharded_model(manifest_path: Path, manifest: dict[str, Any]) -> dict[str, Any]:
+    if manifest.get("shards") is not None and manifest_path.suffix.lower() != CW_EXTENSION:
+        raise CWValidationError("sharded CW requires model.cw and .cw Entity shards; .json is monolithic-only")
+
     root = manifest_path.parent.resolve()
 
     def load_shard(artifact_ref: str) -> dict[str, Any]:
@@ -115,38 +126,56 @@ def _assemble_sharded_model(manifest_path: Path, manifest: dict[str, Any]) -> di
         shard_path = (root / Path(*relative.parts)).resolve()
         if shard_path == root or root not in shard_path.parents:
             raise CWValidationError(f"CW shard escapes model folder: {artifact_ref}")
-        return _read_cw_json(shard_path)
+        return _read_cw_shard(shard_path)
 
     return _compose_manifest(manifest, load_shard)
 
 
-def _normalize_uploaded_cw_path(value: Any) -> str:
+def _normalize_uploaded_path(value: Any, *, allowed_extensions: frozenset[str]) -> str:
     if not isinstance(value, str) or not value.strip():
         raise CWValidationError("CW upload path must be a non-empty string")
     normalized = value.replace("\\", "/").strip()
     path = PurePosixPath(normalized)
     if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
         raise CWValidationError(f"invalid CW upload path: {value!r}")
-    if path.suffix != CW_EXTENSION:
-        raise CWValidationError(f"CW ingress accepts only {CW_EXTENSION} artifacts: {value}")
+    if path.suffix.lower() not in allowed_extensions:
+        allowed = " or ".join(sorted(allowed_extensions))
+        raise CWValidationError(f"CW ingress accepts only {allowed} artifacts: {value}")
     return str(path)
 
 
 def ingest_cw_files(files: Any) -> dict[str, Any]:
-    """Compose one uploaded CW model without duplicating CW semantic validation.
+    """Compose uploaded CW without duplicating CW semantic validation.
 
-    This boundary verifies serialization, manifest closure, direct Entity shards,
-    and canonical identity uniqueness. NodeType, Ruleset, Property value, Link,
-    readiness, and specification semantics belong to the selected CW validator.
+    A single monolithic artifact may use .cw or .json serialization. Sharded CW
+    remains the native .cw representation: model.cw plus direct Entity .cw shards.
+    JSON is therefore an interoperability envelope for monolithic CW only.
     """
     if not isinstance(files, list) or not files:
-        raise CWValidationError("CW ingress requires a non-empty .cw files array")
+        raise CWValidationError("CW ingress requires a non-empty files array")
+
+    if len(files) == 1:
+        item = files[0]
+        if not isinstance(item, dict):
+            raise CWValidationError("CW upload entry must be an object")
+        path = _normalize_uploaded_path(item.get("path"), allowed_extensions=MONOLITHIC_EXTENSIONS)
+        content = item.get("content")
+        if not isinstance(content, str):
+            raise CWValidationError(f"CW artifact content must be text: {path}")
+        document = _parse_cw_json_text(content, path)
+        if document.get("shards") is not None and PurePosixPath(path).suffix.lower() == JSON_EXTENSION:
+            raise CWValidationError(".json CW input is monolithic-only and must not declare shards")
+        if document.get("shards") is None:
+            return validate_cw(document)
+        if PurePosixPath(path).name != CW_FOLDER_ENTRY:
+            raise CWValidationError(f"sharded CW upload requires {CW_FOLDER_ENTRY}")
+        raise CWValidationError("sharded CW upload is missing declared .cw Entity shards")
 
     uploaded: dict[str, str] = {}
     for item in files:
         if not isinstance(item, dict):
             raise CWValidationError("CW upload entry must be an object")
-        path = _normalize_uploaded_cw_path(item.get("path"))
+        path = _normalize_uploaded_path(item.get("path"), allowed_extensions=frozenset({CW_EXTENSION}))
         content = item.get("content")
         if not isinstance(content, str):
             raise CWValidationError(f"CW artifact content must be text: {path}")
@@ -157,7 +186,7 @@ def ingest_cw_files(files: Any) -> dict[str, Any]:
     manifest_paths = [path for path in uploaded if PurePosixPath(path).name == CW_FOLDER_ENTRY]
     if len(manifest_paths) != 1:
         raise CWValidationError(
-            f"CW upload must contain exactly one {CW_FOLDER_ENTRY}; found {len(manifest_paths)}"
+            f"sharded CW upload must contain exactly one {CW_FOLDER_ENTRY}; found {len(manifest_paths)}"
         )
 
     manifest_path = PurePosixPath(manifest_paths[0])
@@ -184,9 +213,15 @@ def load_cw(path: str | Path) -> dict[str, Any]:
     candidate = Path(path)
     if candidate.is_dir():
         candidate = candidate / CW_FOLDER_ENTRY
-    elif candidate.suffix != CW_EXTENSION:
-        raise CWValidationError(f"CW input must use {CW_EXTENSION} extension: {candidate}")
-    manifest = _read_cw_json(candidate)
+        manifest = _read_serialized_object(candidate, allowed_extensions=frozenset({CW_EXTENSION}))
+        return _assemble_sharded_model(candidate, manifest)
+
+    suffix = candidate.suffix.lower()
+    if suffix not in MONOLITHIC_EXTENSIONS:
+        raise CWValidationError(f"CW input must use .cw or .json extension: {candidate}")
+    manifest = _read_serialized_object(candidate, allowed_extensions=MONOLITHIC_EXTENSIONS)
+    if suffix == JSON_EXTENSION and manifest.get("shards") is not None:
+        raise CWValidationError(".json CW input is monolithic-only and must not declare shards")
     return _assemble_sharded_model(candidate, manifest)
 
 
