@@ -31,7 +31,6 @@ from CIC.modules.registry import install_builtin_modules
 from CIC.reference_resolution import resolve_code_references
 from CIC.solver import SolverPolicy, run_solver
 
-SPECIFICATION_REF = "github:Th3Hypn0tist/Structure@c5c6cae8de9f27c04b2ecc1491b73a9c953893f0:spec/canonical/Structure_CW_Specification_Set_v1.2.0.json"
 
 DEFAULT_EXCLUDED_DIRS = frozenset({
     ".git", ".hg", ".svn", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache",
@@ -193,14 +192,13 @@ def _cw_document(files: list[dict[str, Any]]) -> dict[str, Any]:
             "id": "CIC_IMPORTED_CODE_MODEL",
             "name": "CIC Imported Code Model",
             "type": "code_model",
-            "version": "0.2.0",
+            "version": "0.3.0",
         },
-        "specification_ref": SPECIFICATION_REF,
         "status": "unlocked",
-        "purpose": "Language-agnostic active CW candidate produced from deterministic source-code import. Source-format evidence remains metadata; rich parser evidence is retained separately in import.ir.json.",
+        "purpose": "Unbound CW candidate produced from deterministic source-code import. Specification selection and semantic validation happen after import.",
         "scope": {
             "owns": ["active imported code model"],
-            "does_not_own": ["parser evidence archive", "Structure runtime state", "renderer state"],
+            "does_not_own": ["parser evidence archive", "specification selection", "semantic validation", "renderer state"],
         },
         "entities": entities,
         "constraints": {
@@ -210,12 +208,13 @@ def _cw_document(files: list[dict[str, Any]]) -> dict[str, Any]:
                 {"id": "CIC_ONE_FILE_ONE_SHARD", "rule": "Every canonical #FILE Entity is serialized to exactly one FILE/<canonical path>.cw shard."},
                 {"id": "CIC_FUNCTION_IS_FILE_PROPERTY", "rule": "Functions and methods remain Properties of their owning #FILE Entity and never become Entities."},
                 {"id": "CIC_NO_GUESSED_LINKS", "rule": "Implementation import or call evidence does not become canonical Link truth without explicit resolution/authority."},
+                {"id": "CIC_IMPORT_IS_SPEC_UNBOUND", "rule": "Import MUST NOT select a CCF + NodeTypes + Rulesets interpretation bundle. specification_ref is added only by an explicit post-import binding step."},
                 {"id": "CIC_STDLIB_CORE", "rule": "CIC core and built-in parser chain are self-contained Python code and require no Node/npm or external parser runtime."},
             ]
         },
         "references": [],
         "gaps": [],
-        "prose": {"summary": "CIC code import active model; source-language identity ends at the import boundary."},
+        "prose": {"summary": "CIC code import candidate; source-language identity ends at the import boundary and specification authority begins only after explicit binding."},
     }
 
 
@@ -246,7 +245,7 @@ def import_files(
     event_rules: Iterable[EventTriggerRule | dict[str, Any]] = (),
     materialize_events: bool = True,
 ) -> ImportBundle:
-    """Run the shared CIC semantic import chain over acquired in-memory text files."""
+    """Import source files into an unbound canonical CW candidate."""
     install_builtin_modules(
         python_extractor=extract_python,
         javascript_extractor=extract_javascript,
@@ -295,7 +294,7 @@ def import_files(
 
     ir_document = {
         "kind": "cic_code_ir",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "canonical_semantic_authority": False,
         "policy": {
             "maximum_extraction": True,
@@ -310,6 +309,7 @@ def import_files(
             "event_requires_explicit_trigger_evidence": True,
             "event_materialization_requires_validated_target": True,
             "solver_requires_explicit_opt_in": True,
+            "import_selects_specification": False,
             "stdlib_core_only": True,
             "external_parser_runtime_required": False,
             "builtin_frontends": ["python", "javascript", "html", "css"],
@@ -368,36 +368,17 @@ def _manifest_document(cw: dict[str, Any], files: list[dict[str, Any]]) -> dict[
         for item in sorted(files, key=lambda value: value["canonical_file_ref"].lower())
     ]
     manifest.setdefault("serialization", {}).update({
-        "mode": "cw_file_shards",
-        "one_file_one_shard": True,
+        "mode": "cw_entity_shards",
+        "one_entity_one_shard": True,
         "manifest": "model.cw",
-        "shard_root": "FILE/",
         "source_suffix_in_shard_name": False,
     })
     return manifest
 
 
 def _shard_document(cw: dict[str, Any], entity: dict[str, Any]) -> dict[str, Any]:
-    entity_ref = entity["id"]
-    return {
-        "format": copy.deepcopy(cw["format"]),
-        "identity": {
-            "id": f"CIC_CW_SHARD::{entity_ref}",
-            "name": f"CW shard {entity_ref}",
-            "type": "cw_file_shard",
-            "version": cw.get("identity", {}).get("version", "0.2.0"),
-        },
-        "specification_ref": cw["specification_ref"],
-        "status": cw.get("status", "unlocked"),
-        "purpose": "Physical CW shard for exactly one language-agnostic #FILE Entity.",
-        "shard": {
-            "model_ref": cw.get("identity", {}).get("id"),
-            "entity_ref": entity_ref,
-        },
-        "entities": [copy.deepcopy(entity)],
-        "references": [],
-        "gaps": [],
-    }
+    del cw
+    return copy.deepcopy(entity)
 
 
 def _write_sharded_cw(output_root: Path, bundle: ImportBundle) -> tuple[Path, int]:
@@ -467,10 +448,8 @@ def import_folder(
         ir_path = output_root / "import.ir.json"
         ir_path.write_text(json.dumps(bundle.ir, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         cw_path, shard_count = _write_sharded_cw(output_root, bundle)
-        # A successful import must be consumable by the same shared CW ingress
-        # that Structure uses. This proves the physical shard closure, including
-        # every cross-shard Link endpoint, after serialization rather than only
-        # validating the pre-write in-memory model.
+        # Import success proves only lossless serialization/composition closure.
+        # Specification binding and semantic validation are deliberately later steps.
         ingest_cw(output_root)
     except Exception:
         shutil.rmtree(output_root, ignore_errors=True)
