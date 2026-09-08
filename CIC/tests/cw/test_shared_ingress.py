@@ -13,13 +13,12 @@ def _valid_document() -> dict:
     return {
         "format": {"contract_format": "CANONICAL_CONTRACT", "format_version": "2.1"},
         "identity": {"id": "TEST_CW", "name": "Test", "type": "test", "version": "1.0.0"},
-        "specification_ref": "TEST_SPEC@1.0.0",
         "status": "unlocked",
         "entities": [
             {
-                "id": "FILE::a.py",
-                "name": "a.py",
-                "entity_type_ref": "generic",
+                "id": "#FILE:a",
+                "name": "a",
+                "entity_type_ref": "code",
                 "status": "unlocked",
                 "properties": [
                     {
@@ -30,6 +29,7 @@ def _valid_document() -> dict:
                         "value": {"data_type_ref": "source_path", "value": "a.py", "properties": {}},
                     }
                 ],
+                "required_links": [],
             }
         ],
         "references": [],
@@ -38,8 +38,9 @@ def _valid_document() -> dict:
 
 
 class CICSharedCWIngressTests(unittest.TestCase):
-    def test_CW_INGRESS_001_valid_document_is_accepted(self):
+    def test_CW_INGRESS_001_unbound_document_is_accepted_at_composition_boundary(self):
         document = _valid_document()
+        self.assertNotIn("specification_ref", document)
         self.assertIs(validate_cw(document), document)
 
     def test_CW_INGRESS_002_duplicate_identity_is_rejected(self):
@@ -49,22 +50,21 @@ class CICSharedCWIngressTests(unittest.TestCase):
         with self.assertRaisesRegex(CWValidationError, "duplicate canonical identity"):
             validate_cw(document)
 
-    def test_CW_INGRESS_003_dangling_link_is_rejected(self):
+    def test_CW_INGRESS_003_dangling_link_is_not_semantically_judged_here(self):
         document = _valid_document()
         document["entities"][0]["properties"].append({
-            "id": "LINK_BAD",
+            "id": "LINK_UNRESOLVED",
             "property_type_ref": "link",
-            "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+            "ruleset_ref": "RULESET_LINK",
             "status": "unlocked",
             "value": {
                 "link_type_ref": "dependency",
-                "parent_ref": "FILE::missing.py",
-                "child_ref": "FILE::a.py",
+                "parent_ref": "#FILE:missing",
+                "child_ref": "#FILE:a",
                 "properties": {},
             },
         })
-        with self.assertRaisesRegex(CWValidationError, "dangling parent_ref"):
-            validate_cw(document)
+        self.assertIs(validate_cw(document), document)
 
     def test_CW_INGRESS_004_folder_input_uses_model_cw_only(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -73,11 +73,10 @@ class CICSharedCWIngressTests(unittest.TestCase):
             document = ingest_cw(root)
             self.assertEqual(document["identity"]["id"], "TEST_CW")
 
-    def test_CW_INGRESS_005_invalid_property_type_is_rejected(self):
+    def test_CW_INGRESS_005_unknown_property_type_is_left_for_selected_specification(self):
         document = _valid_document()
         document["entities"][0]["properties"][0]["property_type_ref"] = "mystery"
-        with self.assertRaisesRegex(CWValidationError, "unsupported property_type_ref"):
-            validate_cw(document)
+        self.assertIs(validate_cw(document), document)
 
     def test_CW_INGRESS_006_valid_cw_content_in_json_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
