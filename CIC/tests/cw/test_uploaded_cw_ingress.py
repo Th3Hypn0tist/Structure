@@ -19,10 +19,11 @@ class CICUploadedCWIngressTests(unittest.TestCase):
         files = [{"path": "model.cw", "content": json.dumps(manifest)}]
         for item in ir_files:
             entity_ref = item["canonical_file_ref"]
-            files.append({
-                "path": item["cw_shard_path"],
-                "content": json.dumps(_shard_document(bundle.cw, entities[entity_ref])),
-            })
+            shard = _shard_document(bundle.cw, entities[entity_ref])
+            self.assertEqual(shard["id"], entity_ref)
+            self.assertNotIn("format", shard)
+            self.assertNotIn("entities", shard)
+            files.append({"path": item["cw_shard_path"], "content": json.dumps(shard)})
         return files, bundle.cw
 
     def test_CW_UPLOAD_001_sharded_upload_assembles_one_model(self):
@@ -41,7 +42,7 @@ class CICUploadedCWIngressTests(unittest.TestCase):
     def test_CW_UPLOAD_003_non_cw_artifact_is_rejected_at_ingress(self):
         files, _ = self._files()
         files.append({"path": "import.ir.json", "content": "{}"})
-        with self.assertRaisesRegex(CWValidationError, "only \\.cw CW artifacts"):
+        with self.assertRaisesRegex(CWValidationError, "accepts only \\.cw artifacts"):
             ingest_cw_files(files)
 
     def test_CW_UPLOAD_004_missing_shard_is_rejected(self):
@@ -55,12 +56,16 @@ class CICUploadedCWIngressTests(unittest.TestCase):
         with self.assertRaisesRegex(CWValidationError, "outside the manifest closure"):
             ingest_cw_files(files)
 
-    def test_CW_UPLOAD_006_source_suffixed_shard_path_is_rejected(self):
+    def test_CW_UPLOAD_006_contract_wrapped_shard_is_rejected(self):
         files, _ = self._files()
-        manifest = json.loads(files[0]["content"])
-        manifest["shards"][0]["artifact_ref"] += ".py.cw"
-        files[0]["content"] = json.dumps(manifest)
-        with self.assertRaisesRegex(CWValidationError, "must match canonical #FILE identity exactly"):
+        direct = json.loads(files[1]["content"])
+        wrapped = {
+            "format": {"contract_format": "CANONICAL_CONTRACT", "format_version": "2.1"},
+            "identity": {"id": "WRAPPER"},
+            "entities": [direct],
+        }
+        files[1]["content"] = json.dumps(wrapped)
+        with self.assertRaisesRegex(CWValidationError, "direct canonical Entity"):
             ingest_cw_files(files)
 
 
