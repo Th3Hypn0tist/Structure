@@ -78,26 +78,37 @@ class CICSharedCWIngressTests(unittest.TestCase):
         document["entities"][0]["properties"][0]["property_type_ref"] = "mystery"
         self.assertIs(validate_cw(document), document)
 
-    def test_CW_INGRESS_006_valid_cw_content_in_json_file_is_rejected(self):
+    def test_CW_INGRESS_006_monolithic_cw_json_name_is_accepted(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "model.cw.json"
             path.write_text(json.dumps(_valid_document()), encoding="utf-8")
-            with self.assertRaisesRegex(CWValidationError, r"must use \.cw extension"):
-                ingest_cw(path)
+            document = ingest_cw(path)
+            self.assertEqual(document["identity"]["id"], "TEST_CW")
 
-    def test_CW_INGRESS_007_generic_json_is_never_a_cw_ingress(self):
+    def test_CW_INGRESS_007_arbitrary_json_name_is_accepted_when_content_is_monolithic_cw(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "whatever.json"
             path.write_text(json.dumps(_valid_document()), encoding="utf-8")
-            with self.assertRaisesRegex(CWValidationError, r"must use \.cw extension"):
-                ingest_cw(path)
+            document = ingest_cw(path)
+            self.assertEqual(document["entities"][0]["id"], "#FILE:a")
 
-    def test_CW_INGRESS_008_folder_does_not_fallback_to_legacy_json_name(self):
+    def test_CW_INGRESS_008_folder_does_not_use_json_as_sharded_entrypoint(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "model.cw.json").write_text(json.dumps(_valid_document()), encoding="utf-8")
+            (root / "model.json").write_text(json.dumps(_valid_document()), encoding="utf-8")
             with self.assertRaisesRegex(CWValidationError, "CW input not found"):
                 ingest_cw(root)
+
+    def test_CW_INGRESS_009_json_cannot_declare_shards(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "model.json"
+            document = _valid_document()
+            document["entities"] = []
+            document["shards"] = [{"entity_ref": "#FILE:a", "artifact_ref": "FILE/a.cw"}]
+            path.write_text(json.dumps(document), encoding="utf-8")
+            with self.assertRaisesRegex(CWValidationError, "monolithic-only"):
+                ingest_cw(path)
 
 
 if __name__ == "__main__":
