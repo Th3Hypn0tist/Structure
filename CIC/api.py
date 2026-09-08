@@ -124,8 +124,7 @@ def _function_properties(file_record: dict[str, Any], symbols: list[dict[str, An
                     "returns_annotation": symbol.get("returns_annotation"),
                     "decorators": symbol.get("decorators", []),
                     "span": symbol.get("span"),
-                    "decomposition_state": "none",
-                    "logic": {},
+                    "decomposition_state": symbol.get("decomposition_state", "none"),
                 },
             },
         })
@@ -179,9 +178,10 @@ def _file_entity(file_record: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": file_ref,
         "name": PurePosixPath(key).name,
-        "entity_type_ref": "generic",
+        "entity_type_ref": "code",
         "status": "unlocked",
         "properties": properties,
+        "required_links": [],
     }
 
 
