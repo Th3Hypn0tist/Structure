@@ -39,7 +39,7 @@ class CICUploadedCWIngressTests(unittest.TestCase):
         document = ingest_cw_files(wrapped)
         self.assertEqual(document["entities"], expected["entities"])
 
-    def test_CW_UPLOAD_003_non_cw_artifact_is_rejected_at_ingress(self):
+    def test_CW_UPLOAD_003_json_is_rejected_inside_sharded_upload(self):
         files, _ = self._files()
         files.append({"path": "import.ir.json", "content": "{}"})
         with self.assertRaisesRegex(CWValidationError, "accepts only \\.cw artifacts"):
@@ -67,6 +67,17 @@ class CICUploadedCWIngressTests(unittest.TestCase):
         files[1]["content"] = json.dumps(wrapped)
         with self.assertRaisesRegex(CWValidationError, "direct canonical Entity"):
             ingest_cw_files(files)
+
+    def test_CW_UPLOAD_007_single_monolithic_json_is_accepted(self):
+        bundle = import_files([{"path": "app.py", "content": "VALUE = 1\n"}])
+        document = ingest_cw_files([{"path": "ai-service-output.json", "content": json.dumps(bundle.cw)}])
+        self.assertEqual(document, bundle.cw)
+
+    def test_CW_UPLOAD_008_json_manifest_is_rejected_even_when_shards_are_declared(self):
+        files, _ = self._files()
+        manifest = json.loads(files[0]["content"])
+        with self.assertRaisesRegex(CWValidationError, "monolithic-only"):
+            ingest_cw_files([{"path": "model.json", "content": json.dumps(manifest)}])
 
 
 if __name__ == "__main__":
