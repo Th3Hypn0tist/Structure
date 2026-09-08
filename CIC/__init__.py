@@ -1,5 +1,4 @@
 from .api import ImportBundle, ImportResult, import_files, import_folder
-from .binding import CWBindingError, bind_specification, is_specification_bound
 from .cw import (
     CWValidationError,
     file_refs,
@@ -19,9 +18,6 @@ __all__ = [
     "ImportResult",
     "import_files",
     "import_folder",
-    "CWBindingError",
-    "bind_specification",
-    "is_specification_bound",
     "CWValidationError",
     "load_cw",
     "validate_cw",
