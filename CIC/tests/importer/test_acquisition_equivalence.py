@@ -44,8 +44,10 @@ class CICAcquisitionEquivalenceTests(unittest.TestCase):
             folder_cw = ingest_cw(output)
             folder_ir = json.loads(folder_result.ir_path.read_text(encoding="utf-8"))
 
+        self.assertNotIn("specification_ref", direct.cw)
+        self.assertNotIn("specification_ref", manifest)
         self.assertEqual(manifest["entities"], [])
-        self.assertEqual(manifest["serialization"]["mode"], "cw_file_shards")
+        self.assertEqual(manifest["serialization"]["mode"], "cw_entity_shards")
         self.assertEqual(
             manifest["shards"],
             [
@@ -55,7 +57,6 @@ class CICAcquisitionEquivalenceTests(unittest.TestCase):
         )
         self.assertEqual(folder_cw["entities"], direct.cw["entities"])
         self.assertEqual(folder_cw["identity"], direct.cw["identity"])
-        self.assertEqual(folder_cw["specification_ref"], direct.cw["specification_ref"])
         self.assertEqual(folder_ir["files"], direct.ir["files"])
         self.assertEqual(folder_ir["policy"], direct.ir["policy"])
         self.assertEqual(folder_result.files_imported, direct.files_imported)
@@ -71,6 +72,8 @@ class CICAcquisitionEquivalenceTests(unittest.TestCase):
     def test_CIC_IMPORT_003_windows_path_separator_is_normalized(self):
         bundle = import_files([{"path": "core\\helper.py", "content": "VALUE = 1\n"}])
         self.assertEqual(bundle.cw["entities"][0]["id"], "#FILE:core:helper")
+        self.assertEqual(bundle.cw["entities"][0]["entity_type_ref"], "code")
+        self.assertEqual(bundle.cw["entities"][0]["required_links"], [])
         self.assertEqual(bundle.ir["files"][0]["path"], "core/helper.py")
         self.assertEqual(bundle.ir["files"][0]["file_ref"], "FILE::core/helper.py")
         self.assertEqual(bundle.ir["files"][0]["cw_shard_path"], "FILE/core/helper.cw")
