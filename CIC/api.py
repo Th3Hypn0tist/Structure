@@ -81,51 +81,57 @@ def _transaction_paths(target: Path) -> tuple[Path, Path]:
     )
 
 
-def import_folder(code_folder, cw_folder, **kwargs):
-    """Create/update CW transactionally, validating before Node version stamping.
-
-    A normal create receives initial Node versions after representation/identity
-    validation. With force=True and an existing target, the previous valid CW is
-    retained until the replacement has imported, validated, reconciled and passed
-    reverse hash verification. Unchanged Nodes preserve their timestamp/hash.
-    """
-    target = Path(cw_folder).expanduser().resolve()
-    force = bool(kwargs.pop("force", False))
-
-    if not target.exists():
-        result = _legacy.import_folder(code_folder, target, force=False, **kwargs)
-        _finalize_created_shards(result.cw_folder)
-        return result
-
-    if not force:
-        return _legacy.import_folder(code_folder, target, force=False, **kwargs)
-    if not target.is_dir():
-        raise ValueError(f"CW output path exists and is not a directory: {target}")
-
-    previous = ingest_cw(target)
-    verify_cw_versions(previous)
-    staged, backup = _transaction_paths(target)
-    result = None
-    try:
-        result = _legacy.import_folder(code_folder, staged, force=False, **kwargs)
-        _finalize_updated_shards(staged, previous)
-
-        target.rename(backup)
-        try:
-            staged.rename(target)
-        except Exception:
-            backup.rename(target)
-            raise
-        shutil.rmtree(backup)
-    except Exception:
-        shutil.rmtree(staged, ignore_errors=True)
-        if backup.exists() and not target.exists():
-            backup.rename(target)
-        raise
-
+def _retarget_result(result, target: Path):
     return replace(
         result,
         cw_folder=target,
         cw_path=target / result.cw_path.relative_to(result.cw_folder),
         ir_path=target / result.ir_path.relative_to(result.cw_folder),
     )
+
+
+def import_folder(code_folder, cw_folder, **kwargs):
+    """Create/update CW transactionally, validating before Node version stamping.
+
+    The target directory becomes visible only after import, representation/identity
+    validation, version finalization and reverse hash verification all succeed.
+    With force=True, the previous valid CW remains authoritative until the staged
+    replacement has fully passed the same gate. Unchanged Nodes preserve their
+    timestamp/hash; changed and new Nodes receive new versions.
+    """
+    target = Path(cw_folder).expanduser().resolve()
+    force = bool(kwargs.pop("force", False))
+
+    if target.exists() and not force:
+        return _legacy.import_folder(code_folder, target, force=False, **kwargs)
+    if target.exists() and not target.is_dir():
+        raise ValueError(f"CW output path exists and is not a directory: {target}")
+
+    staged, backup = _transaction_paths(target)
+    previous = None
+    if target.exists():
+        previous = ingest_cw(target)
+        verify_cw_versions(previous)
+
+    result = None
+    try:
+        result = _legacy.import_folder(code_folder, staged, force=False, **kwargs)
+        if previous is None:
+            _finalize_created_shards(staged)
+            staged.rename(target)
+        else:
+            _finalize_updated_shards(staged, previous)
+            target.rename(backup)
+            try:
+                staged.rename(target)
+            except Exception:
+                backup.rename(target)
+                raise
+            shutil.rmtree(backup, ignore_errors=True)
+    except Exception:
+        shutil.rmtree(staged, ignore_errors=True)
+        if backup.exists() and not target.exists():
+            backup.rename(target)
+        raise
+
+    return _retarget_result(result, target)
