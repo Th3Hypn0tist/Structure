@@ -19,7 +19,11 @@ def _build_parser() -> argparse.ArgumentParser:
     import_cmd = sub.add_parser("import", help="import a code folder into a sharded CW folder")
     import_cmd.add_argument("code_folder")
     import_cmd.add_argument("cw_folder")
-    import_cmd.add_argument("--force", action="store_true", help="replace an existing CW output folder completely")
+    import_cmd.add_argument(
+        "--force",
+        action="store_true",
+        help="transactionally update an existing CW folder; unchanged Node versions are preserved",
+    )
 
     report_cmd = sub.add_parser("report", help="produce one comprehensive diagnostic report from a .cw document or CW folder")
     report_cmd.add_argument("cw_input")
