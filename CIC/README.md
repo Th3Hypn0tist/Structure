@@ -74,17 +74,37 @@ timestamp = YYYYMMDDhhmmss
 hash      = MD5 version checksum
 ```
 
-The version stamp MUST be applied only after the candidate CW has passed the applicable CIC CW validity gate. Invalid CW MUST NOT receive a new timestamp/hash version.
+The version stamp MUST be applied only after the candidate CW has passed the applicable CIC CW validity gate. For CIC import output this gate is the **unbound representation/identity closure**: valid serialization, model composition and unique canonical Entity/Property identity. It is deliberately not selected-specification semantic `READY`, because CIC does not select or bind a CCF + NodeTypes + Rulesets specification set during import.
+
+Specification binding and semantic validation remain later, explicit stages:
+
+```text
+source
+  ↓
+CIC import
+  ↓
+unbound canonical CW candidate
+  ↓
+representation / identity validity gate
+  ↓
+Node version finalize
+  ↓
+explicit specification binding
+  ↓
+CW semantic validator
+  ↓
+READY / UNREADY / INVALID_MODEL
+```
 
 Creation/update order:
 
 ```text
-build or update CW candidate
+build or update CW candidate in staging
         ↓
-validate CW
+validate unbound CW representation / identity
         ↓
 VALID ?
-  no  ─────────────► reject; do not version-stamp
+  no  ─────────────► reject staging; target remains unchanged
   yes
         ↓
 timestamp = current YYYYMMDDhhmmss
@@ -94,9 +114,11 @@ MD5 over the complete serialized Node in that state
         ↓
 hash = calculated MD5
         ↓
-write Node
+write staged Node
         ↓
 read back and verify checksum
+        ↓
+commit staged CW to target
 ```
 
 Checksum verification MUST reproduce the generation state exactly:
@@ -131,6 +153,8 @@ For an unchanged Node:
 ```text
 same id + same timestamp + same hash = same canonical Node version
 ```
+
+Create and force-update are transactional. CIC writes a staged CW first. The visible target folder is created or replaced only after composition, validity, version finalization and reverse checksum verification have all succeeded. A failed create leaves no partial target; a failed force-update leaves the previous valid CW untouched.
 
 This mechanism belongs to CIC's CW creation/update path. It does not make MD5 a semantic identity authority, and it does not replace the canonical Node `id`.
 
