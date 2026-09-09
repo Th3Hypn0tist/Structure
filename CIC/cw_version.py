@@ -12,11 +12,29 @@ from CIC.cw import CWValidationError, validate_cw
 
 TIMESTAMP_RE = re.compile(r"^\d{14}$")
 HASH_RE = re.compile(r"^[0-9a-f]{32}$")
+VERSION_FIELDS = frozenset({"timestamp", "hash"})
 
 
 def serialize_entity(entity: dict[str, Any]) -> str:
     """Serialize one direct CW Entity exactly like a CIC .cw shard."""
     return json.dumps(entity, indent=2, ensure_ascii=False) + "\n"
+
+
+def versionless_entity(entity: dict[str, Any]) -> dict[str, Any]:
+    """Return the Node payload used to decide whether a new version is required."""
+    candidate = copy.deepcopy(entity)
+    for field in VERSION_FIELDS:
+        candidate.pop(field, None)
+    return candidate
+
+
+def has_entity_version(entity: dict[str, Any]) -> bool:
+    return isinstance(entity.get("timestamp"), str) and isinstance(entity.get("hash"), str)
+
+
+def same_entity_payload(left: dict[str, Any], right: dict[str, Any]) -> bool:
+    """Compare canonical Node payloads without operational version metadata."""
+    return versionless_entity(left) == versionless_entity(right)
 
 
 def calculate_entity_hash(entity: dict[str, Any]) -> str:
@@ -51,6 +69,8 @@ def verify_entity_version(entity: dict[str, Any]) -> None:
     stored_hash = entity.get("hash")
     if timestamp is None and stored_hash is None:
         return
+    if timestamp is None or stored_hash is None:
+        raise CWValidationError(f"CW Entity {entity.get('id')!r} version stamp requires both timestamp and hash")
     if not isinstance(timestamp, str) or not TIMESTAMP_RE.fullmatch(timestamp):
         raise CWValidationError(f"CW Entity {entity.get('id')!r} timestamp must use YYYYMMDDhhmmss")
     if not isinstance(stored_hash, str) or not HASH_RE.fullmatch(stored_hash):
