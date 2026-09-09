@@ -18,7 +18,7 @@ For code imports, one accepted source file maps to one canonical `#FILE` identit
 
 Different derived topologies and abstractions may reference that same identity, but they must not create duplicate canonical truth.
 
-**One model. Many topologies. No duplicate truth.**
+**One truth. Many topologies. No duplicate truth.**
 
 ## Planned core responsibilities
 
@@ -59,6 +59,80 @@ CIC.import_folder(code_folder, cw_folder)
 There MUST NOT be a separate Structure importer implementation with independent parsing, extraction, resolution or CW mapping logic.
 
 The CLI, tests and Structure integration MUST exercise the same CIC import chain.
+
+## CW creation and update version stamping
+
+CIC owns the write/update discipline for CW artifacts it creates or updates.
+
+A CW Node version is represented by the stable canonical Node `id` together with a content-derived `hash`. The hash is a lightweight version checksum, not a security or authenticity mechanism.
+
+Each versioned Node carries:
+
+```text
+id        = stable canonical identity
+timestamp = YYYYMMDDhhmmss
+hash      = MD5 version checksum
+```
+
+The version stamp MUST be applied only after the candidate CW has passed the applicable CIC CW validity gate. Invalid CW MUST NOT receive a new timestamp/hash version.
+
+Creation/update order:
+
+```text
+build or update CW candidate
+        ↓
+validate CW
+        ↓
+VALID ?
+  no  ─────────────► reject; do not version-stamp
+  yes
+        ↓
+timestamp = current YYYYMMDDhhmmss
+hash = ""
+        ↓
+MD5 over the complete serialized Node in that state
+        ↓
+hash = calculated MD5
+        ↓
+write Node
+        ↓
+read back and verify checksum
+```
+
+Checksum verification MUST reproduce the generation state exactly:
+
+```text
+saved_hash = hash
+hash = ""
+calculated_hash = MD5(serialized Node)
+valid_version = calculated_hash == saved_hash
+```
+
+The `hash` field remains present with an empty string while the checksum is calculated. It is not removed from the Node before hashing.
+
+The timestamp is part of the hashed Node state. It provides chronological ordering between versions; the hash identifies the exact stamped version.
+
+A versioned reference is therefore conceptually:
+
+```text
+Node id + Node hash
+```
+
+A Node update MUST stamp only Nodes whose accepted canonical content changes. Re-running an importer over unchanged canonical content MUST NOT create a new Node version merely because the import was executed again.
+
+For a changed Node:
+
+```text
+same id + new timestamp + new hash = new version of the same canonical Node
+```
+
+For an unchanged Node:
+
+```text
+same id + same timestamp + same hash = same canonical Node version
+```
+
+This mechanism belongs to CIC's CW creation/update path. It does not make MD5 a semantic identity authority, and it does not replace the canonical Node `id`.
 
 ## Structure boundary
 
