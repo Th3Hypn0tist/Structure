@@ -144,6 +144,13 @@ class Handler(BaseHTTPRequestHandler):
                         entity_ref=payload.get("entity_ref"),
                     ),
                 })
+            if path == "/api/cw/mutate":
+                payload = self._body()
+                result = CW_EDITOR.mutate(
+                    source_id=payload.get("source_id"),
+                    mutations=payload.get("mutations"),
+                )
+                return self._json({"ok": True, **result})
             if path == "/api/cw/entity/rename":
                 payload = self._body()
                 result = CW_EDITOR.rename_entity(
