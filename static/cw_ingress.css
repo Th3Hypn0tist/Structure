@@ -1,0 +1,7 @@
+#cwIngressDialog{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:#05070bdb;backdrop-filter:blur(7px)}
+#cwIngressDialog[hidden]{display:none}
+#cwIngressDialog [data-ui="dialog-card"]{box-sizing:border-box;width:min(520px,calc(100vw - 48px));padding:16px;background:#0c111a;border:1px solid #39465a;border-radius:12px;box-shadow:0 25px 80px #000c}
+#cwIngressDialog [data-ui="dialog-card"] h3{margin:0 0 10px;font-size:16px;color:#eef2f7}
+#cwIngressDialog .popup-buttons{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:12px 0}
+#cwIngressDialog small{display:block;line-height:1.45}
+@media(max-width:680px){#cwIngressDialog .popup-buttons{grid-template-columns:1fr}}
