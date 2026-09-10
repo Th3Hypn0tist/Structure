@@ -43,10 +43,7 @@ class CICFileIdentityTests(unittest.TestCase):
         self.assertFalse((output / "FILE" / "app.py.cw").exists())
 
     def test_CW_FILE_TREE_002_distinct_canonical_paths_do_not_collapse(self):
-        cw, _, _ = self._import({
-            "a/common.py": "A = 1\n",
-            "b/common.py": "B = 2\n",
-        })
+        cw, _, _ = self._import({"a/common.py": "A = 1\n", "b/common.py": "B = 2\n"})
         refs = self._file_refs(cw)
         self.assertEqual(set(refs), {"#FILE:a:common", "#FILE:b:common"})
         self.assertEqual(len(refs), len(set(refs)))
@@ -84,10 +81,7 @@ class CICFileIdentityTests(unittest.TestCase):
         self.assertTrue((output / "FILE" / "notes.cw").is_file())
 
     def test_CW_FILE_TREE_010_excluded_dependency_directory_does_not_enter_tree(self):
-        cw, _, _ = self._import({
-            "app.py": "VALUE = 1\n",
-            "node_modules/pkg/index.js": "module.exports = 1;\n",
-        })
+        cw, _, _ = self._import({"app.py": "VALUE = 1\n", "node_modules/pkg/index.js": "module.exports = 1;\n"})
         self.assertEqual(self._file_refs(cw), ["#FILE:app"])
 
 

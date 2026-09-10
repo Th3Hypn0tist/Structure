@@ -348,6 +348,8 @@ def _prepare_output_folder(source_root: Path, output_root: Path, *, force: bool)
         raise ValueError("CW output folder must differ from code folder")
     if output_root in source_root.parents:
         raise ValueError(f"CW output folder cannot contain the code folder: {output_root}")
+    if source_root in output_root.parents:
+        raise ValueError(f"CW output folder cannot be inside the code folder: {output_root}")
 
     if output_root.exists():
         if not output_root.is_dir():
