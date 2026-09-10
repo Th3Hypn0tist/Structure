@@ -9,6 +9,7 @@ from typing import Any
 from CIC import ingest_cw_files
 from CIC.cw_version import stamp_entity_version, verify_entity_version
 from server.cw_projection import build_cw_projection
+from server.cw_surface_projection import apply_canonical_property_surfaces
 
 
 class CWEditorError(ValueError):
@@ -191,6 +192,11 @@ def _serialize_entity_version(document: dict[str, Any], entity: dict[str, Any], 
     raise CWEditorError(f"edited Entity disappeared from artifact: {entity.get('id')}")
 
 
+def _project(files: list[dict[str, str]], source_id: str) -> dict[str, Any]:
+    model = build_cw_projection(files, source_id=source_id)
+    return apply_canonical_property_surfaces(model, files)
+
+
 class CWEditorStore:
     """Transactional editor over mounted CW artifacts.
 
@@ -207,7 +213,7 @@ class CWEditorStore:
     def project(self, files: Any, *, source_id: str) -> dict[str, Any]:
         source_id = _source_key(source_id)
         candidate = _copy_files(files)
-        projection = build_cw_projection(candidate, source_id=source_id)
+        projection = _project(candidate, source_id)
         with self._lock:
             self._files_by_source[source_id] = candidate
         return projection
@@ -247,7 +253,7 @@ class CWEditorStore:
                 finalized = _serialize_entity_version(document, entity, direct)
                 candidate[index]["content"] = json.dumps(finalized, ensure_ascii=False, indent=2) + "\n"
 
-            projection = build_cw_projection(candidate, source_id=source_id)
+            projection = _project(candidate, source_id)
             self._files_by_source[source_id] = candidate
 
         return {"projection": projection}
