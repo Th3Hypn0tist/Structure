@@ -39,10 +39,17 @@ class CICProjectionDispatchBoundaryTests(unittest.TestCase):
         result = _validated_cw_correspondence_files([{"path": "model.cw", "content": content}])
         self.assertEqual(result[0]["content"], content)
 
+    def test_unbound_cw_is_valid_at_representation_boundary(self):
+        unbound = copy.deepcopy(VALID_CW)
+        unbound.pop("specification_ref")
+        content = json.dumps(unbound)
+        result = _validated_cw_correspondence_files([{"path": "model.cw", "content": content}])
+        self.assertEqual(result[0]["content"], content)
+
     def test_invalid_cw_is_rejected_before_correspondence(self):
         broken = copy.deepcopy(VALID_CW)
-        broken.pop("specification_ref")
-        with self.assertRaisesRegex(ValueError, "specification_ref"):
+        broken["entities"][0].pop("id")
+        with self.assertRaisesRegex(ValueError, "entity id"):
             _validated_cw_correspondence_files([{"path": "model.cw", "content": json.dumps(broken)}])
 
     def test_same_link_identity_and_semantics_deduplicates(self):
