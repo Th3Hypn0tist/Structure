@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server.abstractions import AbstractionLibrary
 from server.canonical_state import apply_canonical_state, extract_canonical_state
-from server.cw_projection import build_cw_projection
+from server.cw_editor import CWEditorStore
 from server.self_projection import build_structure_self_projection
 from server.specification import load_current_structure_contracts
 from server.test_runner import run_startup_suite
@@ -22,6 +22,7 @@ PORT = int(os.environ.get("STRUCTURE_PORT", "8765"))
 DISPLAY_HOST = "127.0.0.1" if HOST in {"0.0.0.0", "::"} else HOST
 STORE = WorkspaceStore(os.path.join(BASE_DIR, "workspace.json"))
 ABSTRACTIONS = AbstractionLibrary(os.path.join(BASE_DIR, "library", "abstractions"))
+CW_EDITOR = CWEditorStore()
 
 
 def current_contract_payload() -> dict:
@@ -129,11 +130,35 @@ class Handler(BaseHTTPRequestHandler):
                 payload = self._body()
                 return self._json({
                     "ok": True,
-                    "projection": build_cw_projection(
+                    "projection": CW_EDITOR.project(
                         payload.get("files"),
                         source_id=payload.get("source_id"),
                     ),
                 })
+            if path == "/api/cw/entity":
+                payload = self._body()
+                return self._json({
+                    "ok": True,
+                    "entity": CW_EDITOR.entity(
+                        source_id=payload.get("source_id"),
+                        entity_ref=payload.get("entity_ref"),
+                    ),
+                })
+            if path == "/api/cw/mutate":
+                payload = self._body()
+                result = CW_EDITOR.mutate(
+                    source_id=payload.get("source_id"),
+                    mutations=payload.get("mutations"),
+                )
+                return self._json({"ok": True, **result})
+            if path == "/api/cw/entity/rename":
+                payload = self._body()
+                result = CW_EDITOR.rename_entity(
+                    source_id=payload.get("source_id"),
+                    entity_ref=payload.get("entity_ref"),
+                    name=payload.get("name"),
+                )
+                return self._json({"ok": True, **result})
             if path == "/api/canonical-state":
                 current = STORE.load()
                 canonical_state = self._body()
