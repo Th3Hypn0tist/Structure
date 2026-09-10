@@ -1,24 +1,14 @@
 from __future__ import annotations
 
-import json
 import unittest
 
-from CIC import import_files
-from CIC.api import _manifest_document, _shard_document
+from cw_test_fixture import sharded_cw_upload
 from server.cw_projection import build_cw_projection
 
 
 class StructureCWOnlyProjectionTests(unittest.TestCase):
     def _upload(self):
-        bundle = import_files([
-            {"path": "pkg/service.py", "content": "def handle(value):\n    return value\n"},
-        ])
-        item = bundle.ir["files"][0]
-        entity = bundle.cw["entities"][0]
-        return [
-            {"path": "cw/model.cw", "content": json.dumps(_manifest_document(bundle.cw, [item]))},
-            {"path": f"cw/{item['cw_shard_path']}", "content": json.dumps(_shard_document(bundle.cw, entity))},
-        ]
+        return sharded_cw_upload()
 
     def test_STRUCTURE_CW_ONLY_001_projection_identity_is_canonical_file(self):
         model = build_cw_projection(self._upload(), source_id="dogfood")
