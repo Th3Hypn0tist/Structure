@@ -21,5 +21,6 @@ import './workspace_actions.js';
 import './structure_benchmark.js';
 import './benchmark_panel.js';
 import './cw_sources.js';
+import './cw_ingress_ui.js';
 import './cw_entity_editor.js';
 import './hierarchy_selector.js';
