@@ -35,6 +35,23 @@ def current_contract_payload() -> dict:
     }
 
 
+def current_hierarchy_registry(projection: dict) -> dict:
+    """Refresh the public hierarchy selector from the projection's actual topologies."""
+    projection["available_hierarchies"] = [
+        {
+            "hierarchy_id": hierarchy.get("hierarchy_id"),
+            "label": hierarchy.get("label") or hierarchy.get("hierarchy_id"),
+            "kind": hierarchy.get("kind"),
+            "relation_type_ref": hierarchy.get("relation_type_ref"),
+            "authority": hierarchy.get("authority"),
+            "default": bool(hierarchy.get("default")),
+        }
+        for hierarchy in projection.get("hierarchies", [])
+        if isinstance(hierarchy, dict) and hierarchy.get("hierarchy_id")
+    ]
+    return projection
+
+
 def safe_asset_path(root: str, relative_path: str) -> str:
     decoded = urllib.parse.unquote(relative_path).replace("\\", "/")
     if decoded.startswith("/"):
@@ -130,10 +147,10 @@ class Handler(BaseHTTPRequestHandler):
                 payload = self._body()
                 return self._json({
                     "ok": True,
-                    "projection": CW_EDITOR.project(
+                    "projection": current_hierarchy_registry(CW_EDITOR.project(
                         payload.get("files"),
                         source_id=payload.get("source_id"),
-                    ),
+                    )),
                 })
             if path == "/api/cw/entity":
                 payload = self._body()
@@ -150,6 +167,7 @@ class Handler(BaseHTTPRequestHandler):
                     source_id=payload.get("source_id"),
                     mutations=payload.get("mutations"),
                 )
+                result["projection"] = current_hierarchy_registry(result["projection"])
                 return self._json({"ok": True, **result})
             if path == "/api/cw/entity/rename":
                 payload = self._body()
@@ -158,6 +176,7 @@ class Handler(BaseHTTPRequestHandler):
                     entity_ref=payload.get("entity_ref"),
                     name=payload.get("name"),
                 )
+                result["projection"] = current_hierarchy_registry(result["projection"])
                 return self._json({"ok": True, **result})
             if path == "/api/canonical-state":
                 current = STORE.load()
