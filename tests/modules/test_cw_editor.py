@@ -1,29 +1,16 @@
 from __future__ import annotations
 
 import copy
-import json
 import unittest
 
-from CIC import import_files
-from CIC.api_legacy import _manifest_document, _shard_document
 from CIC.cw_version import verify_entity_version
 from server.cw_editor import CWEditorError, CWEditorStore
+from cw_test_fixture import sharded_cw_upload
 
 
 class StructureCWEditorTests(unittest.TestCase):
-    def _bundle(self):
-        return import_files([
-            {"path": "pkg/service.py", "content": "def handle(value):\n    return value\n"},
-        ])
-
     def _sharded_upload(self):
-        bundle = self._bundle()
-        item = bundle.ir["files"][0]
-        entity = bundle.cw["entities"][0]
-        return [
-            {"path": "cw/model.cw", "content": json.dumps(_manifest_document(bundle.cw, [item]))},
-            {"path": f"cw/{item['cw_shard_path']}", "content": json.dumps(_shard_document(bundle.cw, entity))},
-        ]
+        return sharded_cw_upload()
 
     def test_STRUCTURE_CW_EDITOR_001_entity_name_edit_is_transactional(self):
         store = CWEditorStore()
