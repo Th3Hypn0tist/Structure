@@ -49,15 +49,19 @@ def _parse(content: str, path: str) -> dict[str, Any]:
 
 
 def _manifest(files: list[dict[str, str]]) -> tuple[int, str, dict[str, Any]]:
+    if len(files) == 1:
+        path = files[0]["path"]
+        suffix = PurePosixPath(path).suffix.lower()
+        if suffix not in {".cw", ".json"}:
+            raise CWEditorError(f"monolithic CW must use .cw or .json: {path}")
+        return 0, path, _parse(files[0]["content"], path)
+
     matches = [
         index for index, item in enumerate(files)
         if PurePosixPath(item["path"]).name == "model.cw"
     ]
-    if len(files) == 1 and len(matches) == 1:
-        index = matches[0]
-        return index, files[index]["path"], _parse(files[index]["content"], files[index]["path"])
     if len(matches) != 1:
-        raise CWEditorError(f"CW editor requires exactly one model.cw; found {len(matches)}")
+        raise CWEditorError(f"sharded CW editor requires exactly one model.cw; found {len(matches)}")
     index = matches[0]
     return index, files[index]["path"], _parse(files[index]["content"], files[index]["path"])
 
@@ -237,7 +241,6 @@ class CWEditorStore:
                 raise CWEditorError(f"CW source is not mounted: {source_id}")
             candidate = copy.deepcopy(accepted)
 
-            # Mutations are sequential inside one candidate, but publication is atomic.
             for mutation in mutations:
                 index, document, entity, target, direct = _resolve_target(candidate, mutation["target_ref"])
                 _apply(target, mutation)
