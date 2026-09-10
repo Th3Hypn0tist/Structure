@@ -15,7 +15,10 @@ def _safe_source_id(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
         raise RepositoryProjectionError("CW projection requires non-empty source_id")
     source_id = value.strip()
-    if len(source_id) > 160 or any(character not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._:-" for character in source_id):
+    if len(source_id) > 160 or any(
+        character not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._:-"
+        for character in source_id
+    ):
         raise RepositoryProjectionError("CW source_id contains unsupported characters")
     return source_id
 
@@ -27,16 +30,6 @@ def _projection_id(source_id: str, kind: str, value: str) -> str:
 
 def _directory_ref(path: str) -> str:
     return f"DIR::{path}"
-
-
-def _data_value(entity: dict[str, Any], data_type_ref: str) -> Any:
-    for prop in entity.get("properties", []):
-        if not isinstance(prop, dict) or prop.get("property_type_ref") != "data":
-            continue
-        value = prop.get("value")
-        if isinstance(value, dict) and value.get("data_type_ref") == data_type_ref:
-            return value.get("value")
-    return None
 
 
 def _function_surfaces(entity: dict[str, Any]) -> list[dict[str, Any]]:
@@ -126,7 +119,10 @@ def _canonical_relation_records(cw: dict[str, Any]) -> list[dict[str, Any]]:
             link_type_ref = value.get("link_type_ref")
             parent_ref = value.get("parent_ref")
             child_ref = value.get("child_ref")
-            if not all(isinstance(item, str) and item for item in (property_id, link_type_ref, parent_ref, child_ref)):
+            if not all(
+                isinstance(item, str) and item
+                for item in (property_id, link_type_ref, parent_ref, child_ref)
+            ):
                 continue
             records.append({
                 "property_id": property_id,
@@ -156,7 +152,70 @@ def _directory_paths(file_paths: list[str]) -> list[str]:
         while str(parent) not in {"", "."}:
             directories.add(str(parent))
             parent = parent.parent
-    return sorted(directories, key=lambda value: (len(PurePosixPath(value).parts), value.lower()))
+    return sorted(
+        directories,
+        key=lambda value: (len(PurePosixPath(value).parts), value.lower()),
+    )
+
+
+def _entity_label(entity: dict[str, Any]) -> str:
+    name = entity.get("name")
+    if isinstance(name, str) and name.strip():
+        return name.strip()
+    return str(entity.get("id") or "Entity")
+
+
+def _canonical_entity_node(
+    source_id: str,
+    entity: dict[str, Any],
+    order: int,
+) -> dict[str, Any]:
+    ref = entity["id"]
+    is_file = ref.startswith("#FILE:")
+    source_path: str | None = None
+    label = _entity_label(entity)
+    structural_kind = "entity"
+    source_kind = "cw_entity"
+    properties: dict[str, Any] = {}
+    depth = 1
+
+    if is_file:
+        source_path = canonical_file_key_from_ref(ref)
+        label = PurePosixPath(source_path).name
+        structural_kind = "file"
+        source_kind = "cw_file_entity"
+        properties["canonical_file_ref"] = ref
+        depth = len(PurePosixPath(source_path).parts)
+
+    surfaces = _function_surfaces(entity)
+    event_surfaces = _event_surfaces(entity)
+    return {
+        "projection_id": _projection_id(source_id, "entity", ref),
+        "source_id": source_id,
+        "source_path": source_path,
+        "source_kind": source_kind,
+        "canonical_ref": ref,
+        "canonical_binding_ref": ref,
+        "canonical_binding_state": "CANONICAL",
+        "entity_id": ref,
+        "identity_ref": ref,
+        "label": label,
+        "structural_kind": structural_kind,
+        "semantic_status": "canonical",
+        "semantic_node": True,
+        "entity_type_ref": entity.get("entity_type_ref"),
+        "content_classification": ["cw"],
+        "properties": properties,
+        "function_surfaces": surfaces,
+        "function_candidates": [copy.deepcopy(surface) for surface in surfaces],
+        "event_surfaces": event_surfaces,
+        "cw_property_refs": [
+            prop.get("id")
+            for prop in entity.get("properties", [])
+            if isinstance(prop, dict)
+        ],
+        "layout_slot": {"group": 0, "depth": depth, "order": order},
+    }
 
 
 def _apply_cw_file_hierarchy(model: dict[str, Any]) -> dict[str, Any]:
@@ -164,17 +223,18 @@ def _apply_cw_file_hierarchy(model: dict[str, Any]) -> dict[str, Any]:
     file_nodes = {
         node["canonical_ref"]: node
         for node in model.get("nodes", [])
-        if isinstance(node, dict) and isinstance(node.get("canonical_ref"), str) and node["canonical_ref"].startswith("#FILE:")
+        if isinstance(node, dict)
+        and isinstance(node.get("canonical_ref"), str)
+        and node["canonical_ref"].startswith("#FILE:")
     }
-    file_paths = {
-        ref: canonical_file_key_from_ref(ref)
-        for ref in file_nodes
-    }
+    if not file_nodes:
+        return model
+
+    file_paths = {ref: canonical_file_key_from_ref(ref) for ref in file_nodes}
     directories = _directory_paths(list(file_paths.values()))
-    directory_nodes: dict[str, dict[str, Any]] = {}
 
     for order, directory in enumerate(directories):
-        node = {
+        model["nodes"].append({
             "projection_id": _projection_id(source_id, "directory", directory),
             "source_id": source_id,
             "source_path": directory,
@@ -187,10 +247,12 @@ def _apply_cw_file_hierarchy(model: dict[str, Any]) -> dict[str, Any]:
             "is_abstraction": True,
             "semantic_status": "structural",
             "semantic_node": False,
-            "layout_slot": {"group": 0, "depth": len(PurePosixPath(directory).parts) - 1, "order": order},
-        }
-        directory_nodes[directory] = node
-        model["nodes"].append(node)
+            "layout_slot": {
+                "group": 0,
+                "depth": len(PurePosixPath(directory).parts) - 1,
+                "order": order,
+            },
+        })
 
     memberships: list[dict[str, Any]] = []
     order = 0
@@ -209,7 +271,9 @@ def _apply_cw_file_hierarchy(model: dict[str, Any]) -> dict[str, Any]:
         parent = str(PurePosixPath(path).parent)
         node = file_nodes[ref]
         node["structural_ref"] = ref
-        node["directory_abstraction_ref"] = None if parent in {"", "."} else _directory_ref(parent)
+        node["directory_abstraction_ref"] = (
+            None if parent in {"", "."} else _directory_ref(parent)
+        )
         memberships.append({
             "membership_id": f"cw_structure::{ref}",
             "member_ref": ref,
@@ -233,7 +297,11 @@ def _apply_cw_file_hierarchy(model: dict[str, Any]) -> dict[str, Any]:
         if not source_projection_id or not target_projection_id:
             continue
         model["links"].append({
-            "projection_id": _projection_id(source_id, "directory-membership", f"{parent_ref}->{membership['member_ref']}"),
+            "projection_id": _projection_id(
+                source_id,
+                "directory-membership",
+                f"{parent_ref}->{membership['member_ref']}",
+            ),
             "source_id": source_id,
             "source_projection_id": source_projection_id,
             "target_projection_id": target_projection_id,
@@ -243,63 +311,126 @@ def _apply_cw_file_hierarchy(model: dict[str, Any]) -> dict[str, Any]:
             "semantic_status": "structural",
         })
 
-    model["hierarchies"] = [{
+    model.setdefault("hierarchies", []).append({
         "hierarchy_id": "cw_structure",
         "label": "CW Structure",
         "kind": "directory",
         "default": True,
         "authority": "derived_from_canonical_file_identity",
         "memberships": memberships,
-    }]
+    })
     model["active_hierarchy_id"] = "cw_structure"
     model["directory_hierarchy_id"] = "cw_structure"
     return model
 
 
-def build_cw_projection(files: Any, *, source_id: str) -> dict[str, Any]:
-    """Build Structure's view from CW only.
+def _apply_canonical_entity_hierarchy(model: dict[str, Any]) -> dict[str, Any]:
+    source_id = str(model["source_id"])
+    entity_nodes = [
+        node
+        for node in model.get("nodes", [])
+        if isinstance(node, dict)
+        and node.get("semantic_status") == "canonical"
+        and isinstance(node.get("canonical_ref"), str)
+    ]
+    if not entity_nodes:
+        return model
 
-    Structure never parses source code here. CIC or another producer must have
-    already converted any implementation into CW before this boundary.
+    root_ref = f"CW_ENTITIES::{source_id}"
+    root_projection_id = _projection_id(source_id, "entities-root", root_ref)
+    model["nodes"].append({
+        "projection_id": root_projection_id,
+        "source_id": source_id,
+        "source_path": None,
+        "source_kind": "cw_entity_root",
+        "canonical_ref": None,
+        "structural_ref": root_ref,
+        "label": "Entities",
+        "structural_kind": "abstraction",
+        "abstraction_kind": "canonical_entities",
+        "is_abstraction": True,
+        "semantic_status": "structural",
+        "semantic_node": False,
+        "layout_slot": {"group": 0, "depth": 0, "order": 0},
+    })
+
+    memberships: list[dict[str, Any]] = [{
+        "membership_id": f"cw_entities::{root_ref}",
+        "member_ref": root_ref,
+        "member_kind": "abstraction",
+        "parent_ref": None,
+        "order": 0,
+    }]
+    for order, node in enumerate(
+        sorted(entity_nodes, key=lambda item: item["canonical_ref"].lower()),
+        start=1,
+    ):
+        ref = node["canonical_ref"]
+        memberships.append({
+            "membership_id": f"cw_entities::{ref}",
+            "member_ref": ref,
+            "member_kind": "entity",
+            "parent_ref": root_ref,
+            "order": order,
+        })
+        model["links"].append({
+            "projection_id": _projection_id(
+                source_id, "entity-membership", f"{root_ref}->{ref}"
+            ),
+            "source_id": source_id,
+            "source_projection_id": root_projection_id,
+            "target_projection_id": node["projection_id"],
+            "link_kind": "hierarchy",
+            "hierarchy_id": "cw_entities",
+            "relation_type": "canonical_entity_member",
+            "semantic_status": "structural",
+        })
+
+    has_file_hierarchy = any(
+        isinstance(item, dict) and item.get("hierarchy_id") == "cw_structure"
+        for item in model.get("hierarchies", [])
+    )
+    model.setdefault("hierarchies", []).append({
+        "hierarchy_id": "cw_entities",
+        "label": "Canonical Entities",
+        "kind": "canonical_entities",
+        "default": not has_file_hierarchy,
+        "authority": "derived_from_canonical_entity_identity",
+        "memberships": memberships,
+    })
+    if not has_file_hierarchy:
+        model["active_hierarchy_id"] = "cw_entities"
+    return model
+
+
+def build_cw_projection(files: Any, *, source_id: str) -> dict[str, Any]:
+    """Build Structure's projection from canonical CW only.
+
+    Every canonical Entity is projected exactly once. #FILE identity contributes
+    an optional directory topology; it does not define which Entities exist.
     """
     source_id = _safe_source_id(source_id)
     cw = validate_cw(ingest_cw_files(files))
     relation_records = _canonical_relation_records(cw)
-    nodes: list[dict[str, Any]] = []
-    files_out: list[dict[str, Any]] = []
 
-    file_entities = [
-        entity for entity in cw.get("entities", [])
-        if isinstance(entity, dict) and isinstance(entity.get("id"), str) and entity["id"].startswith("#FILE:")
+    entities = [
+        entity
+        for entity in cw.get("entities", [])
+        if isinstance(entity, dict) and isinstance(entity.get("id"), str)
     ]
-    for order, entity in enumerate(sorted(file_entities, key=lambda item: item["id"].lower())):
+    entities = sorted(entities, key=lambda item: item["id"].lower())
+    nodes = [
+        _canonical_entity_node(source_id, entity, order)
+        for order, entity in enumerate(entities)
+    ]
+    file_entities = [entity for entity in entities if entity["id"].startswith("#FILE:")]
+
+    files_out: list[dict[str, Any]] = []
+    for entity in file_entities:
         ref = entity["id"]
         path = canonical_file_key_from_ref(ref)
         surfaces = _function_surfaces(entity)
         event_surfaces = _event_surfaces(entity)
-        node = {
-            "projection_id": _projection_id(source_id, "file", ref),
-            "source_id": source_id,
-            "source_path": path,
-            "source_kind": "cw_file_entity",
-            "canonical_ref": ref,
-            "canonical_binding_ref": ref,
-            "canonical_binding_state": "CANONICAL",
-            "entity_id": ref,
-            "identity_ref": ref,
-            "label": PurePosixPath(path).name,
-            "structural_kind": "file",
-            "semantic_status": "canonical",
-            "semantic_node": True,
-            "content_classification": ["cw"],
-            "properties": {"canonical_file_ref": ref},
-            "function_surfaces": surfaces,
-            "function_candidates": [copy.deepcopy(surface) for surface in surfaces],
-            "event_surfaces": event_surfaces,
-            "cw_property_refs": [prop.get("id") for prop in entity.get("properties", []) if isinstance(prop, dict)],
-            "layout_slot": {"group": 0, "depth": len(PurePosixPath(path).parts), "order": order},
-        }
-        nodes.append(node)
         files_out.append({
             "path": path,
             "source_kind": "cw_file_entity",
@@ -327,12 +458,14 @@ def build_cw_projection(files: Any, *, source_id: str) -> dict[str, Any]:
             "rebuildable": True,
             "canonical_semantic_authority": False,
             "source_id": source_id,
-            "file_refs": sorted(entity["id"] for entity in file_entities),
-            "canonical_file_refs": sorted(entity["id"] for entity in file_entities),
+            "entity_refs": [entity["id"] for entity in entities],
+            "file_refs": [entity["id"] for entity in file_entities],
+            "canonical_file_refs": [entity["id"] for entity in file_entities],
         },
         "files": files_out,
         "nodes": nodes,
         "links": [],
+        "hierarchies": [],
         "skipped": [],
         "derived_abstractions": [],
         "semantic_projections": [],
@@ -343,26 +476,29 @@ def build_cw_projection(files: Any, *, source_id: str) -> dict[str, Any]:
             "used": True,
             "identity_ref": cw.get("identity", {}).get("id"),
             "specification_ref": cw.get("specification_ref"),
-            "file_refs": sorted(entity["id"] for entity in file_entities),
+            "entity_refs": [entity["id"] for entity in entities],
+            "file_refs": [entity["id"] for entity in file_entities],
         },
         "projection_policy": {
             "structure_reads_only_cw": True,
             "source_code_ingress": False,
             "language_specific_semantics": False,
             "structure_tree_is_thin_cw_projection": True,
-            "canonical_file_identity_is_structure_identity": True,
+            "canonical_entity_identity_is_structure_identity": True,
+            "canonical_file_identity_is_optional_directory_topology": True,
         },
         "summary": {
             "loaded_files": len(file_entities),
-            "semantic_nodes": len(file_entities),
-            "projected_nodes": len(file_entities),
+            "semantic_nodes": len(entities),
+            "projected_nodes": len(entities),
             "function_properties": sum(len(node["function_surfaces"]) for node in nodes),
             "event_properties": sum(len(node["event_surfaces"]) for node in nodes),
             "canonical_relation_records": len(relation_records),
             "canonical_relation_records_resolved": len(relation_records),
             "canonical_relation_records_unresolved": 0,
-            "content_classification": {"cw": len(file_entities)},
+            "content_classification": {"cw": len(entities)},
         },
     }
     model = _apply_cw_file_hierarchy(model)
+    model = _apply_canonical_entity_hierarchy(model)
     return apply_relation_hierarchy_projection(model)
