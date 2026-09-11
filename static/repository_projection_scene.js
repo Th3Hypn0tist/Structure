@@ -1,6 +1,6 @@
 // Explicit StructureTree layout/navigation.
 // StructureTree is one tree. No relation hierarchy or semantic projection is
-// synthesized here; canonical Links may be drawn later as overlays.
+// synthesized here; canonical Links remain overlays over the same visible Nodes.
 import { ProjectionLanguage } from './projection_language.js';
 
 const DEFAULT_HIERARCHY_LEVEL_COUNT = 8;
@@ -277,7 +277,6 @@ function buildScene(model, groupOffset = 0) {
     }));
   const byId = new Set(nodes.map(node => node.projection_id));
   const links = (model.links || [])
-    .filter(linkVisibleInActiveHierarchy)
     .filter(link => byId.has(link.source_projection_id) && byId.has(link.target_projection_id));
   return {
     kind: 'repository_renderer_scene',
