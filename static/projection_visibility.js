@@ -57,6 +57,9 @@ function setEventVisible(visible, instance = null) {
 }
 function isProjectedLinkVisible(linkType, rulesetRef = null, instance = null) {
   void rulesetRef;
+  // Mounted source scenes are built before a concrete Projection instance reaches the renderer.
+  // Keep their links here; the renderer applies the owning instance's visibility state.
+  if (!instance) return true;
   if (linkType === 'hierarchy') return true;
   if (EVENT_LINK_TYPES.has(linkType)) return isEventVisible(instance);
   return isLinkTypeVisible(linkType, instance);
@@ -193,7 +196,16 @@ function detachControl(context) {
   const button = SDOM.button('Detach Projection', { title: 'Create a depth-1 Projection rooted at the selected Node' });
   button.disabled = !context?.node;
   button.onclick = () => {
-    workspaceSources()?.detachProjectionFromNode(context.node);
+    const parent = ensureProjectionState(context.instance);
+    const created = workspaceSources()?.detachProjectionFromNode(context.node);
+    if (created && parent) {
+      created.vertical_sort = parent.vertical_sort;
+      created.collapse_equal = parent.collapse_equal;
+      created.visibility = {
+        hidden_link_types: { ...parent.visibility.hidden_link_types },
+        events_visible: parent.visibility.events_visible,
+      };
+    }
     observedVisibilitySignature = '';
   };
   return button;
@@ -210,16 +222,7 @@ function visibilitySignature() {
   const context = activeProjectionContext();
   const instance = ensureProjectionState(context?.instance || null);
   if (!instance) return `workspace::${existingLinkTypes().join('|')}::events=${hasEvents() ? 1 : 0}`;
-  return [
-    instance.id,
-    instance.depth ?? 'all',
-    instance.vertical_sort,
-    instance.collapse_equal ? 'eq1' : 'eq0',
-    JSON.stringify(instance.visibility),
-    existingLinkTypes(instance).join('|'),
-    hasEvents(instance) ? 'events1' : 'events0',
-    state.activeProjectionId || '',
-  ].join('::');
+  return [instance.id, instance.depth ?? 'all', instance.vertical_sort, instance.collapse_equal ? 'eq1' : 'eq0', JSON.stringify(instance.visibility), existingLinkTypes(instance).join('|'), hasEvents(instance) ? 'events1' : 'events0', state.activeProjectionId || ''].join('::');
 }
 function renderProjectionControls(force = false) {
   if (!state.workspace) return;
@@ -235,10 +238,7 @@ function renderProjectionControls(force = false) {
   }
   const linkTypes = existingLinkTypes(instance);
   const eventsPresent = hasEvents(instance);
-  const controls = [
-    SDOM.h('div', { className: 'projection-panel-header' }, [depthControl(instance), detachControl(context)]),
-    equalControl(instance),
-  ];
+  const controls = [SDOM.h('div', { className: 'projection-panel-header' }, [depthControl(instance), detachControl(context)]), equalControl(instance)];
   if (linkTypes.length || eventsPresent) controls.push(masterVisibilityToggle(linkTypes, eventsPresent, instance));
   for (const linkType of linkTypes) controls.push(projectionRow(displayLinkType(linkType), linkType, isLinkTypeVisible(linkType, instance), swatchForLinkType(linkType), instance));
   if (eventsPresent) {
@@ -254,22 +254,9 @@ function syncEventRouteVisibility() {
 }
 
 const ProjectionVisibility = Object.freeze({
-  activeLinkProperties,
-  visibleEntityIds,
-  isLinkTypeVisible,
-  setLinkTypeVisible,
-  isProjectedLinkVisible,
-  isEventVisible,
-  setEventVisible,
-  existingLinkTypes,
-  hasEvents,
-  ensureProjectionState,
-  setVerticalSort,
-  setCollapseEqual,
-  renderControls: () => renderProjectionControls(true),
-  syncEventRouteVisibility,
-  resetEventProjection,
-  excludedLinkTypes: EVENT_LINK_TYPES,
+  activeLinkProperties, visibleEntityIds, isLinkTypeVisible, setLinkTypeVisible, isProjectedLinkVisible,
+  isEventVisible, setEventVisible, existingLinkTypes, hasEvents, ensureProjectionState, setVerticalSort, setCollapseEqual,
+  renderControls: () => renderProjectionControls(true), syncEventRouteVisibility, resetEventProjection, excludedLinkTypes: EVENT_LINK_TYPES,
 });
 registerService('projection', ProjectionVisibility);
 StructureRenderPipeline.addBeforeFrame('projection-visibility-refresh', () => renderProjectionControls(false), -70);
