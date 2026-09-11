@@ -26,12 +26,16 @@ REQUIRED_CONTRACT_SCOPES = (
 
 PINNED_BASELINE = {
     "ccf": "CANONICAL_CONTRACT_FORMAT@2.4.3",
-    "cw_nodetypes": "CW_NODETYPES@1.15.1",
-    "cw_rulesets": "CW_RULESETS@3.11.1",
+    "cw_nodetypes": "CW_NODETYPES@1.18.0",
+    "cw_rulesets": "CW_RULESETS@3.14.0",
     "format_version": "2.1",
 }
 
 IMMUTABLE_GITHUB_REF = re.compile(r"^github:Th3Hypn0tist/Structure@([0-9a-f]{40}):(.+)$")
+SPECIFICATION_SET_PATH = re.compile(
+    r"^spec/canonical/Structure_CW_Specification_Set_v[0-9]+\.[0-9]+\.[0-9]+\.json$"
+)
+IMMUTABLE_BLOB_SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -63,16 +67,19 @@ def _split_artifact_ref(value: Any, field: str) -> tuple[str, str]:
     return identity, version
 
 
-def _validate_specification_ref(value: Any, specification_filename: str) -> str:
+def _validate_specification_ref(value: Any, specification_filename: str | None = None) -> str:
     if not isinstance(value, str):
         raise ValueError("current Structure contract requires specification_ref")
     match = IMMUTABLE_GITHUB_REF.fullmatch(value)
     if not match:
         raise ValueError("specification_ref must pin Structure to an immutable 40-character commit SHA")
     path = match.group(2)
-    expected_path = f"spec/canonical/{specification_filename}"
-    if path != expected_path:
-        raise ValueError(f"specification_ref must resolve the indexed specification set {expected_path}; got {path}")
+    if not SPECIFICATION_SET_PATH.fullmatch(path):
+        raise ValueError(f"specification_ref must resolve a locked Structure specification set; got {path}")
+    if specification_filename is not None:
+        expected_path = f"spec/canonical/{specification_filename}"
+        if path != expected_path:
+            raise ValueError(f"specification_ref must resolve the indexed specification set {expected_path}; got {path}")
     return value
 
 
@@ -140,8 +147,11 @@ def _validate_specification_set(specification_set: dict[str, Any], index: dict[s
             raise ValueError("specification set member requires id and version")
         if identity in actual_members:
             raise ValueError(f"duplicate specification set member: {identity}")
-        if member.get("same_identity_same_content") is not True:
-            raise ValueError(f"specification set member {identity} is not immutable")
+        member_declares_immutability = member.get("same_identity_same_content") is True
+        blob_sha = member.get("blob_sha")
+        member_pins_blob = isinstance(blob_sha, str) and IMMUTABLE_BLOB_SHA.fullmatch(blob_sha) is not None
+        if not member_declares_immutability and not member_pins_blob:
+            raise ValueError(f"specification set member {identity} is not immutably pinned")
         actual_members[identity] = version
     if actual_members != expected_members:
         raise ValueError(f"specification set members {actual_members} do not match pinned baseline {expected_members}")
@@ -157,6 +167,25 @@ def _validate_specification_set(specification_set: dict[str, Any], index: dict[s
         raise ValueError("validation dispatch must have immutable resolution")
 
 
+def _contract_migration_scopes(index: dict[str, Any]) -> tuple[set[str], set[str]]:
+    migration = index.get("migration")
+    contract_set = migration.get("contract_set") if isinstance(migration, dict) else None
+    if not isinstance(contract_set, dict):
+        return set(REQUIRED_CONTRACT_SCOPES), set()
+    updated = contract_set.get("updated_scopes")
+    unchanged = contract_set.get("unchanged_scopes")
+    if not isinstance(updated, list) or not isinstance(unchanged, list):
+        raise ValueError("Structure contract migration requires updated_scopes and unchanged_scopes arrays")
+    updated_set = {str(scope) for scope in updated}
+    unchanged_set = {str(scope) for scope in unchanged}
+    required = set(REQUIRED_CONTRACT_SCOPES)
+    if updated_set & unchanged_set:
+        raise ValueError("Structure contract migration scopes overlap")
+    if updated_set | unchanged_set != required:
+        raise ValueError("Structure contract migration scopes must partition current authority scopes")
+    return updated_set, unchanged_set
+
+
 def load_current_structure_contracts() -> dict[str, Any]:
     index = load_contract_index()
     authority = index["canonical_authority"]
@@ -164,7 +193,9 @@ def load_current_structure_contracts() -> dict[str, Any]:
     specification_set = _load_json(_indexed_file(specification_filename))
     _validate_specification_set(specification_set, index)
 
+    updated_scopes, _ = _contract_migration_scopes(index)
     contracts: dict[str, dict[str, Any]] = {}
+    contract_specification_refs: dict[str, str] = {}
     specification_ref: str | None = None
     seen_identity_ids: set[str] = set()
 
@@ -188,17 +219,24 @@ def load_current_structure_contracts() -> dict[str, Any]:
             raise ValueError(f"duplicate current Structure contract identity: {identity_id}")
         seen_identity_ids.add(identity_id)
 
-        current_ref = _validate_specification_ref(document.get("specification_ref"), specification_filename)
-        if specification_ref is None:
-            specification_ref = current_ref
-        elif current_ref != specification_ref:
-            raise ValueError("current Structure contracts do not share one specification_ref")
+        expected_specification = specification_filename if scope in updated_scopes else None
+        current_ref = _validate_specification_ref(document.get("specification_ref"), expected_specification)
+        contract_specification_refs[scope] = current_ref
+        if scope in updated_scopes:
+            if specification_ref is None:
+                specification_ref = current_ref
+            elif current_ref != specification_ref:
+                raise ValueError("updated Structure contracts do not share the indexed specification_ref")
         contracts[scope] = document
+
+    if specification_ref is None:
+        raise ValueError("current Structure contract set has no contract pinned to the indexed specification set")
 
     return {
         "index": index,
         "specification_set": specification_set,
         "specification_ref": specification_ref,
+        "contract_specification_refs": contract_specification_refs,
         "contracts": contracts,
     }
 
