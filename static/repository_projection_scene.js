@@ -261,6 +261,37 @@ function projectionPosition(node, groupOffset = 0, model = null, positions = nul
 }
 function linkVisibleInActiveHierarchy(link) { return link?.link_kind === 'structure_tree'; }
 
+function canonicalRelationOverlayLinks(model, nodes) {
+  const endpointOwner = new Map();
+  for (const node of nodes) {
+    const ownerRef = node.canonical_ref || node.identity_ref || node.canonical_binding_ref || null;
+    if (!ownerRef) continue;
+    endpointOwner.set(ownerRef, node.projection_id);
+    for (const propertyRef of node.cw_property_refs || []) {
+      if (typeof propertyRef === 'string' && propertyRef) endpointOwner.set(propertyRef, node.projection_id);
+    }
+  }
+  const overlays = [];
+  for (const record of model.canonical_relation_records || []) {
+    const sourceProjectionId = endpointOwner.get(record.parent_ref);
+    const targetProjectionId = endpointOwner.get(record.child_ref);
+    if (!sourceProjectionId || !targetProjectionId) continue;
+    overlays.push({
+      projection_id: `canonical-link:${record.property_id}`,
+      source_id: model.source_id,
+      source_projection_id: sourceProjectionId,
+      target_projection_id: targetProjectionId,
+      link_kind: record.link_type_ref,
+      ruleset_ref: record.ruleset_ref || null,
+      canonical_property_ref: record.property_id,
+      canonical_relation: true,
+      semantic_status: record.semantic_status || 'canonical',
+      authority: 'canonical',
+    });
+  }
+  return overlays;
+}
+
 function buildScene(model, groupOffset = 0) {
   if (!model || model.kind !== 'repository_projection_model') throw new Error('repository scene requires repository_projection_model');
   if (model.active_hierarchy_id !== 'structure_tree') throw new Error('Structure currently renders only StructureTree');
@@ -276,8 +307,9 @@ function buildScene(model, groupOffset = 0) {
       half_size: [...halfSize],
     }));
   const byId = new Set(nodes.map(node => node.projection_id));
-  const links = (model.links || [])
+  const structuralLinks = (model.links || [])
     .filter(link => byId.has(link.source_projection_id) && byId.has(link.target_projection_id));
+  const links = [...structuralLinks, ...canonicalRelationOverlayLinks(model, nodes)];
   return {
     kind: 'repository_renderer_scene',
     source_id: model.source_id,
@@ -296,6 +328,7 @@ export const RepositoryProjectionScene = Object.freeze({
   slotPosition,
   projectionPosition,
   linkVisibleInActiveHierarchy,
+  canonicalRelationOverlayLinks,
   hierarchyDefinitions,
   hierarchyIndex,
   hierarchyView,
