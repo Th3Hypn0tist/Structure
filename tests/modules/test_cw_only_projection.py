@@ -23,24 +23,46 @@ class StructureCWOnlyProjectionTests(unittest.TestCase):
         semantic_nodes = [node for node in model["nodes"] if node.get("semantic_node")]
         self.assertEqual(len(semantic_nodes), 1)
         self.assertEqual(len(semantic_nodes[0]["function_surfaces"]), 1)
-        self.assertTrue(semantic_nodes[0]["function_surfaces"][0]["function_property_ref"].startswith("FUNCTION::#FILE:pkg:service::"))
+        self.assertTrue(
+            semantic_nodes[0]["function_surfaces"][0]["function_property_ref"].startswith(
+                "FUNCTION::#FILE:pkg:service::"
+            )
+        )
 
     def test_STRUCTURE_CW_ONLY_003_structuretree_is_thin_cw_projection(self):
         model = build_cw_projection(self._upload(), source_id="dogfood")
         self.assertEqual(model["adapter"], "cw-only")
         self.assertEqual(model["structure_tree"]["file_refs"], ["#FILE:pkg:service"])
         self.assertTrue(model["projection_policy"]["structure_reads_only_cw"])
+        self.assertTrue(model["projection_policy"]["structure_tree_is_only_projection"])
+        self.assertTrue(model["projection_policy"]["canonical_links_are_not_hierarchies"])
         self.assertFalse(model["projection_policy"]["source_code_ingress"])
         self.assertEqual(model["implementation_dependency_evidence"], [])
         self.assertEqual(model["implementation_function_call_evidence"], [])
 
-    def test_STRUCTURE_CW_ONLY_004_directory_topology_comes_from_canonical_file_path(self):
+    def test_STRUCTURE_CW_ONLY_004_single_structuretree_contains_root_family_directory_and_node(self):
         model = build_cw_projection(self._upload(), source_id="dogfood")
-        hierarchy = next(item for item in model["hierarchies"] if item["hierarchy_id"] == "cw_structure")
+        self.assertEqual(model["active_hierarchy_id"], "structure_tree")
+        self.assertEqual(len(model["hierarchies"]), 1)
+        hierarchy = model["hierarchies"][0]
+        self.assertEqual(hierarchy["hierarchy_id"], "structure_tree")
+
         refs = {item["member_ref"] for item in hierarchy["memberships"]}
-        self.assertIn("DIR::pkg", refs)
+        self.assertIn(model["structure_tree"]["root_ref"], refs)
+        self.assertIn("ST_FAMILY::#FILE", refs)
+        self.assertIn("ST_DIR::#FILE::pkg", refs)
         self.assertIn("#FILE:pkg:service", refs)
         self.assertFalse(any(".py" in ref for ref in refs))
+
+        structure_links = [link for link in model["links"] if link.get("link_kind") == "structure_tree"]
+        self.assertTrue(structure_links)
+        self.assertTrue(all(link.get("semantic_status") == "structural" for link in structure_links))
+
+    def test_STRUCTURE_CW_ONLY_005_identity_families_are_branches_not_alternate_hierarchies(self):
+        model = build_cw_projection(self._upload(), source_id="dogfood")
+        roots = model["structure_tree"]["identity_family_roots"]
+        self.assertEqual(set(roots), {"#FILE", "#ABS", "#DOC", "#CTRCT"})
+        self.assertEqual({item["hierarchy_id"] for item in model["hierarchies"]}, {"structure_tree"})
 
 
 if __name__ == "__main__":
