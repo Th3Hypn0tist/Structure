@@ -25,11 +25,11 @@ class ContractApiTests(unittest.TestCase):
                 "pipeline",
             },
         )
-        self.assertEqual(payload["index"]["version"], "1.12.0")
+        self.assertEqual(payload["index"]["version"], "1.13.0")
         self.assertEqual(payload["contracts"]["application_architecture"]["identity"]["version"], "1.4.0")
-        self.assertEqual(payload["contracts"]["interaction"]["identity"]["version"], "1.5.0")
-        self.assertEqual(payload["contracts"]["projection"]["identity"]["version"], "1.6.0")
-        self.assertEqual(payload["contracts"]["runtime_view"]["identity"]["version"], "1.5.0")
+        self.assertEqual(payload["contracts"]["interaction"]["identity"]["version"], "1.6.0")
+        self.assertEqual(payload["contracts"]["projection"]["identity"]["version"], "1.7.0")
+        self.assertEqual(payload["contracts"]["runtime_view"]["identity"]["version"], "1.6.0")
         self.assertEqual(payload["contracts"]["reader"]["identity"]["version"], "1.7.0")
         self.assertEqual(payload["contracts"]["code_import"]["identity"]["version"], "1.0.0")
         self.assertEqual(payload["contracts"]["cw_sharding"]["identity"]["version"], "1.0.0")
@@ -38,7 +38,7 @@ class ContractApiTests(unittest.TestCase):
         self.assertEqual(payload["contracts"]["implementation_correspondence"]["identity"]["version"], "1.3.0")
         self.assertEqual(payload["contracts"]["structuretree_comparison"]["identity"]["version"], "1.0.0")
         self.assertEqual(payload["contracts"]["pipeline"]["identity"]["version"], "1.0.0")
-        self.assertEqual(payload["specification_set"]["version"], "1.2.0")
+        self.assertEqual(payload["specification_set"]["version"], "1.3.0")
         self.assertEqual(
             payload["specification_ref"],
             payload["contracts"]["interaction"]["specification_ref"],
