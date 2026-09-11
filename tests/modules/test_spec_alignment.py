@@ -30,19 +30,28 @@ class SpecAlignmentTests(unittest.TestCase):
             members,
             {
                 "CANONICAL_CONTRACT_FORMAT": "2.4.3",
-                "CW_NODETYPES": "1.15.1",
-                "CW_RULESETS": "3.11.1",
+                "CW_NODETYPES": "1.18.0",
+                "CW_RULESETS": "3.14.0",
             },
         )
 
-    def test_all_current_contracts_share_one_immutable_specification_ref(self):
+    def test_updated_contracts_share_current_specification_ref_and_historical_contracts_remain_pinned(self):
         contracts = self.resolved["contracts"]
         self.assertEqual(set(contracts), set(REQUIRED_CONTRACT_SCOPES))
-        refs = {contract["specification_ref"] for contract in contracts.values()}
-        self.assertEqual(refs, {self.resolved["specification_ref"]})
+        refs = self.resolved["contract_specification_refs"]
+        index = self.resolved["index"]
+        updated = set(index["migration"]["contract_set"]["updated_scopes"]) & set(REQUIRED_CONTRACT_SCOPES)
+        unchanged = set(REQUIRED_CONTRACT_SCOPES) - updated
+        for scope in updated:
+            self.assertEqual(refs[scope], self.resolved["specification_ref"])
+        for scope in unchanged:
+            self.assertRegex(
+                refs[scope],
+                r"^github:Th3Hypn0tist/Structure@[0-9a-f]{40}:spec/canonical/Structure_CW_Specification_Set_v[0-9]+\.[0-9]+\.[0-9]+\.json$",
+            )
         self.assertRegex(
             self.resolved["specification_ref"],
-            r"^github:Th3Hypn0tist/Structure@[0-9a-f]{40}:spec/canonical/Structure_CW_Specification_Set_v1\.2\.0\.json$",
+            r"^github:Th3Hypn0tist/Structure@[0-9a-f]{40}:spec/canonical/Structure_CW_Specification_Set_v1\.3\.0\.json$",
         )
 
     def test_current_contracts_are_locked_ccf_2_1_artifacts(self):
