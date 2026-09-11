@@ -1,32 +1,65 @@
-// Generic projection visibility policy shared by authored and mounted CW projections.
+// Projection panel and visibility policy. Mounted CW Projection state is instance-local.
 import {
   SDOM, state, $, status, assertWorkspace, viewSettings, rulesetMap, colorSpaceMap,
   linkProperties, entityForCanonicalRef, registerService, maybeService, service,
 } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
+import { StructureRenderBatch } from './structure_render_batch.js';
 
 const EVENT_LINK_TYPES = new Set([
   'event_read', 'event_input', 'event_output', 'event_effect',
   'event_cause', 'event_condition', 'effect_target', 'event_handler',
 ]);
+const STRUCTURE_TREE_COLOR = 'rgb(14,31,61)';
 let observedVisibilitySignature = '';
 
-function projectionVisibilitySettings() { return viewSettings(); }
-function isLinkTypeVisible(linkType) { return !projectionVisibilitySettings().hidden_link_types[linkType]; }
-function setLinkTypeVisible(linkType, visible) {
-  const hidden = projectionVisibilitySettings().hidden_link_types;
-  if (visible) delete hidden[linkType];
-  else hidden[linkType] = true;
+function workspaceSources() { return service('workspaceSources', false); }
+function activeProjectionContext() { return state.workspace ? workspaceSources()?.activeProjectionContext() || null : null; }
+function activeProjectionInstance() { return activeProjectionContext()?.instance || null; }
+function ensureProjectionState(instance) {
+  if (!instance) return null;
+  if (!instance.visibility || typeof instance.visibility !== 'object') instance.visibility = {};
+  if (!instance.visibility.hidden_link_types || typeof instance.visibility.hidden_link_types !== 'object') instance.visibility.hidden_link_types = {};
+  if (typeof instance.visibility.events_visible !== 'boolean') instance.visibility.events_visible = true;
+  if (!instance.vertical_sort) instance.vertical_sort = 'structure_tree';
+  if (typeof instance.collapse_equal !== 'boolean') instance.collapse_equal = false;
+  return instance;
 }
-function isEventVisible() { return Boolean(projectionVisibilitySettings().event_routes_visible); }
-function setEventVisible(visible) {
-  projectionVisibilitySettings().event_routes_visible = Boolean(visible);
+function fallbackSettings() { return viewSettings(); }
+function resolvedInstance(instance = null) { return ensureProjectionState(instance || activeProjectionInstance()); }
+function isLinkTypeVisible(linkType, instance = null) {
+  const current = resolvedInstance(instance);
+  if (current) return !current.visibility.hidden_link_types[linkType];
+  return !fallbackSettings().hidden_link_types[linkType];
+}
+function setLinkTypeVisible(linkType, visible, instance = null) {
+  const current = resolvedInstance(instance);
+  if (current) {
+    if (visible) delete current.visibility.hidden_link_types[linkType];
+    else current.visibility.hidden_link_types[linkType] = true;
+    StructureRenderBatch.invalidate(`projection_visibility:${current.id}:${linkType}`);
+    return;
+  }
+  const hidden = fallbackSettings().hidden_link_types;
+  if (visible) delete hidden[linkType]; else hidden[linkType] = true;
+}
+function isEventVisible(instance = null) {
+  const current = resolvedInstance(instance);
+  return current ? current.visibility.events_visible : Boolean(fallbackSettings().event_routes_visible);
+}
+function setEventVisible(visible, instance = null) {
+  const current = resolvedInstance(instance);
+  if (current) {
+    current.visibility.events_visible = Boolean(visible);
+    StructureRenderBatch.invalidate(`projection_events:${current.id}`);
+  } else fallbackSettings().event_routes_visible = Boolean(visible);
   syncEventRouteVisibility();
 }
-function isProjectedLinkVisible(linkType) {
+function isProjectedLinkVisible(linkType, rulesetRef = null, instance = null) {
+  void rulesetRef;
   if (linkType === 'hierarchy') return true;
-  if (EVENT_LINK_TYPES.has(linkType)) return isEventVisible();
-  return isLinkTypeVisible(linkType);
+  if (EVENT_LINK_TYPES.has(linkType)) return isEventVisible(instance);
+  return isLinkTypeVisible(linkType, instance);
 }
 function activeLinkProperties() {
   const grouped = new Map();
@@ -36,47 +69,51 @@ function activeLinkProperties() {
     if (EVENT_LINK_TYPES.has(linkType)) {
       if (!isEventVisible()) continue;
     } else if (!isLinkTypeVisible(linkType)) continue;
-
     const parentEntity = entityForCanonicalRef(property.value.parent_ref);
     const childEntity = entityForCanonicalRef(property.value.child_ref);
     if (!parentEntity || !childEntity) throw new Error(`Link ${property.id} has unresolved visual endpoint`);
-
     const key = `${parentEntity.id}\u0000${childEntity.id}\u0000${linkType}`;
     if (!grouped.has(key)) grouped.set(key, item);
   }
   return [...grouped.values()];
 }
-function visibleEntityIds() {
-  return new Set(assertWorkspace().entities.map(entity => entity.id));
-}
+function visibleEntityIds() { return new Set(assertWorkspace().entities.map(entity => entity.id)); }
 function resetEventProjection() {
   maybeService('causal', 'clear');
   document.querySelectorAll('.event-button.pulse').forEach(button => button.classList.remove('pulse'));
   status('events reset');
 }
+function activeMountedModel() { return activeProjectionContext()?.model || null; }
 function mountedModels() {
-  const host = service('workspaceSources', false);
+  const host = workspaceSources();
   return host?.projections instanceof Map ? [...host.projections.values()] : [];
 }
-function existingLinkTypes() {
+function linkTypesFromModel(model) {
+  const types = new Set();
+  for (const record of model?.canonical_relation_records || []) {
+    const linkType = record?.link_type_ref;
+    if (typeof linkType === 'string' && linkType && !EVENT_LINK_TYPES.has(linkType)) types.add(linkType);
+  }
+  for (const link of model?.links || []) {
+    const linkType = link?.link_kind;
+    if (typeof linkType === 'string' && linkType && linkType !== 'hierarchy' && !EVENT_LINK_TYPES.has(linkType)) types.add(linkType);
+  }
+  return types;
+}
+function existingLinkTypes(instance = null) {
+  const current = resolvedInstance(instance);
+  if (current) return [...linkTypesFromModel(activeMountedModel())].sort((a, b) => a.localeCompare(b));
   const types = new Set();
   for (const { property } of linkProperties()) {
     const linkType = property?.value?.link_type_ref;
     if (typeof linkType === 'string' && linkType && !EVENT_LINK_TYPES.has(linkType)) types.add(linkType);
   }
-  for (const model of mountedModels()) {
-    for (const record of model?.canonical_relation_records || []) {
-      const linkType = record?.link_type_ref;
-      if (typeof linkType === 'string' && linkType && !EVENT_LINK_TYPES.has(linkType)) types.add(linkType);
-    }
-    for (const link of model?.links || []) {
-      const linkType = link?.link_kind;
-      if (typeof linkType === 'string' && linkType && linkType !== 'hierarchy' && !EVENT_LINK_TYPES.has(linkType)) types.add(linkType);
-    }
-  }
-  return [...types].sort((left, right) => left.localeCompare(right));
+  for (const model of mountedModels()) for (const linkType of linkTypesFromModel(model)) types.add(linkType);
+  return [...types].sort((a, b) => a.localeCompare(b));
 }
-function hasEvents() {
+function hasEvents(instance = null) {
+  const current = resolvedInstance(instance);
+  if (current) return (activeMountedModel()?.nodes || []).some(node => Array.isArray(node?.event_surfaces) && node.event_surfaces.length);
   if (assertWorkspace().entities.some(entity => entity.properties.some(property => property.property_type_ref === 'event'))) return true;
   return mountedModels().some(model => (model?.nodes || []).some(node => Array.isArray(node?.event_surfaces) && node.event_surfaces.length));
 }
@@ -88,48 +125,101 @@ function cssColor(rgb) {
   return `rgb(${rgb.map(value => Math.round(value * 255)).join(',')})`;
 }
 function swatchForLinkType(linkType) {
+  if (linkType === 'structure_tree') return STRUCTURE_TREE_COLOR;
   const ruleset = rulesetForLinkType(linkType);
   const colorSpace = ruleset ? colorSpaceMap().get(ruleset.color_space_ref) : null;
   return cssColor(colorSpace?.colors?.flow);
 }
 function displayLinkType(linkType) {
+  if (linkType === 'structure_tree') return 'StructureTree';
   const ruleset = rulesetForLinkType(linkType);
   return ruleset?.name || linkType.replaceAll('_', ' ').replace(/\b\w/g, match => match.toUpperCase());
 }
-function projectionToggle(label, checked, swatch, onChange) {
-  const checkbox = SDOM.input({ type: 'checkbox', checked, on: { change: () => onChange(checkbox.checked) } });
+function setVerticalSort(value, instance = null) {
+  const current = resolvedInstance(instance);
+  if (!current) return;
+  current.vertical_sort = value;
+  StructureRenderBatch.invalidate(`projection_vertical_sort:${current.id}:${value}`);
+}
+function setCollapseEqual(enabled, instance = null) {
+  const current = resolvedInstance(instance);
+  if (!current) return;
+  current.collapse_equal = Boolean(enabled);
+  StructureRenderBatch.invalidate(`projection_equal:${current.id}:${current.collapse_equal ? 'on' : 'off'}`);
+}
+function projectionRow(label, linkType, checked, swatch, instance, sortValue = linkType) {
+  const checkbox = SDOM.input({ type: 'checkbox', checked, on: { change: () => {
+    if (linkType === 'events') setEventVisible(checkbox.checked, instance);
+    else setLinkTypeVisible(linkType, checkbox.checked, instance);
+    renderProjectionControls(true);
+  } } });
   const marker = SDOM.vars(SDOM.h('span', { className: 'projection-toggle-marker' }), { 'projection-color': swatch });
-  return SDOM.h('label', { className: 'projection-toggle' }, [checkbox, marker, SDOM.h('span', { text: label })]);
+  const radio = SDOM.input({ type: 'radio', name: `verticalSort:${instance.id}`, checked: instance.vertical_sort === sortValue, on: { change: () => {
+    if (radio.checked) { setVerticalSort(sortValue, instance); renderProjectionControls(true); }
+  } } });
+  radio.title = 'Use this topology for Vertical Sort';
+  return SDOM.h('label', { className: 'projection-toggle projection-topology-row' }, [checkbox, marker, SDOM.h('span', { text: label }), radio]);
 }
-function setAllVisibility(linkTypes, eventsPresent, visible) {
-  for (const linkType of linkTypes) setLinkTypeVisible(linkType, visible);
-  if (eventsPresent) setEventVisible(visible);
+function setAllVisibility(linkTypes, eventsPresent, visible, instance) {
+  for (const linkType of linkTypes) setLinkTypeVisible(linkType, visible, instance);
+  if (eventsPresent) setEventVisible(visible, instance);
 }
-function masterVisibilityToggle(linkTypes, eventsPresent) {
-  const states = linkTypes.map(isLinkTypeVisible);
-  if (eventsPresent) states.push(isEventVisible());
+function masterVisibilityToggle(linkTypes, eventsPresent, instance) {
+  const states = linkTypes.map(type => isLinkTypeVisible(type, instance));
+  if (eventsPresent) states.push(isEventVisible(instance));
   const allVisible = states.length > 0 && states.every(Boolean);
   const anyVisible = states.some(Boolean);
-  const checkbox = SDOM.input({
-    type: 'checkbox',
-    checked: allVisible,
-    on: {
-      change: () => {
-        setAllVisibility(linkTypes, eventsPresent, checkbox.checked);
-        renderProjectionControls(true);
-      },
-    },
-  });
+  const checkbox = SDOM.input({ type: 'checkbox', checked: allVisible, on: { change: () => {
+    setAllVisibility(linkTypes, eventsPresent, checkbox.checked, instance);
+    renderProjectionControls(true);
+  } } });
   checkbox.indeterminate = anyVisible && !allVisible;
-  return SDOM.h('label', { className: 'projection-toggle projection-toggle-master' }, [
-    checkbox,
-    SDOM.h('span', { className: 'projection-toggle-marker' }),
-    SDOM.h('span', { text: 'All' }),
-  ]);
+  return SDOM.h('label', { className: 'projection-toggle projection-toggle-master' }, [checkbox, SDOM.h('span', { className: 'projection-toggle-marker' }), SDOM.h('span', { text: 'All' })]);
+}
+function depthControl(instance) {
+  const select = SDOM.select({ title: 'Projection depth from current root' });
+  for (const value of [1, 2, 3, 4, 5, 6, 8]) select.appendChild(SDOM.option(String(value), String(value)));
+  select.appendChild(SDOM.option('all', 'All'));
+  const depth = instance.depth === null ? 'all' : String(instance.depth);
+  if (![...select.options].some(option => option.value === depth)) select.appendChild(SDOM.option(depth, depth));
+  select.value = depth;
+  select.onchange = () => {
+    workspaceSources()?.setProjectionDepth(instance.id, select.value === 'all' ? null : Number(select.value));
+    observedVisibilitySignature = '';
+  };
+  return SDOM.h('label', { className: 'projection-panel-control' }, ['Depth ', select]);
+}
+function detachControl(context) {
+  const button = SDOM.button('Detach Projection', { title: 'Create a depth-1 Projection rooted at the selected Node' });
+  button.disabled = !context?.node;
+  button.onclick = () => {
+    workspaceSources()?.detachProjectionFromNode(context.node);
+    observedVisibilitySignature = '';
+  };
+  return button;
+}
+function equalControl(instance) {
+  const checkbox = SDOM.input({ type: 'checkbox', checked: Boolean(instance.collapse_equal), on: { change: () => {
+    setCollapseEqual(checkbox.checked, instance);
+    renderProjectionControls(true);
+  } } });
+  return SDOM.h('label', { className: 'projection-toggle projection-equal-toggle', title: 'Collapse only completely identical canonical Node identities across participating Projections' }, [checkbox, SDOM.h('span', { className: 'projection-toggle-marker' }), SDOM.h('strong', { text: '==' })]);
 }
 function visibilitySignature() {
   if (!state.workspace) return '';
-  return `${existingLinkTypes().join('|')}::events=${hasEvents() ? 1 : 0}`;
+  const context = activeProjectionContext();
+  const instance = ensureProjectionState(context?.instance || null);
+  if (!instance) return `workspace::${existingLinkTypes().join('|')}::events=${hasEvents() ? 1 : 0}`;
+  return [
+    instance.id,
+    instance.depth ?? 'all',
+    instance.vertical_sort,
+    instance.collapse_equal ? 'eq1' : 'eq0',
+    JSON.stringify(instance.visibility),
+    existingLinkTypes(instance).join('|'),
+    hasEvents(instance) ? 'events1' : 'events0',
+    state.activeProjectionId || '',
+  ].join('::');
 }
 function renderProjectionControls(force = false) {
   if (!state.workspace) return;
@@ -137,27 +227,26 @@ function renderProjectionControls(force = false) {
   if (!force && signature === observedVisibilitySignature) return;
   observedVisibilitySignature = signature;
   const root = $('#projectionControls');
-  const linkTypes = existingLinkTypes();
-  const eventsPresent = hasEvents();
-  const controls = linkTypes.map(linkType => projectionToggle(
-    displayLinkType(linkType),
-    isLinkTypeVisible(linkType),
-    swatchForLinkType(linkType),
-    visible => {
-      setLinkTypeVisible(linkType, visible);
-      renderProjectionControls(true);
-    },
-  ));
+  const context = activeProjectionContext();
+  const instance = ensureProjectionState(context?.instance || null);
+  if (!instance) {
+    SDOM.replace(root, SDOM.h('span', { className: 'muted', text: 'No active Projection' }));
+    return;
+  }
+  const linkTypes = existingLinkTypes(instance);
+  const eventsPresent = hasEvents(instance);
+  const controls = [
+    SDOM.h('div', { className: 'projection-panel-header' }, [depthControl(instance), detachControl(context)]),
+    equalControl(instance),
+  ];
+  if (linkTypes.length || eventsPresent) controls.push(masterVisibilityToggle(linkTypes, eventsPresent, instance));
+  for (const linkType of linkTypes) controls.push(projectionRow(displayLinkType(linkType), linkType, isLinkTypeVisible(linkType, instance), swatchForLinkType(linkType), instance));
   if (eventsPresent) {
     const eventRuleset = [...rulesetMap().values()].find(ruleset => ruleset.property_type_ref === 'link' && EVENT_LINK_TYPES.has(ruleset.link_type_ref));
     const eventSpace = eventRuleset ? colorSpaceMap().get(eventRuleset.color_space_ref) : null;
-    controls.push(projectionToggle('Events', isEventVisible(), cssColor(eventSpace?.colors?.flow), visible => {
-      setEventVisible(visible);
-      renderProjectionControls(true);
-    }));
+    controls.push(projectionRow('Events', 'events', isEventVisible(instance), cssColor(eventSpace?.colors?.flow), instance, 'events'));
   }
-  if (controls.length) controls.unshift(masterVisibilityToggle(linkTypes, eventsPresent));
-  SDOM.replace(root, controls.length ? controls : SDOM.h('span', { className: 'muted', text: 'No Links or Events' }));
+  SDOM.replace(root, controls);
 }
 function syncEventRouteVisibility() {
   if (!state.workspace) return;
@@ -174,6 +263,9 @@ const ProjectionVisibility = Object.freeze({
   setEventVisible,
   existingLinkTypes,
   hasEvents,
+  ensureProjectionState,
+  setVerticalSort,
+  setCollapseEqual,
   renderControls: () => renderProjectionControls(true),
   syncEventRouteVisibility,
   resetEventProjection,
