@@ -35,13 +35,15 @@ class DependencyProjectionOrientationTests(unittest.TestCase):
             },
         )
 
-    def test_structuretree_renderer_preserves_dependent_to_dependency_direction(self):
+    def test_structuretree_renderer_projects_dependency_flow_from_dependent_to_dependency(self):
         root = Path(__file__).resolve().parents[2]
         renderer = (root / "static" / "repository_projection_renderer.js").read_text(encoding="utf-8")
         direction = renderer.split("function projectedLinkDirection(link)", 1)[1].split("function resolvableSharedLink", 1)[0]
+        self.assertIn("linkType === 'dependency'", direction)
+        self.assertIn("sourceId: link.target_projection_id", direction)
+        self.assertIn("targetId: link.source_projection_id", direction)
         self.assertIn("sourceId: link.source_projection_id", direction)
         self.assertIn("targetId: link.target_projection_id", direction)
-        self.assertNotIn("sourceId: link.target_projection_id", direction)
 
         language = (root / "static" / "projection_language.js").read_text(encoding="utf-8")
         sockets = language.split("function typedSocketRows(nodes, links, linkDirection)", 1)[1].split("function structuralFlowRadius", 1)[0]
