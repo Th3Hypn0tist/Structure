@@ -1,0 +1,64 @@
+{
+  "id": "STRUCTURE_CW_SPECSET_2026_09_11_LOCK_4",
+  "name": "Structure CW Locked Specification Set 2026-09-11",
+  "type": "immutable_specification_set",
+  "version": "1.3.0",
+  "status": "locked",
+  "purpose": "Pin the immutable CW interpretation and validation closure used by current Structure contracts after adoption of canonical identity-family navigation and open relational topology semantics.",
+  "resolution": {
+    "same_identity_same_content": true,
+    "mutable_aliases_forbidden": true,
+    "moving_tags_forbidden": true,
+    "latest_current_active_forbidden": true,
+    "model": "immutable_artifact_identity_plus_version_with_host_enforced_same_identity_same_content"
+  },
+  "members": [
+    {
+      "id": "CANONICAL_CONTRACT_FORMAT",
+      "version": "2.4.3",
+      "blob_sha": "849eeb1bf4adcee9f866766d1931e57e8d6c02d9",
+      "role": "format_and_validation_contract",
+      "resolution_model": "immutable_artifact_identity_plus_version"
+    },
+    {
+      "id": "CW_NODETYPES",
+      "version": "1.18.0",
+      "blob_sha": "5d0b1ca371c947c91b5d865725e30f1288f0396f",
+      "role": "nodetype_registry",
+      "resolution_model": "immutable_artifact_identity_plus_version"
+    },
+    {
+      "id": "CW_RULESETS",
+      "version": "3.14.0",
+      "blob_sha": "16addf70dd62642d694ccd928579ebd224e88c6e",
+      "role": "ruleset_registry",
+      "resolution_model": "immutable_artifact_identity_plus_version"
+    }
+  ],
+  "validation_dispatch": {
+    "canonical_contract_format_version": "2.1",
+    "validation_contract_ref": "CANONICAL_CONTRACT_FORMAT@2.4.3",
+    "resolution_model": "immutable_artifact_identity_plus_version",
+    "same_dispatch_identity_same_contract_content": true
+  },
+  "compatibility": {
+    "format_version": "2.1",
+    "ccf_artifact": "CANONICAL_CONTRACT_FORMAT@2.4.3",
+    "nodetypes_artifact": "CW_NODETYPES@1.18.0",
+    "rulesets_artifact": "CW_RULESETS@3.14.0",
+    "structuretree_navigation_over_canonical_nodes": true,
+    "canonical_links_provide_relational_navigation": true,
+    "duplicate_truth": false
+  },
+  "supersedes_for_new_structure_contracts": "STRUCTURE_CW_SPECSET_2026_09_04_LOCK_3",
+  "migration_rule": "Historical locked Structure contracts retain their original specification_ref. New Structure contract versions explicitly adopt this set; no historical artifact is rewritten or reinterpreted.",
+  "invariants": [
+    "The same specification-set identity always denotes this exact transitive interpretation and evaluation closure.",
+    "Every member identity plus version resolves to immutable content.",
+    "No member or validation dispatch may be resolved through a mutable current, latest or active alias.",
+    "StructureTree is hierarchical navigation over canonical Nodes and never a second semantic authority.",
+    "Canonical Links provide relational navigation over the same canonical Nodes.",
+    "Identity-family prefixes and StructureTree paths never infer a missing NodeType.",
+    "One truth. Many topologies. No duplicate truth."
+  ]
+}
