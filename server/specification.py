@@ -176,13 +176,21 @@ def _contract_migration_scopes(index: dict[str, Any]) -> tuple[set[str], set[str
     unchanged = contract_set.get("unchanged_scopes")
     if not isinstance(updated, list) or not isinstance(unchanged, list):
         raise ValueError("Structure contract migration requires updated_scopes and unchanged_scopes arrays")
-    updated_set = {str(scope) for scope in updated}
-    unchanged_set = {str(scope) for scope in unchanged}
-    required = set(REQUIRED_CONTRACT_SCOPES)
-    if updated_set & unchanged_set:
+
+    raw_updated = {str(scope) for scope in updated}
+    raw_unchanged = {str(scope) for scope in unchanged}
+    allowed = set(REQUIRED_CONTRACT_SCOPES) | {"specification_set"}
+    unknown = (raw_updated | raw_unchanged) - allowed
+    if unknown:
+        raise ValueError(f"Structure contract migration contains unknown scopes: {sorted(unknown)}")
+    if raw_updated & raw_unchanged:
         raise ValueError("Structure contract migration scopes overlap")
+
+    required = set(REQUIRED_CONTRACT_SCOPES)
+    updated_set = raw_updated & required
+    unchanged_set = raw_unchanged & required
     if updated_set | unchanged_set != required:
-        raise ValueError("Structure contract migration scopes must partition current authority scopes")
+        raise ValueError("Structure contract migration scopes must partition current contract authority scopes")
     return updated_set, unchanged_set
 
 
