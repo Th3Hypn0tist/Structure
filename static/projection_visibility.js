@@ -230,6 +230,10 @@ function renderProjectionControls(force = false) {
   if (!force && signature === observedVisibilitySignature) return;
   observedVisibilitySignature = signature;
   const root = $('#projectionControls');
+  const group = root?.closest('details');
+  const heading = group?.querySelector('summary');
+  if (heading) heading.textContent = 'PROJECTION';
+  root?.setAttribute('aria-label', 'Projection controls');
   const context = activeProjectionContext();
   const instance = ensureProjectionState(context?.instance || null);
   if (!instance) {
