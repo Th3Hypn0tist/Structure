@@ -4,6 +4,7 @@
 import { Drawing } from './drawing.js';
 import { Vec3 as V, linkSettings, nodeMasterSize, state } from './structure_runtime.js';
 import { ProjectionLanguage } from './projection_language.js';
+import { ProjectionVisibility } from './projection_visibility.js';
 import { FunctionTouchRuntime } from './function_touch_runtime.js';
 
 const phases = new Map();
@@ -93,7 +94,7 @@ function drawNode(node, functionFold, isProjectionRoot = false) {
   Drawing.billboardText(label, [node.position[0], node.position[1] + node.half_size[1] + .28 * nodeMasterSize(), node.position[2] + .012], textWidth(label, height), height, ProjectionLanguage.nodeLabelColor(selected));
   drawFunctionFold(node, functionFold);
 
-  const events = Array.isArray(node.event_surfaces) ? node.event_surfaces : [];
+  const events = ProjectionVisibility.isEventVisible() && Array.isArray(node.event_surfaces) ? node.event_surfaces : [];
   for (const row of ProjectionLanguage.eventSideItemLayout(node, events)) {
     const eventColor = ProjectionLanguage.eventColor(row.surface); Drawing.box(row.center, row.halfScale, eventColor); Drawing.box(row.center, row.halfScale.map(value => value + .008), ProjectionLanguage.colors.event.outline, true);
     Drawing.text(row.surface.label || 'Event', [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .88, row.height * .68, ProjectionLanguage.colors.event.text);
