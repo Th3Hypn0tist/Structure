@@ -12,6 +12,7 @@ const EVENT_LINK_TYPES = new Set([
 ]);
 const STRUCTURE_TREE_COLOR = 'rgb(14,31,61)';
 const WORKSPACE_PRIMARY_PROJECTION_ID = 'projection:workspace:primary';
+const COLLAPSIBLE_LINK_FAMILIES = Object.freeze(['#ABS', '#CTRCT']);
 let observedVisibilitySignature = '';
 let workspacePrimaryProjection = null;
 let workspacePrimaryWorkspace = null;
@@ -46,6 +47,7 @@ function ensureWorkspaceProjection() {
         hidden_link_types: settings.hidden_link_types,
         events_visible: Boolean(settings.event_routes_visible),
       },
+      panel_collapsed_groups: { '#ABS': true, '#CTRCT': true },
     };
   }
   return workspacePrimaryProjection;
@@ -79,6 +81,9 @@ function ensureProjectionState(instance) {
   }
   if (!instance.vertical_sort) instance.vertical_sort = 'structure_tree';
   if (typeof instance.collapse_equal !== 'boolean') instance.collapse_equal = false;
+  if (!instance.panel_collapsed_groups || typeof instance.panel_collapsed_groups !== 'object') {
+    instance.panel_collapsed_groups = { '#ABS': true, '#CTRCT': true };
+  }
   return instance;
 }
 function resolvedInstance(instance = null) { return ensureProjectionState(instance || activeProjectionInstance()); }
@@ -179,6 +184,48 @@ function existingLinkTypes(instance = null) {
   if (!current) for (const model of mountedModels()) for (const linkType of linkTypesFromModel(model)) types.add(linkType);
   return [...types].sort((a, b) => a.localeCompare(b));
 }
+function familyFromCanonicalRef(ref) {
+  if (typeof ref !== 'string') return null;
+  return COLLAPSIBLE_LINK_FAMILIES.find(family => ref === family || ref.startsWith(`${family}:`)) || null;
+}
+function linkTypeGroup(linkType, instance = null) {
+  const direct = familyFromCanonicalRef(linkType);
+  if (direct) return direct;
+  const current = resolvedInstance(instance);
+  const families = new Set();
+  if (current && !isWorkspaceProjection(current)) {
+    const records = (activeMountedModel()?.canonical_relation_records || []).filter(record => record?.link_type_ref === linkType);
+    for (const record of records) {
+      const ownerFamily = familyFromCanonicalRef(record?.property_owner_entity_ref);
+      if (ownerFamily) {
+        families.add(ownerFamily);
+        continue;
+      }
+      const endpointFamilies = new Set([
+        familyFromCanonicalRef(record?.parent_ref),
+        familyFromCanonicalRef(record?.child_ref),
+      ].filter(Boolean));
+      if (endpointFamilies.size === 1) families.add([...endpointFamilies][0]);
+    }
+  } else {
+    for (const { owner, property } of linkProperties()) {
+      if (property?.value?.link_type_ref !== linkType) continue;
+      const family = familyFromCanonicalRef(owner?.id);
+      if (family) families.add(family);
+    }
+  }
+  return families.size === 1 ? [...families][0] : null;
+}
+function groupedLinkTypes(linkTypes, instance) {
+  const groups = new Map(COLLAPSIBLE_LINK_FAMILIES.map(family => [family, []]));
+  const ungrouped = [];
+  for (const linkType of linkTypes) {
+    const group = linkTypeGroup(linkType, instance);
+    if (group && groups.has(group)) groups.get(group).push(linkType);
+    else ungrouped.push(linkType);
+  }
+  return { groups, ungrouped };
+}
 function hasEvents(instance = null) {
   const current = resolvedInstance(instance);
   if (current && !isWorkspaceProjection(current)) return (activeMountedModel()?.nodes || []).some(node => Array.isArray(node?.event_surfaces) && node.event_surfaces.length);
@@ -227,6 +274,31 @@ function projectionRow(label, linkType, checked, swatch, instance, sortValue = l
   } } });
   radio.title = 'Use this topology for Vertical Sort';
   return SDOM.h('label', { className: 'projection-toggle projection-topology-row' }, [checkbox, marker, SDOM.h('span', { text: label }), radio]);
+}
+function projectionLinkGroup(family, linkTypes, instance) {
+  const summary = SDOM.h('summary', { className: 'projection-link-group-summary' }, [
+    SDOM.h('strong', { text: family }),
+    SDOM.h('small', { text: ` ${linkTypes.length}` }),
+  ]);
+  const rows = SDOM.h('div', { className: 'projection-link-group-body' }, linkTypes.map(linkType =>
+    projectionRow(displayLinkType(linkType), linkType, isLinkTypeVisible(linkType, instance), swatchForLinkType(linkType), instance)
+  ));
+  const details = SDOM.h('details', { className: 'projection-link-group' }, [summary, rows]);
+  details.open = !Boolean(instance.panel_collapsed_groups[family]);
+  details.ontoggle = () => { instance.panel_collapsed_groups[family] = !details.open; };
+  return details;
+}
+function groupedLinkControls(linkTypes, instance) {
+  const { groups, ungrouped } = groupedLinkTypes(linkTypes, instance);
+  const controls = [];
+  for (const family of COLLAPSIBLE_LINK_FAMILIES) {
+    const familyTypes = groups.get(family) || [];
+    if (familyTypes.length) controls.push(projectionLinkGroup(family, familyTypes, instance));
+  }
+  for (const linkType of ungrouped) {
+    controls.push(projectionRow(displayLinkType(linkType), linkType, isLinkTypeVisible(linkType, instance), swatchForLinkType(linkType), instance));
+  }
+  return controls;
 }
 function setAllVisibility(linkTypes, eventsPresent, visible, instance) {
   for (const linkType of linkTypes) setLinkTypeVisible(linkType, visible, instance);
@@ -277,6 +349,7 @@ function detachControl(context) {
         hidden_link_types: { ...parent.visibility.hidden_link_types },
         events_visible: parent.visibility.events_visible,
       };
+      created.panel_collapsed_groups = { ...parent.panel_collapsed_groups };
     }
     observedVisibilitySignature = '';
   };
@@ -314,7 +387,7 @@ function renderProjectionControls(force = false) {
   const eventsPresent = hasEvents(instance);
   const controls = [SDOM.h('div', { className: 'projection-panel-header' }, [depthControl(context), detachControl(context)]), equalControl(instance)];
   if (linkTypes.length || eventsPresent) controls.push(masterVisibilityToggle(linkTypes, eventsPresent, instance));
-  for (const linkType of linkTypes) controls.push(projectionRow(displayLinkType(linkType), linkType, isLinkTypeVisible(linkType, instance), swatchForLinkType(linkType), instance));
+  controls.push(...groupedLinkControls(linkTypes, instance));
   if (eventsPresent) {
     const eventRuleset = [...rulesetMap().values()].find(ruleset => ruleset.property_type_ref === 'link' && EVENT_LINK_TYPES.has(ruleset.link_type_ref));
     const eventSpace = eventRuleset ? colorSpaceMap().get(eventRuleset.color_space_ref) : null;
@@ -330,6 +403,7 @@ function syncEventRouteVisibility() {
 const ProjectionVisibility = Object.freeze({
   activeLinkProperties, visibleEntityIds, isLinkTypeVisible, setLinkTypeVisible, isProjectedLinkVisible,
   isEventVisible, setEventVisible, existingLinkTypes, hasEvents, ensureProjectionState, setVerticalSort, setCollapseEqual,
+  linkTypeGroup, groupedLinkTypes,
   renderControls: () => renderProjectionControls(true), syncEventRouteVisibility, resetEventProjection, excludedLinkTypes: EVENT_LINK_TYPES,
 });
 registerService('projection', ProjectionVisibility);
