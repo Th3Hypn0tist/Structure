@@ -22,21 +22,6 @@ def _relation_label(link_type_ref: str) -> str:
     return link_type_ref.replace("_", " ").strip().title()
 
 
-def _projection_orientation(link_type_ref: str, parent_ref: str, child_ref: str) -> tuple[str, str]:
-    """Return projection traversal direction without changing canonical endpoints.
-
-    Canonical dependency semantics are parent_ref=dependency and
-    child_ref=dependent. Structure reads dependency graphs from the dependent
-    toward what it depends on, so the visual hierarchy and flow travel
-    child -> parent. Other open-ended relation types preserve canonical
-    parent -> child orientation unless their own projection semantics say
-    otherwise in the future.
-    """
-    if link_type_ref == "dependency":
-        return child_ref, parent_ref
-    return parent_ref, child_ref
-
-
 def _canonical_relation_hierarchies(model: dict[str, Any]) -> list[dict[str, Any]]:
     grouped: dict[str, list[dict[str, Any]]] = {}
     seen_edge_ids: set[str] = set()
@@ -59,11 +44,10 @@ def _canonical_relation_hierarchies(model: dict[str, Any]) -> list[dict[str, Any
             if edge_id in seen_edge_ids:
                 continue
             seen_edge_ids.add(edge_id)
-            source_ref, target_ref = _projection_orientation(link_type_ref, parent_ref, child_ref)
             grouped.setdefault(link_type_ref, []).append({
                 "edge_id": edge_id,
-                "source_ref": source_ref,
-                "target_ref": target_ref,
+                "source_ref": parent_ref,
+                "target_ref": child_ref,
                 "parent_ref": parent_ref,
                 "child_ref": child_ref,
                 "order": order,
@@ -215,7 +199,7 @@ def apply_relation_hierarchy_projection(model: dict[str, Any]) -> dict[str, Any]
         "canonical_relation_hierarchy_id_comes_from_link_type_ref": True,
         "canonical_relation_edge_preserves_link_property_identity": True,
         "canonical_relation_edge_preserves_parent_child_orientation": True,
-        "dependency_projection_flows_dependent_to_dependency": True,
+        "dependency_visual_flow_is_resolved_at_render_projection_boundary": True,
         "relation_hierarchy_registry_is_open_ended": True,
         "relation_graph_hierarchies_support_multiple_parents": True,
         "implementation_imports_are_separate_evidence_hierarchy": True,
