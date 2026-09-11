@@ -88,7 +88,8 @@ function drawFunctionFold(node, fold) {
     Drawing.text(row.surface.label || 'function()', [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .90, row.height * .68, ProjectionLanguage.colors.function.text);
   }
 }
-function drawNode(node, functionFold, isProjectionRoot = false) {
+function drawNode(node, functionFold, isProjectionRoot = false, projectionAbstraction = null) {
+  if (node.render_endpoint_proxy) return;
   const selected = ProjectionLanguage.selectionStateForProjection(node.projection_id); const unresolved = node.semantic_status === 'unresolved';
   if (isProjectionRoot) drawProjectionSphere(node);
   const color = ProjectionLanguage.nodeColor({ selected, unresolved }); Drawing.box(node.position, node.half_size, color);
@@ -97,7 +98,7 @@ function drawNode(node, functionFold, isProjectionRoot = false) {
   Drawing.billboardText(label, [node.position[0], node.position[1] + node.half_size[1] + .28 * nodeMasterSize(), node.position[2] + .012], textWidth(label, height), height, ProjectionLanguage.nodeLabelColor(selected));
   drawFunctionFold(node, functionFold);
 
-  const events = ProjectionVisibility.isEventVisible() && Array.isArray(node.event_surfaces) ? node.event_surfaces : [];
+  const events = ProjectionVisibility.isEventVisible(projectionAbstraction) && Array.isArray(node.event_surfaces) ? node.event_surfaces : [];
   for (const row of ProjectionLanguage.eventSideItemLayout(node, events)) {
     const eventColor = ProjectionLanguage.eventColor(row.surface); Drawing.box(row.center, row.halfScale, eventColor); Drawing.box(row.center, row.halfScale.map(value => value + .008), ProjectionLanguage.colors.event.outline, true);
     Drawing.text(row.surface.label || 'Event', [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .88, row.height * .68, ProjectionLanguage.colors.event.text);
@@ -126,7 +127,7 @@ function drawScene(scene, time = performance.now()) {
   const render = buildRenderState(scene); const portRadius = .055 * nodeMasterSize(); const flowRadius = ProjectionLanguage.structuralFlowRadius();
   const rootSourceId = render.projection_abstraction?.root_projection_id || null;
   for (const link of render.links) drawLink(link, time, portRadius, flowRadius);
-  for (const node of render.nodes) drawNode(node, render.functionFolds.get(node.projection_id), node.source_projection_id === rootSourceId);
+  for (const node of render.nodes) drawNode(node, render.functionFolds.get(node.projection_id), Boolean(node.is_projection_root) || node.source_projection_id === rootSourceId, render.projection_abstraction);
   return render;
 }
 
