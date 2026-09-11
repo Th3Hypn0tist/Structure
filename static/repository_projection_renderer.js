@@ -1,6 +1,4 @@
 // Read-only StructureTree renderer using the shared Structure projection language.
-// RepositoryProjectionScene owns layout/hierarchy only; this module owns no
-// source-specific visual semantics.
 import { Drawing } from './drawing.js';
 import { Vec3 as V, linkSettings, nodeMasterSize, state } from './structure_runtime.js';
 import { ProjectionLanguage } from './projection_language.js';
@@ -8,19 +6,18 @@ import { ProjectionVisibility } from './projection_visibility.js';
 import { FunctionTouchRuntime } from './function_touch_runtime.js';
 
 const phases = new Map();
+const STRUCTURE_TREE_COLOR = [0.055, 0.12, 0.24];
 
 function textWidth(text, height) { return Math.max(.7, Math.min(5.5, String(text ?? '').length * height * .58)); }
 function projectedLinkDirection(link) {
   const linkType = link.link_kind;
-  // Canonical dependency relation endpoints remain parent=dependency and
-  // child=dependent. Only the visual flow is reversed: dependent -> dependency.
   if (linkType === 'dependency') {
     return { sourceId: link.target_projection_id, targetId: link.source_projection_id, linkType };
   }
   return { sourceId: link.source_projection_id, targetId: link.target_projection_id, linkType };
 }
 function resolvableSharedLink(link) {
-  if (link.link_kind === 'hierarchy' || link.implementation_evidence) return false;
+  if (link.link_kind === 'structure_tree' || link.link_kind === 'hierarchy' || link.implementation_evidence) return false;
   try { ProjectionLanguage.uniqueLinkRuleset(link.link_kind, link.ruleset_ref || null); return true; } catch { return false; }
 }
 function flowPhase(link, time) {
@@ -45,6 +42,7 @@ function buildRenderState(scene) {
   const sharedLinks = scene.links.filter(resolvableSharedLink);
   const ports = ProjectionLanguage.typedSocketRows(nodes, sharedLinks, projectedLinkDirection);
   const links = scene.links.map(link => {
+    if (link.link_kind === 'structure_tree') return { ...link, source: byId.get(link.source_projection_id), target: byId.get(link.target_projection_id), structure_tree_visual: true };
     if (link.link_kind === 'hierarchy') return { ...link, source: byId.get(link.source_projection_id), target: byId.get(link.target_projection_id), structural: true };
     if (link.implementation_evidence) return { ...link, source: byId.get(link.source_projection_id), target: byId.get(link.target_projection_id), evidence_visual: true };
     if (!resolvableSharedLink(link)) return { ...link, source: byId.get(link.source_projection_id), target: byId.get(link.target_projection_id), unresolved_visual: true };
@@ -110,12 +108,16 @@ function drawNode(node, functionFold, isProjectionRoot = false) {
     Drawing.text(row.surface.label || String(propertyType).toUpperCase(), [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .90, row.height * .68, ProjectionLanguage.colors.property.text);
   }
 }
+function drawStructureTreeLink(start, end) {
+  const width = .018 * nodeMasterSize();
+  Drawing.line(start, end, STRUCTURE_TREE_COLOR);
+  Drawing.line([start[0] - width, start[1], start[2]], [end[0] - width, end[1], end[2]], STRUCTURE_TREE_COLOR);
+  Drawing.line([start[0] + width, start[1], start[2]], [end[0] + width, end[1], end[2]], STRUCTURE_TREE_COLOR);
+}
 function drawLink(link, time, portRadius, flowRadius) {
+  if (link.structure_tree_visual) { drawStructureTreeLink(link.source.position, link.target.position); return; }
   if (link.structural) { Drawing.line(link.source.position, link.target.position, ProjectionLanguage.colors.structural); return; }
-  if (link.evidence_visual) {
-    Drawing.line(link.source.position, link.target.position, ProjectionLanguage.colors.structural);
-    return;
-  }
+  if (link.evidence_visual) { Drawing.line(link.source.position, link.target.position, ProjectionLanguage.colors.structural); return; }
   if (link.unresolved_visual || !link.start || !link.end) { Drawing.line(link.source.position, link.target.position, ProjectionLanguage.colors.node.unresolved); return; }
   Drawing.line(link.start, link.end, ProjectionLanguage.linkTypeRgb(link.link_kind, 'base', link.ruleset_ref || null)); drawFlow(link.start, link.end, link, time, flowRadius);
   Drawing.box(link.start, [portRadius, portRadius, portRadius], ProjectionLanguage.linkTypeRgb(link.link_kind, 'flow', link.ruleset_ref || null)); Drawing.box(link.end, [portRadius, portRadius, portRadius], ProjectionLanguage.linkTypeRgb(link.link_kind, 'flow', link.ruleset_ref || null), true);
