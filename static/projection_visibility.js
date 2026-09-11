@@ -1,7 +1,7 @@
 // Generic projection visibility policy shared by authored and mounted CW projections.
 import {
   SDOM, state, $, status, assertWorkspace, viewSettings, rulesetMap, colorSpaceMap,
-  linkProperties, registerService, maybeService, service,
+  linkProperties, entityForCanonicalRef, registerService, maybeService, service,
 } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 
@@ -29,11 +29,25 @@ function isProjectedLinkVisible(linkType) {
   return isLinkTypeVisible(linkType);
 }
 function activeLinkProperties() {
-  return linkProperties().filter(({ property }) => {
+  const grouped = new Map();
+  for (const item of linkProperties()) {
+    const property = item.property;
     const linkType = property.value.link_type_ref;
-    if (EVENT_LINK_TYPES.has(linkType)) return isEventVisible();
-    return isLinkTypeVisible(linkType);
-  });
+    if (EVENT_LINK_TYPES.has(linkType)) {
+      if (!isEventVisible()) continue;
+    } else if (!isLinkTypeVisible(linkType)) continue;
+
+    const parentEntity = entityForCanonicalRef(property.value.parent_ref);
+    const childEntity = entityForCanonicalRef(property.value.child_ref);
+    if (!parentEntity || !childEntity) throw new Error(`Link ${property.id} has unresolved visual endpoint`);
+
+    // Visual aggregation is endpoint + Link type specific. Parallel canonical
+    // Links of the same type share one visual route, while different Link types
+    // between the same Entities remain independently visible/filterable.
+    const key = `${parentEntity.id}\u0000${childEntity.id}\u0000${linkType}`;
+    if (!grouped.has(key)) grouped.set(key, item);
+  }
+  return [...grouped.values()];
 }
 function visibleEntityIds() {
   return new Set(assertWorkspace().entities.map(entity => entity.id));
