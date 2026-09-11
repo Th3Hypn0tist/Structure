@@ -1,13 +1,15 @@
 // Generic projection visibility policy shared by authored and mounted CW projections.
 import {
   SDOM, state, $, status, assertWorkspace, viewSettings, rulesetMap, colorSpaceMap,
-  linkProperties, registerService, maybeService,
+  linkProperties, registerService, maybeService, service,
 } from './structure_runtime.js';
+import { StructureRenderPipeline } from './render_pipeline.js';
 
 const EVENT_LINK_TYPES = new Set([
   'event_read', 'event_input', 'event_output', 'event_effect',
   'event_cause', 'event_condition', 'effect_target', 'event_handler',
 ]);
+let observedVisibilitySignature = '';
 
 function projectionVisibilitySettings() { return viewSettings(); }
 function isLinkTypeVisible(linkType) { return !projectionVisibilitySettings().hidden_link_types[linkType]; }
@@ -22,15 +24,11 @@ function setEventVisible(visible) {
   syncEventRouteVisibility();
 }
 function isProjectedLinkVisible(linkType) {
-  // Structural hierarchy lines are projection scaffolding, not canonical Links.
   if (linkType === 'hierarchy') return true;
   if (EVENT_LINK_TYPES.has(linkType)) return isEventVisible();
   return isLinkTypeVisible(linkType);
 }
 function activeLinkProperties() {
-  // The right-side Visibility box is the only Link visibility filter.
-  // The toolbar Ruleset selector is an authoring/catalog control and must not
-  // make already-existing Links disappear from the model.
   return linkProperties().filter(({ property }) => {
     const linkType = property.value.link_type_ref;
     if (EVENT_LINK_TYPES.has(linkType)) return isEventVisible();
@@ -46,8 +44,8 @@ function resetEventProjection() {
   status('events reset');
 }
 function mountedModels() {
-  const sourceHost = maybeService('workspaceSources', 'mountedModels');
-  return Array.isArray(sourceHost) ? sourceHost : [];
+  const host = service('workspaceSources', false);
+  return host?.projections instanceof Map ? [...host.projections.values()] : [];
 }
 function existingLinkTypes() {
   const types = new Set();
@@ -92,8 +90,15 @@ function projectionToggle(label, checked, swatch, onChange) {
   const marker = SDOM.vars(SDOM.h('span', { className: 'projection-toggle-marker' }), { 'projection-color': swatch });
   return SDOM.h('label', { className: 'projection-toggle' }, [checkbox, marker, SDOM.h('span', { text: label })]);
 }
-function renderProjectionControls() {
+function visibilitySignature() {
+  if (!state.workspace) return '';
+  return `${existingLinkTypes().join('|')}::events=${hasEvents() ? 1 : 0}`;
+}
+function renderProjectionControls(force = false) {
   if (!state.workspace) return;
+  const signature = visibilitySignature();
+  if (!force && signature === observedVisibilitySignature) return;
+  observedVisibilitySignature = signature;
   const root = $('#projectionControls');
   const controls = existingLinkTypes().map(linkType => projectionToggle(
     displayLinkType(linkType),
@@ -123,12 +128,13 @@ const ProjectionVisibility = Object.freeze({
   setEventVisible,
   existingLinkTypes,
   hasEvents,
-  renderControls: renderProjectionControls,
+  renderControls: () => renderProjectionControls(true),
   syncEventRouteVisibility,
   resetEventProjection,
   excludedLinkTypes: EVENT_LINK_TYPES,
 });
 registerService('projection', ProjectionVisibility);
+StructureRenderPipeline.addBeforeFrame('projection-visibility-refresh', () => renderProjectionControls(false), -70);
 window.addEventListener('load', () => $('#resetEvents').addEventListener('click', resetEventProjection), { once: true });
 
 export {
