@@ -41,9 +41,6 @@ function activeLinkProperties() {
     const childEntity = entityForCanonicalRef(property.value.child_ref);
     if (!parentEntity || !childEntity) throw new Error(`Link ${property.id} has unresolved visual endpoint`);
 
-    // Visual aggregation is endpoint + Link type specific. Parallel canonical
-    // Links of the same type share one visual route, while different Link types
-    // between the same Entities remain independently visible/filterable.
     const key = `${parentEntity.id}\u0000${childEntity.id}\u0000${linkType}`;
     if (!grouped.has(key)) grouped.set(key, item);
   }
@@ -104,6 +101,32 @@ function projectionToggle(label, checked, swatch, onChange) {
   const marker = SDOM.vars(SDOM.h('span', { className: 'projection-toggle-marker' }), { 'projection-color': swatch });
   return SDOM.h('label', { className: 'projection-toggle' }, [checkbox, marker, SDOM.h('span', { text: label })]);
 }
+function setAllVisibility(linkTypes, eventsPresent, visible) {
+  for (const linkType of linkTypes) setLinkTypeVisible(linkType, visible);
+  if (eventsPresent) setEventVisible(visible);
+}
+function masterVisibilityToggle(linkTypes, eventsPresent) {
+  const states = linkTypes.map(isLinkTypeVisible);
+  if (eventsPresent) states.push(isEventVisible());
+  const allVisible = states.length > 0 && states.every(Boolean);
+  const anyVisible = states.some(Boolean);
+  const checkbox = SDOM.input({
+    type: 'checkbox',
+    checked: allVisible,
+    on: {
+      change: () => {
+        setAllVisibility(linkTypes, eventsPresent, checkbox.checked);
+        renderProjectionControls(true);
+      },
+    },
+  });
+  checkbox.indeterminate = anyVisible && !allVisible;
+  return SDOM.h('label', { className: 'projection-toggle projection-toggle-master' }, [
+    checkbox,
+    SDOM.h('span', { className: 'projection-toggle-marker' }),
+    SDOM.h('span', { text: 'All' }),
+  ]);
+}
 function visibilitySignature() {
   if (!state.workspace) return '';
   return `${existingLinkTypes().join('|')}::events=${hasEvents() ? 1 : 0}`;
@@ -114,17 +137,26 @@ function renderProjectionControls(force = false) {
   if (!force && signature === observedVisibilitySignature) return;
   observedVisibilitySignature = signature;
   const root = $('#projectionControls');
-  const controls = existingLinkTypes().map(linkType => projectionToggle(
+  const linkTypes = existingLinkTypes();
+  const eventsPresent = hasEvents();
+  const controls = linkTypes.map(linkType => projectionToggle(
     displayLinkType(linkType),
     isLinkTypeVisible(linkType),
     swatchForLinkType(linkType),
-    visible => setLinkTypeVisible(linkType, visible),
+    visible => {
+      setLinkTypeVisible(linkType, visible);
+      renderProjectionControls(true);
+    },
   ));
-  if (hasEvents()) {
+  if (eventsPresent) {
     const eventRuleset = [...rulesetMap().values()].find(ruleset => ruleset.property_type_ref === 'link' && EVENT_LINK_TYPES.has(ruleset.link_type_ref));
     const eventSpace = eventRuleset ? colorSpaceMap().get(eventRuleset.color_space_ref) : null;
-    controls.push(projectionToggle('Events', isEventVisible(), cssColor(eventSpace?.colors?.flow), setEventVisible));
+    controls.push(projectionToggle('Events', isEventVisible(), cssColor(eventSpace?.colors?.flow), visible => {
+      setEventVisible(visible);
+      renderProjectionControls(true);
+    }));
   }
+  if (controls.length) controls.unshift(masterVisibilityToggle(linkTypes, eventsPresent));
   SDOM.replace(root, controls.length ? controls : SDOM.h('span', { className: 'muted', text: 'No Links or Events' }));
 }
 function syncEventRouteVisibility() {
