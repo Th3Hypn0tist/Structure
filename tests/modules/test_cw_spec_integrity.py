@@ -3,17 +3,14 @@ from __future__ import annotations
 import copy
 import unittest
 
-from server.cw_registry_adapter import (
-    adapt_cw_nodetypes_1_15_1,
-    adapt_cw_rulesets_3_7_1,
-)
+from server.cw_registry_adapter import adapt_cw_nodetypes, adapt_cw_rulesets
 from server.cw_spec_integrity import validate_cw_registry_integrity
 from server.spec_integrity import SpecificationIntegrityError
 
 
 NODETYPES = {
     "id": "CW_NODETYPES",
-    "version": "1.15.1",
+    "version": "1.18.0",
     "nodetypes": [
         {"id": "generic", "name": "Generic", "required_property_types": [], "owned_property_types": ["link"]},
         {"id": "input", "name": "Input", "extends": ["generic"], "required_property_types": [], "owned_property_types": []},
@@ -38,7 +35,7 @@ NODETYPES = {
 
 RULESETS = {
     "id": "CW_RULESETS",
-    "version": "3.7.1",
+    "version": "3.14.0",
     "flow_patterns": [{"id": "static", "legs": []}],
     "property_rulesets": [
         {
@@ -88,8 +85,8 @@ RULESETS = {
 
 def validate(node_doc=None, rules_doc=None):
     return validate_cw_registry_integrity(
-        adapt_cw_nodetypes_1_15_1(copy.deepcopy(node_doc or NODETYPES)),
-        adapt_cw_rulesets_3_7_1(copy.deepcopy(rules_doc or RULESETS)),
+        adapt_cw_nodetypes(copy.deepcopy(node_doc or NODETYPES)),
+        adapt_cw_rulesets(copy.deepcopy(rules_doc or RULESETS)),
     )
 
 
