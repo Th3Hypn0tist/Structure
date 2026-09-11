@@ -12,6 +12,11 @@ const phases = new Map();
 function textWidth(text, height) { return Math.max(.7, Math.min(5.5, String(text ?? '').length * height * .58)); }
 function projectedLinkDirection(link) {
   const linkType = link.link_kind;
+  // Canonical dependency relation endpoints remain parent=dependency and
+  // child=dependent. Only the visual flow is reversed: dependent -> dependency.
+  if (linkType === 'dependency') {
+    return { sourceId: link.target_projection_id, targetId: link.source_projection_id, linkType };
+  }
   return { sourceId: link.source_projection_id, targetId: link.target_projection_id, linkType };
 }
 function resolvableSharedLink(link) {
