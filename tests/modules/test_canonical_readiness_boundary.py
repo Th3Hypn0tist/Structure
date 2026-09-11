@@ -21,13 +21,13 @@ def complete_provider() -> ImmutableArtifactProvider:
     )
     provider.register(
         "CW_NODETYPES",
-        "1.15.1",
-        {"id": "CW_NODETYPES", "version": "1.15.1"},
+        "1.18.0",
+        {"id": "CW_NODETYPES", "version": "1.18.0"},
     )
     provider.register(
         "CW_RULESETS",
-        "3.11.1",
-        {"id": "CW_RULESETS", "version": "3.11.1"},
+        "3.14.0",
+        {"id": "CW_RULESETS", "version": "3.14.0"},
     )
     return provider
 
@@ -49,17 +49,17 @@ class CanonicalReadinessBoundaryTests(unittest.TestCase):
         )
         provider.register(
             "CW_NODETYPES",
-            "1.15.0",
-            {"id": "CW_NODETYPES", "version": "1.15.0"},
+            "1.17.0",
+            {"id": "CW_NODETYPES", "version": "1.17.0"},
         )
         provider.register(
             "CW_RULESETS",
-            "3.11.1",
-            {"id": "CW_RULESETS", "version": "3.11.1"},
+            "3.14.0",
+            {"id": "CW_RULESETS", "version": "3.14.0"},
         )
         result = evaluate_current_canonical_readiness(snapshot, provider)
         self.assertEqual(result["status"], RESULT_IMPLEMENTATION_FAILURE)
-        self.assertIn("CW_NODETYPES@1.15.1", result["findings"][0]["reason"])
+        self.assertIn("CW_NODETYPES@1.18.0", result["findings"][0]["reason"])
 
     def test_successful_closure_resolution_still_withholds_ready_until_full_adapter_exists(self):
         result = evaluate_current_canonical_readiness(
