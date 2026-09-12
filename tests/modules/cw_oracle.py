@@ -57,7 +57,17 @@ CW_REQUIREMENTS = {
 # its existing tests. They are not claims about the complete pinned CW_RULESETS
 # artifact; the provider/conformance work replaces this mapping incrementally.
 CW_PROPERTY_TYPES = frozenset({"mount", "link", "event", "effect", "data", "function"})
-CW_CAUSAL_LINK_TYPES = frozenset({"event_read", "event_input", "event_output", "event_effect", "event_cause", "event_condition", "effect_target"})
+CW_CAUSAL_LINK_TYPES = frozenset({
+    "event_read",
+    "event_input",
+    "event_output",
+    "event_effect",
+    "event_cause",
+    "event_condition",
+    "event_handler",
+    "effect_target",
+    "function_call",
+})
 CW_GENERIC_LINK_TYPES = frozenset({"dependency", "ownership", "authority", "containment", "architecture_parent", "relation"})
 CW_LINK_TYPES = CW_CAUSAL_LINK_TYPES | CW_GENERIC_LINK_TYPES
 
@@ -74,7 +84,9 @@ CW_LINK_ROLES = {
     "event_effect": ("event", "effect"),
     "event_cause": ("cause_source", "event"),
     "event_condition": ("condition_source", "event"),
+    "event_handler": ("event", "handler_function"),
     "effect_target": ("effect", "effect_target"),
+    "function_call": ("caller_function", "callee_function"),
 }
 
 CW_VALUE_TYPE_FIELDS = {
