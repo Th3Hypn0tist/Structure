@@ -3,7 +3,7 @@ from __future__ import annotations
 import copy
 import unittest
 
-from cw_oracle import CW_CAUSAL_LINK_TYPES, CW_GENERIC_LINK_TYPES, CW_PROPERTY_TYPES, canonical_index
+from cw_oracle import CW_PROPERTY_TYPES, canonical_index
 from server.starting_scene import starting_entities
 from server.workspace import WorkspaceStore, starting_workspace
 
@@ -29,6 +29,10 @@ class CWIntegrationTests(unittest.TestCase):
                     with self.subTest(link=prop["id"]):
                         self.assertIn(prop["value"]["parent_ref"], index)
                         self.assertIn(prop["value"]["child_ref"], index)
+                    for field in ("input_refs", "output_refs"):
+                        for ref in prop["value"].get(field, []):
+                            with self.subTest(link=prop["id"], field=field, ref=ref):
+                                self.assertIn(ref, index)
                 if prop["property_type_ref"] == "function":
                     for field in ("input_refs", "output_refs"):
                         for ref in prop["value"].get(field, []):
@@ -38,45 +42,87 @@ class CWIntegrationTests(unittest.TestCase):
     def test_starting_scene_uses_only_cw_property_primitives(self):
         actual = {prop["property_type_ref"] for entity in starting_entities() for prop in entity["properties"]}
         self.assertTrue(actual <= CW_PROPERTY_TYPES)
-        self.assertEqual(actual, {"link", "event", "effect"})
+        self.assertEqual(actual, {"link", "event", "effect", "data", "function"})
 
-    def test_starting_scene_uses_nodetypes_for_entity_type(self):
+    def test_starting_scene_uses_current_identity_family_nodetypes(self):
         by_id = {entity["id"]: entity for entity in starting_entities()}
-        self.assertEqual(by_id["CMS_ROOT"]["entity_type_ref"], "system")
-        self.assertEqual(by_id["JSON_SOURCE"]["entity_type_ref"], "static_file")
-        self.assertEqual(by_id["CSS_TEMPLATE"]["entity_type_ref"], "static_file")
-        self.assertEqual(by_id["RENDERER"]["entity_type_ref"], "component")
-        self.assertEqual(by_id["HTML_OUTPUT"]["entity_type_ref"], "derived_output")
+        self.assertEqual(by_id["#ABS:UltralightCMS"]["entity_type_ref"], "abs")
+        for ref in ("#FILE:index.html", "#FILE:renderer.js", "#FILE:content.json", "#FILE:style.css"):
+            self.assertEqual(by_id[ref]["entity_type_ref"], "code")
         self.assertFalse(any(prop.get("property_type_ref") == "type" for entity in by_id.values() for prop in entity["properties"]))
 
-    def test_starting_scene_is_ultralight_cms_fixture(self):
+    def test_starting_scene_is_corrected_ultralight_cms_fixture(self):
         entities = starting_entities()
         ids = {entity["id"] for entity in entities}
-        self.assertEqual(ids, {"CMS_ROOT", "JSON_SOURCE", "RENDERER", "CSS_TEMPLATE", "HTML_OUTPUT"})
-        link_types = {prop["value"]["link_type_ref"] for entity in entities for prop in entity["properties"] if prop["property_type_ref"] == "link"}
-        self.assertEqual(link_types, {"containment", "dependency", "event_read", "event_effect", "event_cause", "effect_target"})
-        self.assertTrue({"containment", "dependency"} <= CW_GENERIC_LINK_TYPES)
-        self.assertTrue({"event_read", "event_effect", "event_cause", "effect_target"} <= CW_CAUSAL_LINK_TYPES)
+        self.assertEqual(ids, {
+            "#ABS:UltralightCMS",
+            "#FILE:index.html",
+            "#FILE:renderer.js",
+            "#FILE:content.json",
+            "#FILE:style.css",
+        })
+        link_types = {
+            prop["value"]["link_type_ref"]
+            for entity in entities
+            for prop in entity["properties"]
+            if prop["property_type_ref"] == "link"
+        }
+        self.assertEqual(link_types, {
+            "containment",
+            "dependency",
+            "event_input",
+            "event_handler",
+            "function_call",
+            "event_effect",
+            "effect_target",
+        })
 
-    def test_starting_scene_models_user_event_then_renderer_work(self):
+    def test_starting_scene_models_complete_open_page_causality(self):
         index = canonical_index(starting_entities())
-        cms_event = index["EVENT_CMS_GET_PAGE"][2]
-        renderer_event = index["EVENT_RENDERER_GET_PAGE"][2]
-        event_cause = index["LINK_CMS_GET_PAGE_TO_RENDERER_GET_PAGE"][2]["value"]
-        json_read = index["LINK_JSON_TO_RENDERER_GET_PAGE"][2]["value"]
-        css_read = index["LINK_CSS_TO_RENDERER_GET_PAGE"][2]["value"]
-        event_effect = index["LINK_RENDERER_GET_PAGE_TO_RENDER_PAGE"][2]["value"]
-        effect_target = index["LINK_RENDER_PAGE_TO_HTML_OUTPUT"][2]["value"]
 
-        self.assertEqual(index["EVENT_CMS_GET_PAGE"][1], "CMS_ROOT")
-        self.assertEqual(index["EVENT_RENDERER_GET_PAGE"][1], "RENDERER")
-        self.assertEqual(cms_event["value"]["event_type_ref"], "get_page")
-        self.assertEqual(renderer_event["value"]["event_type_ref"], "get_page")
-        self.assertEqual((event_cause["parent_ref"], event_cause["child_ref"]), ("EVENT_CMS_GET_PAGE", "EVENT_RENDERER_GET_PAGE"))
-        self.assertEqual((json_read["parent_ref"], json_read["child_ref"]), ("JSON_SOURCE", "EVENT_RENDERER_GET_PAGE"))
-        self.assertEqual((css_read["parent_ref"], css_read["child_ref"]), ("CSS_TEMPLATE", "EVENT_RENDERER_GET_PAGE"))
-        self.assertEqual((event_effect["parent_ref"], event_effect["child_ref"]), ("EVENT_RENDERER_GET_PAGE", "EFFECT_RENDER_PAGE"))
-        self.assertEqual((effect_target["parent_ref"], effect_target["child_ref"]), ("EFFECT_RENDER_PAGE", "HTML_OUTPUT"))
+        self.assertEqual(index["EVENT_OPEN_PAGE"][1], "#FILE:index.html")
+        self.assertEqual(index["FUNCTION_OPEN_PAGE"][1], "#FILE:index.html")
+        self.assertEqual(index["FUNCTION_RENDER_PAGE"][1], "#FILE:renderer.js")
+        self.assertEqual(index["FUNCTION_READ_CONTENT"][1], "#FILE:renderer.js")
+        self.assertEqual(index["FUNCTION_READ_STYLE"][1], "#FILE:renderer.js")
+        self.assertEqual(index["EFFECT_RENDER_PAGE"][1], "#FILE:renderer.js")
+        self.assertEqual(index["DATA_INDEX_DOCUMENT"][1], "#FILE:index.html")
+
+        expected_links = {
+            "LINK_PAGE_REQUEST_INPUT": ("DATA_PAGE_REQUEST", "EVENT_OPEN_PAGE"),
+            "LINK_OPEN_PAGE_HANDLER": ("EVENT_OPEN_PAGE", "FUNCTION_OPEN_PAGE"),
+            "LINK_OPEN_PAGE_CALLS_RENDER_PAGE": ("FUNCTION_OPEN_PAGE", "FUNCTION_RENDER_PAGE"),
+            "LINK_RENDER_PAGE_CALLS_READ_CONTENT": ("FUNCTION_RENDER_PAGE", "FUNCTION_READ_CONTENT"),
+            "LINK_RENDER_PAGE_CALLS_READ_STYLE": ("FUNCTION_RENDER_PAGE", "FUNCTION_READ_STYLE"),
+            "LINK_OPEN_PAGE_TO_RENDER_EFFECT": ("EVENT_OPEN_PAGE", "EFFECT_RENDER_PAGE"),
+            "LINK_RENDER_EFFECT_TO_INDEX_DOCUMENT": ("EFFECT_RENDER_PAGE", "DATA_INDEX_DOCUMENT"),
+        }
+        for ref, endpoints in expected_links.items():
+            with self.subTest(link=ref):
+                value = index[ref][2]["value"]
+                self.assertEqual((value["parent_ref"], value["child_ref"]), endpoints)
+
+    def test_starting_scene_keeps_causality_separate_from_dependency(self):
+        index = canonical_index(starting_entities())
+        expected_dependencies = {
+            "LINK_CONTENT_RENDERER_DEPENDENCY": ("#FILE:content.json", "#FILE:renderer.js"),
+            "LINK_STYLE_RENDERER_DEPENDENCY": ("#FILE:style.css", "#FILE:renderer.js"),
+            "LINK_INDEX_RENDERER_DEPENDENCY": ("#FILE:renderer.js", "#FILE:index.html"),
+        }
+        for ref, endpoints in expected_dependencies.items():
+            with self.subTest(link=ref):
+                value = index[ref][2]["value"]
+                self.assertEqual(value["link_type_ref"], "dependency")
+                self.assertEqual((value["parent_ref"], value["child_ref"]), endpoints)
+
+        event_effect = index["LINK_OPEN_PAGE_TO_RENDER_EFFECT"][2]["value"]
+        effect_target = index["LINK_RENDER_EFFECT_TO_INDEX_DOCUMENT"][2]["value"]
+        self.assertEqual((event_effect["parent_ref"], event_effect["child_ref"]), ("EVENT_OPEN_PAGE", "EFFECT_RENDER_PAGE"))
+        self.assertEqual((effect_target["parent_ref"], effect_target["child_ref"]), ("EFFECT_RENDER_PAGE", "DATA_INDEX_DOCUMENT"))
+
+    def test_abs_root_has_no_event_effect_data_or_function_semantics(self):
+        root = next(entity for entity in starting_entities() if entity["id"] == "#ABS:UltralightCMS")
+        self.assertEqual(root["properties"], [])
 
     def test_validating_starting_scene_does_not_mutate_semantic_source(self):
         workspace = starting_workspace()
