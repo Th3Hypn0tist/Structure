@@ -40,7 +40,9 @@ DEFAULT_RULESETS: list[dict[str, Any]] = [
     _link_ruleset("RULESET_LINK_EVENT_EFFECT", "Event Effect", "event_effect", "event", "effect", "COLORSPACE_CAUSAL"),
     _link_ruleset("RULESET_LINK_EVENT_CAUSE", "Event Cause", "event_cause", "cause_source", "event", "COLORSPACE_CAUSAL"),
     _link_ruleset("RULESET_LINK_EVENT_CONDITION", "Event Condition", "event_condition", "condition_source", "event", "COLORSPACE_CAUSAL"),
+    _link_ruleset("RULESET_LINK_EVENT_HANDLER", "Event Handler", "event_handler", "event", "handler_function", "COLORSPACE_CAUSAL"),
     _link_ruleset("RULESET_LINK_EFFECT_TARGET", "Effect Target", "effect_target", "effect", "effect_target", "COLORSPACE_CAUSAL"),
+    _link_ruleset("RULESET_LINK_FUNCTION_CALL", "Function Call", "function_call", "caller_function", "callee_function", "COLORSPACE_RELATION"),
     {"id": "RULESET_MOUNT", "name": "Mounted Abstraction", "property_type_ref": "mount"},
     {"id": "RULESET_EVENT", "name": "Event", "property_type_ref": "event"},
     {"id": "RULESET_EFFECT", "name": "Effect", "property_type_ref": "effect"},
@@ -170,6 +172,10 @@ def validate_properties(entities: list[dict[str, Any]], rulesets: dict[str, dict
                 raise ValueError(f"property {prop_id} {link_type_ref} child_ref must be Event")
             if link_type_ref == "event_output" and parent_type != "event":
                 raise ValueError(f"property {prop_id} event_output parent_ref must be Event")
+            if link_type_ref == "event_handler" and (parent_type != "event" or child_type != "function"):
+                raise ValueError(f"property {prop_id} event_handler endpoints must be Event -> Function")
+            if link_type_ref == "function_call" and (parent_type != "function" or child_type != "function"):
+                raise ValueError(f"property {prop_id} function_call endpoints must be Function -> Function")
 
         elif property_type_ref == "event":
             event_type_ref = value.get("event_type_ref")
