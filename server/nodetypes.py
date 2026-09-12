@@ -188,23 +188,25 @@ def _validate_inheritance(index: dict[str, dict[str, Any]]) -> None:
 
 
 def validate_node_types(node_types: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    if not isinstance(node_types, list):
+        raise ValueError("NodeTypes registry must be an array")
     index: dict[str, dict[str, Any]] = {}
     for node_type in node_types:
         if not isinstance(node_type, dict):
-            raise ValueError("each node type must be an object")
+            raise ValueError("each NodeType must be an object")
         missing = _NODETYPE_REQUIRED_FIELDS - set(node_type)
         if missing:
-            raise ValueError(f"node type missing fields: {sorted(missing)}")
+            raise ValueError(f"NodeType missing required fields: {sorted(missing)}")
         extra = set(node_type) - _NODETYPE_REQUIRED_FIELDS - _NODETYPE_OPTIONAL_FIELDS
         if extra:
-            raise ValueError(f"node type {node_type.get('id')} has unsupported fields: {sorted(extra)}")
+            raise ValueError(f"NodeType {node_type.get('id')} has unsupported fields: {sorted(extra)}")
         node_type_id = node_type["id"]
         if not isinstance(node_type_id, str) or not node_type_id:
-            raise ValueError("each node type requires non-empty id")
+            raise ValueError("each NodeType requires non-empty id")
         if node_type_id in index:
-            raise ValueError(f"duplicate node type id: {node_type_id}")
+            raise ValueError(f"duplicate NodeType id: {node_type_id}")
         if not isinstance(node_type["name"], str) or not node_type["name"].strip():
-            raise ValueError(f"node type {node_type_id}.name must be a non-empty string")
+            raise ValueError(f"NodeType {node_type_id} requires non-empty name")
         _require_string_list(node_type_id, "required_property_types", node_type["required_property_types"])
         _require_string_list(node_type_id, "owned_property_types", node_type["owned_property_types"])
         parents = node_type.get("extends", [])
@@ -220,3 +222,101 @@ def validate_node_types(node_types: list[dict[str, Any]]) -> dict[str, dict[str,
         index[node_type_id] = copy.deepcopy(node_type)
     _validate_inheritance(index)
     return index
+
+
+def node_type_lineage(
+    node_type_id: str,
+    index: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    if node_type_id not in index:
+        raise ValueError(f"NodeType does not resolve: {node_type_id}")
+    result: list[dict[str, Any]] = []
+    emitted: set[str] = set()
+
+    def emit(current: str) -> None:
+        for parent_ref in index[current].get("extends", []):
+            emit(parent_ref)
+        if current not in emitted:
+            emitted.add(current)
+            result.append(index[current])
+
+    emit(node_type_id)
+    return result
+
+
+def node_type_is_a(
+    actual_ref: str,
+    expected_ref: str,
+    index: dict[str, dict[str, Any]],
+) -> bool:
+    return any(item["id"] == expected_ref for item in node_type_lineage(actual_ref, index))
+
+
+def _effective_unique_strings(
+    node_type_id: str,
+    index: dict[str, dict[str, Any]],
+    field: str,
+) -> list[str]:
+    result: list[str] = []
+    seen: set[str] = set()
+    for node_type in node_type_lineage(node_type_id, index):
+        for item in node_type[field]:
+            if item not in seen:
+                seen.add(item)
+                result.append(item)
+    return result
+
+
+def effective_required_property_types(
+    node_type_id: str,
+    index: dict[str, dict[str, Any]],
+) -> list[str]:
+    return _effective_unique_strings(node_type_id, index, "required_property_types")
+
+
+def effective_owned_property_types(
+    node_type_id: str,
+    index: dict[str, dict[str, Any]],
+) -> list[str]:
+    return _effective_unique_strings(node_type_id, index, "owned_property_types")
+
+
+def effective_property_cardinality(
+    node_type_id: str,
+    index: dict[str, dict[str, Any]],
+) -> dict[str, dict[str, int]]:
+    result: dict[str, dict[str, int]] = {}
+    for node_type in node_type_lineage(node_type_id, index):
+        for property_type_ref, declared in node_type.get("property_cardinality", {}).items():
+            effective = result.setdefault(property_type_ref, {"min": 0})
+            effective["min"] = max(effective.get("min", 0), declared.get("min", 0))
+            if "max" in declared:
+                if "max" not in effective:
+                    effective["max"] = declared["max"]
+                else:
+                    effective["max"] = min(effective["max"], declared["max"])
+            if "max" in effective and effective["max"] < effective["min"]:
+                raise ValueError(
+                    f"NodeType {node_type_id} has conflicting inherited property_cardinality for {property_type_ref}"
+                )
+    return result
+
+
+def effective_required_links(
+    node_type_id: str,
+    index: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    by_id: dict[str, dict[str, Any]] = {}
+    order: list[str] = []
+    for node_type in node_type_lineage(node_type_id, index):
+        for requirement in node_type.get("required_links", []):
+            requirement_id = requirement["id"]
+            existing = by_id.get(requirement_id)
+            if existing is None:
+                by_id[requirement_id] = copy.deepcopy(requirement)
+                order.append(requirement_id)
+            elif existing != requirement:
+                raise ValueError(
+                    f"NodeType {node_type_id} has conflicting inherited required_link id: {requirement_id}"
+                )
+    return [by_id[requirement_id] for requirement_id in order]
