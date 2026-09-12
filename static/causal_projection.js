@@ -2,7 +2,7 @@
 // All represented objects are world-space 3D; DOM is application chrome only.
 import {
   Vec3 as V, state, $, status, assertWorkspace, viewSettings, linkSettings,
-  canonicalIndex, linkProperties, registerService, setSelection,
+  canonicalIndex, linkProperties, registerService, setSelection, service,
 } from './structure_runtime.js';
 import {
   canvas, drawBox, drawLine, drawSceneText3D, drawBillboardText3D, sceneWorldBoxScreenBounds,
@@ -38,6 +38,10 @@ const causalProjection = {
   routesVisible: true,
 };
 
+function mountedProjectionOwnsEventRoutes() {
+  const host = service('workspaceSources', false);
+  return Boolean(host?.sourceScenes?.().length);
+}
 function propertyPanelSettings() { return viewSettings(); }
 function propertyPanelCollapsed(ownerId) {
   return propertyPanelSettings().show_all_props ? false : Boolean(propertyPanelSettings().property_panel_collapsed[ownerId]);
@@ -455,7 +459,10 @@ function drawSceneProjection3D() {
       drawBox(local.eventIo.outCenter, local.eventIo.halfScale, SCENE_COLORS.causalFlow);
     }
   }
-  if (viewSettings().event_routes_visible) {
+  // Mounted CW Projections already own canonical Event routes in the shared
+  // repository renderer. Keep this authored-workspace renderer for the legacy
+  // workspace scene only; otherwise the same canonical event route is drawn twice.
+  if (!mountedProjectionOwnsEventRoutes() && causalProjection.routesVisible && viewSettings().event_routes_visible) {
     const now = performance.now();
     const pulseRadius = Math.max(.018, linkSettings().flow_width * .10) * nodeMasterSize();
     for (const route of allEventRoutes(layouts)) {
