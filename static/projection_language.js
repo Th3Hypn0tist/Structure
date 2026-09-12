@@ -111,28 +111,74 @@ function propertyPanelLayout(node, surfaces, { scale = 1, collapsed = false } = 
     width, height: expandedHeight, expandedCenter, expandedWidth: width, expandedHeight,
   };
 }
+function compactDataRef(ref) {
+  if (typeof ref !== 'string' || !ref) return null;
+  return ref.replace(/^DATA_/, '').split('_').filter(Boolean).map(part => part.toLowerCase()).join(' ');
+}
+function functionSurfaceValue(surface) {
+  if (surface?.item?.object?.value && typeof surface.item.object.value === 'object') return surface.item.object.value;
+  if (surface?.value && typeof surface.value === 'object') return surface.value;
+  return surface || {};
+}
+function functionDataRows(surface, touched) {
+  if (!touched) return [];
+  const value = functionSurfaceValue(surface);
+  const inputs = Array.isArray(surface?.input_refs) ? surface.input_refs : Array.isArray(value.input_refs) ? value.input_refs : [];
+  const outputs = Array.isArray(surface?.output_refs) ? surface.output_refs : Array.isArray(value.output_refs) ? value.output_refs : [];
+  const rows = [];
+  for (const ref of inputs) {
+    const label = compactDataRef(ref);
+    if (label) rows.push({ kind: 'input', ref, label: `IN · ${label}` });
+  }
+  for (const ref of outputs) {
+    const label = compactDataRef(ref);
+    if (label) rows.push({ kind: 'output', ref, label: `OUT · ${label}` });
+  }
+  return rows;
+}
 function functionFoldLayout(node, surfaces, touchedRefs = new Set(), scale = 1) {
   const functions = Array.isArray(surfaces) ? surfaces.filter(surface => surface && typeof surface.function_ref === 'string') : [];
   if (!functions.length) return null;
   const metrics = sideItemMetrics(scale);
-  const touched = functions.filter(surface => touchedRefs.has(surface.function_ref));
-  const expanded = touched.length > 0;
-  const visibleFunctions = expanded ? functions : [];
   const width = metrics.functionWidth;
   const rowHeight = metrics.functionRowHeight;
-  const rowsHeight = visibleFunctions.length ? visibleFunctions.length * rowHeight + Math.max(0, visibleFunctions.length - 1) * metrics.functionRowGap : 0;
-  const height = expanded ? rowsHeight : metrics.functionFoldHeight;
+  const flattened = [];
+  for (const surface of functions) {
+    const touched = touchedRefs.has(surface.function_ref);
+    flattened.push({ surface, touched, variable: false });
+    for (const dataRow of functionDataRows(surface, touched)) {
+      flattened.push({
+        surface: {
+          label: dataRow.label,
+          function_ref: surface.function_ref,
+          data_ref: dataRow.ref,
+          data_direction: dataRow.kind,
+        },
+        touched,
+        variable: true,
+      });
+    }
+  }
+  const rowsHeight = flattened.length * rowHeight + Math.max(0, flattened.length - 1) * metrics.functionRowGap;
+  const height = rowsHeight;
   const bottomEdge = node.position[1] + node.half_size[1] + .62 * metrics.master;
   const center = [node.position[0], bottomEdge + height / 2, node.position[2]];
-  const rows = visibleFunctions.map((surface, index) => ({
-    surface,
-    touched: touchedRefs.has(surface.function_ref),
+  const rows = flattened.map((entry, index) => ({
+    ...entry,
     center: [center[0], bottomEdge + height - rowHeight / 2 - index * (rowHeight + metrics.functionRowGap), center[2]],
-    halfScale: [width * .47, rowHeight * .42, metrics.functionDepth * 1.35], width: width * .94, height: rowHeight * .84,
+    halfScale: [width * (entry.variable ? .40 : .47), rowHeight * (entry.variable ? .34 : .42), metrics.functionDepth * (entry.variable ? 1.05 : 1.35)],
+    width: width * (entry.variable ? .80 : .94),
+    height: rowHeight * (entry.variable ? .68 : .84),
   }));
   return {
-    expanded, touched_count: touched.length, function_count: functions.length,
-    center, frameScale: [width / 2, height / 2, metrics.functionDepth], width, height, rows,
+    expanded: true,
+    touched_count: functions.filter(surface => touchedRefs.has(surface.function_ref)).length,
+    function_count: functions.length,
+    center,
+    frameScale: [width / 2, height / 2, metrics.functionDepth],
+    width,
+    height,
+    rows,
   };
 }
 function eventSocketRowLayout(node, hasEvents = true) {
