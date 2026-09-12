@@ -29,9 +29,9 @@ class DependencyProjectionOrientationTests(unittest.TestCase):
         self.assertEqual(
             set(dependencies),
             {
-                ("JSON_SOURCE", "RENDERER"),
-                ("CSS_TEMPLATE", "RENDERER"),
-                ("RENDERER", "HTML_OUTPUT"),
+                ("#FILE:content.json", "#FILE:renderer.js"),
+                ("#FILE:style.css", "#FILE:renderer.js"),
+                ("#FILE:renderer.js", "#FILE:index.html"),
             },
         )
 
