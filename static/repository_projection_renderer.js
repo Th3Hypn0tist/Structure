@@ -8,16 +8,26 @@ import { FunctionTouchRuntime } from './function_touch_runtime.js';
 
 const phases = new Map();
 const STRUCTURE_TREE_COLOR = [0.055, 0.12, 0.24];
+const EVENT_BASE_COLOR = [0.30, 0.12, 0.10];
+const EVENT_FLOW_COLOR = [0.66, 0.24, 0.18];
 
 function textWidth(text, height) { return Math.max(.7, Math.min(5.5, String(text ?? '').length * height * .58)); }
 function projectedLinkDirection(link) {
-  const linkType = link.link_kind;
-  if (linkType === 'dependency') return { sourceId: link.target_projection_id, targetId: link.source_projection_id, linkType };
-  return { sourceId: link.source_projection_id, targetId: link.target_projection_id, linkType };
+  return { sourceId: link.source_projection_id, targetId: link.target_projection_id, linkType: link.link_kind };
 }
 function resolvableSharedLink(link) {
   if (link.link_kind === 'structure_tree' || link.link_kind === 'hierarchy' || link.implementation_evidence) return false;
+  // Canonical relation geometry already resolved to visible Nodes. A missing or
+  // ambiguous visual Ruleset must not disable flow rendering for the relation.
+  if (link.canonical_relation) return true;
   try { ProjectionLanguage.uniqueLinkRuleset(link.link_kind, link.ruleset_ref || null); return true; } catch { return false; }
+}
+function visualLinkRgb(link, variant) {
+  try { return ProjectionLanguage.linkTypeRgb(link.link_kind, variant, link.ruleset_ref || null); }
+  catch {
+    if (ProjectionVisibility.excludedLinkTypes.has(link.link_kind)) return variant === 'flow' ? EVENT_FLOW_COLOR : EVENT_BASE_COLOR;
+    return ProjectionLanguage.colors.structural;
+  }
 }
 function flowPhase(link, time) {
   let phase = phases.get(link.projection_id);
@@ -31,7 +41,7 @@ function particleCount(start, end) {
   return Math.max(8, Math.min(26, Math.ceil(length / spacing)));
 }
 function drawFlow(start, end, link, time, radius) {
-  const phase = flowPhase(link, time); const count = particleCount(start, end); const color = ProjectionLanguage.linkTypeRgb(link.link_kind, 'flow', link.ruleset_ref || null); const delta = V.sub(end, start);
+  const phase = flowPhase(link, time); const count = particleCount(start, end); const color = visualLinkRgb(link, 'flow'); const delta = V.sub(end, start);
   for (let index = 0; index < count; index++) { const progress = (phase + index / count) % 1; const point = V.add(start, V.mul(delta, progress)); Drawing.box(point, [radius, radius, radius], color); }
 }
 function composedSceneFor(scene) {
@@ -118,8 +128,8 @@ function drawLink(link, time, portRadius, flowRadius) {
   if (link.structural) { Drawing.line(link.source.position, link.target.position, ProjectionLanguage.colors.structural); return; }
   if (link.evidence_visual) { Drawing.line(link.source.position, link.target.position, ProjectionLanguage.colors.structural); return; }
   if (link.unresolved_visual || !link.start || !link.end) { Drawing.line(link.source.position, link.target.position, ProjectionLanguage.colors.node.unresolved); return; }
-  Drawing.line(link.start, link.end, ProjectionLanguage.linkTypeRgb(link.link_kind, 'base', link.ruleset_ref || null)); drawFlow(link.start, link.end, link, time, flowRadius);
-  Drawing.box(link.start, [portRadius, portRadius, portRadius], ProjectionLanguage.linkTypeRgb(link.link_kind, 'flow', link.ruleset_ref || null)); Drawing.box(link.end, [portRadius, portRadius, portRadius], ProjectionLanguage.linkTypeRgb(link.link_kind, 'flow', link.ruleset_ref || null), true);
+  Drawing.line(link.start, link.end, visualLinkRgb(link, 'base')); drawFlow(link.start, link.end, link, time, flowRadius);
+  Drawing.box(link.start, [portRadius, portRadius, portRadius], visualLinkRgb(link, 'flow')); Drawing.box(link.end, [portRadius, portRadius, portRadius], visualLinkRgb(link, 'flow'), true);
 }
 function drawScene(scene, time = performance.now()) {
   const render = buildRenderState(composedSceneFor(scene)); const portRadius = .055 * nodeMasterSize(); const flowRadius = ProjectionLanguage.structuralFlowRadius();
