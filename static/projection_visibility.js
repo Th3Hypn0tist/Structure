@@ -12,7 +12,7 @@ const EVENT_LINK_TYPES = new Set([
 ]);
 const STRUCTURE_TREE_COLOR = 'rgb(14,31,61)';
 const WORKSPACE_PRIMARY_PROJECTION_ID = 'projection:workspace:primary';
-const COLLAPSIBLE_LINK_FAMILIES = Object.freeze(['#ABS', '#CTRCT']);
+const COLLAPSIBLE_LINK_FAMILIES = Object.freeze(['#ABS', '#CTRCT', '#DOC']);
 let observedVisibilitySignature = '';
 let workspacePrimaryProjection = null;
 let workspacePrimaryWorkspace = null;
@@ -47,7 +47,7 @@ function ensureWorkspaceProjection() {
         hidden_link_types: settings.hidden_link_types,
         events_visible: Boolean(settings.event_routes_visible),
       },
-      panel_collapsed_groups: { '#ABS': true, '#CTRCT': true },
+      panel_collapsed_groups: { '#ABS': true, '#CTRCT': true, '#DOC': true },
     };
   }
   return workspacePrimaryProjection;
@@ -82,8 +82,9 @@ function ensureProjectionState(instance) {
   if (!instance.vertical_sort) instance.vertical_sort = 'structure_tree';
   if (typeof instance.collapse_equal !== 'boolean') instance.collapse_equal = false;
   if (!instance.panel_collapsed_groups || typeof instance.panel_collapsed_groups !== 'object') {
-    instance.panel_collapsed_groups = { '#ABS': true, '#CTRCT': true };
+    instance.panel_collapsed_groups = { '#ABS': true, '#CTRCT': true, '#DOC': true };
   }
+  if (typeof instance.panel_collapsed_groups['#DOC'] !== 'boolean') instance.panel_collapsed_groups['#DOC'] = true;
   return instance;
 }
 function resolvedInstance(instance = null) { return ensureProjectionState(instance || activeProjectionInstance()); }
