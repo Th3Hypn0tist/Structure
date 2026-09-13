@@ -1,5 +1,6 @@
 // CW ingress chooser. File mode accepts one monolithic .cw or .json model;
-// folder mode accepts one sharded CW folder rooted by model.cw.
+// folder mode accepts either a self-contained CW package (Format + Model) or
+// the legacy sharded model.cw + Entity .cw layout.
 import {
   SDOM, $, status, fetchJson, assertWorkspace,
 } from './structure_runtime.js';
@@ -7,6 +8,7 @@ import { WorkspaceSources } from './cw_sources.js';
 import { reportStructureError } from './ui_shell.js';
 
 const FILE_SUFFIXES = new Set(['.cw', '.json']);
+const PACKAGE_FORMAT_SUFFIXES = new Set(['.json', '.cwn']);
 const attachedIngress = new Map();
 let pendingSourceId = null;
 let pendingMode = null;
@@ -41,6 +43,35 @@ function nextSourceId(name) {
 function sourceDescriptor(sourceId) {
   return assertWorkspace().sources.find(source => source.id === sourceId) || null;
 }
+function packageRootForPath(path) {
+  const marker = 'Format/CW.json';
+  if (path === marker) return '';
+  if (!path.endsWith(`/${marker}`)) return null;
+  return path.slice(0, -marker.length);
+}
+function packageSemanticFiles(received) {
+  const cwEntries = received
+    .map(file => ({ file, path: relativePath(file) }))
+    .filter(item => packageRootForPath(item.path) !== null);
+  if (!cwEntries.length) return null;
+  if (cwEntries.length !== 1) throw new Error(`CW package requires exactly one Format/CW.json; found ${cwEntries.length}`);
+  const root = packageRootForPath(cwEntries[0].path);
+  const formatPrefix = `${root}Format/`;
+  const modelPrefix = `${root}Model/`;
+  const selected = received.filter(file => {
+    const path = relativePath(file);
+    if (path.startsWith(formatPrefix)) return PACKAGE_FORMAT_SUFFIXES.has(suffix(path));
+    if (path.startsWith(modelPrefix)) return suffix(path) === '.cw';
+    return false;
+  });
+  if (!selected.some(file => relativePath(file) === `${root}Format/CW.json`)) {
+    throw new Error('CW package Format/CW.json is missing');
+  }
+  if (!selected.some(file => relativePath(file) === `${root}Model/model.cw`)) {
+    throw new Error('CW package Model/model.cw is missing');
+  }
+  return selected;
+}
 function selectIngressFiles(files, mode) {
   const received = [...files];
   if (mode === 'file') {
@@ -50,10 +81,14 @@ function selectIngressFiles(files, mode) {
     return received;
   }
   if (mode !== 'folder') throw new Error(`Unsupported CW ingress mode: ${mode}`);
+
+  const packageFiles = packageSemanticFiles(received);
+  if (packageFiles) return packageFiles;
+
   const selected = received.filter(file => suffix(relativePath(file)) === '.cw');
-  if (!selected.length) throw new Error('Selected folder contains no .cw artifacts');
+  if (!selected.length) throw new Error('Selected folder contains no CW package or .cw artifacts');
   const manifests = selected.filter(file => basename(relativePath(file)) === 'model.cw');
-  if (manifests.length !== 1) throw new Error(`Sharded CW folder requires exactly one model.cw; found ${manifests.length}`);
+  if (manifests.length !== 1) throw new Error(`Legacy sharded CW folder requires exactly one model.cw; found ${manifests.length}`);
   return selected;
 }
 function ingressName(files, mode) {
@@ -141,7 +176,7 @@ async function handlePicker(picker, mode) {
 function installUi() {
   const oldAddButton = $('#addCWSource');
   const addButton = oldAddButton.cloneNode(true);
-  addButton.title = 'Load a monolithic .cw/.json file or a sharded CW folder.';
+  addButton.title = 'Load a CW package folder, legacy sharded CW folder, or monolithic .cw/.json file.';
   oldAddButton.replaceWith(addButton);
 
   const filePicker = SDOM.input({
@@ -150,7 +185,7 @@ function installUi() {
   });
   const folderPicker = SDOM.input({
     id: 'cwFolderPicker', type: 'file', multiple: true, hidden: true,
-    attrs: { webkitdirectory: '', directory: '', accept: '.cw' },
+    attrs: { webkitdirectory: '', directory: '' },
   });
   const dialog = SDOM.dialog({
     id: 'cwIngressDialog',
@@ -158,10 +193,10 @@ function installUi() {
     children: [
       SDOM.h('div', { className: 'popup-buttons' }, [
         SDOM.button('CW file (.cw / .json)', { id: 'addCWFile' }),
-        SDOM.button('CW folder', { id: 'addCWFolder' }),
+        SDOM.button('CW package / folder', { id: 'addCWFolder' }),
         SDOM.button('Cancel', { id: 'cancelCWIngress' }),
       ]),
-      SDOM.h('small', { className: 'muted', text: 'File = one monolithic .cw or .json model. Folder = model.cw plus .cw Entity shards.' }),
+      SDOM.h('small', { className: 'muted', text: 'Package = Format/ + Model/. Legacy folder = model.cw plus .cw Entity shards.' }),
     ],
   });
   document.body.append(filePicker, folderPicker, dialog);

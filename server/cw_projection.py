@@ -5,12 +5,12 @@ import hashlib
 from pathlib import PurePosixPath
 from typing import Any
 
-from CIC import ingest_cw_files
 from CIC.identity import canonical_file_key_from_ref
+from server.cw_package_reader import read_cw_input
 from server.repository_projection import RepositoryProjectionError
 
 
-IDENTITY_FAMILIES: dict[str, tuple[str, str, str]] = {
+LEGACY_IDENTITY_FAMILIES: dict[str, tuple[str, str, str]] = {
     "code": ("#FILE", "FILE", "file"),
     "abs": ("#ABS", "ABS", "abs"),
     "doc": ("#DOC", "DOC", "doc"),
@@ -42,7 +42,22 @@ def _entity_label(entity: dict[str, Any]) -> str:
     return str(entity.get("id") or "Entity")
 
 
-def _function_surfaces(entity: dict[str, Any]) -> list[dict[str, Any]]:
+def _readable_types(package: dict[str, Any] | None, entity: dict[str, Any]) -> set[str] | None:
+    if package is None:
+        return None
+    type_ref = package["entity_nodetypes"].get(entity.get("id"))
+    node_type = package["nodetypes"].get(type_ref)
+    if not isinstance(node_type, dict):
+        return set()
+    return set(node_type.get("effective_reads", []))
+
+
+def _function_surfaces(
+    entity: dict[str, Any],
+    readable_types: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    if readable_types is not None and "function" not in readable_types:
+        return []
     surfaces: list[dict[str, Any]] = []
     for prop in entity.get("properties", []):
         if not isinstance(prop, dict) or prop.get("property_type_ref") != "function":
@@ -80,7 +95,12 @@ def _function_surfaces(entity: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(surfaces, key=lambda item: str(item["function_property_ref"]).lower())
 
 
-def _event_surfaces(entity: dict[str, Any]) -> list[dict[str, Any]]:
+def _event_surfaces(
+    entity: dict[str, Any],
+    readable_types: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    if readable_types is not None and "event" not in readable_types:
+        return []
     properties = [prop for prop in entity.get("properties", []) if isinstance(prop, dict)]
     handlers_by_event: dict[str, list[str]] = {}
     for prop in properties:
@@ -156,9 +176,33 @@ def _canonical_relation_records(cw: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(records, key=lambda item: str(item["property_id"]).lower())
 
 
-def _family_for_entity(entity: dict[str, Any]) -> tuple[str, str, str] | None:
+def _family_for_entity(
+    entity: dict[str, Any],
+    package: dict[str, Any] | None = None,
+) -> tuple[str, str, str] | None:
+    if package is not None:
+        entity_ref = entity.get("id")
+        family_ref = package["entity_family_refs"].get(entity_ref)
+        if not isinstance(family_ref, str):
+            return None
+        family_id = family_ref.removeprefix("#")
+        structural_kind = "file" if family_ref == "#FILE" else family_id.lower()
+        return family_ref, family_id, structural_kind
     entity_type_ref = entity.get("entity_type_ref")
-    return IDENTITY_FAMILIES.get(entity_type_ref) if isinstance(entity_type_ref, str) else None
+    return LEGACY_IDENTITY_FAMILIES.get(entity_type_ref) if isinstance(entity_type_ref, str) else None
+
+
+def _family_definitions(package: dict[str, Any] | None = None) -> list[tuple[str, str, str]]:
+    if package is None:
+        return list(LEGACY_IDENTITY_FAMILIES.values())
+    return [
+        (
+            item["family_ref"],
+            item["family_id"],
+            "file" if item["family_ref"] == "#FILE" else item["family_id"].lower(),
+        )
+        for item in package["families"]
+    ]
 
 
 def _family_path(entity: dict[str, Any], family_ref: str) -> str | None:
@@ -180,16 +224,23 @@ def _family_path(entity: dict[str, Any], family_ref: str) -> str | None:
     return "/".join(parts)
 
 
-def _canonical_entity_node(source_id: str, entity: dict[str, Any], order: int) -> dict[str, Any]:
+def _canonical_entity_node(
+    source_id: str,
+    entity: dict[str, Any],
+    order: int,
+    package: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     ref = entity["id"]
-    family = _family_for_entity(entity)
+    family = _family_for_entity(entity, package)
     family_ref = family[0] if family else None
     family_path = _family_path(entity, family_ref) if family_ref else None
     label = _entity_label(entity)
     if family_path:
         label = PurePosixPath(family_path).name
-    surfaces = _function_surfaces(entity)
-    events = _event_surfaces(entity)
+    readable_types = _readable_types(package, entity)
+    surfaces = _function_surfaces(entity, readable_types)
+    events = _event_surfaces(entity, readable_types)
+    node_type_ref = package["entity_nodetypes"].get(ref) if package is not None else entity.get("entity_type_ref")
     return {
         "projection_id": _projection_id(source_id, "entity", ref),
         "source_id": source_id,
@@ -205,6 +256,8 @@ def _canonical_entity_node(source_id: str, entity: dict[str, Any], order: int) -
         "semantic_status": "canonical",
         "semantic_node": True,
         "entity_type_ref": entity.get("entity_type_ref"),
+        "nodetype_ref": node_type_ref,
+        "effective_reads": sorted(readable_types) if readable_types is not None else None,
         "identity_family_ref": family_ref,
         "content_classification": ["cw"],
         "properties": {},
@@ -242,6 +295,8 @@ def _structural_node(
         "semantic_status": "structural",
         "semantic_node": False,
         "entity_type_ref": None,
+        "nodetype_ref": None,
+        "effective_reads": None,
         "identity_family_ref": family_ref,
         "structure_tree_path": path,
         "content_classification": ["structure_tree"],
@@ -290,7 +345,12 @@ def _append_membership(
         })
 
 
-def _apply_structure_tree(model: dict[str, Any], cw: dict[str, Any], entities: list[dict[str, Any]]) -> None:
+def _apply_structure_tree(
+    model: dict[str, Any],
+    cw: dict[str, Any],
+    entities: list[dict[str, Any]],
+    package: dict[str, Any] | None = None,
+) -> None:
     source_id = model["source_id"]
     root_ref = f"ST_ROOT::{source_id}"
     root_id = _projection_id(source_id, "structure-tree-root", root_ref)
@@ -310,18 +370,13 @@ def _apply_structure_tree(model: dict[str, Any], cw: dict[str, Any], entities: l
     model["nodes"] = [root, *semantic_nodes]
     memberships: list[dict[str, Any]] = []
     _append_membership(
-        model,
-        memberships,
-        parent_ref=None,
-        child_ref=root_ref,
-        parent_projection_id=None,
-        child_projection_id=root_id,
-        depth=0,
-        order=0,
+        model, memberships, parent_ref=None, child_ref=root_ref,
+        parent_projection_id=None, child_projection_id=root_id, depth=0, order=0,
     )
 
     family_roots: dict[str, str] = {}
-    for family_index, (_type_ref, (family_ref, family_label, _kind)) in enumerate(IDENTITY_FAMILIES.items()):
+    family_definitions = _family_definitions(package)
+    for family_index, (family_ref, family_label, _kind) in enumerate(family_definitions):
         structural_ref = f"ST_FAMILY::{family_ref}"
         family_node = _structural_node(
             source_id,
@@ -335,31 +390,22 @@ def _apply_structure_tree(model: dict[str, Any], cw: dict[str, Any], entities: l
         family_roots[family_ref] = family_node["projection_id"]
         model["nodes"].append(family_node)
         _append_membership(
-            model,
-            memberships,
-            parent_ref=root_ref,
-            child_ref=structural_ref,
-            parent_projection_id=root_id,
-            child_projection_id=family_node["projection_id"],
-            depth=1,
-            order=family_index,
+            model, memberships,
+            parent_ref=root_ref, child_ref=structural_ref,
+            parent_projection_id=root_id, child_projection_id=family_node["projection_id"],
+            depth=1, order=family_index,
         )
 
     directory_nodes: dict[tuple[str, str], dict[str, Any]] = {}
     for order, entity in enumerate(entities):
         ref = entity["id"]
         node = node_by_ref[ref]
-        family = _family_for_entity(entity)
-        if family is None:
+        family = _family_for_entity(entity, package)
+        if family is None or family[0] not in family_roots:
             _append_membership(
-                model,
-                memberships,
-                parent_ref=root_ref,
-                child_ref=ref,
-                parent_projection_id=root_id,
-                child_projection_id=node["projection_id"],
-                depth=1,
-                order=order,
+                model, memberships, parent_ref=root_ref, child_ref=ref,
+                parent_projection_id=root_id, child_projection_id=node["projection_id"],
+                depth=1, order=order,
             )
             node["tree_depth"] = 1
             node["tree_parent_ref"] = root_ref
@@ -369,18 +415,14 @@ def _apply_structure_tree(model: dict[str, Any], cw: dict[str, Any], entities: l
         family_root_projection_id = family_roots[family_ref]
         family_path = _family_path(entity, family_ref)
         if not family_path:
+            family_root_ref = f"ST_FAMILY::{family_ref}"
             _append_membership(
-                model,
-                memberships,
-                parent_ref=f"ST_FAMILY::{family_ref}",
-                child_ref=ref,
-                parent_projection_id=family_root_projection_id,
-                child_projection_id=node["projection_id"],
-                depth=2,
-                order=order,
+                model, memberships, parent_ref=family_root_ref, child_ref=ref,
+                parent_projection_id=family_root_projection_id, child_projection_id=node["projection_id"],
+                depth=2, order=order,
             )
             node["tree_depth"] = 2
-            node["tree_parent_ref"] = f"ST_FAMILY::{family_ref}"
+            node["tree_parent_ref"] = family_root_ref
             continue
 
         parts = list(PurePosixPath(family_path).parts)
@@ -404,28 +446,18 @@ def _apply_structure_tree(model: dict[str, Any], cw: dict[str, Any], entities: l
                 directory_nodes[key] = directory
                 model["nodes"].append(directory)
                 _append_membership(
-                    model,
-                    memberships,
-                    parent_ref=parent_ref,
-                    child_ref=structural_ref,
-                    parent_projection_id=parent_projection_id,
-                    child_projection_id=directory["projection_id"],
-                    depth=depth_index + 2,
-                    order=depth_index,
+                    model, memberships, parent_ref=parent_ref, child_ref=structural_ref,
+                    parent_projection_id=parent_projection_id, child_projection_id=directory["projection_id"],
+                    depth=depth_index + 2, order=depth_index,
                 )
             parent_ref = directory_nodes[key]["structural_ref"]
             parent_projection_id = directory_nodes[key]["projection_id"]
 
         depth = len(parts) + 1
         _append_membership(
-            model,
-            memberships,
-            parent_ref=parent_ref,
-            child_ref=ref,
-            parent_projection_id=parent_projection_id,
-            child_projection_id=node["projection_id"],
-            depth=depth,
-            order=len(parts),
+            model, memberships, parent_ref=parent_ref, child_ref=ref,
+            parent_projection_id=parent_projection_id, child_projection_id=node["projection_id"],
+            depth=depth, order=len(parts),
         )
         node["tree_depth"] = depth
         node["tree_parent_ref"] = parent_ref
@@ -446,20 +478,29 @@ def _apply_structure_tree(model: dict[str, Any], cw: dict[str, Any], entities: l
         "root_projection_id": root_id,
         "identity_family_roots": family_roots,
         "entity_refs": sorted(entity_by_ref),
-        "file_refs": sorted(ref for ref, entity in entity_by_ref.items() if entity.get("entity_type_ref") == "code"),
+        "file_refs": sorted(
+            ref for ref, entity in entity_by_ref.items()
+            if (_family_for_entity(entity, package) or (None, None, None))[0] == "#FILE"
+        ),
     }
 
 
 def build_cw_projection(files: list[dict[str, str]], source_id: str) -> dict[str, Any]:
     source_id = _safe_source_id(source_id)
-    # ingest_cw_files() already validates the assembled representation and returns
-    # the canonical CW document. validate_cw() no longer returns a boolean report,
-    # so a second "valid" check here was both redundant and incorrect.
-    cw = ingest_cw_files(files)
-    entities = [entity for entity in cw.get("entities", []) if isinstance(entity, dict) and isinstance(entity.get("id"), str)]
-    nodes = [_canonical_entity_node(source_id, entity, index) for index, entity in enumerate(entities)]
+    resolved = read_cw_input(files)
+    cw = resolved["document"]
+    package = resolved["package"]
+    entities = [
+        entity for entity in cw.get("entities", [])
+        if isinstance(entity, dict) and isinstance(entity.get("id"), str)
+    ]
+    nodes = [
+        _canonical_entity_node(source_id, entity, index, package)
+        for index, entity in enumerate(entities)
+    ]
     model: dict[str, Any] = {
         "kind": "cw_projection",
+        "projection_ir_version": "1.0.0",
         "source_id": source_id,
         "source_label": cw.get("identity", {}).get("name") if isinstance(cw.get("identity"), dict) else source_id,
         "nodes": nodes,
@@ -479,11 +520,24 @@ def build_cw_projection(files: list[dict[str, str]], source_id: str) -> dict[str
             "structure_tree_is_hierarchical_navigation": True,
             "canonical_links_are_not_hierarchies": True,
             "canonical_entity_identity_is_structure_identity": True,
+            "nodetype_reads_are_projection_not_property_whitelist": package is not None,
         },
-        "adapter": "cw-only",
+        "adapter": "cw-package" if package is not None else "cw-only",
         "implementation_dependency_evidence": [],
         "implementation_function_call_evidence": [],
     }
+    if package is not None:
+        model["format_context"] = {
+            "package": True,
+            "cw_package_version": package["cw_format"].get("version"),
+            "ccf_version": package["ccf"].get("version"),
+            "dr_version": package["dr"].get("version"),
+            "primary_family_ref": package["primary_family_ref"],
+            "family_refs": [item["family_ref"] for item in package["families"]],
+            "nodetype_refs": sorted(package["nodetypes"]),
+        }
+    else:
+        model["format_context"] = {"package": False}
     model["summary"]["canonical_relations"] = len(model["canonical_relation_records"])
-    _apply_structure_tree(model, cw, entities)
+    _apply_structure_tree(model, cw, entities, package)
     return model
