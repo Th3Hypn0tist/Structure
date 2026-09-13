@@ -6,8 +6,8 @@ import threading
 from pathlib import PurePosixPath
 from typing import Any
 
-from CIC import ingest_cw_files
 from CIC.cw_version import stamp_entity_version, verify_entity_version
+from server.cw_package_reader import is_cw_package_files, read_cw_input
 from server.cw_projection import build_cw_projection
 from server.cw_surface_projection import apply_canonical_property_surfaces
 
@@ -84,9 +84,46 @@ def _entity_in(document: dict[str, Any], entity_ref: str, path: str) -> dict[str
     return matches[0]
 
 
+def _package_entity_artifact(
+    files: list[dict[str, str]], entity_ref: str
+) -> tuple[int, dict[str, Any], dict[str, Any], bool]:
+    resolved = read_cw_input(files)
+    package = resolved.get("package")
+    if not isinstance(package, dict):
+        raise CWEditorError("CW package editor could not resolve package context")
+
+    manifest_path = package.get("manifest_path")
+    model_root = package.get("model_root")
+    if not isinstance(manifest_path, str) or not isinstance(model_root, str):
+        raise CWEditorError("CW package Model paths are unresolved")
+
+    manifest_index = _artifact_index(files, manifest_path)
+    manifest = _parse(files[manifest_index]["content"], manifest_path)
+    shards = manifest.get("shards")
+    if not isinstance(shards, list):
+        raise CWEditorError("CW package Model manifest shards must be an array")
+
+    matches = [item for item in shards if isinstance(item, dict) and item.get("entity_ref") == entity_ref]
+    if len(matches) != 1:
+        raise CWEditorError(f"CW package manifest must resolve Entity {entity_ref} exactly once; found {len(matches)}")
+    artifact_ref = matches[0].get("artifact_ref")
+    if not isinstance(artifact_ref, str) or not artifact_ref:
+        raise CWEditorError(f"CW package shard artifact_ref missing for {entity_ref}")
+
+    shard_path = str(PurePosixPath(model_root) / PurePosixPath(artifact_ref))
+    index = _artifact_index(files, shard_path)
+    document = _parse(files[index]["content"], shard_path)
+    if document.get("id") != entity_ref or not isinstance(document.get("properties"), list):
+        raise CWEditorError(f"CW package shard does not contain direct Entity {entity_ref}: {shard_path}")
+    return index, document, document, True
+
+
 def _entity_artifact(
     files: list[dict[str, str]], entity_ref: str
 ) -> tuple[int, dict[str, Any], dict[str, Any], bool]:
+    if is_cw_package_files(files):
+        return _package_entity_artifact(files, entity_ref)
+
     manifest_index, manifest_path, manifest = _manifest(files)
     shards = manifest.get("shards")
     if not isinstance(shards, list):
@@ -108,7 +145,7 @@ def _entity_artifact(
 
 
 def _all_entities(files: list[dict[str, str]]) -> list[dict[str, Any]]:
-    document = ingest_cw_files(files)
+    document = read_cw_input(files)["document"]
     entities = document.get("entities")
     if not isinstance(entities, list):
         raise CWEditorError("composed CW entities must be an array")
@@ -202,8 +239,8 @@ class CWEditorStore:
 
     Projection state stays derived/read-only. Mutations are applied to a deep
     candidate copy, changed Entities receive a new Node version, and the entire
-    candidate must pass the same CW ingress/projection gate before it replaces
-    the accepted mounted source.
+    candidate must pass the same package-aware CW ingress/projection gate before
+    it replaces the accepted mounted source.
     """
 
     def __init__(self) -> None:
