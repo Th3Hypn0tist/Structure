@@ -6,7 +6,7 @@ import unittest
 from CIC.cw_version import verify_entity_version
 from server.cw_editor import CWEditorError, CWEditorStore
 from server.cw_package_reader import CWPackageError
-from cw_test_fixture import sharded_cw_upload
+from cw_test_fixture import non_package_cw_upload
 from test_cw_package_reader import editable_entity_and_property, package_upload
 
 
@@ -21,16 +21,14 @@ class StructureCWEditorTests(unittest.TestCase):
     def test_editor_rejects_non_package_cw(self):
         store = CWEditorStore()
         with self.assertRaisesRegex(CWPackageError, "self-contained CW package"):
-            store.project(sharded_cw_upload(), source_id="rejected")
+            store.project(non_package_cw_upload(), source_id="rejected")
 
     def test_entity_name_edit_is_transactional(self):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
         ref, _ = self._target()
-
         result = store.rename_entity(source_id="dogfood", entity_ref=ref, name="Golden Edited Entity")
         entity = store.entity(source_id="dogfood", entity_ref=ref)
-
         self.assertEqual(entity["id"], ref)
         self.assertEqual(entity["name"], "Golden Edited Entity")
         verify_entity_version(entity)
@@ -41,7 +39,6 @@ class StructureCWEditorTests(unittest.TestCase):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
         ref, property_ref = self._target()
-
         store.mutate(
             source_id="dogfood",
             mutations=[{
@@ -51,7 +48,6 @@ class StructureCWEditorTests(unittest.TestCase):
                 "value": True,
             }],
         )
-
         after = store.entity(source_id="dogfood", entity_ref=ref)
         changed = next(prop for prop in after["properties"] if prop.get("id") == property_ref)
         self.assertTrue(changed["value"]["properties"]["structure_test_marker"])
@@ -62,7 +58,6 @@ class StructureCWEditorTests(unittest.TestCase):
         store.project(self._package_upload(), source_id="dogfood")
         ref, _ = self._target()
         before = copy.deepcopy(store.entity(source_id="dogfood", entity_ref=ref))
-
         with self.assertRaises(CWEditorError):
             store.mutate(
                 source_id="dogfood",
@@ -71,20 +66,17 @@ class StructureCWEditorTests(unittest.TestCase):
                     {"target_ref": ref, "op": "set", "path": ["id"], "value": f"{ref}:illegal-rewrite"},
                 ],
             )
-
         self.assertEqual(store.entity(source_id="dogfood", entity_ref=ref), before)
 
     def test_canonical_identity_is_immutable(self):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
         ref, _ = self._target()
-
         with self.assertRaisesRegex(CWEditorError, "canonical identity"):
             store.mutate(
                 source_id="dogfood",
                 mutations=[{"target_ref": ref, "op": "set", "path": ["id"], "value": f"{ref}:other"}],
             )
-
         self.assertEqual(store.entity(source_id="dogfood", entity_ref=ref)["id"], ref)
 
 
