@@ -1,6 +1,5 @@
-// Explicit StructureTree layout/navigation.
-// StructureTree is one tree. No relation hierarchy or semantic projection is
-// synthesized here; canonical Links remain overlays over the same visible Nodes.
+// Explicit hierarchy layout/navigation over one canonical CW model.
+// StructureTree and members hierarchies are derived views; canonical Links remain overlays.
 import { ProjectionLanguage } from './projection_language.js';
 
 const DEFAULT_HIERARCHY_LEVEL_COUNT = 8;
@@ -20,7 +19,8 @@ function hierarchyDefinitions(model) {
     hierarchy_id: item.hierarchy_id,
     label: item.label || item.hierarchy_id,
     kind: item.kind || null,
-    relation_type_ref: null,
+    members_property_ref: item.members_property_ref || null,
+    owner_entity_ref: item.owner_entity_ref || null,
     authority: item.authority || null,
     default: Boolean(item.default),
     virtual: false,
@@ -30,7 +30,10 @@ function hierarchyDefinitions(model) {
 function activeHierarchy(model) {
   const hierarchies = Array.isArray(model?.hierarchies) ? model.hierarchies : [];
   if (!hierarchies.length) return null;
-  return hierarchies.find(item => item?.hierarchy_id === 'structure_tree') || hierarchies[0];
+  const requested = model?.active_hierarchy_id;
+  return hierarchies.find(item => item?.hierarchy_id === requested)
+    || hierarchies.find(item => item?.default)
+    || hierarchies[0];
 }
 
 function explicitNodeMemberRefs(node) {
@@ -107,18 +110,20 @@ function hierarchyIndex(model) { return hierarchyIndexFor(model, activeHierarchy
 function projectionRef(index, projectionId) { return index?.refByProjectionId.get(projectionId) || null; }
 
 function defaultHierarchyAnchor(model, index = hierarchyIndex(model)) {
-  const rootProjectionId = model?.structure_tree?.root_projection_id;
-  if (typeof rootProjectionId === 'string' && rootProjectionId) return rootProjectionId;
   if (!index) return (model.nodes || [])[0]?.projection_id || null;
-  const rootRef = [...index.memberRefs].find(ref => !(index.parentsByChild.get(ref) || []).length);
+  const rootRefs = [...index.memberRefs].filter(ref => !(index.parentsByChild.get(ref) || []).length);
+  const rootRef = rootRefs.sort((a, b) => Number(index.memberOrder.get(a) || 0) - Number(index.memberOrder.get(b) || 0) || a.localeCompare(b))[0];
   return rootRef ? index.nodeByRef.get(rootRef)?.projection_id || null : null;
 }
 
 function hierarchyView(model) {
+  const hierarchy = activeHierarchy(model);
+  if (!hierarchy) return null;
+  const hierarchyId = hierarchy.hierarchy_id;
   const current = model?.hierarchy_view;
-  if (!current || current.hierarchy_id !== 'structure_tree') {
+  if (!current || current.hierarchy_id !== hierarchyId) {
     model.hierarchy_view = {
-      hierarchy_id: 'structure_tree',
+      hierarchy_id: hierarchyId,
       hierarchy_depth: DEFAULT_HIERARCHY_LEVEL_COUNT,
       level_count: DEFAULT_HIERARCHY_LEVEL_COUNT,
       anchor_projection_id: defaultHierarchyAnchor(model),
@@ -150,7 +155,8 @@ function traversalDepths(index, projectionId, hierarchyDepth) {
 
 function hierarchyDepthForProjection(model, projectionId) {
   const index = hierarchyIndex(model);
-  const root = hierarchyView(model).anchor_projection_id || defaultHierarchyAnchor(model, index);
+  const view = hierarchyView(model);
+  const root = view?.anchor_projection_id || defaultHierarchyAnchor(model, index);
   const ref = projectionRef(index, projectionId);
   if (!index || !root || !ref) return null;
   return traversalDepths(index, root, null).get(ref) ?? null;
@@ -158,6 +164,7 @@ function hierarchyDepthForProjection(model, projectionId) {
 
 function setHierarchyLevelCount(model, levelCount) {
   const view = hierarchyView(model);
+  if (!view) throw new Error('projection has no active hierarchy');
   if (levelCount === null || levelCount === 'all' || Number(levelCount) === 0) {
     view.hierarchy_depth = null;
     view.level_count = null;
@@ -173,7 +180,7 @@ function setHierarchyLevelCount(model, levelCount) {
 function setProjectionRoot(model, projectionId) {
   const index = hierarchyIndex(model);
   const ref = projectionRef(index, projectionId);
-  if (!index || !ref || !index.memberRefs.has(ref)) throw new Error(`projection root is not a StructureTree member: ${projectionId}`);
+  if (!index || !ref || !index.memberRefs.has(ref)) throw new Error(`projection root is not an active hierarchy member: ${projectionId}`);
   hierarchyView(model).anchor_projection_id = projectionId;
   return projectionId;
 }
@@ -182,7 +189,7 @@ function visibleProjectionIds(model) {
   const index = hierarchyIndex(model);
   if (!index) return new Set();
   const view = hierarchyView(model);
-  const root = view.anchor_projection_id || defaultHierarchyAnchor(model, index);
+  const root = view?.anchor_projection_id || defaultHierarchyAnchor(model, index);
   if (!root) return new Set();
   return new Set([...traversalDepths(index, root, view.hierarchy_depth).keys()]
     .map(ref => index.nodeByRef.get(ref)?.projection_id)
@@ -211,11 +218,11 @@ function hierarchyNavigationTarget(model, projectionId, direction) {
   return target ? index.nodeByRef.get(target)?.projection_id || null : null;
 }
 
-function structureTreePositionMap(model, groupOffset = 0) {
+function hierarchyPositionMap(model, groupOffset = 0) {
   const index = hierarchyIndex(model);
   if (!index) return new Map();
   const view = hierarchyView(model);
-  const rootProjectionId = view.anchor_projection_id || defaultHierarchyAnchor(model, index);
+  const rootProjectionId = view?.anchor_projection_id || defaultHierarchyAnchor(model, index);
   const rootRef = projectionRef(index, rootProjectionId);
   if (!rootRef) return new Map();
   const visibleDepths = traversalDepths(index, rootProjectionId, view.hierarchy_depth);
@@ -226,7 +233,7 @@ function structureTreePositionMap(model, groupOffset = 0) {
   const yStep = 2.8;
 
   function place(ref, depth, active = new Set()) {
-    if (active.has(ref)) throw new Error(`StructureTree cycle detected at ${ref}`);
+    if (active.has(ref)) throw new Error(`hierarchy cycle detected at ${ref}`);
     active.add(ref);
     const children = (index.childrenByParent.get(ref) || [])
       .map(edgeChildRef)
@@ -255,11 +262,42 @@ function structureTreePositionMap(model, groupOffset = 0) {
   return result;
 }
 
-function hierarchyPositionMap(model, groupOffset = 0) { return structureTreePositionMap(model, groupOffset); }
 function projectionPosition(node, groupOffset = 0, model = null, positions = null) {
   return positions?.get(node.projection_id) || slotPosition(node.layout_slot, groupOffset);
 }
-function linkVisibleInActiveHierarchy(link) { return link?.link_kind === 'structure_tree'; }
+function linkVisibleInActiveHierarchy(link) { return ['structure_tree', 'hierarchy'].includes(link?.link_kind); }
+
+function activeHierarchyLinks(model, nodes) {
+  const hierarchy = activeHierarchy(model);
+  const index = hierarchyIndexFor(model, hierarchy);
+  if (!hierarchy || !index) return [];
+  const visible = new Set(nodes.map(node => node.projection_id));
+  const kind = hierarchy.kind === 'structure_tree' ? 'structure_tree' : 'hierarchy';
+  const result = [];
+  for (const membership of hierarchy.memberships || []) {
+    const parentRef = edgeParentRef(membership);
+    const childRef = edgeChildRef(membership);
+    if (!parentRef || !childRef) continue;
+    const parent = index.nodeByRef.get(parentRef);
+    const child = index.nodeByRef.get(childRef);
+    if (!parent?.projection_id || !child?.projection_id) continue;
+    if (!visible.has(parent.projection_id) || !visible.has(child.projection_id)) continue;
+    result.push({
+      projection_id: `hierarchy:${hierarchy.hierarchy_id}:${parentRef}->${childRef}`,
+      source_id: model.source_id,
+      source_projection_id: parent.projection_id,
+      target_projection_id: child.projection_id,
+      link_kind: kind,
+      ruleset_ref: null,
+      semantic_status: 'structural',
+      authority: hierarchy.authority || 'derived_navigation_only',
+      hierarchy_id: hierarchy.hierarchy_id,
+      parent_ref: parentRef,
+      child_ref: childRef,
+    });
+  }
+  return result;
+}
 
 function canonicalRelationOverlayLinks(model, nodes) {
   const endpointOwner = new Map();
@@ -294,9 +332,10 @@ function canonicalRelationOverlayLinks(model, nodes) {
 
 function buildScene(model, groupOffset = 0) {
   if (!model || model.kind !== 'cw_projection') throw new Error('repository scene requires cw_projection');
-  if (model.active_hierarchy_id !== 'structure_tree') throw new Error('Structure currently renders only StructureTree');
+  const hierarchy = activeHierarchy(model);
+  if (!hierarchy) throw new Error('CW projection has no active hierarchy');
   const visible = visibleProjectionIds(model);
-  const positions = structureTreePositionMap(model, groupOffset);
+  const positions = hierarchyPositionMap(model, groupOffset);
   const halfSize = ProjectionLanguage.nodeHalfScale();
   const nodes = (model.nodes || [])
     .filter(node => visible.has(node.projection_id))
@@ -306,16 +345,13 @@ function buildScene(model, groupOffset = 0) {
       position: projectionPosition(node, groupOffset, model, positions),
       half_size: [...halfSize],
     }));
-  const byId = new Set(nodes.map(node => node.projection_id));
-  const structuralLinks = (model.links || [])
-    .filter(link => byId.has(link.source_projection_id) && byId.has(link.target_projection_id));
-  const links = [...structuralLinks, ...canonicalRelationOverlayLinks(model, nodes)];
+  const links = [...activeHierarchyLinks(model, nodes), ...canonicalRelationOverlayLinks(model, nodes)];
   return {
     kind: 'repository_renderer_scene',
     source_id: model.source_id,
-    active_hierarchy_id: 'structure_tree',
-    hierarchy_kind: 'structure_tree',
-    hierarchy_relation_type_ref: null,
+    active_hierarchy_id: hierarchy.hierarchy_id,
+    hierarchy_kind: hierarchy.kind || null,
+    hierarchy_relation_type_ref: hierarchy.members_property_ref || null,
     hierarchy_view: model.hierarchy_view || null,
     nodes,
     links,
@@ -328,6 +364,7 @@ export const RepositoryProjectionScene = Object.freeze({
   slotPosition,
   projectionPosition,
   linkVisibleInActiveHierarchy,
+  activeHierarchyLinks,
   canonicalRelationOverlayLinks,
   hierarchyDefinitions,
   hierarchyIndex,
