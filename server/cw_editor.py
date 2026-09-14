@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from CIC.cw_version import stamp_entity_version, verify_entity_version
-from server.cw_package_reader import is_cw_package_files, read_cw_input
+from server.cw_package_reader import read_cw_input
 from server.cw_projection import build_cw_projection
 from server.cw_surface_projection import apply_canonical_property_surfaces
 
@@ -49,24 +49,6 @@ def _parse(content: str, path: str) -> dict[str, Any]:
     return value
 
 
-def _manifest(files: list[dict[str, str]]) -> tuple[int, str, dict[str, Any]]:
-    if len(files) == 1:
-        path = files[0]["path"]
-        suffix = PurePosixPath(path).suffix.lower()
-        if suffix not in {".cw", ".json"}:
-            raise CWEditorError(f"monolithic CW must use .cw or .json: {path}")
-        return 0, path, _parse(files[0]["content"], path)
-
-    matches = [
-        index for index, item in enumerate(files)
-        if PurePosixPath(item["path"]).name == "model.cw"
-    ]
-    if len(matches) != 1:
-        raise CWEditorError(f"sharded CW editor requires exactly one model.cw; found {len(matches)}")
-    index = matches[0]
-    return index, files[index]["path"], _parse(files[index]["content"], files[index]["path"])
-
-
 def _artifact_index(files: list[dict[str, str]], path: str) -> int:
     matches = [index for index, item in enumerate(files) if item["path"] == path]
     if len(matches) != 1:
@@ -74,23 +56,11 @@ def _artifact_index(files: list[dict[str, str]], path: str) -> int:
     return matches[0]
 
 
-def _entity_in(document: dict[str, Any], entity_ref: str, path: str) -> dict[str, Any]:
-    entities = document.get("entities")
-    if not isinstance(entities, list):
-        raise CWEditorError(f"CW entities must be an array: {path}")
-    matches = [item for item in entities if isinstance(item, dict) and item.get("id") == entity_ref]
-    if len(matches) != 1:
-        raise CWEditorError(f"CW Entity {entity_ref} must resolve exactly once; found {len(matches)}")
-    return matches[0]
-
-
-def _package_entity_artifact(
+def _entity_artifact(
     files: list[dict[str, str]], entity_ref: str
-) -> tuple[int, dict[str, Any], dict[str, Any], bool]:
+) -> tuple[int, dict[str, Any], dict[str, Any]]:
     resolved = read_cw_input(files)
-    package = resolved.get("package")
-    if not isinstance(package, dict):
-        raise CWEditorError("CW package editor could not resolve package context")
+    package = resolved["package"]
 
     manifest_path = package.get("manifest_path")
     model_root = package.get("model_root")
@@ -112,36 +82,10 @@ def _package_entity_artifact(
 
     shard_path = str(PurePosixPath(model_root) / PurePosixPath(artifact_ref))
     index = _artifact_index(files, shard_path)
-    document = _parse(files[index]["content"], shard_path)
-    if document.get("id") != entity_ref or not isinstance(document.get("properties"), list):
+    entity = _parse(files[index]["content"], shard_path)
+    if entity.get("id") != entity_ref or not isinstance(entity.get("properties"), list):
         raise CWEditorError(f"CW package shard does not contain direct Entity {entity_ref}: {shard_path}")
-    return index, document, document, True
-
-
-def _entity_artifact(
-    files: list[dict[str, str]], entity_ref: str
-) -> tuple[int, dict[str, Any], dict[str, Any], bool]:
-    if is_cw_package_files(files):
-        return _package_entity_artifact(files, entity_ref)
-
-    manifest_index, manifest_path, manifest = _manifest(files)
-    shards = manifest.get("shards")
-    if not isinstance(shards, list):
-        return manifest_index, manifest, _entity_in(manifest, entity_ref, manifest_path), False
-
-    matches = [item for item in shards if isinstance(item, dict) and item.get("entity_ref") == entity_ref]
-    if len(matches) != 1:
-        raise CWEditorError(f"CW shard manifest must resolve Entity {entity_ref} exactly once; found {len(matches)}")
-    artifact_ref = matches[0].get("artifact_ref")
-    if not isinstance(artifact_ref, str) or not artifact_ref:
-        raise CWEditorError(f"CW shard artifact_ref missing for {entity_ref}")
-    root = PurePosixPath(manifest_path).parent
-    upload_path = str(root / PurePosixPath(artifact_ref)) if str(root) != "." else artifact_ref
-    index = _artifact_index(files, upload_path)
-    document = _parse(files[index]["content"], files[index]["path"])
-    if document.get("id") != entity_ref or not isinstance(document.get("properties"), list):
-        raise CWEditorError(f"CW shard does not contain direct Entity {entity_ref}: {upload_path}")
-    return index, document, document, True
+    return index, entity, entity
 
 
 def _all_entities(files: list[dict[str, str]]) -> list[dict[str, Any]]:
@@ -165,20 +109,20 @@ def _property_owner(files: list[dict[str, str]], property_ref: str) -> str | Non
 
 def _resolve_target(
     files: list[dict[str, str]], target_ref: str
-) -> tuple[int, dict[str, Any], dict[str, Any], dict[str, Any], bool]:
+) -> tuple[int, dict[str, Any], dict[str, Any], dict[str, Any]]:
     entity_ids = {item["id"] for item in _all_entities(files)}
     if target_ref in entity_ids:
-        index, document, entity, direct = _entity_artifact(files, target_ref)
-        return index, document, entity, entity, direct
+        index, document, entity = _entity_artifact(files, target_ref)
+        return index, document, entity, entity
 
     owner_ref = _property_owner(files, target_ref)
     if owner_ref is None:
         raise CWEditorError(f"canonical target does not resolve: {target_ref}")
-    index, document, entity, direct = _entity_artifact(files, owner_ref)
+    index, document, entity = _entity_artifact(files, owner_ref)
     matches = [item for item in entity.get("properties", []) if isinstance(item, dict) and item.get("id") == target_ref]
     if len(matches) != 1:
         raise CWEditorError(f"CW Property {target_ref} must resolve exactly once; found {len(matches)}")
-    return index, document, entity, matches[0], direct
+    return index, document, entity, matches[0]
 
 
 def _mutation_path(value: Any) -> tuple[str, ...]:
@@ -214,19 +158,10 @@ def _apply(target: dict[str, Any], mutation: dict[str, Any]) -> None:
         container[field] = copy.deepcopy(mutation.get("value"))
 
 
-def _serialize_entity_version(document: dict[str, Any], entity: dict[str, Any], direct: bool) -> dict[str, Any]:
+def _serialize_entity_version(entity: dict[str, Any]) -> dict[str, Any]:
     stamped = stamp_entity_version(entity)
     verify_entity_version(stamped)
-    if direct:
-        return stamped
-    entities = document.get("entities")
-    if not isinstance(entities, list):
-        raise CWEditorError("monolithic CW entities must be an array")
-    for index, item in enumerate(entities):
-        if isinstance(item, dict) and item.get("id") == entity.get("id"):
-            entities[index] = stamped
-            return document
-    raise CWEditorError(f"edited Entity disappeared from artifact: {entity.get('id')}")
+    return stamped
 
 
 def _project(files: list[dict[str, str]], source_id: str) -> dict[str, Any]:
@@ -235,7 +170,7 @@ def _project(files: list[dict[str, str]], source_id: str) -> dict[str, Any]:
 
 
 class CWEditorStore:
-    """Transactional editor over mounted CW artifacts.
+    """Transactional editor over mounted self-contained CW packages.
 
     Projection state stays derived/read-only. Mutations are applied to a deep
     candidate copy, changed Entities receive a new Node version, and the entire
@@ -285,9 +220,9 @@ class CWEditorStore:
             candidate = copy.deepcopy(accepted)
 
             for mutation in mutations:
-                index, document, entity, target, direct = _resolve_target(candidate, mutation["target_ref"])
+                index, _document, entity, target = _resolve_target(candidate, mutation["target_ref"])
                 _apply(target, mutation)
-                finalized = _serialize_entity_version(document, entity, direct)
+                finalized = _serialize_entity_version(entity)
                 candidate[index]["content"] = json.dumps(finalized, ensure_ascii=False, indent=2) + "\n"
 
             projection = _project(candidate, source_id)
