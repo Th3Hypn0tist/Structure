@@ -3,11 +3,15 @@ import { WorkspaceSources } from './cw_sources.js';
 
 function resetForNewStart() {
   const workspace = assertWorkspace();
-  workspace.entities = [];
   workspace.sources = [];
+  workspace.projections = [];
   clearSelection();
   state.lookAtEntityId = null;
   state.hovered = null;
+  state.selectedProjectionIds.clear();
+  state.selectedProjectionPositions.clear();
+  state.activeProjectionId = null;
+  state.activeProjectionInstanceId = null;
   WorkspaceSources.resetTransientSourcesForWorkspace(workspace);
 }
 
