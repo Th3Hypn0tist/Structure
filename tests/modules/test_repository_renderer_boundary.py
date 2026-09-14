@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = ROOT / "static"
+SERVER = ROOT / "server"
 
 
 def source(name: str) -> str:
@@ -28,6 +29,13 @@ class RepositoryRendererBoundaryTests(unittest.TestCase):
             "function drawProjectionModel",
         ):
             self.assertNotIn(forbidden, scene)
+
+    def test_structuretree_renderer_accepts_the_current_cw_projection_ir(self):
+        scene = source("repository_projection_scene.js")
+        projection = (SERVER / "cw_projection.py").read_text(encoding="utf-8")
+        self.assertIn('"kind": "cw_projection"', projection)
+        self.assertIn("model.kind !== 'cw_projection'", scene)
+        self.assertNotIn("repository_projection_model", scene)
 
     def test_structuretree_renderer_is_shared_projection_language_boundary(self):
         renderer = source("repository_projection_renderer.js")
