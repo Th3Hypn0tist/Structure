@@ -73,26 +73,6 @@ def _link(prop_id: str, ruleset_ref: str, link_type_ref: str, parent_ref: str, c
     )
 
 
-def _function_call(
-    prop_id: str,
-    parent_ref: str,
-    child_ref: str,
-    *,
-    input_refs: list[str],
-    output_refs: list[str],
-) -> dict[str, Any]:
-    value = _link(
-        prop_id,
-        "RULESET_LINK_FUNCTION_CALL",
-        "function_call",
-        parent_ref,
-        child_ref,
-    )
-    value["value"]["input_refs"] = list(input_refs)
-    value["value"]["output_refs"] = list(output_refs)
-    return value
-
-
 def _entity(
     entity_id: str,
     name: str,
@@ -112,11 +92,9 @@ def _entity(
     }
 
 
-# Starter scene mirrors CW/Examples/Ultralight_CMS_CW_Open_Page_v1.6.json.
-# The runtime workspace still uses containment for the ABS visual grouping because
-# its transitional ruleset registry does not yet host the open generic RULESET_LINK.
-# Causality itself is canonical and explicit: Event -> handler/function calls ->
-# Effect -> target. Dependency remains a separate structural truth.
+# Starter scene is an executable CW fixture. Function boundaries are represented
+# only through Event causality: Function -> event_cause -> Event -> event_handler -> Function.
+# Direct function_call Links are not part of the Structure/CW model.
 STARTING_ENTITIES: list[dict[str, Any]] = [
     _entity(
         "#ABS:UltralightCMS",
@@ -153,6 +131,9 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
         [
             _data("DATA_READ_CONTENT", "loaded_content"),
             _data("DATA_READ_STYLE", "loaded_style"),
+            _event("EVENT_RENDER_PAGE", "render_page"),
+            _event("EVENT_READ_CONTENT", "read_content"),
+            _event("EVENT_READ_STYLE", "read_style"),
             _function("FUNCTION_READ_CONTENT", "read_content", input_refs=["DATA_CONTENT_DOCUMENT"], output_refs=["DATA_READ_CONTENT"]),
             _function("FUNCTION_READ_STYLE", "read_style", input_refs=["DATA_STYLE_STYLESHEET"], output_refs=["DATA_READ_STYLE"]),
             _function("FUNCTION_RENDER_PAGE", "render_page", input_refs=["DATA_PAGE_REQUEST"], output_refs=["DATA_INDEX_DOCUMENT"]),
@@ -160,20 +141,11 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
             _link("LINK_ABS_RENDERER", "RULESET_LINK_CONTAINMENT", "containment", "#ABS:UltralightCMS", "#FILE:renderer.js"),
             _link("LINK_CONTENT_RENDERER_DEPENDENCY", "RULESET_LINK_DEPENDENCY", "dependency", "#FILE:content.json", "#FILE:renderer.js"),
             _link("LINK_STYLE_RENDERER_DEPENDENCY", "RULESET_LINK_DEPENDENCY", "dependency", "#FILE:style.css", "#FILE:renderer.js"),
-            _function_call(
-                "LINK_RENDER_PAGE_CALLS_READ_CONTENT",
-                "FUNCTION_RENDER_PAGE",
-                "FUNCTION_READ_CONTENT",
-                input_refs=["DATA_CONTENT_DOCUMENT"],
-                output_refs=["DATA_READ_CONTENT"],
-            ),
-            _function_call(
-                "LINK_RENDER_PAGE_CALLS_READ_STYLE",
-                "FUNCTION_RENDER_PAGE",
-                "FUNCTION_READ_STYLE",
-                input_refs=["DATA_STYLE_STYLESHEET"],
-                output_refs=["DATA_READ_STYLE"],
-            ),
+            _link("LINK_RENDER_PAGE_HANDLER", "RULESET_LINK_EVENT_HANDLER", "event_handler", "EVENT_RENDER_PAGE", "FUNCTION_RENDER_PAGE"),
+            _link("LINK_RENDER_PAGE_CAUSES_READ_CONTENT", "RULESET_LINK_EVENT_CAUSE", "event_cause", "FUNCTION_RENDER_PAGE", "EVENT_READ_CONTENT"),
+            _link("LINK_READ_CONTENT_HANDLER", "RULESET_LINK_EVENT_HANDLER", "event_handler", "EVENT_READ_CONTENT", "FUNCTION_READ_CONTENT"),
+            _link("LINK_RENDER_PAGE_CAUSES_READ_STYLE", "RULESET_LINK_EVENT_CAUSE", "event_cause", "FUNCTION_RENDER_PAGE", "EVENT_READ_STYLE"),
+            _link("LINK_READ_STYLE_HANDLER", "RULESET_LINK_EVENT_HANDLER", "event_handler", "EVENT_READ_STYLE", "FUNCTION_READ_STYLE"),
             _link("LINK_RENDER_EFFECT_TO_INDEX_DOCUMENT", "RULESET_LINK_EFFECT_TARGET", "effect_target", "EFFECT_RENDER_PAGE", "DATA_INDEX_DOCUMENT"),
         ],
     ),
@@ -191,13 +163,7 @@ STARTING_ENTITIES: list[dict[str, Any]] = [
             _link("LINK_INDEX_RENDERER_DEPENDENCY", "RULESET_LINK_DEPENDENCY", "dependency", "#FILE:renderer.js", "#FILE:index.html"),
             _link("LINK_PAGE_REQUEST_INPUT", "RULESET_LINK_EVENT_INPUT", "event_input", "DATA_PAGE_REQUEST", "EVENT_OPEN_PAGE"),
             _link("LINK_OPEN_PAGE_HANDLER", "RULESET_LINK_EVENT_HANDLER", "event_handler", "EVENT_OPEN_PAGE", "FUNCTION_OPEN_PAGE"),
-            _function_call(
-                "LINK_OPEN_PAGE_CALLS_RENDER_PAGE",
-                "FUNCTION_OPEN_PAGE",
-                "FUNCTION_RENDER_PAGE",
-                input_refs=["DATA_PAGE_REQUEST"],
-                output_refs=["DATA_INDEX_DOCUMENT"],
-            ),
+            _link("LINK_OPEN_PAGE_CAUSES_RENDER_PAGE", "RULESET_LINK_EVENT_CAUSE", "event_cause", "FUNCTION_OPEN_PAGE", "EVENT_RENDER_PAGE"),
             _link("LINK_OPEN_PAGE_TO_RENDER_EFFECT", "RULESET_LINK_EVENT_EFFECT", "event_effect", "EVENT_OPEN_PAGE", "EFFECT_RENDER_PAGE"),
         ],
     ),
