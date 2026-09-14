@@ -1,9 +1,6 @@
 from __future__ import annotations
 
-import copy
-import tempfile
 import unittest
-from pathlib import Path
 
 from cw_oracle import data_property, entity_record
 from server.spatial import canonical_spatial_position, validate_spatial_entities
@@ -43,7 +40,7 @@ class SpatialContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "coordinate space cycle"):
             validate_spatial_entities([a, b, c])
 
-    def test_recursive_coordinate_spaces_support_nested_site_building_abstraction(self):
+    def test_recursive_coordinate_spaces_support_nested_domain_spatial_models(self):
         world = entity_record("SPACE_WORLD", "World")
         site = entity_record("SPACE_SITE", "Site")
         building = entity_record("SPACE_BUILDING", "Building")
@@ -55,21 +52,11 @@ class SpatialContractTests(unittest.TestCase):
         node["coordinate_space_ref"] = "SPACE_IMPORTED"
         validate_spatial_entities([world, site, building, abstraction, node])
 
-    def test_workspace_validation_enforces_spatial_contract(self):
+    def test_workspace_does_not_accept_canonical_spatial_entities(self):
         workspace = starting_workspace()
-        space = entity_record("SPACE_SITE", "Site space")
-        node = entity_record("NODE_SPATIAL", "Spatial node", position=[1.0, 2.0, 3.0])
-        node["coordinate_space_ref"] = "SPACE_SITE"
-        workspace["entities"].extend([space, node])
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "workspace.json"
-            store = WorkspaceStore(str(path))
-            saved = store.save(copy.deepcopy(workspace))
-            restored = store.load()
-        restored_node = next(entity for entity in restored["entities"] if entity["id"] == "NODE_SPATIAL")
-        self.assertEqual(restored_node["coordinate_space_ref"], "SPACE_SITE")
-        self.assertEqual(restored_node["position"], [1.0, 2.0, 3.0])
-        self.assertEqual(saved, restored)
+        workspace["entities"] = [entity_record("NODE_SPATIAL", "Spatial node", position=[1.0, 2.0, 3.0])]
+        with self.assertRaisesRegex(ValueError, "unsupported fields"):
+            WorkspaceStore("unused")._validate(workspace)
 
 
 if __name__ == "__main__":
