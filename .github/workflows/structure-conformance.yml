@@ -1,0 +1,45 @@
+name: Structure Conformance
+
+on:
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'static/**'
+      - 'tests/modules/**'
+      - 'StartTemplate/**'
+      - 'CIC/**'
+      - 'app.py'
+      - '.github/workflows/structure-conformance.yml'
+  push:
+    paths:
+      - 'server/**'
+      - 'static/**'
+      - 'tests/modules/**'
+      - 'StartTemplate/**'
+      - 'CIC/**'
+      - 'app.py'
+      - '.github/workflows/structure-conformance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  structure-conformance:
+    name: Structure implementation conformance gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Compile Structure Python
+        run: python -m compileall -q server CIC app.py tests/modules
+
+      - name: Run Structure module suite
+        run: python -m unittest discover -s tests/modules -p 'test_*.py' -v
