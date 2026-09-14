@@ -1,11 +1,9 @@
 // Transient Structure browser state.
-// Canonical Workspace data lives in state.workspace. Derived renderer-neutral
-// projection input lives separately in state.projectionModel. Selection, hover,
-// camera binding, execution touch and authoring gestures are runtime/UI state only.
+// Workspace data is projection/session state. Mounted CW projection models are owned
+// by cw_sources.js; selection, hover, camera binding and gestures are runtime-only.
 
 const state = {
   workspace: null,
-  projectionModel: null,
   selected: new Set(),
   activeEntityId: null,
   selectedProjectionIds: new Set(),
