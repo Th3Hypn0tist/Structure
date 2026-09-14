@@ -51,6 +51,12 @@ class WorkspaceTests(unittest.TestCase):
                     },
                 },
             },
+            "display": {
+                "hidden_link_types": {},
+                "events_visible": True,
+                "vertical_sort": "structure_tree",
+                "collapse_equal": False,
+            },
             "visible": True,
             "order": 0,
         }]
@@ -89,6 +95,16 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(abstraction["#FILE:child"], [5.0, 1.0, 0.0])
         self.assertNotEqual(structure["#FILE:child"], abstraction["#FILE:child"])
         self.assertEqual(projection["transform"]["position"], [10.0, 2.0, -3.0])
+
+    def test_projection_display_state_is_persisted_per_projection(self):
+        workspace = self.projection_workspace()
+        display = workspace["projections"][0]["display"]
+        display["hidden_link_types"] = {"dependency": True}
+        display["events_visible"] = False
+        display["vertical_sort"] = "dependency"
+        display["collapse_equal"] = True
+        validated = self.validate(workspace)
+        self.assertEqual(validated["projections"][0]["display"], display)
 
     def test_projection_requires_state_for_active_hierarchy(self):
         workspace = self.projection_workspace()
