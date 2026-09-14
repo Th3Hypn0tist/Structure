@@ -3,6 +3,7 @@
 import { SDOM, $, state, status, fetchJson, assertWorkspace } from './structure_runtime.js';
 import { WorkspaceSources } from './cw_sources.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
+import { CWLinkGesture } from './cw_link_gesture.js';
 import { reportStructureError } from './ui_shell.js';
 
 function sourceDescriptor(sourceId) {
@@ -69,12 +70,6 @@ function uniqueRuleset(catalog, propertyType) {
   const matches = (catalog.property_rulesets || []).filter(rule => rule.property_type_ref === propertyType);
   if (matches.length !== 1) throw new Error(`Package Format must expose exactly one ${propertyType} Property Ruleset; found ${matches.length}`);
   return matches[0];
-}
-function canonicalRefOptions(catalog) {
-  const refs = [];
-  for (const entity of catalog.entities || []) refs.push({ ref: entity.ref, label: `${entity.ref} · Entity` });
-  for (const prop of catalog.properties || []) refs.push({ ref: prop.ref, label: `${prop.ref} · ${prop.property_type_ref || 'Property'}` });
-  return refs.sort((a, b) => a.ref.localeCompare(b.ref));
 }
 function dialog(title, body, onSubmit) {
   const element = document.createElement('dialog');
@@ -184,36 +179,29 @@ async function openCreateLink() {
   let descriptor;
   try { descriptor = await fetchActiveEntity(); } catch (error) { status(error.message); return; }
   const rules = descriptor.catalog.link_rulesets || [];
-  const refs = canonicalRefOptions(descriptor.catalog);
   if (!rules.length) { status('Package Format exposes no Link Rulesets'); return; }
-  if (!refs.length) { status('Mounted Model exposes no canonical Link endpoints'); return; }
   const id = textInput('', 'LINK_NAME');
   const ruleset = selectInput(rules, rule => rule.id, rule => `${rule.link_type_ref || '?'} · ${rule.id}`);
   const linkType = readonlyValue(rules[0].link_type_ref || '');
-  const parent = selectInput(refs, item => item.ref, item => item.label);
-  const child = selectInput(refs, item => item.ref, item => item.label);
   const extra = jsonInput({});
   ruleset.onchange = () => { linkType.value = rules.find(rule => rule.id === ruleset.value)?.link_type_ref || ''; };
   dialog('Create CW Link', [
     SDOM.h('div', { className: 'muted', text: `Declarer/owner: ${descriptor.entity_ref}` }),
     field('Link Property ID', id), field('Link Ruleset', ruleset), field('link_type_ref', linkType),
-    field('parent_ref', parent), field('child_ref', child),
     field('Additional value fields JSON', extra),
-    SDOM.h('small', { className: 'muted', text: 'Ruleset-specific fields such as condition_mode, selector_ref or required_link_ref belong in Additional value fields. Package DR validates them transactionally.' }),
+    SDOM.h('small', { className: 'muted', text: 'Apply starts direct endpoint picking: TOP socket = visual source, BOTTOM socket = visual target. Dependency visual direction is mapped back to canonical parent/provider and child/dependent automatically. Esc cancels.' }),
   ], async () => {
     const rule = rules.find(item => item.id === ruleset.value);
     if (!rule?.link_type_ref) throw new Error('Selected Link Ruleset has no link_type_ref');
     const propertyId = id.value.trim(); if (!propertyId) throw new Error('Link Property ID is required');
     const additional = parseJsonObject(extra, 'Additional Link value fields');
-    for (const reserved of ['link_type_ref', 'parent_ref', 'child_ref', 'properties']) {
-      if (reserved in additional) throw new Error(`Additional Link value must not override ${reserved}`);
-    }
-    await createProperty(descriptor, {
-      id: propertyId, property_type_ref: 'link', ruleset_ref: rule.id, status: 'unlocked', value: {
-        link_type_ref: rule.link_type_ref, parent_ref: parent.value, child_ref: child.value, ...additional, properties: {},
-      },
-    }, `cw_link_created:${propertyId}`);
-    status(`CW Link created: ${propertyId}`);
+    CWLinkGesture.begin({
+      source_id: descriptor.source.id,
+      owner_entity_ref: descriptor.entity_ref,
+      property_id: propertyId,
+      rule,
+      additional,
+    });
   });
 }
 async function openDeleteProperty() {
@@ -276,7 +264,7 @@ function installUi() {
   const createEntity = SDOM.button('+ Entity', { id: 'cwCreateEntity', title: 'Create canonical CW Entity in active source' });
   const createProperty = SDOM.button('+ Property', { id: 'cwCreateProperty', title: 'Create canonical CW Property in selected Entity' });
   const createEvent = SDOM.button('+ Event', { id: 'cwCreateEvent', title: 'Create canonical CW Event Property in selected Entity' });
-  const createLink = SDOM.button('+ Link', { id: 'cwCreateLink', title: 'Create canonical CW Link Property declared by selected Entity' });
+  const createLink = SDOM.button('+ Link', { id: 'cwCreateLink', title: 'Create canonical CW Link from direct projection sockets' });
   const deleteProperty = SDOM.button('Delete Property', { id: 'cwDeleteProperty', title: 'Delete canonical CW Property from selected Entity' });
   const deleteEntity = SDOM.button('Delete Entity', { id: 'cwDeleteEntity', title: 'Delete selected canonical CW Entity' });
   const exportCw = SDOM.button('Export CW', { id: 'exportCw', title: 'Export active canonical CW package as ZIP' });
