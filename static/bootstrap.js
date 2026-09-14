@@ -9,6 +9,7 @@ import './projection_visibility.js';
 import './playback_runtime.js';
 import './cw_sources.js';
 import './cw_causal_runtime.js';
+import './cw_causal_renderer.js';
 import './cw_ingress_ui.js';
 import './cw_entity_editor.js';
 import './hierarchy_selector.js';
