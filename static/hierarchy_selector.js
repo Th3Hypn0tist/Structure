@@ -1,4 +1,4 @@
-// Projection root navigation only. Depth, detach, visibility, Vertical Sort and == live in the Projection panel.
+// Active Projection hierarchy/root navigation.
 import {
   SDOM, $, status, assertWorkspace, state, service,
 } from './structure_runtime.js';
@@ -7,6 +7,7 @@ import { RepositoryProjectionScene } from './repository_projection_scene.js';
 
 let observedSignature = '';
 let sourceLabel = null;
+let hierarchySelect = null;
 let upButton = null;
 let downButton = null;
 let leftButton = null;
@@ -24,9 +25,11 @@ function activeSourceModel() {
   return { source, model: context.model, instance: context.instance, node: context.node, scene: context.scene };
 }
 function hierarchyDefinitions(model) { return RepositoryProjectionScene.hierarchyDefinitions(model); }
+function hierarchyState(item) { return item ? workspaceSources().hierarchyState(item.instance) : null; }
 function signatureFor(item) {
   if (!item) return '';
-  return [item.instance.id, item.instance.root_projection_id, state.activeProjectionId || ''].join('|');
+  const current = hierarchyState(item);
+  return [item.instance.id, item.instance.hierarchy_ref, current?.root_ref || '', state.activeProjectionId || ''].join('|');
 }
 function navigationTarget(item, direction) {
   if (!item) return null;
@@ -56,16 +59,31 @@ function updateNavigationButtons(item) {
   leftButton.disabled = !navigationTarget(item, 'left');
   rightButton.disabled = !navigationTarget(item, 'right');
 }
+function syncHierarchySelect(item) {
+  if (!hierarchySelect) return;
+  if (!item) { SDOM.replace(hierarchySelect, []); hierarchySelect.disabled = true; return; }
+  const definitions = hierarchyDefinitions(item.model);
+  SDOM.replace(hierarchySelect, definitions.map(definition => SDOM.option(definition.hierarchy_id, definition.label || definition.hierarchy_id)));
+  hierarchySelect.value = item.instance.hierarchy_ref;
+  hierarchySelect.disabled = definitions.length <= 1;
+}
 function installUi() {
   if (sourceLabel) return;
   const toolbar = $('#toolbar');
   sourceLabel = SDOM.h('span', { id: 'activeHierarchySource', className: 'muted', text: '', title: 'Active Projection instance' });
+  hierarchySelect = SDOM.select({ id: 'activeHierarchySelect', title: 'Projection hierarchy' });
   leftButton = SDOM.button('←', { id: 'hierarchyLeft', title: 'Use previous sibling as Projection root' });
   upButton = SDOM.button('↑', { id: 'hierarchyUp', title: 'Use child as Projection root' });
   downButton = SDOM.button('↓', { id: 'hierarchyDown', title: 'Use parent as Projection root' });
   rightButton = SDOM.button('→', { id: 'hierarchyRight', title: 'Use next sibling as Projection root' });
-  const wrapper = SDOM.h('span', { id: 'activeHierarchyControl', title: 'Projection root navigation' }, [sourceLabel, leftButton, upButton, downButton, rightButton]);
+  const wrapper = SDOM.h('span', { id: 'activeHierarchyControl', title: 'Projection hierarchy and root navigation' }, [sourceLabel, hierarchySelect, leftButton, upButton, downButton, rightButton]);
   toolbar.appendChild(wrapper);
+  hierarchySelect.onchange = () => {
+    const item = activeSourceModel(); if (!item) return;
+    workspaceSources().setProjectionHierarchy(item.instance.id, hierarchySelect.value);
+    observedSignature = '';
+    status(`Projection hierarchy · ${hierarchySelect.value}`);
+  };
   leftButton.onclick = () => navigate('left');
   upButton.onclick = () => navigate('up');
   downButton.onclick = () => navigate('down');
@@ -89,11 +107,13 @@ function refreshSelector() {
   observedSignature = signature;
   if (!item) {
     sourceLabel.textContent = '';
+    syncHierarchySelect(null);
     updateNavigationButtons(null);
     return;
   }
   const sourceName = item.source?.name || item.instance.source_id;
-  sourceLabel.textContent = `${sourceName} · ${item.instance.detached ? 'detached' : 'primary'}`;
+  sourceLabel.textContent = `${sourceName} · ${item.instance.id}`;
+  syncHierarchySelect(item);
   updateNavigationButtons(item);
 }
 
