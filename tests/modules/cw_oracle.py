@@ -20,7 +20,7 @@ CW_REQUIREMENTS = {
     "CW-001": "Entity and Property identities share one canonical namespace.",
     "CW-002": "Missing meaning is unresolved/incomplete, never guessed from names or shape.",
     "CW-003": "Every declared Property has an explicit Property type and matching Ruleset.",
-    "CW-004": "CW supports Mount, Link, Event, Effect, Data and Function Properties in the current transitional runtime mapping.",
+    "CW-004": "CW supports Mount, Link, Event, Effect, Data and Function Properties.",
     "CW-005": "Every canonical reference used by a contract resolves to a canonical identity.",
     "CW-006": "Directed semantics have one authority: Link Properties, not embedded duplicate references.",
     "CW-007": "Link semantic roles and direction are defined by Rulesets.",
@@ -42,7 +42,7 @@ CW_REQUIREMENTS = {
     "CW-023": "Concurrent Event traces remain independent transient projections and fade back to baseline.",
     "CW-024": "Ruleset selection/filtering changes projection, not canonical model identity.",
     "CW-025": "Human-readable contract is source; synchronized machine-readable form must match its revision.",
-    "CW-026": "Legacy/parallel semantic fields and silent compatibility migration are rejected loudly.",
+    "CW-026": "Parallel semantic fields and silent compatibility migration are rejected loudly.",
     "CW-027": "All browser modules referenced by Structure are served by the application.",
     "CW-028": "Normal CW authoring has explicit UI paths for every supported runtime Property primitive.",
     "CW-029": "Canonical Event editing writes canonical Event/Effect/Link Properties, never a parallel Event model.",
@@ -53,9 +53,6 @@ CW_REQUIREMENTS = {
     "CW-034": "A reconstructable canonical snapshot carries root specification_ref; readiness provenance is not supplied only by runtime assumptions.",
 }
 
-# These catalogs describe the current transitional implementation mapping and
-# its existing tests. They are not claims about the complete pinned CW_RULESETS
-# artifact; the provider/conformance work replaces this mapping incrementally.
 CW_PROPERTY_TYPES = frozenset({"mount", "link", "event", "effect", "data", "function"})
 CW_CAUSAL_LINK_TYPES = frozenset({
     "event_read",
@@ -66,7 +63,6 @@ CW_CAUSAL_LINK_TYPES = frozenset({
     "event_condition",
     "event_handler",
     "effect_target",
-    "function_call",
 })
 CW_GENERIC_LINK_TYPES = frozenset({"dependency", "ownership", "authority", "containment", "architecture_parent", "relation"})
 CW_LINK_TYPES = CW_CAUSAL_LINK_TYPES | CW_GENERIC_LINK_TYPES
@@ -86,7 +82,6 @@ CW_LINK_ROLES = {
     "event_condition": ("condition_source", "event"),
     "event_handler": ("event", "handler_function"),
     "effect_target": ("effect", "effect_target"),
-    "function_call": ("caller_function", "callee_function"),
 }
 
 CW_VALUE_TYPE_FIELDS = {
