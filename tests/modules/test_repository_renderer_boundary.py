@@ -45,13 +45,20 @@ class RepositoryRendererBoundaryTests(unittest.TestCase):
             self.assertIn(token, renderer)
         self.assertNotIn("pure-codebase", renderer)
 
-    def test_dependency_direction_is_not_reinterpreted_by_layout(self):
+    def test_dependency_visual_flows_from_dependent_to_provider_without_mutating_canonical_refs(self):
         scene = source("repository_projection_scene.js")
         renderer = source("repository_projection_renderer.js")
-        self.assertNotIn("const dependent = link.source_projection_id", scene)
-        self.assertNotIn("const dependency = link.target_projection_id", scene)
-        self.assertIn("sourceId: link.source_projection_id", renderer)
-        self.assertIn("targetId: link.target_projection_id", renderer)
+        direction = renderer.split("function projectedLinkDirection(link)", 1)[1].split("function resolvableSharedLink", 1)[0]
+        refs = renderer.split("function canonicalVisualRefs(link, record)", 1)[1].split("function buildRenderState", 1)[0]
+
+        self.assertIn("link.link_kind === 'dependency'", direction)
+        self.assertIn("sourceId: link.target_projection_id", direction)
+        self.assertIn("targetId: link.source_projection_id", direction)
+        self.assertIn("record.link_type_ref === 'dependency'", refs)
+        self.assertIn("sourceRef: record.child_ref", refs)
+        self.assertIn("targetRef: record.parent_ref", refs)
+        self.assertIn("canonical_parent_ref: record?.parent_ref", renderer)
+        self.assertIn("canonical_child_ref: record?.child_ref", renderer)
         self.assertNotIn("model.adapter", scene)
         self.assertNotIn("scene.adapter", renderer)
 
@@ -60,7 +67,7 @@ class RepositoryRendererBoundaryTests(unittest.TestCase):
             self.assertFalse((STATIC / name).exists(), name)
         renderer = source("repository_projection_renderer.js")
         self.assertIn("eventSideItemLayout", renderer)
-        self.assertIn("canonical_relation_records", source("repository_projection_renderer.js"))
+        self.assertIn("canonical_relation_records", renderer)
 
 
 if __name__ == "__main__":
