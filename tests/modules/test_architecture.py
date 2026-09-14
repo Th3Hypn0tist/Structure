@@ -23,8 +23,7 @@ class ArchitectureTests(unittest.TestCase):
         self.assertIn("import './cw_ingress_ui.js';", bootstrap)
         self.assertIn("import './cw_entity_editor.js';", bootstrap)
 
-    def test_legacy_workspace_semantic_authoring_is_not_bootstrapped(self):
-        bootstrap = source("bootstrap.js")
+    def test_legacy_workspace_semantic_modules_are_physically_absent(self):
         for module in (
             "entity_create_dialog.js",
             "entity_editor.js",
@@ -35,26 +34,34 @@ class ArchitectureTests(unittest.TestCase):
             "link_projection.js",
             "causal_projection.js",
             "canonical_link_overlay.js",
+            "contract_projection_controls.js",
+            "self_projection_scene.js",
+            "self_projection_renderer_adapter.js",
+            "workspace_sources.js",
         ):
-            self.assertNotIn(f"import './{module}';", bootstrap)
+            self.assertFalse((STATIC / module).exists(), module)
 
     def test_workspace_server_contains_no_canonical_semantic_authority(self):
         workspace = (SERVER / "workspace.py").read_text(encoding="utf-8")
         for forbidden in (
-            '"entities"',
-            '"node_types"',
-            '"rulesets"',
-            '"color_spaces"',
-            '"specification_ref"',
-            "validate_properties",
-            "validate_node_types",
-            "validate_rulesets",
+            '"entities"', '"node_types"', '"rulesets"', '"color_spaces"',
+            '"specification_ref"', "validate_properties", "validate_node_types", "validate_rulesets",
         ):
             self.assertNotIn(forbidden, workspace)
         self.assertIn('WORKSPACE_VERSION = "1.0.0"', workspace)
         self.assertIn('"projections": []', workspace)
         self.assertIn('"hierarchy_states"', workspace)
         self.assertIn('"node_positions"', workspace)
+
+    def test_client_runtime_exposes_no_workspace_semantic_api(self):
+        runtime = source("structure_runtime.js")
+        for forbidden in (
+            "assertWorkspace().entities", "assertWorkspace().node_types",
+            "assertWorkspace().rulesets", "assertWorkspace().color_spaces",
+            "canonicalIndex", "linkProperties", "nodeTypeMap", "rulesetMap",
+            "colorSpaceMap", "entityForCanonicalRef", "nextId",
+        ):
+            self.assertNotIn(forbidden, runtime)
 
     def test_client_workspace_reader_is_projection_state_only(self):
         workspace = source("core/workspace.js")
@@ -104,12 +111,12 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_package_ingress_is_the_only_active_cw_ingress(self):
         ingress = source("cw_ingress_ui.js")
-        sources = source("cw_sources.js")
+        shell = source("ui_shell.js")
         self.assertIn("Format/CW.json", ingress)
         self.assertIn("Model/model.cw", ingress)
         self.assertIn("mountProjectionSource", ingress)
-        for forbidden in ("function projectFiles", "function addCW", "CW_SUFFIX", "workspaceCWPicker"):
-            self.assertNotIn(forbidden, sources)
+        self.assertIn("id: 'addCWSource'", shell)
+        self.assertNotIn("id: 'exportCw'", shell)
 
     def test_projection_visibility_is_workspace_display_state(self):
         visibility = source("projection_visibility.js")
@@ -134,21 +141,6 @@ class ArchitectureTests(unittest.TestCase):
         composition = source("projection_composition.js")
         self.assertIn("instance?.display?.collapse_equal", composition)
         self.assertNotIn("instance?.collapse_equal", composition)
-
-    def test_ui_has_no_legacy_workspace_semantic_controls(self):
-        shell = source("ui_shell.js")
-        for forbidden in (
-            "id: 'addEntity'",
-            "id: 'deleteEntity'",
-            "id: 'addLink'",
-            "id: 'addEvent'",
-            "id: 'rulesetView'",
-            "id: 'publishAbstraction'",
-            "id: 'mountAbstraction'",
-        ):
-            self.assertNotIn(forbidden, shell)
-        for required in ("id: 'newWorkspace'", "id: 'save'", "id: 'load'", "id: 'exportCw'", "id: 'settingsButton'"):
-            self.assertIn(required, shell)
 
     def test_no_function_call_link_primitive_returns(self):
         for path in (SERVER / "cw_projection.py", STATIC / "cw_sources.js", STATIC / "repository_projection_renderer.js"):
