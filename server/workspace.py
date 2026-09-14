@@ -135,7 +135,7 @@ def _validate_node_positions(value: Any, context: str) -> dict[str, list[float]]
         raise ValueError(f"{context} must be an object")
     for ref, position in list(value.items()):
         if not isinstance(ref, str) or not ref:
-            raise ValueError(f"{context} keys must be non-empty canonical refs")
+            raise ValueError(f"{context} keys must be non-empty projection node refs")
         holder = {"position": position}
         value[ref] = _require_vector(holder, "position", context)
     return value
@@ -162,6 +162,24 @@ def _validate_hierarchy_states(value: Any, context: str) -> dict[str, Any]:
     return value
 
 
+def _validate_display(value: Any, context: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise ValueError(f"{context} must be an object")
+    allowed = {"hidden_link_types", "events_visible", "vertical_sort", "collapse_equal"}
+    if set(value) != allowed:
+        raise ValueError(f"{context} must contain exactly {sorted(allowed)}")
+    hidden = value["hidden_link_types"]
+    if not isinstance(hidden, dict) or any(not isinstance(key, str) or not key or flag is not True for key, flag in hidden.items()):
+        raise ValueError(f"{context}.hidden_link_types must map non-empty link refs to true")
+    if not isinstance(value["events_visible"], bool):
+        raise ValueError(f"{context}.events_visible must be boolean")
+    if not isinstance(value["vertical_sort"], str) or not value["vertical_sort"]:
+        raise ValueError(f"{context}.vertical_sort must be a non-empty string")
+    if not isinstance(value["collapse_equal"], bool):
+        raise ValueError(f"{context}.collapse_equal must be boolean")
+    return value
+
+
 def _validate_projections(projections: list[Any], source_ids: set[str]) -> None:
     allowed_fields = {
         "id",
@@ -171,6 +189,7 @@ def _validate_projections(projections: list[Any], source_ids: set[str]) -> None:
         "view_mode",
         "transform",
         "hierarchy_states",
+        "display",
         "visible",
         "order",
     }
@@ -204,6 +223,7 @@ def _validate_projections(projections: list[Any], source_ids: set[str]) -> None:
         states = _validate_hierarchy_states(projection["hierarchy_states"], f"workspace projection {projection_id}.hierarchy_states")
         if hierarchy_ref not in states:
             raise ValueError(f"workspace projection {projection_id} has no state for active hierarchy {hierarchy_ref}")
+        _validate_display(projection["display"], f"workspace projection {projection_id}.display")
         if not isinstance(projection["visible"], bool):
             raise ValueError(f"workspace projection {projection_id}.visible must be boolean")
         if not isinstance(projection["order"], int) or isinstance(projection["order"], bool):
