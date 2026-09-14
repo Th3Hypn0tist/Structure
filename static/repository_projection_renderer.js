@@ -163,7 +163,15 @@ function drawNode(node, functionFold, isProjectionRoot = false, projectionAbstra
     Drawing.text(row.surface.label || 'Event', [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .88, row.height * .68, ProjectionLanguage.colors.event.text);
     const ref = row.surface?.event_property_ref || row.surface?.property_ref || row.surface?.id;
     if (typeof ref === 'string' && ref && Array.isArray(causal?.state?.eventHitTargets)) {
-      causal.state.eventHitTargets.push({ ref, center: row.center, halfWidth: row.halfScale[0], halfHeight: row.halfScale[1] });
+      causal.state.eventHitTargets.push({
+        ref,
+        source_id: node.source_id || null,
+        projection_instance_id: node.projection_instance_id || null,
+        center: row.center,
+        halfWidth: row.halfScale[0],
+        halfHeight: row.halfScale[1],
+        depthHalf: row.halfScale[2],
+      });
     }
   }
   const properties = Array.isArray(node.property_surfaces) ? node.property_surfaces : [];
