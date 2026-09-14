@@ -4,6 +4,7 @@ import copy
 from typing import Any
 
 from server.cw_package_reader import read_cw_input
+from server.cw_package_semantics import validate_package_semantics
 
 
 _SEPARATE_RENDER_PATHS = frozenset({"link", "event", "function"})
@@ -33,7 +34,7 @@ def apply_canonical_property_surfaces(
     model: dict[str, Any],
     files: list[dict[str, str]],
 ) -> dict[str, Any]:
-    """Attach canonical Property records and default visible Property surfaces.
+    """Validate package-local semantics, then attach CW-derived Property surfaces.
 
     canonical_property_records is the complete transient CW-derived Property index.
     Package-local NodeType effective reads select only default visible surfaces and
@@ -44,6 +45,8 @@ def apply_canonical_property_surfaces(
     resolved = read_cw_input(files)
     document = resolved["document"]
     package = resolved["package"]
+    validate_package_semantics(document, package["dr"])
+
     entities = {
         entity.get("id"): entity
         for entity in document.get("entities", [])
@@ -102,6 +105,9 @@ def apply_canonical_property_surfaces(
     model.setdefault("summary", {})["canonical_properties"] = len(model["canonical_property_records"])
     model.setdefault("summary", {})["property_surfaces"] = visible_property_count
     model.setdefault("summary", {})["unread_properties"] = unread_property_count
+    model.setdefault("projection_policy", {})[
+        "package_local_dr_semantics_are_projection_gate"
+    ] = True
     model.setdefault("projection_policy", {})[
         "canonical_property_records_are_complete_cw_derived_index"
     ] = True
