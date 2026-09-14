@@ -9,15 +9,35 @@ from server.cw_package_reader import read_cw_input
 _SEPARATE_RENDER_PATHS = frozenset({"link", "event", "function"})
 
 
+def _canonical_property_records(document: dict[str, Any]) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    for entity in document.get("entities", []):
+        if not isinstance(entity, dict) or not isinstance(entity.get("id"), str):
+            continue
+        owner_ref = entity["id"]
+        for prop in entity.get("properties", []):
+            if not isinstance(prop, dict) or not isinstance(prop.get("id"), str):
+                continue
+            records.append({
+                "property_ref": prop["id"],
+                "owner_entity_ref": owner_ref,
+                "property_type_ref": prop.get("property_type_ref"),
+                "ruleset_ref": prop.get("ruleset_ref"),
+                "status": prop.get("status"),
+                "value": copy.deepcopy(prop.get("value")),
+            })
+    return records
+
+
 def apply_canonical_property_surfaces(
     model: dict[str, Any],
     files: list[dict[str, str]],
 ) -> dict[str, Any]:
-    """Attach generic canonical Property surfaces to projected Entity nodes.
+    """Attach canonical Property records and default visible Property surfaces.
 
-    Package-local NodeType effective reads select the default visible Property
-    surfaces. They never whitelist canonical Properties: unread Properties remain
-    canonical and are preserved in cw_property_refs/unread_property_refs.
+    canonical_property_records is the complete transient CW-derived Property index.
+    Package-local NodeType effective reads select only default visible surfaces and
+    never whitelist, delete or redefine canonical Properties.
 
     Link, Event and Function Properties have dedicated Structure render paths.
     """
@@ -29,6 +49,7 @@ def apply_canonical_property_surfaces(
         for entity in document.get("entities", [])
         if isinstance(entity, dict) and isinstance(entity.get("id"), str)
     }
+    model["canonical_property_records"] = _canonical_property_records(document)
 
     visible_property_count = 0
     unread_property_count = 0
@@ -78,8 +99,12 @@ def apply_canonical_property_surfaces(
         visible_property_count += len(surfaces)
         unread_property_count += len(unread_refs)
 
+    model.setdefault("summary", {})["canonical_properties"] = len(model["canonical_property_records"])
     model.setdefault("summary", {})["property_surfaces"] = visible_property_count
     model.setdefault("summary", {})["unread_properties"] = unread_property_count
+    model.setdefault("projection_policy", {})[
+        "canonical_property_records_are_complete_cw_derived_index"
+    ] = True
     model.setdefault("projection_policy", {})[
         "canonical_non_link_event_function_properties_are_generic_surfaces"
     ] = True
