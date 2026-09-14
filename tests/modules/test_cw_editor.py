@@ -53,6 +53,29 @@ class StructureCWEditorTests(unittest.TestCase):
         self.assertTrue(changed["value"]["properties"]["structure_test_marker"])
         verify_entity_version(after)
 
+    def test_binary_asset_payloads_survive_transactional_mutation_unchanged(self):
+        files = self._package_upload()
+        expected_assets = {
+            item["path"]: item["content_base64"]
+            for item in files
+            if "content_base64" in item
+        }
+        self.assertTrue(expected_assets)
+
+        store = CWEditorStore()
+        store.project(files, source_id="dogfood")
+        ref, _ = self._target()
+        store.rename_entity(source_id="dogfood", entity_ref=ref, name="Asset Preservation Edit")
+
+        accepted = store._files_by_source["dogfood"]
+        actual_assets = {
+            item["path"]: item["content_base64"]
+            for item in accepted
+            if "content_base64" in item
+        }
+        self.assertEqual(actual_assets, expected_assets)
+        self.assertTrue(all("content" not in item for item in accepted if "content_base64" in item))
+
     def test_rejected_batch_keeps_previous_authoritative_source(self):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
