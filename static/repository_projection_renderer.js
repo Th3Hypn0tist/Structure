@@ -13,6 +13,9 @@ const EVENT_FLOW_COLOR = [0.66, 0.24, 0.18];
 
 function textWidth(text, height) { return Math.max(.7, Math.min(5.5, String(text ?? '').length * height * .58)); }
 function projectedLinkDirection(link) {
+  if (link.link_kind === 'dependency') {
+    return { sourceId: link.target_projection_id, targetId: link.source_projection_id, linkType: link.link_kind };
+  }
   return { sourceId: link.source_projection_id, targetId: link.target_projection_id, linkType: link.link_kind };
 }
 function resolvableSharedLink(link) {
@@ -77,6 +80,9 @@ function canonicalSurfacePositions(nodes, functionFolds, projectionAbstraction =
 }
 function canonicalVisualRefs(link, record) {
   if (!record) return { sourceRef: null, targetRef: null };
+  if (record.link_type_ref === 'dependency') {
+    return { sourceRef: record.child_ref, targetRef: record.parent_ref };
+  }
   return { sourceRef: record.parent_ref, targetRef: record.child_ref };
 }
 function buildRenderState(scene) {
