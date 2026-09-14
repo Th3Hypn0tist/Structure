@@ -6,11 +6,7 @@ import os
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from server.abstractions import AbstractionLibrary
-from server.canonical_state import apply_canonical_state, extract_canonical_state
 from server.cw_editor import CWEditorStore
-from server.self_projection import build_structure_self_projection
-from server.specification import load_current_structure_contracts
 from server.start_templates import StartTemplateLibrary
 from server.test_runner import run_startup_suite
 from server.workspace import WORKSPACE_VERSION, WorkspaceStore, starting_workspace
@@ -22,19 +18,8 @@ HOST = os.environ.get("STRUCTURE_HOST", "0.0.0.0")
 PORT = int(os.environ.get("STRUCTURE_PORT", "8765"))
 DISPLAY_HOST = "127.0.0.1" if HOST in {"0.0.0.0", "::"} else HOST
 STORE = WorkspaceStore(os.path.join(BASE_DIR, "workspace.json"))
-ABSTRACTIONS = AbstractionLibrary(os.path.join(BASE_DIR, "library", "abstractions"))
 CW_EDITOR = CWEditorStore()
 START_TEMPLATES = StartTemplateLibrary(os.path.join(BASE_DIR, "StartTemplate"))
-
-
-def current_contract_payload() -> dict:
-    resolved = load_current_structure_contracts()
-    return {
-        "specification_ref": resolved["specification_ref"],
-        "specification_set": resolved["specification_set"],
-        "contracts": resolved["contracts"],
-        "index": resolved["index"],
-    }
 
 
 def safe_asset_path(root: str, relative_path: str) -> str:
@@ -104,23 +89,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._file_path(safe_asset_path(IMAGES_DIR, path.removeprefix("/images/")))
             if path == "/api/health":
                 return self._json({"ok": True, "service": "Structure", "version": WORKSPACE_VERSION})
-            if path == "/api/contracts":
-                return self._json({"ok": True, **current_contract_payload()})
-            if path == "/api/contracts/projection":
-                return self._json({"ok": True, "projection": build_structure_self_projection()})
-            if path == "/api/canonical-state":
-                return self._json({"ok": True, "canonical_state": extract_canonical_state(STORE.load())})
             if path == "/api/workspace":
                 return self._json({"ok": True, "workspace": STORE.load()})
             if path == "/api/starting-scene":
                 return self._json({"ok": True, "workspace": STORE._validate(starting_workspace())})
             if path == "/api/start-templates":
                 return self._json({"ok": True, "templates": START_TEMPLATES.list()})
-            if path == "/api/abstractions":
-                return self._json({"ok": True, "abstractions": ABSTRACTIONS.list()})
-            if path.startswith("/api/abstractions/"):
-                abstraction_id = urllib.parse.unquote(path.removeprefix("/api/abstractions/"))
-                return self._json({"ok": True, "abstraction": ABSTRACTIONS.get(abstraction_id)})
             return self._json({"ok": False, "error": "not_found"}, 404)
         except FileNotFoundError as exc:
             return self._json({"ok": False, "error": str(exc)}, 404)
@@ -181,20 +155,9 @@ class Handler(BaseHTTPRequestHandler):
                     name=payload.get("name"),
                 )
                 return self._json({"ok": True, **result})
-            if path == "/api/canonical-state":
-                current = STORE.load()
-                canonical_state = self._body()
-                workspace = STORE.save(apply_canonical_state(current, canonical_state))
-                return self._json({
-                    "ok": True,
-                    "canonical_state": extract_canonical_state(workspace),
-                })
             if path == "/api/workspace":
                 workspace = STORE.save(self._body())
                 return self._json({"ok": True, "workspace": workspace})
-            if path == "/api/abstractions":
-                abstraction = ABSTRACTIONS.publish(self._body())
-                return self._json({"ok": True, "abstraction": abstraction}, 201)
             return self._json({"ok": False, "error": "not_found"}, 404)
         except FileExistsError as exc:
             return self._json({"ok": False, "error": str(exc)}, 409)
