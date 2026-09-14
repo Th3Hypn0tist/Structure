@@ -293,7 +293,7 @@ function canonicalRelationOverlayLinks(model, nodes) {
 }
 
 function buildScene(model, groupOffset = 0) {
-  if (!model || model.kind !== 'repository_projection_model') throw new Error('repository scene requires repository_projection_model');
+  if (!model || model.kind !== 'cw_projection') throw new Error('repository scene requires cw_projection');
   if (model.active_hierarchy_id !== 'structure_tree') throw new Error('Structure currently renders only StructureTree');
   const visible = visibleProjectionIds(model);
   const positions = structureTreePositionMap(model, groupOffset);
