@@ -5,7 +5,7 @@ import json
 from pathlib import PurePosixPath
 from typing import Any
 
-from CIC import ingest_cw_files, validate_cw
+from CIC import validate_cw
 
 
 class CWPackageError(ValueError):
@@ -393,7 +393,7 @@ def read_cw_package_files(files: Any) -> dict[str, Any]:
 
 
 def read_cw_input(files: Any) -> dict[str, Any]:
-    if is_cw_package_files(files):
-        package = read_cw_package_files(files)
-        return {"document": package["document"], "package": package}
-    return {"document": ingest_cw_files(files), "package": None}
+    if not is_cw_package_files(files):
+        raise CWPackageError("CW ingress requires a self-contained CW package")
+    package = read_cw_package_files(files)
+    return {"document": package["document"], "package": package}
