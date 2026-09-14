@@ -30,12 +30,23 @@ def _copy_files(files: Any) -> list[dict[str, str]]:
         if not isinstance(item, dict):
             raise CWEditorError("CW editor artifact entry must be an object")
         path = item.get("path")
-        content = item.get("content")
         if not isinstance(path, str) or not path:
             raise CWEditorError("CW editor artifact path missing")
-        if not isinstance(content, str):
-            raise CWEditorError(f"CW editor artifact content must be text: {path}")
-        copied.append({"path": path.replace("\\", "/"), "content": content})
+        has_text = "content" in item
+        has_binary = "content_base64" in item
+        if has_text == has_binary:
+            raise CWEditorError(f"CW editor artifact requires exactly one content encoding: {path}")
+        normalized_path = path.replace("\\", "/")
+        if has_text:
+            content = item.get("content")
+            if not isinstance(content, str):
+                raise CWEditorError(f"CW editor artifact content must be text: {path}")
+            copied.append({"path": normalized_path, "content": content})
+        else:
+            content_base64 = item.get("content_base64")
+            if not isinstance(content_base64, str):
+                raise CWEditorError(f"CW editor binary artifact content_base64 must be text: {path}")
+            copied.append({"path": normalized_path, "content_base64": content_base64})
     return copied
 
 
@@ -56,6 +67,13 @@ def _artifact_index(files: list[dict[str, str]], path: str) -> int:
     return matches[0]
 
 
+def _text_content(item: dict[str, str], path: str) -> str:
+    content = item.get("content")
+    if not isinstance(content, str):
+        raise CWEditorError(f"canonical CW artifact must use text content encoding: {path}")
+    return content
+
+
 def _entity_artifact(
     files: list[dict[str, str]], entity_ref: str
 ) -> tuple[int, dict[str, Any], dict[str, Any]]:
@@ -68,7 +86,7 @@ def _entity_artifact(
         raise CWEditorError("CW package Model paths are unresolved")
 
     manifest_index = _artifact_index(files, manifest_path)
-    manifest = _parse(files[manifest_index]["content"], manifest_path)
+    manifest = _parse(_text_content(files[manifest_index], manifest_path), manifest_path)
     shards = manifest.get("shards")
     if not isinstance(shards, list):
         raise CWEditorError("CW package Model manifest shards must be an array")
@@ -82,7 +100,7 @@ def _entity_artifact(
 
     shard_path = str(PurePosixPath(model_root) / PurePosixPath(artifact_ref))
     index = _artifact_index(files, shard_path)
-    entity = _parse(files[index]["content"], shard_path)
+    entity = _parse(_text_content(files[index], shard_path), shard_path)
     if entity.get("id") != entity_ref or not isinstance(entity.get("properties"), list):
         raise CWEditorError(f"CW package shard does not contain direct Entity {entity_ref}: {shard_path}")
     return index, entity, entity
@@ -175,7 +193,8 @@ class CWEditorStore:
     Projection state stays derived/read-only. Mutations are applied to a deep
     candidate copy, changed Entities receive a new Node version, and the entire
     candidate must pass the same package-aware CW ingress/projection gate before
-    it replaces the accepted mounted source.
+    it replaces the accepted mounted source. Opaque Asset payloads are preserved
+    byte-for-byte as base64 package members and are never parsed by the editor.
     """
 
     def __init__(self) -> None:
