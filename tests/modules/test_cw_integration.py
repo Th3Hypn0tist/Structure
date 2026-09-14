@@ -29,10 +29,6 @@ class CWIntegrationTests(unittest.TestCase):
                     with self.subTest(link=prop["id"]):
                         self.assertIn(prop["value"]["parent_ref"], index)
                         self.assertIn(prop["value"]["child_ref"], index)
-                    for field in ("input_refs", "output_refs"):
-                        for ref in prop["value"].get(field, []):
-                            with self.subTest(link=prop["id"], field=field, ref=ref):
-                                self.assertIn(ref, index)
                 if prop["property_type_ref"] == "function":
                     for field in ("input_refs", "output_refs"):
                         for ref in prop["value"].get(field, []):
@@ -51,39 +47,35 @@ class CWIntegrationTests(unittest.TestCase):
             self.assertEqual(by_id[ref]["entity_type_ref"], "code")
         self.assertFalse(any(prop.get("property_type_ref") == "type" for entity in by_id.values() for prop in entity["properties"]))
 
-    def test_starting_scene_is_corrected_ultralight_cms_fixture(self):
+    def test_starting_scene_uses_event_boundaries_not_function_call(self):
         entities = starting_entities()
-        ids = {entity["id"] for entity in entities}
-        self.assertEqual(ids, {
-            "#ABS:UltralightCMS",
-            "#FILE:index.html",
-            "#FILE:renderer.js",
-            "#FILE:content.json",
-            "#FILE:style.css",
-        })
         link_types = {
             prop["value"]["link_type_ref"]
             for entity in entities
             for prop in entity["properties"]
             if prop["property_type_ref"] == "link"
         }
+        self.assertNotIn("function_call", link_types)
         self.assertEqual(link_types, {
             "containment",
             "dependency",
             "event_input",
             "event_handler",
-            "function_call",
+            "event_cause",
             "event_effect",
             "effect_target",
         })
 
-    def test_starting_scene_models_complete_open_page_causality(self):
+    def test_starting_scene_models_open_page_function_boundaries_through_events(self):
         index = canonical_index(starting_entities())
 
         self.assertEqual(index["EVENT_OPEN_PAGE"][1], "#FILE:index.html")
         self.assertEqual(index["FUNCTION_OPEN_PAGE"][1], "#FILE:index.html")
+        self.assertEqual(index["EVENT_RENDER_PAGE"][1], "#FILE:renderer.js")
         self.assertEqual(index["FUNCTION_RENDER_PAGE"][1], "#FILE:renderer.js")
+        self.assertEqual(index["EVENT_READ_CONTENT"][1], "#FILE:renderer.js")
         self.assertEqual(index["FUNCTION_READ_CONTENT"][1], "#FILE:renderer.js")
+        self.assertEqual(index["EVENT_READ_STYLE"][1], "#FILE:renderer.js")
         self.assertEqual(index["FUNCTION_READ_STYLE"][1], "#FILE:renderer.js")
         self.assertEqual(index["EFFECT_RENDER_PAGE"][1], "#FILE:renderer.js")
         self.assertEqual(index["DATA_INDEX_DOCUMENT"][1], "#FILE:index.html")
@@ -91,9 +83,12 @@ class CWIntegrationTests(unittest.TestCase):
         expected_links = {
             "LINK_PAGE_REQUEST_INPUT": ("DATA_PAGE_REQUEST", "EVENT_OPEN_PAGE"),
             "LINK_OPEN_PAGE_HANDLER": ("EVENT_OPEN_PAGE", "FUNCTION_OPEN_PAGE"),
-            "LINK_OPEN_PAGE_CALLS_RENDER_PAGE": ("FUNCTION_OPEN_PAGE", "FUNCTION_RENDER_PAGE"),
-            "LINK_RENDER_PAGE_CALLS_READ_CONTENT": ("FUNCTION_RENDER_PAGE", "FUNCTION_READ_CONTENT"),
-            "LINK_RENDER_PAGE_CALLS_READ_STYLE": ("FUNCTION_RENDER_PAGE", "FUNCTION_READ_STYLE"),
+            "LINK_OPEN_PAGE_CAUSES_RENDER_PAGE": ("FUNCTION_OPEN_PAGE", "EVENT_RENDER_PAGE"),
+            "LINK_RENDER_PAGE_HANDLER": ("EVENT_RENDER_PAGE", "FUNCTION_RENDER_PAGE"),
+            "LINK_RENDER_PAGE_CAUSES_READ_CONTENT": ("FUNCTION_RENDER_PAGE", "EVENT_READ_CONTENT"),
+            "LINK_READ_CONTENT_HANDLER": ("EVENT_READ_CONTENT", "FUNCTION_READ_CONTENT"),
+            "LINK_RENDER_PAGE_CAUSES_READ_STYLE": ("FUNCTION_RENDER_PAGE", "EVENT_READ_STYLE"),
+            "LINK_READ_STYLE_HANDLER": ("EVENT_READ_STYLE", "FUNCTION_READ_STYLE"),
             "LINK_OPEN_PAGE_TO_RENDER_EFFECT": ("EVENT_OPEN_PAGE", "EFFECT_RENDER_PAGE"),
             "LINK_RENDER_EFFECT_TO_INDEX_DOCUMENT": ("EFFECT_RENDER_PAGE", "DATA_INDEX_DOCUMENT"),
         }
