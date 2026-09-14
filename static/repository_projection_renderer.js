@@ -17,8 +17,6 @@ function projectedLinkDirection(link) {
 }
 function resolvableSharedLink(link) {
   if (link.link_kind === 'structure_tree' || link.link_kind === 'hierarchy' || link.implementation_evidence) return false;
-  // Canonical relation geometry already resolved to visible Nodes. A missing or
-  // ambiguous visual Ruleset must not disable flow rendering for the relation.
   if (link.canonical_relation) return true;
   try { ProjectionLanguage.uniqueLinkRuleset(link.link_kind, link.ruleset_ref || null); return true; } catch { return false; }
 }
@@ -189,12 +187,16 @@ function drawLink(link, time, portRadius, flowRadius) {
   if (!link.start_is_surface) Drawing.box(link.start, [portRadius, portRadius, portRadius], visualLinkRgb(link, 'flow'));
   if (!link.end_is_surface) Drawing.box(link.end, [portRadius, portRadius, portRadius], visualLinkRgb(link, 'flow'), true);
 }
+function activeHierarchyRoot(instance) {
+  if (!instance?.hierarchy_ref) return null;
+  return instance.hierarchy_states?.[instance.hierarchy_ref]?.root_ref || null;
+}
 function drawScene(scene, time = performance.now()) {
   const render = buildRenderState(composedSceneFor(scene)); const portRadius = .055 * nodeMasterSize(); const flowRadius = ProjectionLanguage.structuralFlowRadius();
-  const rootSourceId = render.projection_abstraction?.root_projection_id || null;
+  const rootSourceId = activeHierarchyRoot(render.projection_abstraction);
   for (const link of render.links) drawLink(link, time, portRadius, flowRadius);
   for (const node of render.nodes) drawNode(node, render.functionFolds.get(node.projection_id), Boolean(node.is_projection_root) || node.source_projection_id === rootSourceId, render.projection_abstraction);
   return render;
 }
 
-export const RepositoryProjectionRenderer = Object.freeze({ buildRenderState, drawScene, projectedLinkDirection, canonicalSurfacePositions, drawProjectionSphere, phases, functionTouchRuntime: FunctionTouchRuntime });
+export const RepositoryProjectionRenderer = Object.freeze({ buildRenderState, drawScene, projectedLinkDirection, canonicalSurfacePositions, drawProjectionSphere, activeHierarchyRoot, phases, functionTouchRuntime: FunctionTouchRuntime });
