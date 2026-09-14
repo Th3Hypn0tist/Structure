@@ -29,6 +29,41 @@ class StructureCWPackageProjectionTests(unittest.TestCase):
         self.assertIn(package["primary_family_ref"], projected_families)
         self.assertIn("structure_tree", {item["hierarchy_id"] for item in model["hierarchies"]})
 
+    def test_members_properties_create_selectable_flat_hierarchies_without_copying_entities(self):
+        files = package_upload()
+        package = read_cw_package_files(files)
+        model = build_cw_projection(files, source_id="dogfood")
+        expected = {}
+        for entity in package["entity_index"].values():
+            members = [prop for prop in entity.get("properties", []) if prop.get("property_type_ref") == "members"]
+            for position, prop in enumerate(members):
+                hierarchy_id = entity["id"] if len(members) == 1 else str(prop.get("id") or f"{entity['id']}:members:{position}")
+                expected[hierarchy_id] = (entity, prop)
+
+        hierarchies = {item["hierarchy_id"]: item for item in model["hierarchies"]}
+        self.assertTrue(expected)
+        self.assertEqual(set(hierarchies), {"structure_tree", *expected})
+        self.assertEqual(model["summary"]["members_hierarchies"], len(expected))
+        self.assertTrue(model["projection_policy"]["members_properties_define_selectable_hierarchies"])
+
+        canonical_nodes = [node for node in model["nodes"] if node.get("canonical_ref")]
+        self.assertEqual(len(canonical_nodes), len(package["entity_index"]))
+        self.assertEqual(len({node["canonical_ref"] for node in canonical_nodes}), len(canonical_nodes))
+
+        for hierarchy_id, (owner, prop) in expected.items():
+            hierarchy = hierarchies[hierarchy_id]
+            self.assertEqual(hierarchy["kind"], "members")
+            self.assertEqual(hierarchy["owner_entity_ref"], owner["id"])
+            self.assertEqual(hierarchy["members_property_ref"], prop["id"])
+            memberships = hierarchy["memberships"]
+            self.assertEqual(memberships[0]["member_ref"], owner["id"])
+            self.assertIsNone(memberships[0]["parent_ref"])
+            self.assertEqual(
+                [item["member_ref"] for item in memberships[1:]],
+                prop["value"]["member_refs"],
+            )
+            self.assertTrue(all(item["parent_ref"] == owner["id"] for item in memberships[1:]))
+
     def test_projection_contains_no_implementation_evidence_compatibility_fields(self):
         model = build_cw_projection(package_upload(), source_id="dogfood")
         self.assertNotIn("implementation_dependency_evidence", model)
