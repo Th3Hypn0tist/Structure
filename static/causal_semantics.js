@@ -1,38 +1,39 @@
 // Canonical causal graph + scheduling semantics.
-// Input/read links are prerequisites, never trigger authority.
+// event_input and event_condition are inbound prerequisites, never trigger authority.
+// event_dispatch is dynamic selector semantics and therefore never a static forward edge.
 const EVENT_FORWARD_TYPES = new Set(['event_handler', 'event_effect', 'event_output']);
-const FUNCTION_FORWARD_TYPES = new Set(['event_cause', 'event_dispatch']);
+const FUNCTION_FORWARD_TYPES = new Set(['event_cause']);
 const EFFECT_FORWARD_TYPES = new Set(['effect_target']);
-const ENTITY_FORWARD_TYPES = new Set(['event_condition', 'event_input']);
+const EVENT_PREREQUISITE_TYPES = new Set(['event_input', 'event_condition']);
 
 function forwardTypesFor(item) {
   const type = item.kind === 'entity' ? 'entity' : item.propertyType;
   if (type === 'event') return EVENT_FORWARD_TYPES;
   if (type === 'function') return FUNCTION_FORWARD_TYPES;
   if (type === 'effect') return EFFECT_FORWARD_TYPES;
-  return ENTITY_FORWARD_TYPES;
+  return new Set();
 }
 
 function causalIndexes(canonicalLinks) {
   const outgoing = new Map();
-  const readsByEvent = new Map();
+  const prerequisitesByEvent = new Map();
   for (const link of canonicalLinks) {
     const value = link.value;
     if (!outgoing.has(value.parent_ref)) outgoing.set(value.parent_ref, []);
     outgoing.get(value.parent_ref).push(link);
-    if (value.link_type_ref === 'event_read') {
-      if (!readsByEvent.has(value.child_ref)) readsByEvent.set(value.child_ref, []);
-      readsByEvent.get(value.child_ref).push(link);
+    if (EVENT_PREREQUISITE_TYPES.has(value.link_type_ref)) {
+      if (!prerequisitesByEvent.has(value.child_ref)) prerequisitesByEvent.set(value.child_ref, []);
+      prerequisitesByEvent.get(value.child_ref).push(link);
     }
   }
-  return { outgoing, readsByEvent };
+  return { outgoing, prerequisitesByEvent };
 }
 
 function buildCausalGraph(rootRef, maxDepth, canonicalIndex, canonicalLinks) {
   const index = canonicalIndex;
   const root = index.get(rootRef);
   if (!root || root.propertyType !== 'event') throw new Error(`causal root must be Event: ${rootRef}`);
-  const { outgoing, readsByEvent } = causalIndexes(canonicalLinks);
+  const { outgoing, prerequisitesByEvent } = causalIndexes(canonicalLinks);
   const nodes = new Map([[rootRef, { ref: rootRef, depth: 0 }]]);
   const edges = [];
   const seenEdges = new Set();
@@ -53,8 +54,8 @@ function buildCausalGraph(rootRef, maxDepth, canonicalIndex, canonicalLinks) {
     const item = index.get(current.ref);
     if (!item) throw new Error(`causal ref unresolved: ${current.ref}`);
     if (item.kind === 'property' && item.propertyType === 'event') {
-      for (const { property, value } of readsByEvent.get(current.ref) ?? []) {
-        if (!index.has(value.parent_ref)) throw new Error(`event_read source unresolved: ${value.parent_ref}`);
+      for (const { property, value } of prerequisitesByEvent.get(current.ref) ?? []) {
+        if (!index.has(value.parent_ref)) throw new Error(`Event prerequisite source unresolved: ${value.parent_ref}`);
         addEdge(property, value, value.parent_ref, current.ref, current.depth, false, true);
         if (!nodes.has(value.parent_ref)) nodes.set(value.parent_ref, { ref: value.parent_ref, depth: current.depth, prerequisite: true });
       }
@@ -86,20 +87,20 @@ function isEventTarget(graph, ref) {
 
 function causalEdgeSchedules(graph, timing) {
   const outgoing = new Map();
-  const readsByEvent = new Map();
+  const prerequisitesByEvent = new Map();
   const edgeOrder = new Map();
   graph.edges.forEach((edge, index) => {
     edgeOrder.set(edge.id, index);
-    if (edge.prerequisite && edge.linkType === 'event_read') {
-      if (!readsByEvent.has(edge.to)) readsByEvent.set(edge.to, []);
-      readsByEvent.get(edge.to).push(edge);
+    if (edge.prerequisite && EVENT_PREREQUISITE_TYPES.has(edge.linkType)) {
+      if (!prerequisitesByEvent.has(edge.to)) prerequisitesByEvent.set(edge.to, []);
+      prerequisitesByEvent.get(edge.to).push(edge);
       return;
     }
     if (!outgoing.has(edge.from)) outgoing.set(edge.from, []);
     outgoing.get(edge.from).push(edge);
   });
   for (const edges of outgoing.values()) edges.sort((a, b) => edgeOrder.get(a.id) - edgeOrder.get(b.id));
-  for (const edges of readsByEvent.values()) edges.sort((a, b) => edgeOrder.get(a.id) - edgeOrder.get(b.id));
+  for (const edges of prerequisitesByEvent.values()) edges.sort((a, b) => edgeOrder.get(a.id) - edgeOrder.get(b.id));
 
   const schedules = new Map();
   const bestReady = new Map([[graph.rootRef, timing.activation]]);
@@ -114,7 +115,7 @@ function causalEdgeSchedules(graph, timing) {
     const currentIsEvent = Boolean(currentItem && currentItem.kind === 'property' && currentItem.propertyType === 'event');
     let forwardReadyAt = current.readyAt;
     if (currentIsEvent) {
-      for (const edge of readsByEvent.get(current.ref) ?? []) {
+      for (const edge of prerequisitesByEvent.get(current.ref) ?? []) {
         const start = current.readyAt;
         const arrival = start + timing.travel;
         const order = edgeOrder.get(edge.id);
