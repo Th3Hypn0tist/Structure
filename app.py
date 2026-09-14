@@ -155,6 +155,36 @@ class Handler(BaseHTTPRequestHandler):
                     name=payload.get("name"),
                 )
                 return self._json({"ok": True, **result})
+            if path == "/api/cw/entity/create":
+                payload = self._body()
+                result = CW_EDITOR.create_entity(
+                    source_id=payload.get("source_id"),
+                    entity=payload.get("entity"),
+                    artifact_ref=payload.get("artifact_ref"),
+                )
+                return self._json({"ok": True, **result})
+            if path == "/api/cw/entity/delete":
+                payload = self._body()
+                result = CW_EDITOR.delete_entity(
+                    source_id=payload.get("source_id"),
+                    entity_ref=payload.get("entity_ref"),
+                )
+                return self._json({"ok": True, **result})
+            if path == "/api/cw/property/create":
+                payload = self._body()
+                result = CW_EDITOR.create_property(
+                    source_id=payload.get("source_id"),
+                    owner_entity_ref=payload.get("owner_entity_ref"),
+                    property=payload.get("property"),
+                )
+                return self._json({"ok": True, **result})
+            if path == "/api/cw/property/delete":
+                payload = self._body()
+                result = CW_EDITOR.delete_property(
+                    source_id=payload.get("source_id"),
+                    property_ref=payload.get("property_ref"),
+                )
+                return self._json({"ok": True, **result})
             if path == "/api/workspace":
                 workspace = STORE.save(self._body())
                 return self._json({"ok": True, "workspace": workspace})
