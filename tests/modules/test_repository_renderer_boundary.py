@@ -55,6 +55,18 @@ class RepositoryRendererBoundaryTests(unittest.TestCase):
         self.assertNotIn("pure-codebase", scene)
         self.assertNotIn("pure-codebase", renderer)
 
+    def test_event_links_have_one_renderer_owner(self):
+        generic = source("link_projection.js")
+        causal = source("causal_projection.js")
+        canonical_overlay = source("canonical_link_overlay.js")
+
+        self.assertIn("ProjectionVisibility.excludedLinkTypes.has(property.value.link_type_ref)", generic)
+        self.assertIn("function structuralLinkProperties", generic)
+        self.assertIn("function allEventRoutes", causal)
+        self.assertIn("mountedProjectionOwnsEventRoutes", causal)
+        self.assertIn("Deliberate no-op", canonical_overlay)
+        self.assertNotIn("StructureRenderPipeline.addPass", canonical_overlay)
+
 
 if __name__ == "__main__":
     unittest.main()
