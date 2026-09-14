@@ -6,22 +6,12 @@ import os
 import tempfile
 from typing import Any
 
-from server.nodetypes import DEFAULT_NODE_TYPES, validate_node_types
-from server.provenance import current_structure_specification_ref, validate_snapshot_specification_ref
-from server.semantics import DEFAULT_COLOR_SPACES, DEFAULT_RULESETS, validate_color_spaces, validate_properties, validate_rulesets
-from server.spatial import validate_spatial_entities
-from server.starting_scene import starting_entities
-
-WORKSPACE_VERSION = "0.7.0"
+WORKSPACE_VERSION = "1.0.0"
 
 DEFAULT_WORKSPACE: dict[str, Any] = {
     "version": WORKSPACE_VERSION,
-    "specification_ref": current_structure_specification_ref(),
-    "entities": [],
     "sources": [],
-    "node_types": copy.deepcopy(DEFAULT_NODE_TYPES),
-    "rulesets": copy.deepcopy(DEFAULT_RULESETS),
-    "color_spaces": copy.deepcopy(DEFAULT_COLOR_SPACES),
+    "projections": [],
     "camera": {
         "position": [0.0, 1.5, 16.0],
         "reference": [0.0, 0.0, 0.0],
@@ -30,18 +20,21 @@ DEFAULT_WORKSPACE: dict[str, Any] = {
         "fov": 60.0,
     },
     "settings": {
-        "camera_defaults": {
-            "position": [0.0, 1.5, 16.0],
-            "reference": [0.0, 0.0, 0.0],
-            "yaw": 0.0,
-            "pitch": 0.0,
-            "fov": 60.0,
+        "camera": {
             "movement_speed": 6.0,
             "mouse_sensitivity": 0.0025,
             "wheel_zoom_speed": 0.015,
             "drag_pan_speed": 0.01,
             "near_clip": 0.05,
             "far_clip": 1000.0,
+        },
+        "view": {
+            "node_master_size": 1.0,
+            "grid_visible": True,
+            "snap_to_grid": True,
+            "grid_size": 1.0,
+            "property_panel_size": 1.0,
+            "show_all_props": False,
         },
         "link_visualization": {
             "anchor_spacing": 0.28,
@@ -53,27 +46,12 @@ DEFAULT_WORKSPACE: dict[str, Any] = {
             "active_link_speed": 2.0,
             "effect_travel_duration": 1.2,
         },
-        "view_defaults": {
-            "ruleset_ref": "ALL",
-            "node_master_size": 1.0,
-            "grid_visible": True,
-            "snap_to_grid": True,
-            "grid_size": 1.0,
-            "property_panel_size": 1.0,
-            "property_panel_collapsed": {},
-            "show_all_props": False,
-            "entity_info_collapsed": {},
-            "hidden_link_types": {},
-            "event_routes_visible": True,
-        },
     },
 }
 
 
 def starting_workspace() -> dict[str, Any]:
-    workspace = copy.deepcopy(DEFAULT_WORKSPACE)
-    workspace["entities"] = starting_entities()
-    return workspace
+    return copy.deepcopy(DEFAULT_WORKSPACE)
 
 
 def _require_object(parent: dict[str, Any], field: str, context: str) -> dict[str, Any]:
@@ -92,26 +70,29 @@ def _require_array(parent: dict[str, Any], field: str, context: str) -> list[Any
 
 def _require_number(parent: dict[str, Any], field: str, context: str) -> float:
     value = parent.get(field)
-    if not isinstance(value, (int, float)):
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
         raise ValueError(f"{context}.{field} must be numeric")
     return float(value)
 
 
 def _require_vector(parent: dict[str, Any], field: str, context: str) -> list[float]:
     value = parent.get(field)
-    if not (isinstance(value, list) and len(value) == 3 and all(isinstance(item, (int, float)) for item in value)):
+    if not (
+        isinstance(value, list)
+        and len(value) == 3
+        and all(isinstance(item, (int, float)) and not isinstance(item, bool) for item in value)
+    ):
         raise ValueError(f"{context}.{field} must be [x,y,z]")
     return [float(item) for item in value]
 
 
 def _validate_sources(sources: list[Any]) -> None:
     allowed_fields = {"id", "name", "transport", "origin", "read_only", "visible"}
-    required_fields = allowed_fields
     seen: set[str] = set()
     for source in sources:
         if not isinstance(source, dict):
             raise ValueError("workspace.sources entries must be objects")
-        missing = required_fields - set(source)
+        missing = allowed_fields - set(source)
         if missing:
             raise ValueError(f"workspace source missing required fields: {sorted(missing)}")
         extra = set(source) - allowed_fields
@@ -123,73 +104,134 @@ def _validate_sources(sources: list[Any]) -> None:
         if source_id in seen:
             raise ValueError(f"duplicate workspace source id: {source_id}")
         seen.add(source_id)
-        name = source["name"]
-        if not isinstance(name, str) or not name.strip():
+        if not isinstance(source["name"], str) or not source["name"].strip():
             raise ValueError(f"workspace source {source_id}.name must be a non-empty string")
-        transport = source["transport"]
-        if transport not in {"directory", "github", "url"}:
-            raise ValueError(f"workspace source {source_id}.transport is unsupported: {transport}")
-        origin = source["origin"]
-        if not isinstance(origin, str) or not origin.strip():
+        if source["transport"] != "cw":
+            raise ValueError(f"workspace source {source_id}.transport must be 'cw'")
+        if not isinstance(source["origin"], str) or not source["origin"].strip():
             raise ValueError(f"workspace source {source_id}.origin must be a non-empty string")
-        if source["read_only"] is not True:
-            raise ValueError(f"workspace source {source_id}.read_only must be true")
+        if not isinstance(source["read_only"], bool):
+            raise ValueError(f"workspace source {source_id}.read_only must be boolean")
         if not isinstance(source["visible"], bool):
             raise ValueError(f"workspace source {source_id}.visible must be boolean")
 
 
-def _validate_entity(entity: dict[str, Any]) -> None:
-    entity_id = entity.get("id")
-    if not isinstance(entity_id, str) or not entity_id:
-        raise ValueError("each entity requires non-empty id")
-    name = entity.get("name")
-    if not isinstance(name, str) or not name.strip():
-        raise ValueError(f"entity {entity_id} requires non-empty name")
-    if "entity_type_ref" not in entity:
-        raise ValueError(f"entity {entity_id} requires entity_type_ref; use null for an untyped Entity")
-    entity_type_ref = entity["entity_type_ref"]
-    if entity_type_ref is not None and (not isinstance(entity_type_ref, str) or not entity_type_ref.strip()):
-        raise ValueError(f"entity {entity_id}.entity_type_ref must be null or a non-empty NodeType ref")
-    entity["position"] = _require_vector(entity, "position", f"entity {entity_id}")
-    coordinate_space = entity.get("coordinate_space_ref")
-    if coordinate_space is not None and (not isinstance(coordinate_space, str) or not coordinate_space.strip()):
-        raise ValueError(f"entity {entity_id}.coordinate_space_ref must be a non-empty Entity ref")
-    properties = _require_array(entity, "properties", f"entity {entity_id}")
-    if "description" in entity and not isinstance(entity["description"], str):
-        raise ValueError(f"entity {entity_id}.description must be a string")
-    if "contract" in entity:
-        contract = _require_object(entity, "contract", f"entity {entity_id}")
-        human = contract.get("human")
-        if human is not None and not isinstance(human, str):
-            raise ValueError(f"entity {entity_id}.contract.human must be a string")
-        revision = contract.get("human_revision")
-        if revision is not None and (not isinstance(revision, int) or revision < 0):
-            raise ValueError(f"entity {entity_id}.contract.human_revision must be a non-negative integer")
-        machine = contract.get("machine")
-        if machine is not None:
-            if not isinstance(machine, dict):
-                raise ValueError(f"entity {entity_id}.contract.machine must be an object")
-            status = machine.get("status")
-            if status not in {None, "not_generated", "needs_generation", "synchronized"}:
-                raise ValueError(f"entity {entity_id}.contract.machine.status is invalid: {status}")
-            generated_from = machine.get("generated_from_human_revision")
-            if generated_from is not None and (not isinstance(generated_from, int) or generated_from < 0):
-                raise ValueError(f"entity {entity_id}.contract.machine.generated_from_human_revision must be null or non-negative integer")
-            if status == "synchronized" and generated_from != revision:
-                raise ValueError(f"entity {entity_id} synchronized machine contract must match current human revision")
-    for prop in properties:
-        if not isinstance(prop, dict):
-            raise ValueError(f"entity {entity_id} property must be an object")
+def _validate_transform(value: Any, context: str) -> dict[str, list[float]]:
+    if not isinstance(value, dict):
+        raise ValueError(f"{context} must be an object")
+    allowed = {"position", "rotation_deg", "scale"}
+    if set(value) != allowed:
+        raise ValueError(f"{context} must contain exactly {sorted(allowed)}")
+    value["position"] = _require_vector(value, "position", context)
+    value["rotation_deg"] = _require_vector(value, "rotation_deg", context)
+    value["scale"] = _require_vector(value, "scale", context)
+    if any(component == 0 for component in value["scale"]):
+        raise ValueError(f"{context}.scale components must be non-zero")
+    return value
 
 
-def _validate_settings(settings: dict[str, Any], ruleset_index: dict[str, dict[str, Any]]) -> None:
-    camera = _require_object(settings, "camera_defaults", "settings")
-    for field in ("position", "reference"):
-        camera[field] = _require_vector(camera, field, "settings.camera_defaults")
-    for field in ("yaw", "pitch", "fov", "movement_speed", "mouse_sensitivity", "wheel_zoom_speed", "drag_pan_speed", "near_clip", "far_clip"):
-        camera[field] = _require_number(camera, field, "settings.camera_defaults")
-    if not 15.0 <= camera["fov"] <= 170.0:
-        raise ValueError("settings.camera_defaults.fov must be within 15..170 degrees")
+def _validate_node_positions(value: Any, context: str) -> dict[str, list[float]]:
+    if not isinstance(value, dict):
+        raise ValueError(f"{context} must be an object")
+    for ref, position in list(value.items()):
+        if not isinstance(ref, str) or not ref:
+            raise ValueError(f"{context} keys must be non-empty canonical refs")
+        holder = {"position": position}
+        value[ref] = _require_vector(holder, "position", context)
+    return value
+
+
+def _validate_hierarchy_states(value: Any, context: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise ValueError(f"{context} must be an object")
+    for hierarchy_ref, state in value.items():
+        if not isinstance(hierarchy_ref, str) or not hierarchy_ref:
+            raise ValueError(f"{context} keys must be non-empty hierarchy refs")
+        if not isinstance(state, dict):
+            raise ValueError(f"{context}.{hierarchy_ref} must be an object")
+        allowed = {"root_ref", "depth", "node_positions"}
+        if set(state) != allowed:
+            raise ValueError(f"{context}.{hierarchy_ref} must contain exactly {sorted(allowed)}")
+        root_ref = state["root_ref"]
+        if root_ref is not None and (not isinstance(root_ref, str) or not root_ref):
+            raise ValueError(f"{context}.{hierarchy_ref}.root_ref must be null or non-empty string")
+        depth = state["depth"]
+        if depth is not None and (not isinstance(depth, int) or isinstance(depth, bool) or depth < 1):
+            raise ValueError(f"{context}.{hierarchy_ref}.depth must be null or positive integer")
+        _validate_node_positions(state["node_positions"], f"{context}.{hierarchy_ref}.node_positions")
+    return value
+
+
+def _validate_projections(projections: list[Any], source_ids: set[str]) -> None:
+    allowed_fields = {
+        "id",
+        "source_id",
+        "hierarchy_ref",
+        "dimensionality",
+        "view_mode",
+        "transform",
+        "hierarchy_states",
+        "visible",
+        "order",
+    }
+    seen: set[str] = set()
+    for projection in projections:
+        if not isinstance(projection, dict):
+            raise ValueError("workspace.projections entries must be objects")
+        missing = allowed_fields - set(projection)
+        if missing:
+            raise ValueError(f"workspace projection missing required fields: {sorted(missing)}")
+        extra = set(projection) - allowed_fields
+        if extra:
+            raise ValueError(f"workspace projection has unsupported fields: {sorted(extra)}")
+        projection_id = projection["id"]
+        if not isinstance(projection_id, str) or not projection_id:
+            raise ValueError("workspace projection id must be a non-empty string")
+        if projection_id in seen:
+            raise ValueError(f"duplicate workspace projection id: {projection_id}")
+        seen.add(projection_id)
+        source_id = projection["source_id"]
+        if source_id not in source_ids:
+            raise ValueError(f"workspace projection {projection_id}.source_id does not resolve: {source_id}")
+        hierarchy_ref = projection["hierarchy_ref"]
+        if not isinstance(hierarchy_ref, str) or not hierarchy_ref:
+            raise ValueError(f"workspace projection {projection_id}.hierarchy_ref must be non-empty string")
+        if projection["dimensionality"] not in {"2d", "3d"}:
+            raise ValueError(f"workspace projection {projection_id}.dimensionality must be '2d' or '3d'")
+        if not isinstance(projection["view_mode"], str) or not projection["view_mode"]:
+            raise ValueError(f"workspace projection {projection_id}.view_mode must be non-empty string")
+        _validate_transform(projection["transform"], f"workspace projection {projection_id}.transform")
+        states = _validate_hierarchy_states(projection["hierarchy_states"], f"workspace projection {projection_id}.hierarchy_states")
+        if hierarchy_ref not in states:
+            raise ValueError(f"workspace projection {projection_id} has no state for active hierarchy {hierarchy_ref}")
+        if not isinstance(projection["visible"], bool):
+            raise ValueError(f"workspace projection {projection_id}.visible must be boolean")
+        if not isinstance(projection["order"], int) or isinstance(projection["order"], bool):
+            raise ValueError(f"workspace projection {projection_id}.order must be integer")
+
+
+def _validate_settings(settings: dict[str, Any]) -> None:
+    allowed = {"camera", "view", "link_visualization", "event_playback"}
+    if set(settings) != allowed:
+        raise ValueError(f"workspace.settings must contain exactly {sorted(allowed)}")
+
+    camera = _require_object(settings, "camera", "settings")
+    for field in (
+        "movement_speed",
+        "mouse_sensitivity",
+        "wheel_zoom_speed",
+        "drag_pan_speed",
+        "near_clip",
+        "far_clip",
+    ):
+        camera[field] = _require_number(camera, field, "settings.camera")
+
+    view = _require_object(settings, "view", "settings")
+    for field in ("node_master_size", "grid_size", "property_panel_size"):
+        view[field] = _require_number(view, field, "settings.view")
+    for field in ("grid_visible", "snap_to_grid", "show_all_props"):
+        if not isinstance(view.get(field), bool):
+            raise ValueError(f"settings.view.{field} must be boolean")
 
     links = _require_object(settings, "link_visualization", "settings")
     for field in ("anchor_spacing", "anchor_offset", "base_flow_speed", "flow_width"):
@@ -198,19 +240,6 @@ def _validate_settings(settings: dict[str, Any], ruleset_index: dict[str, dict[s
     event = _require_object(settings, "event_playback", "settings")
     for field in ("active_link_speed", "effect_travel_duration"):
         event[field] = _require_number(event, field, "settings.event_playback")
-
-    view = _require_object(settings, "view_defaults", "settings")
-    selected_ruleset = view.get("ruleset_ref")
-    if selected_ruleset != "ALL" and selected_ruleset not in ruleset_index:
-        raise ValueError(f"settings.view_defaults.ruleset_ref does not resolve: {selected_ruleset}")
-    for field in ("node_master_size", "grid_size", "property_panel_size"):
-        view[field] = _require_number(view, field, "settings.view_defaults")
-    for field in ("grid_visible", "snap_to_grid", "show_all_props", "event_routes_visible"):
-        if not isinstance(view.get(field), bool):
-            raise ValueError(f"settings.view_defaults.{field} must be boolean")
-    for field in ("property_panel_collapsed", "entity_info_collapsed", "hidden_link_types"):
-        if not isinstance(view.get(field), dict):
-            raise ValueError(f"settings.view_defaults.{field} must be an object")
 
 
 class WorkspaceStore:
@@ -244,32 +273,21 @@ class WorkspaceStore:
         if data.get("version") != WORKSPACE_VERSION:
             raise ValueError(f"workspace.version must be exactly {WORKSPACE_VERSION}; no legacy migration is performed")
 
-        validate_snapshot_specification_ref(data.get("specification_ref"))
-        entities = _require_array(data, "entities", "workspace")
+        allowed = {"version", "sources", "projections", "camera", "settings"}
+        extra = set(data) - allowed
+        if extra:
+            raise ValueError(f"workspace has unsupported fields: {sorted(extra)}")
+        missing = allowed - set(data)
+        if missing:
+            raise ValueError(f"workspace missing required fields: {sorted(missing)}")
+
         sources = _require_array(data, "sources", "workspace")
-        node_types = _require_array(data, "node_types", "workspace")
-        rulesets = _require_array(data, "rulesets", "workspace")
-        color_spaces = _require_array(data, "color_spaces", "workspace")
+        projections = _require_array(data, "projections", "workspace")
         camera = _require_object(data, "camera", "workspace")
         settings = _require_object(data, "settings", "workspace")
-        if "view" in data:
-            raise ValueError("workspace.view is removed; active projection belongs to settings.view_defaults.ruleset_ref")
 
         _validate_sources(sources)
-        validate_node_types(node_types)
-        seen: set[str] = set()
-        for entity in entities:
-            if not isinstance(entity, dict):
-                raise ValueError("each entity must be an object")
-            _validate_entity(entity)
-            if entity["id"] in seen:
-                raise ValueError(f"duplicate entity id: {entity['id']}")
-            seen.add(entity["id"])
-
-        validate_spatial_entities(entities)
-        color_index = validate_color_spaces(color_spaces)
-        ruleset_index = validate_rulesets(rulesets, color_index)
-        validate_properties(entities, ruleset_index)
+        _validate_projections(projections, {source["id"] for source in sources})
 
         camera["position"] = _require_vector(camera, "position", "camera")
         camera["reference"] = _require_vector(camera, "reference", "camera")
@@ -278,5 +296,5 @@ class WorkspaceStore:
         if not 15.0 <= camera["fov"] <= 170.0:
             raise ValueError("camera.fov must be within 15..170 degrees")
 
-        _validate_settings(settings, ruleset_index)
+        _validate_settings(settings)
         return data
