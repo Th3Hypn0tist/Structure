@@ -17,6 +17,7 @@ const gesture = {
   additional: null,
   stage: null,
   visual_source_ref: null,
+  visual_target_ref: null,
   hit_targets: [],
 };
 
@@ -29,6 +30,7 @@ function reset() {
   gesture.additional = null;
   gesture.stage = null;
   gesture.visual_source_ref = null;
+  gesture.visual_target_ref = null;
   gesture.hit_targets.length = 0;
   StructureRenderBatch.invalidate('cw_link_gesture_reset');
 }
@@ -36,6 +38,10 @@ function cancel(message = 'CW Link authoring cancelled') { reset(); status(messa
 function begin({ source_id, owner_entity_ref, property_id, rule, additional = {} }) {
   if (!source_id || !owner_entity_ref || !property_id) throw new Error('CW Link gesture requires source, owner and Property id');
   if (!rule?.id || !rule?.link_type_ref) throw new Error('CW Link gesture requires a package-derived Link Ruleset');
+  if (!additional || Array.isArray(additional) || typeof additional !== 'object') throw new Error('CW Link gesture additional fields must be an object');
+  for (const reserved of ['link_type_ref', 'parent_ref', 'child_ref', 'properties']) {
+    if (reserved in additional) throw new Error(`CW Link additional fields must not override ${reserved}`);
+  }
   gesture.active = true;
   gesture.source_id = source_id;
   gesture.owner_entity_ref = owner_entity_ref;
@@ -44,6 +50,7 @@ function begin({ source_id, owner_entity_ref, property_id, rule, additional = {}
   gesture.additional = { ...additional };
   gesture.stage = 'source';
   gesture.visual_source_ref = null;
+  gesture.visual_target_ref = null;
   gesture.hit_targets.length = 0;
   StructureRenderBatch.invalidate(`cw_link_gesture_begin:${rule.link_type_ref}`);
   status(`CW Link ${rule.link_type_ref} · click TOP socket for visual source · Esc cancels`);
@@ -72,11 +79,7 @@ function drawSockets() {
       if (typeof node?.canonical_ref !== 'string' || !node.canonical_ref) continue;
       const center = socketCenter(node, gesture.stage, metrics);
       Drawing.box(center, metrics.half, socketColor(gesture.stage));
-      gesture.hit_targets.push({
-        ref: node.canonical_ref,
-        projection_instance_id: scene.projection_instance_id,
-        center,
-      });
+      gesture.hit_targets.push({ ref: node.canonical_ref, projection_instance_id: scene.projection_instance_id, center });
     }
   }
 }
@@ -101,9 +104,7 @@ function canonicalEndpoints() {
   const visualSource = gesture.visual_source_ref;
   const visualTarget = gesture.visual_target_ref;
   if (!visualSource || !visualTarget) throw new Error('CW Link gesture endpoints are incomplete');
-  if (gesture.rule.link_type_ref === 'dependency') {
-    return { parent_ref: visualTarget, child_ref: visualSource };
-  }
+  if (gesture.rule.link_type_ref === 'dependency') return { parent_ref: visualTarget, child_ref: visualSource };
   return { parent_ref: visualSource, child_ref: visualTarget };
 }
 async function commitLink() {
@@ -161,4 +162,4 @@ window.addEventListener('keydown', event => {
 }, true);
 StructureRenderPipeline.addPass('cw-link-authoring-sockets', drawSockets, 180);
 
-export const CWLinkGesture = Object.freeze({ state: gesture, begin, cancel, reset, pickSocket });
+export const CWLinkGesture = Object.freeze({ state: gesture, begin, cancel, reset, pickSocket, canonicalEndpoints });
