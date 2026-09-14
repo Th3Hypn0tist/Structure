@@ -170,6 +170,14 @@ canvas.addEventListener('mousedown', event => {
   if (!state.workspace) return;
   if (event.button === 2) { beginOrbit(event.clientX, event.clientY); return; }
   if (event.button !== 0) return;
+  if (!event.ctrlKey && !event.shiftKey) {
+    const eventTarget = maybeService('causal', 'pickEventAt', event.clientX, event.clientY);
+    if (eventTarget) {
+      maybeService('causal', 'activateEvent', eventTarget);
+      StructureRenderBatch.invalidate(`event_playback:${eventTarget.source_id}:${eventTarget.ref}`);
+      return;
+    }
+  }
   const sourceNode = maybeService('workspaceSources', 'pickNodeAt', event.clientX, event.clientY);
   if (sourceNode && (event.ctrlKey || event.shiftKey)) { selectProjectionNode(sourceNode, true); return; }
   const axis = gizmoAxisHit(event.clientX, event.clientY);
