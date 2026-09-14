@@ -44,7 +44,14 @@ DEFAULT_WORKSPACE: dict[str, Any] = {
         },
         "event_playback": {
             "active_link_speed": 2.0,
-            "effect_travel_duration": 1.2,
+            "event_activation_duration": 0.30,
+            "effect_travel_duration": 1.20,
+            "target_effect_duration": 0.30,
+            "next_event_delay": 0.20,
+            "branch_delay": 0.10,
+            "completion_hold": 0.50,
+            "fade_out_duration": 0.35,
+            "playback_speed": 1.00,
         },
     },
 }
@@ -182,16 +189,8 @@ def _validate_display(value: Any, context: str) -> dict[str, Any]:
 
 def _validate_projections(projections: list[Any], source_ids: set[str]) -> None:
     allowed_fields = {
-        "id",
-        "source_id",
-        "hierarchy_ref",
-        "dimensionality",
-        "view_mode",
-        "transform",
-        "hierarchy_states",
-        "display",
-        "visible",
-        "order",
+        "id", "source_id", "hierarchy_ref", "dimensionality", "view_mode",
+        "transform", "hierarchy_states", "display", "visible", "order",
     }
     seen: set[str] = set()
     for projection in projections:
@@ -236,14 +235,7 @@ def _validate_settings(settings: dict[str, Any]) -> None:
         raise ValueError(f"workspace.settings must contain exactly {sorted(allowed)}")
 
     camera = _require_object(settings, "camera", "settings")
-    for field in (
-        "movement_speed",
-        "mouse_sensitivity",
-        "wheel_zoom_speed",
-        "drag_pan_speed",
-        "near_clip",
-        "far_clip",
-    ):
+    for field in ("movement_speed", "mouse_sensitivity", "wheel_zoom_speed", "drag_pan_speed", "near_clip", "far_clip"):
         camera[field] = _require_number(camera, field, "settings.camera")
 
     view = _require_object(settings, "view", "settings")
@@ -258,8 +250,26 @@ def _validate_settings(settings: dict[str, Any]) -> None:
         links[field] = _require_number(links, field, "settings.link_visualization")
 
     event = _require_object(settings, "event_playback", "settings")
-    for field in ("active_link_speed", "effect_travel_duration"):
+    event_fields = {
+        "active_link_speed",
+        "event_activation_duration",
+        "effect_travel_duration",
+        "target_effect_duration",
+        "next_event_delay",
+        "branch_delay",
+        "completion_hold",
+        "fade_out_duration",
+        "playback_speed",
+    }
+    if set(event) != event_fields:
+        raise ValueError(f"settings.event_playback must contain exactly {sorted(event_fields)}")
+    for field in sorted(event_fields):
         event[field] = _require_number(event, field, "settings.event_playback")
+    if event["playback_speed"] <= 0:
+        raise ValueError("settings.event_playback.playback_speed must be positive")
+    for field in event_fields - {"playback_speed"}:
+        if event[field] < 0:
+            raise ValueError(f"settings.event_playback.{field} must be non-negative")
 
 
 class WorkspaceStore:
