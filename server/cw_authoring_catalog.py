@@ -1,0 +1,82 @@
+from __future__ import annotations
+
+from typing import Any
+
+from server.cw_package_reader import read_cw_input
+
+
+def _rules(records: Any) -> list[dict[str, Any]]:
+    if not isinstance(records, list):
+        return []
+    result: list[dict[str, Any]] = []
+    for item in records:
+        if not isinstance(item, dict):
+            continue
+        rule_id = item.get("id")
+        property_type_ref = item.get("property_type_ref")
+        if not isinstance(rule_id, str) or not rule_id:
+            continue
+        if not isinstance(property_type_ref, str) or not property_type_ref:
+            continue
+        result.append({
+            "id": rule_id,
+            "property_type_ref": property_type_ref,
+            "link_type_ref": item.get("link_type_ref") if isinstance(item.get("link_type_ref"), str) else None,
+            "required_fields": list(item.get("required_fields", [])) if isinstance(item.get("required_fields"), list) else [],
+            "optional_fields": list(item.get("optional_fields", [])) if isinstance(item.get("optional_fields"), list) else [],
+        })
+    return sorted(result, key=lambda item: item["id"].lower())
+
+
+def build_authoring_catalog(files: Any) -> dict[str, Any]:
+    """Return authoring choices derived only from the mounted package Format + Model.
+
+    This is a projection of the package-local interpretation environment, not a
+    Structure registry. UI consumers must not hard-code NodeTypes, Rulesets or
+    Link types when this catalog provides them.
+    """
+    resolved = read_cw_input(files)
+    package = resolved["package"]
+    document = resolved["document"]
+    dr = package["dr"]
+
+    property_rulesets = _rules(dr.get("property_rulesets"))
+    link_rulesets = _rules(dr.get("link_rulesets"))
+    entities = [
+        {
+            "ref": entity_ref,
+            "entity_type_ref": package["entity_nodetypes"].get(entity_ref),
+            "name": entity.get("name") if isinstance(entity.get("name"), str) else entity_ref,
+        }
+        for entity_ref, entity in package["entity_index"].items()
+    ]
+    properties = [
+        {
+            "ref": property_ref,
+            "owner_entity_ref": package["property_owner"].get(property_ref),
+            "property_type_ref": prop.get("property_type_ref"),
+        }
+        for property_ref, prop in package["property_index"].items()
+    ]
+
+    return {
+        "node_types": sorted(package["nodetypes"].keys(), key=str.lower),
+        "property_rulesets": property_rulesets,
+        "link_rulesets": link_rulesets,
+        "link_types": sorted(
+            [item for item in dr.get("link_types", []) if isinstance(item, str) and item],
+            key=str.lower,
+        ),
+        "forbidden_link_types": sorted(
+            [item for item in dr.get("forbidden_link_types", []) if isinstance(item, str) and item],
+            key=str.lower,
+        ),
+        "entities": sorted(entities, key=lambda item: item["ref"].lower()),
+        "properties": sorted(properties, key=lambda item: item["ref"].lower()),
+        "format": {
+            "cw_package_version": package["cw_format"].get("version"),
+            "ccf_version": package["ccf"].get("version"),
+            "dr_version": dr.get("version"),
+        },
+        "model_identity": document.get("identity", {}).get("id") if isinstance(document.get("identity"), dict) else None,
+    }
