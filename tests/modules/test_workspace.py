@@ -7,6 +7,10 @@ from pathlib import Path
 
 from server.workspace import DEFAULT_WORKSPACE, WORKSPACE_VERSION, WorkspaceStore
 
+ROOT_NODE = "source:cw:demo:cw:entity:root"
+CHILD_NODE = "source:cw:demo:cw:entity:child"
+ABS_ROOT_NODE = "source:cw:demo:cw:abstraction:demo"
+
 
 class WorkspaceTests(unittest.TestCase):
     def validate(self, workspace):
@@ -35,19 +39,19 @@ class WorkspaceTests(unittest.TestCase):
             },
             "hierarchy_states": {
                 "structure_tree": {
-                    "root_ref": "#FILE:root",
+                    "root_ref": ROOT_NODE,
                     "depth": 8,
                     "node_positions": {
-                        "#FILE:root": [0, 0, 0],
-                        "#FILE:child": [3, 2, 0],
+                        ROOT_NODE: [0, 0, 0],
+                        CHILD_NODE: [3, 2, 0],
                     },
                 },
                 "#ABS:demo": {
-                    "root_ref": "#ABS:demo",
+                    "root_ref": ABS_ROOT_NODE,
                     "depth": None,
                     "node_positions": {
-                        "#FILE:root": [-4, 1, 0],
-                        "#FILE:child": [5, 1, 0],
+                        ROOT_NODE: [-4, 1, 0],
+                        CHILD_NODE: [5, 1, 0],
                     },
                 },
             },
@@ -67,13 +71,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(workspace["version"], "1.0.0")
         self.assertEqual(workspace["sources"], [])
         self.assertEqual(workspace["projections"], [])
-        for forbidden in (
-            "specification_ref",
-            "entities",
-            "node_types",
-            "rulesets",
-            "color_spaces",
-        ):
+        for forbidden in ("specification_ref", "entities", "node_types", "rulesets", "color_spaces"):
             self.assertNotIn(forbidden, workspace)
 
     def test_workspace_round_trip_preserves_projection_state(self):
@@ -91,10 +89,11 @@ class WorkspaceTests(unittest.TestCase):
         projection = workspace["projections"][0]
         structure = projection["hierarchy_states"]["structure_tree"]["node_positions"]
         abstraction = projection["hierarchy_states"]["#ABS:demo"]["node_positions"]
-        self.assertEqual(structure["#FILE:child"], [3.0, 2.0, 0.0])
-        self.assertEqual(abstraction["#FILE:child"], [5.0, 1.0, 0.0])
-        self.assertNotEqual(structure["#FILE:child"], abstraction["#FILE:child"])
+        self.assertEqual(structure[CHILD_NODE], [3.0, 2.0, 0.0])
+        self.assertEqual(abstraction[CHILD_NODE], [5.0, 1.0, 0.0])
+        self.assertNotEqual(structure[CHILD_NODE], abstraction[CHILD_NODE])
         self.assertEqual(projection["transform"]["position"], [10.0, 2.0, -3.0])
+        self.assertNotIn("#FILE:child", structure)
 
     def test_projection_display_state_is_persisted_per_projection(self):
         workspace = self.projection_workspace()
@@ -133,11 +132,8 @@ class WorkspaceTests(unittest.TestCase):
 
     def test_workspace_rejects_semantic_authority_fields(self):
         for field, value in (
-            ("entities", []),
-            ("node_types", []),
-            ("rulesets", []),
-            ("color_spaces", []),
-            ("specification_ref", "CW_SPEC"),
+            ("entities", []), ("node_types", []), ("rulesets", []),
+            ("color_spaces", []), ("specification_ref", "CW_SPEC"),
         ):
             with self.subTest(field=field):
                 workspace = self.projection_workspace()
