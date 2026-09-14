@@ -279,13 +279,25 @@ function setProjectionTranslation(instanceId, translation) {
   const instance = projectionInstances.get(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
   instance.translation = vector3(translation, 'Projection translation'); StructureRenderBatch.invalidate(`projection_translation:${instanceId}`); return instance;
 }
-function setProjectionRotation(instanceId, rotationDeg) {
+function setProjectionRotation(instanceId, rotationDeg, snapToRightAngles = false) {
   const instance = projectionInstances.get(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
-  instance.rotation_deg = vector3(rotationDeg, 'Projection rotation'); StructureRenderBatch.invalidate(`projection_rotation:${instanceId}`); return instance;
+  const rotation = vector3(rotationDeg, 'Projection rotation'); instance.rotation_deg = snapToRightAngles ? snapProjectionRotation90(rotation) : rotation.map(normalizeDegrees);
+  StructureRenderBatch.invalidate(`projection_rotation:${instanceId}`); return instance;
 }
-function navigateProjectionRoot(instanceId, rootProjectionId) {
-  const instance = projectionInstances.get(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
-  instance.root_projection_id = rootProjectionId; StructureRenderBatch.invalidate(`projection_root:${instanceId}`); return instance;
+function navigateProjectionRoot(instanceId, direction, preview = false) {
+  const instance = projectionInstances.get(instanceId); if (!instance) return null;
+  const viewModel = projectionViewModel(instance);
+  const target = RepositoryProjectionScene.hierarchyNavigationTarget(viewModel, instance.root_projection_id, direction, { preview });
+  if (!preview && target) {
+    instance.root_projection_id = target;
+    instance.last_child_by_parent = viewModel.hierarchy_view.last_child_by_parent || {};
+    instance.last_parent_by_child = viewModel.hierarchy_view.last_parent_by_child || {};
+    state.activeProjectionInstanceId = instance.id;
+    const renderId = scopedNodeId(instance.id, target);
+    state.selectedProjectionIds.clear(); state.selectedProjectionIds.add(renderId); state.activeProjectionId = renderId;
+    StructureRenderBatch.invalidate(`projection_root:${instance.id}:${direction}`);
+  }
+  return target;
 }
 
 function sourceNodeScreenBounds(node, vp = viewProjection()) {
