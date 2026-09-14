@@ -4,14 +4,14 @@ import unittest
 
 from server.cw_package_reader import CWPackageError, read_cw_package_files
 from server.cw_projection import build_cw_projection
-from cw_test_fixture import sharded_cw_upload
+from cw_test_fixture import non_package_cw_upload
 from test_cw_package_reader import package_upload
 
 
 class StructureCWPackageProjectionTests(unittest.TestCase):
     def test_non_package_cw_is_rejected(self):
         with self.assertRaisesRegex(CWPackageError, "self-contained CW package"):
-            build_cw_projection(sharded_cw_upload(), source_id="rejected")
+            build_cw_projection(non_package_cw_upload(), source_id="rejected")
 
     def test_projection_uses_package_identity_and_dynamic_families(self):
         files = package_upload()
@@ -31,7 +31,6 @@ class StructureCWPackageProjectionTests(unittest.TestCase):
 
     def test_projection_contains_no_implementation_evidence_compatibility_fields(self):
         model = build_cw_projection(package_upload(), source_id="dogfood")
-
         self.assertNotIn("implementation_dependency_evidence", model)
         self.assertNotIn("implementation_function_call_evidence", model)
         self.assertNotIn("cw-only", model.values())
