@@ -1,27 +1,14 @@
-// Structure browser bootstrap. One native module graph, no compatibility layer.
+// Structure browser bootstrap. CW is canonical truth; Workspace is projection/session state only.
 import './ui_shell.js';
 import './error_report_viewer.js';
-import './entity_create_dialog.js';
 import './progress.js';
-import './app.js';
 import './render_pipeline.js';
 import './frame_rate_limit.js';
-import './entity_editor.js';
-import './playback_runtime.js';
-import './projection_visibility.js';
-import './causal_projection.js';
-import './canonical_deletion.js';
-import './link_authoring.js';
-import './event_rule_editor.js';
-import './abstraction_library.js';
-import './link_projection.js';
 import './structure_render_batch.js';
-import './contract_projection_controls.js';
-import './workspace_actions.js';
-import './structure_benchmark.js';
-import './benchmark_panel.js';
+import './projection_visibility.js';
 import './cw_sources.js';
-import './canonical_link_overlay.js';
 import './cw_ingress_ui.js';
 import './cw_entity_editor.js';
 import './hierarchy_selector.js';
+import './workspace_actions.js';
+import './app.js';
