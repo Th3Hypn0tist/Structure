@@ -36,7 +36,7 @@ function packageRootForPath(path) {
   if (!path.endsWith(`/${marker}`)) return null;
   return path.slice(0, -marker.length);
 }
-function packageSemanticFiles(received) {
+function packageFiles(received) {
   const cwEntries = received
     .map(file => ({ file, path: relativePath(file) }))
     .filter(item => packageRootForPath(item.path) !== null);
@@ -44,15 +44,17 @@ function packageSemanticFiles(received) {
   const root = packageRootForPath(cwEntries[0].path);
   const formatPrefix = `${root}Format/`;
   const modelPrefix = `${root}Model/`;
+  const assetsPrefix = `${root}Assets/`;
   const selected = received.filter(file => {
     const path = relativePath(file);
     if (path.startsWith(formatPrefix)) return PACKAGE_FORMAT_SUFFIXES.has(suffix(path));
     if (path.startsWith(modelPrefix)) return suffix(path) === '.cw';
+    if (path.startsWith(assetsPrefix)) return true;
     return false;
   });
   if (!selected.some(file => relativePath(file) === `${root}Format/CW.json`)) throw new Error('CW package Format/CW.json is missing');
   if (!selected.some(file => relativePath(file) === `${root}Model/model.cw`)) throw new Error('CW package Model/model.cw is missing');
-  return { root, selected };
+  return { root, assetsPrefix, selected };
 }
 function ingressName(root) {
   if (!root) return 'CW';
@@ -60,13 +62,34 @@ function ingressName(root) {
   const parts = normalized.split('/');
   return parts[parts.length - 1] || 'CW';
 }
+function fileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error || new Error(`failed to read Asset ${file.name}`));
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const comma = result.indexOf(',');
+      if (comma < 0) reject(new Error(`invalid binary read result for Asset ${file.name}`));
+      else resolve(result.slice(comma + 1));
+    };
+    reader.readAsDataURL(file);
+  });
+}
+async function payloadFilesFor(selected, assetsPrefix) {
+  const payload = [];
+  for (const file of selected) {
+    const path = relativePath(file);
+    if (path.startsWith(assetsPrefix)) payload.push({ path, content_base64: await fileAsBase64(file) });
+    else payload.push({ path, content: await file.text() });
+  }
+  return payload;
+}
 
 async function projectIngress(sourceId, files) {
   const source = sourceDescriptor(sourceId);
   if (!source) throw new Error(`CW model not found: ${sourceId}`);
-  const { selected } = packageSemanticFiles([...files]);
-  const payloadFiles = [];
-  for (const file of selected) payloadFiles.push({ path: relativePath(file), content: await file.text() });
+  const { selected, assetsPrefix } = packageFiles([...files]);
+  const payloadFiles = await payloadFilesFor(selected, assetsPrefix);
   status(`reading CW ${source.name || sourceId} · package · ${payloadFiles.length} artifacts`);
   const payload = await fetchJson('/api/cw/projection', {
     method: 'POST',
@@ -81,7 +104,7 @@ async function projectIngress(sourceId, files) {
 }
 
 async function addIngress(files) {
-  const { root, selected } = packageSemanticFiles([...files]);
+  const { root, assetsPrefix, selected } = packageFiles([...files]);
   const name = ingressName(root);
   const source = {
     id: nextSourceId(name),
@@ -91,8 +114,7 @@ async function addIngress(files) {
     read_only: false,
     visible: true,
   };
-  const payloadFiles = [];
-  for (const file of selected) payloadFiles.push({ path: relativePath(file), content: await file.text() });
+  const payloadFiles = await payloadFilesFor(selected, assetsPrefix);
   const payload = await fetchJson('/api/cw/projection', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -141,4 +163,4 @@ function installUi() {
 
 window.addEventListener('load', installUi, { once: true });
 
-export const CWIngressUi = Object.freeze({ packageSemanticFiles, projectIngress, addIngress });
+export const CWIngressUi = Object.freeze({ packageFiles, payloadFilesFor, projectIngress, addIngress });
