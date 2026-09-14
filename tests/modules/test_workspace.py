@@ -5,7 +5,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cw_oracle import data_property, entity_record, event_property, workspace_fixture
 from server.workspace import DEFAULT_WORKSPACE, WORKSPACE_VERSION, WorkspaceStore
 
 
@@ -13,20 +12,66 @@ class WorkspaceTests(unittest.TestCase):
     def validate(self, workspace):
         return WorkspaceStore("unused")._validate(workspace)
 
-    def test_name_only_entity_is_valid_incomplete_structure(self):
-        workspace = workspace_fixture()
-        workspace["entities"] = [entity_record("ENTITY_A", "A")]
-        self.validate(workspace)
+    def projection_workspace(self):
+        workspace = copy.deepcopy(DEFAULT_WORKSPACE)
+        workspace["sources"] = [{
+            "id": "cw:demo",
+            "name": "Demo",
+            "transport": "cw",
+            "origin": "Demo",
+            "read_only": False,
+            "visible": True,
+        }]
+        workspace["projections"] = [{
+            "id": "projection:cw:demo:primary",
+            "source_id": "cw:demo",
+            "hierarchy_ref": "structure_tree",
+            "dimensionality": "3d",
+            "view_mode": "semantic_space",
+            "transform": {
+                "position": [10, 2, -3],
+                "rotation_deg": [0, 90, 0],
+                "scale": [1, 1, 1],
+            },
+            "hierarchy_states": {
+                "structure_tree": {
+                    "root_ref": "#FILE:root",
+                    "depth": 8,
+                    "node_positions": {
+                        "#FILE:root": [0, 0, 0],
+                        "#FILE:child": [3, 2, 0],
+                    },
+                },
+                "#ABS:demo": {
+                    "root_ref": "#ABS:demo",
+                    "depth": None,
+                    "node_positions": {
+                        "#FILE:root": [-4, 1, 0],
+                        "#FILE:child": [5, 1, 0],
+                    },
+                },
+            },
+            "visible": True,
+            "order": 0,
+        }]
+        return workspace
 
-    def test_missing_required_structural_container_is_invalid_not_incomplete(self):
-        workspace = workspace_fixture()
-        del workspace["entities"]
-        with self.assertRaisesRegex(ValueError, "workspace.entities"):
-            self.validate(workspace)
+    def test_default_workspace_is_projection_state_only(self):
+        workspace = self.validate(copy.deepcopy(DEFAULT_WORKSPACE))
+        self.assertEqual(workspace["version"], "1.0.0")
+        self.assertEqual(workspace["sources"], [])
+        self.assertEqual(workspace["projections"], [])
+        for forbidden in (
+            "specification_ref",
+            "entities",
+            "node_types",
+            "rulesets",
+            "color_spaces",
+        ):
+            self.assertNotIn(forbidden, workspace)
 
-    def test_workspace_round_trip_is_source_preserving(self):
-        workspace = workspace_fixture()
-        workspace["entities"] = [entity_record("A", entity_type_ref="component", properties=[data_property(), event_property()])]
+    def test_workspace_round_trip_preserves_projection_state(self):
+        workspace = self.projection_workspace()
         original = copy.deepcopy(workspace)
         with tempfile.TemporaryDirectory() as directory:
             store = WorkspaceStore(str(Path(directory) / "workspace.json"))
@@ -35,164 +80,75 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(saved, original)
         self.assertEqual(loaded, original)
 
-    def test_workspace_sources_are_persisted_as_repo_transport_descriptors_only(self):
-        workspace = workspace_fixture()
-        workspace["sources"] = [{
-            "id": "repo:aigmos-docs",
-            "name": "AIGMos_docs",
-            "transport": "github",
-            "origin": "Th3Hypn0tist/AIGMos_docs",
-            "read_only": True,
-            "visible": True,
-        }]
-        validated = self.validate(workspace)
-        self.assertEqual(validated["sources"], workspace["sources"])
-        self.assertNotIn("files", validated["sources"][0])
-        self.assertNotIn("projection", validated["sources"][0])
-        self.assertNotIn("source_type", validated["sources"][0])
-        self.assertNotIn("adapter", validated["sources"][0])
+    def test_projection_node_positions_are_absolute_local_positions_per_hierarchy(self):
+        workspace = self.validate(self.projection_workspace())
+        projection = workspace["projections"][0]
+        structure = projection["hierarchy_states"]["structure_tree"]["node_positions"]
+        abstraction = projection["hierarchy_states"]["#ABS:demo"]["node_positions"]
+        self.assertEqual(structure["#FILE:child"], [3.0, 2.0, 0.0])
+        self.assertEqual(abstraction["#FILE:child"], [5.0, 1.0, 0.0])
+        self.assertNotEqual(structure["#FILE:child"], abstraction["#FILE:child"])
+        self.assertEqual(projection["transform"]["position"], [10.0, 2.0, -3.0])
 
-    def test_workspace_supports_multiple_repo_transports(self):
-        workspace = workspace_fixture()
-        workspace["sources"] = [
-            {"id": "repo:a", "name": "A", "transport": "directory", "origin": "A", "read_only": True, "visible": True},
-            {"id": "repo:b", "name": "B", "transport": "url", "origin": "https://example.invalid/b", "read_only": True, "visible": False},
-        ]
-        validated = self.validate(workspace)
-        self.assertEqual([source["id"] for source in validated["sources"]], ["repo:a", "repo:b"])
-
-    def test_workspace_source_registry_has_no_legacy_semantic_source_shapes(self):
-        workspace = workspace_fixture()
-        workspace["sources"] = [{"id": "repo:a", "name": "A", "transport": "directory", "origin": "A", "read_only": True, "visible": True, "source_type": "codebase"}]
-        with self.assertRaisesRegex(ValueError, "unsupported fields"):
-            self.validate(workspace)
-        workspace = workspace_fixture()
-        del workspace["sources"]
-        with self.assertRaisesRegex(ValueError, "workspace.sources"):
+    def test_projection_requires_state_for_active_hierarchy(self):
+        workspace = self.projection_workspace()
+        del workspace["projections"][0]["hierarchy_states"]["structure_tree"]
+        with self.assertRaisesRegex(ValueError, "no state for active hierarchy"):
             self.validate(workspace)
 
-    def test_workspace_rejects_unknown_repo_transport(self):
-        workspace = workspace_fixture()
-        workspace["sources"] = [{"id": "repo:a", "name": "A", "transport": "codebase", "origin": "A", "read_only": True, "visible": True}]
-        with self.assertRaisesRegex(ValueError, "transport is unsupported"):
+    def test_projection_source_must_resolve(self):
+        workspace = self.projection_workspace()
+        workspace["projections"][0]["source_id"] = "cw:missing"
+        with self.assertRaisesRegex(ValueError, "source_id does not resolve"):
             self.validate(workspace)
 
-    def test_duplicate_workspace_source_ids_are_invalid(self):
-        workspace = workspace_fixture()
-        source = {"id": "repo:a", "name": "A", "transport": "directory", "origin": "A", "read_only": True, "visible": True}
-        workspace["sources"] = [source, copy.deepcopy(source)]
-        with self.assertRaisesRegex(ValueError, "duplicate workspace source id"):
+    def test_workspace_source_transport_is_cw_only(self):
+        workspace = self.projection_workspace()
+        workspace["sources"][0]["transport"] = "directory"
+        with self.assertRaisesRegex(ValueError, "transport must be 'cw'"):
             self.validate(workspace)
 
-    def test_save_validation_does_not_infer_or_enrich_semantics(self):
-        workspace = workspace_fixture()
-        workspace["entities"] = [entity_record("ORDER_SERVICE", "Order Service")]
-        original = copy.deepcopy(workspace)
-        validated = self.validate(workspace)
-        self.assertEqual(validated, original)
-        self.assertIsNone(validated["entities"][0]["entity_type_ref"])
-        self.assertEqual(validated["entities"][0]["properties"], [])
+    def test_workspace_may_describe_read_only_or_editable_cw(self):
+        workspace = self.projection_workspace()
+        workspace["sources"][0]["read_only"] = True
+        self.validate(workspace)
+        workspace["sources"][0]["read_only"] = False
+        self.validate(workspace)
 
-    def test_entity_type_ref_is_canonical_and_null_is_untyped(self):
-        workspace = workspace_fixture()
-        workspace["entities"] = [entity_record("A"), entity_record("B", entity_type_ref="component")]
-        validated = self.validate(workspace)
-        self.assertIsNone(validated["entities"][0]["entity_type_ref"])
-        self.assertEqual(validated["entities"][1]["entity_type_ref"], "component")
+    def test_workspace_rejects_semantic_authority_fields(self):
+        for field, value in (
+            ("entities", []),
+            ("node_types", []),
+            ("rulesets", []),
+            ("color_spaces", []),
+            ("specification_ref", "CW_SPEC"),
+        ):
+            with self.subTest(field=field):
+                workspace = self.projection_workspace()
+                workspace[field] = value
+                with self.assertRaisesRegex(ValueError, "unsupported fields"):
+                    self.validate(workspace)
 
-    def test_missing_entity_type_ref_is_structurally_invalid(self):
-        workspace = workspace_fixture()
-        entity = entity_record("A")
-        del entity["entity_type_ref"]
-        workspace["entities"] = [entity]
-        with self.assertRaisesRegex(ValueError, "requires entity_type_ref"):
+    def test_node_positions_are_vectors_not_offsets(self):
+        workspace = self.projection_workspace()
+        state = workspace["projections"][0]["hierarchy_states"]["structure_tree"]
+        state["node_offsets"] = {}
+        with self.assertRaisesRegex(ValueError, "must contain exactly"):
             self.validate(workspace)
 
-    def test_unresolved_explicit_nodetype_is_preserved_as_unready_not_invalid(self):
-        workspace = workspace_fixture()
-        workspace["entities"] = [entity_record("A", entity_type_ref="not_yet_registered")]
-        validated = self.validate(workspace)
-        self.assertEqual(validated["entities"][0]["entity_type_ref"], "not_yet_registered")
-
-    def test_node_types_registry_is_required_and_duplicate_ids_are_invalid(self):
-        workspace = workspace_fixture()
-        del workspace["node_types"]
-        with self.assertRaisesRegex(ValueError, "workspace.node_types"):
-            self.validate(workspace)
-        workspace = workspace_fixture()
-        workspace["node_types"].append(copy.deepcopy(workspace["node_types"][0]))
-        with self.assertRaisesRegex(ValueError, "duplicate NodeType id"):
+    def test_projection_transform_scale_must_be_nonzero(self):
+        workspace = self.projection_workspace()
+        workspace["projections"][0]["transform"]["scale"] = [1, 0, 1]
+        with self.assertRaisesRegex(ValueError, "scale components must be non-zero"):
             self.validate(workspace)
 
     def test_old_workspace_version_is_not_silently_migrated(self):
-        workspace = workspace_fixture()
-        workspace["version"] = "0.6.0"
+        workspace = self.projection_workspace()
+        workspace["version"] = "0.7.0"
         with self.assertRaisesRegex(ValueError, f"exactly {WORKSPACE_VERSION}"):
             self.validate(workspace)
 
-    def test_removed_parallel_view_root_fails_loudly(self):
-        workspace = workspace_fixture()
-        workspace["view"] = {"ruleset_ref": "ALL"}
-        with self.assertRaisesRegex(ValueError, "workspace.view is removed"):
-            self.validate(workspace)
-
-    def test_missing_settings_are_not_backfilled_by_compatibility_layer(self):
-        workspace = workspace_fixture()
-        del workspace["settings"]["view_defaults"]
-        with self.assertRaisesRegex(ValueError, "settings.view_defaults"):
-            self.validate(workspace)
-
-    def test_active_projection_ruleset_must_resolve(self):
-        workspace = workspace_fixture()
-        workspace["settings"]["view_defaults"]["ruleset_ref"] = "MISSING"
-        with self.assertRaisesRegex(ValueError, "ruleset_ref does not resolve"):
-            self.validate(workspace)
-
-    def test_switching_projection_ruleset_does_not_change_canonical_entities(self):
-        workspace = workspace_fixture()
-        workspace["entities"] = [entity_record("A", properties=[data_property()])]
-        canonical = copy.deepcopy(workspace["entities"])
-        dependency = next(item["id"] for item in workspace["rulesets"] if item.get("link_type_ref") == "dependency")
-        workspace["settings"]["view_defaults"]["ruleset_ref"] = dependency
-        self.validate(workspace)
-        self.assertEqual(workspace["entities"], canonical)
-
-    def test_projection_orientation_is_not_canonical_semantic_input(self):
-        view = DEFAULT_WORKSPACE["settings"]["view_defaults"]
-        self.assertNotIn("property_panel_direction", view)
-
-    def test_human_machine_contract_sync_requires_same_human_revision(self):
-        workspace = workspace_fixture()
-        entity = entity_record("A")
-        entity["contract"] = {
-            "human": "A does X.",
-            "human_revision": 2,
-            "machine": {
-                "status": "synchronized",
-                "generated_from_human_revision": 1,
-                "data": {},
-            },
-        }
-        workspace["entities"] = [entity]
-        with self.assertRaisesRegex(ValueError, "must match current human revision"):
-            self.validate(workspace)
-
-    def test_synchronized_machine_contract_may_match_current_human_revision(self):
-        workspace = workspace_fixture()
-        entity = entity_record("A")
-        entity["contract"] = {
-            "human": "A does X.",
-            "human_revision": 2,
-            "machine": {
-                "status": "synchronized",
-                "generated_from_human_revision": 2,
-                "data": {"contract": "derived"},
-            },
-        }
-        workspace["entities"] = [entity]
-        self.validate(workspace)
-
-    def test_missing_workspace_file_is_never_replaced_with_starter_truth(self):
+    def test_missing_workspace_file_is_not_replaced_with_other_truth(self):
         with tempfile.TemporaryDirectory() as directory:
             store = WorkspaceStore(str(Path(directory) / "workspace.json"))
             with self.assertRaises(FileNotFoundError):
