@@ -1,4 +1,4 @@
-// Generic structural Link projection. Event causality remains separate.
+// Generic structural Link projection. Event causality is owned exclusively by causal_projection.js.
 import {
   Vec3 as V, state, assertWorkspace, entityForCanonicalRef,
   linkSettings, nodeMasterSize, nodeHalfSize,
@@ -10,10 +10,15 @@ import { StructureRenderPipeline } from './render_pipeline.js';
 
 const linkProjection = { ports: new Map(), phases: new Map() };
 
+function structuralLinkProperties() {
+  return ProjectionVisibility.activeLinkProperties()
+    .filter(({ property }) => !ProjectionVisibility.excludedLinkTypes.has(property.value.link_type_ref));
+}
+
 function structuralLinkDirection(property) {
   const value = property.value;
   if (value.link_type_ref === 'dependency') {
-    return { sourceRef: value.child_ref, targetRef: value.parent_ref, sourceSide: 'top', targetSide: 'bottom' };
+    return { sourceRef: value.parent_ref, targetRef: value.child_ref, sourceSide: 'top', targetSide: 'bottom' };
   }
   return { sourceRef: value.child_ref, targetRef: value.parent_ref, sourceSide: 'top', targetSide: 'bottom' };
 }
@@ -37,7 +42,7 @@ function linkTypeOrder(types) {
   });
 }
 function linkSlots() {
-  const links = ProjectionVisibility.activeLinkProperties();
+  const links = structuralLinkProperties();
   const byEntity = new Map();
   const groups = entityId => {
     if (!byEntity.has(entityId)) byEntity.set(entityId, { top: new Set(), bottom: new Set() });
@@ -121,12 +126,13 @@ function drawStructuralFlowSamples(start, end, property, time, radius) {
 }
 function drawGenericLinks3D(time) {
   if (!state.workspace) return;
+  const links = structuralLinkProperties();
   const slots = linkSlots();
   const width = Number(linkSettings().flow_width);
   if (!Number.isFinite(width) || width <= 0) throw new Error('settings.link_visualization.flow_width must be positive');
   const size = nodeMasterSize();
   const structuralRadius = Math.max(.006, width * .032) * size;
-  for (const { property } of ProjectionVisibility.activeLinkProperties()) {
+  for (const { property } of links) {
     const start = slots.get(`${property.id}:out`);
     const end = slots.get(`${property.id}:in`);
     if (!start || !end) continue;
@@ -145,6 +151,7 @@ StructureRenderPipeline.addPass('link-projection', context => { if (state.worksp
 export const StructureLinkProjection = Object.freeze({
   state: linkProjection,
   slots: linkSlots,
+  links: structuralLinkProperties,
   draw: drawGenericLinks3D,
   rgb: linkProjectionRgb,
   typeRgb: linkTypeRgb,
@@ -152,4 +159,4 @@ export const StructureLinkProjection = Object.freeze({
   flowPhase: structuralFlowPhase,
   direction: structuralLinkDirection,
 });
-export { linkProjection, linkProjectionRgb, linkTypeRgb, structuralLinkDirection, linkSlots, drawGenericLinks3D, structuralParticleCount, structuralFlowPhase };
+export { linkProjection, linkProjectionRgb, linkTypeRgb, structuralLinkProperties, structuralLinkDirection, linkSlots, drawGenericLinks3D, structuralParticleCount, structuralFlowPhase };
