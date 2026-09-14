@@ -25,7 +25,6 @@ const toolbar = h('header', { id: 'toolbar' }, [
   button('New', { id: 'newWorkspace' }),
   button('Save', { id: 'save' }),
   button('Load', { id: 'load' }),
-  button('Add CW', { id: 'addCWSource', title: 'Load a self-contained CW package folder' }),
   button('Settings', { id: 'settingsButton' }),
   h('span', { id: 'status', text: 'booting' }),
   errorButton,
