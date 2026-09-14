@@ -22,7 +22,7 @@ function composeExactIdentityScenes(scenes) {
   const entriesByIdentity = new Map();
   for (const scene of sourceScenes) {
     const instance = scene?.projection_abstraction;
-    if (!instance?.collapse_equal) continue;
+    if (!instance?.display?.collapse_equal) continue;
     for (const node of scene.nodes || []) {
       const identity = canonicalNodeIdentity(node);
       if (!identity) continue;
@@ -81,8 +81,6 @@ function composeExactIdentityScenes(scenes) {
       target_projection_id: redirect.get(link.target_projection_id) || link.target_projection_id,
     }));
 
-    // Links in a non-owner scene may terminate at a merged Node owned by another scene.
-    // Add a non-drawing endpoint proxy so the scene-local renderer can resolve that endpoint.
     const localIds = new Set(nodes.map(node => node.projection_id));
     const requiredMergedIds = new Set();
     for (const link of links) {
