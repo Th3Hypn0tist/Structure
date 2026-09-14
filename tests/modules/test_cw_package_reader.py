@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import copy
 import json
 import unittest
@@ -18,14 +19,18 @@ def _json(value) -> str:
 
 
 def package_upload() -> list[dict[str, str]]:
-    """Load the repository's Ultralight_CMS CW package without re-declaring CW semantics in tests."""
+    """Load Ultralight_CMS without re-declaring CW semantics in tests."""
     files: list[dict[str, str]] = []
     for path in sorted(item for item in GOLDEN_ROOT.rglob("*") if item.is_file()):
         relative = path.relative_to(GOLDEN_ROOT).as_posix()
         if relative == "README.md":
             continue
-        content = "" if relative.startswith("Assets/") else path.read_text(encoding="utf-8")
-        files.append({"path": f"Ultralight_CMS/{relative}", "content": content})
+        record = {"path": f"Ultralight_CMS/{relative}"}
+        if relative.startswith("Assets/"):
+            record["content_base64"] = base64.b64encode(path.read_bytes()).decode("ascii")
+        else:
+            record["content"] = path.read_text(encoding="utf-8")
+        files.append(record)
     return files
 
 
@@ -37,10 +42,11 @@ def package_entity_records(files=None):
 def editable_entity_and_property(files=None):
     package, entities = package_entity_records(files)
     for entity in entities:
-        properties = entity.get("properties", [])
-        if properties:
-            return package, entity, properties[0]
-    raise AssertionError("Ultralight_CMS Golden Reference must contain at least one Property")
+        for prop in entity.get("properties", []):
+            value = prop.get("value")
+            if isinstance(value, dict) and isinstance(value.get("properties"), dict):
+                return package, entity, prop
+    raise AssertionError("Ultralight_CMS Golden Reference must contain one editable Property value.properties object")
 
 
 class StructureCWPackageReaderTests(unittest.TestCase):
@@ -49,6 +55,8 @@ class StructureCWPackageReaderTests(unittest.TestCase):
         paths = {item["path"] for item in files}
         self.assertIn("Ultralight_CMS/Format/CW.json", paths)
         self.assertIn("Ultralight_CMS/Model/model.cw", paths)
+        self.assertTrue(any(path.startswith("Ultralight_CMS/Assets/") for path in paths))
+        self.assertTrue(all("content_base64" in item for item in files if "/Assets/" in item["path"]))
         package = read_cw_package_files(files)
         self.assertEqual(package["kind"], "cw_package")
         self.assertEqual(package["primary_family_ref"], "#FILE")
@@ -93,6 +101,23 @@ class StructureCWPackageReaderTests(unittest.TestCase):
             self.assertEqual({item["property_ref"] for item in node["property_surfaces"]}, expected_visible)
             self.assertEqual(set(node["unread_property_refs"]), expected_unread)
 
+    def test_asset_payload_must_exist_at_canonical_asset_ref(self):
+        files = package_upload()
+        package = read_cw_package_files(files)
+        asset_ref = None
+        for entity in package["entity_index"].values():
+            for prop in entity.get("properties", []):
+                if prop.get("property_type_ref") == "asset":
+                    asset_ref = prop["value"]["asset_ref"]
+                    break
+            if asset_ref:
+                break
+        self.assertIsNotNone(asset_ref)
+        absolute = f"{package['package_root']}/{asset_ref}" if package["package_root"] else asset_ref
+        missing = [item for item in files if item["path"] != absolute]
+        with self.assertRaisesRegex(CWPackageError, "payload missing"):
+            read_cw_package_files(missing)
+
     def test_unmanifested_model_shard_is_rejected(self):
         files = package_upload()
         files.append({
@@ -112,7 +137,7 @@ class StructureCWPackageReaderTests(unittest.TestCase):
         files = copy.deepcopy(package_upload())
         property_files = []
         for item in files:
-            if not item["path"].endswith(".cw") or item["path"].endswith("/Model/model.cw"):
+            if "content" not in item or not item["path"].endswith(".cw") or item["path"].endswith("/Model/model.cw"):
                 continue
             document = json.loads(item["content"])
             if isinstance(document, dict) and document.get("properties"):
