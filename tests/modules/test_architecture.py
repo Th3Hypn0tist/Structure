@@ -112,10 +112,12 @@ class ArchitectureTests(unittest.TestCase):
     def test_package_ingress_is_the_only_active_cw_ingress(self):
         ingress = source("cw_ingress_ui.js")
         shell = source("ui_shell.js")
+        sources = source("cw_sources.js")
         self.assertIn("Format/CW.json", ingress)
         self.assertIn("Model/model.cw", ingress)
         self.assertIn("mountProjectionSource", ingress)
-        self.assertIn("id: 'addCWSource'", shell)
+        self.assertIn("id: 'addCWSource'", sources)
+        self.assertNotIn("id: 'addCWSource'", shell)
         self.assertNotIn("id: 'exportCw'", shell)
 
     def test_projection_visibility_is_workspace_display_state(self):
