@@ -42,10 +42,7 @@ def _readable_types(package: dict[str, Any], entity: dict[str, Any]) -> set[str]
     return set(node_type.get("effective_reads", []))
 
 
-def _function_surfaces(
-    entity: dict[str, Any],
-    readable_types: set[str],
-) -> list[dict[str, Any]]:
+def _function_surfaces(entity: dict[str, Any], readable_types: set[str]) -> list[dict[str, Any]]:
     if "function" not in readable_types:
         return []
     surfaces: list[dict[str, Any]] = []
@@ -85,10 +82,7 @@ def _function_surfaces(
     return sorted(surfaces, key=lambda item: str(item["function_property_ref"]).lower())
 
 
-def _event_surfaces(
-    entity: dict[str, Any],
-    readable_types: set[str],
-) -> list[dict[str, Any]]:
+def _event_surfaces(entity: dict[str, Any], readable_types: set[str]) -> list[dict[str, Any]]:
     if "event" not in readable_types:
         return []
     properties = [prop for prop in entity.get("properties", []) if isinstance(prop, dict)]
@@ -166,10 +160,7 @@ def _canonical_relation_records(cw: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(records, key=lambda item: str(item["property_id"]).lower())
 
 
-def _family_for_entity(
-    entity: dict[str, Any],
-    package: dict[str, Any],
-) -> tuple[str, str, str] | None:
+def _family_for_entity(entity: dict[str, Any], package: dict[str, Any]) -> tuple[str, str, str] | None:
     entity_ref = entity.get("id")
     family_ref = package["entity_family_refs"].get(entity_ref)
     if not isinstance(family_ref, str):
@@ -181,11 +172,7 @@ def _family_for_entity(
 
 def _family_definitions(package: dict[str, Any]) -> list[tuple[str, str, str]]:
     return [
-        (
-            item["family_ref"],
-            item["family_id"],
-            "file" if item["family_ref"] == "#FILE" else item["family_id"].lower(),
-        )
+        (item["family_ref"], item["family_id"], "file" if item["family_ref"] == "#FILE" else item["family_id"].lower())
         for item in package["families"]
     ]
 
@@ -209,12 +196,7 @@ def _family_path(entity: dict[str, Any], family_ref: str) -> str | None:
     return "/".join(parts)
 
 
-def _canonical_entity_node(
-    source_id: str,
-    entity: dict[str, Any],
-    order: int,
-    package: dict[str, Any],
-) -> dict[str, Any]:
+def _canonical_entity_node(source_id: str, entity: dict[str, Any], order: int, package: dict[str, Any]) -> dict[str, Any]:
     ref = entity["id"]
     family = _family_for_entity(entity, package)
     family_ref = family[0] if family else None
@@ -254,17 +236,7 @@ def _canonical_entity_node(
     }
 
 
-def _structural_node(
-    source_id: str,
-    *,
-    kind: str,
-    structural_ref: str,
-    label: str,
-    depth: int,
-    order: int,
-    family_ref: str | None = None,
-    path: str | None = None,
-) -> dict[str, Any]:
+def _structural_node(source_id: str, *, kind: str, structural_ref: str, label: str, depth: int, order: int, family_ref: str | None = None, path: str | None = None) -> dict[str, Any]:
     return {
         "projection_id": _projection_id(source_id, kind, structural_ref),
         "source_id": source_id,
@@ -298,23 +270,8 @@ def _tree_ref_for_directory(family_ref: str, path: str) -> str:
     return f"ST_DIR::{family_ref}::{path}"
 
 
-def _append_membership(
-    model: dict[str, Any],
-    memberships: list[dict[str, Any]],
-    *,
-    parent_ref: str | None,
-    child_ref: str,
-    parent_projection_id: str | None,
-    child_projection_id: str,
-    depth: int,
-    order: int,
-) -> None:
-    membership = {
-        "member_ref": child_ref,
-        "parent_ref": parent_ref,
-        "depth": depth,
-        "order": order,
-    }
+def _append_membership(model: dict[str, Any], memberships: list[dict[str, Any]], *, parent_ref: str | None, child_ref: str, parent_projection_id: str | None, child_projection_id: str, depth: int, order: int) -> None:
+    membership = {"member_ref": child_ref, "parent_ref": parent_ref, "depth": depth, "order": order}
     memberships.append(membership)
     if parent_projection_id is not None:
         model["links"].append({
@@ -330,23 +287,39 @@ def _append_membership(
         })
 
 
-def _apply_structure_tree(
-    model: dict[str, Any],
-    cw: dict[str, Any],
-    entities: list[dict[str, Any]],
-    package: dict[str, Any],
-) -> None:
+def _members_hierarchies(entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    for entity in entities:
+        owner_ref = entity["id"]
+        member_props = [prop for prop in entity.get("properties", []) if isinstance(prop, dict) and prop.get("property_type_ref") == "members"]
+        for position, prop in enumerate(member_props):
+            value = prop.get("value") if isinstance(prop.get("value"), dict) else {}
+            refs = value.get("member_refs") if isinstance(value.get("member_refs"), list) else []
+            hierarchy_id = owner_ref if len(member_props) == 1 else str(prop.get("id") or f"{owner_ref}:members:{position}")
+            memberships = [{"member_ref": owner_ref, "parent_ref": None, "depth": 0, "order": 0}]
+            memberships.extend(
+                {"member_ref": ref, "parent_ref": owner_ref, "depth": 1, "order": index}
+                for index, ref in enumerate(refs)
+                if isinstance(ref, str) and ref
+            )
+            result.append({
+                "hierarchy_id": hierarchy_id,
+                "label": _entity_label(entity),
+                "kind": "members",
+                "members_property_ref": prop.get("id"),
+                "owner_entity_ref": owner_ref,
+                "default": False,
+                "authority": "derived_from_members_property",
+                "memberships": memberships,
+            })
+    return result
+
+
+def _apply_structure_tree(model: dict[str, Any], cw: dict[str, Any], entities: list[dict[str, Any]], package: dict[str, Any]) -> None:
     source_id = model["source_id"]
     root_ref = f"ST_ROOT::{source_id}"
     root_id = _projection_id(source_id, "structure-tree-root", root_ref)
-    root = _structural_node(
-        source_id,
-        kind="structure_tree_root",
-        structural_ref=root_ref,
-        label=model.get("source_label") or source_id,
-        depth=0,
-        order=0,
-    )
+    root = _structural_node(source_id, kind="structure_tree_root", structural_ref=root_ref, label=model.get("source_label") or source_id, depth=0, order=0)
     root["is_projection_root"] = True
 
     semantic_nodes = [node for node in model["nodes"] if node.get("semantic_node")]
@@ -354,32 +327,16 @@ def _apply_structure_tree(
     entity_by_ref = {entity["id"]: entity for entity in entities}
     model["nodes"] = [root, *semantic_nodes]
     memberships: list[dict[str, Any]] = []
-    _append_membership(
-        model, memberships, parent_ref=None, child_ref=root_ref,
-        parent_projection_id=None, child_projection_id=root_id, depth=0, order=0,
-    )
+    _append_membership(model, memberships, parent_ref=None, child_ref=root_ref, parent_projection_id=None, child_projection_id=root_id, depth=0, order=0)
 
     family_roots: dict[str, str] = {}
     family_definitions = _family_definitions(package)
     for family_index, (family_ref, family_label, _kind) in enumerate(family_definitions):
         structural_ref = f"ST_FAMILY::{family_ref}"
-        family_node = _structural_node(
-            source_id,
-            kind="structure_tree_family",
-            structural_ref=structural_ref,
-            label=family_label,
-            depth=1,
-            order=family_index,
-            family_ref=family_ref,
-        )
+        family_node = _structural_node(source_id, kind="structure_tree_family", structural_ref=structural_ref, label=family_label, depth=1, order=family_index, family_ref=family_ref)
         family_roots[family_ref] = family_node["projection_id"]
         model["nodes"].append(family_node)
-        _append_membership(
-            model, memberships,
-            parent_ref=root_ref, child_ref=structural_ref,
-            parent_projection_id=root_id, child_projection_id=family_node["projection_id"],
-            depth=1, order=family_index,
-        )
+        _append_membership(model, memberships, parent_ref=root_ref, child_ref=structural_ref, parent_projection_id=root_id, child_projection_id=family_node["projection_id"], depth=1, order=family_index)
 
     directory_nodes: dict[tuple[str, str], dict[str, Any]] = {}
     for order, entity in enumerate(entities):
@@ -387,11 +344,7 @@ def _apply_structure_tree(
         node = node_by_ref[ref]
         family = _family_for_entity(entity, package)
         if family is None or family[0] not in family_roots:
-            _append_membership(
-                model, memberships, parent_ref=root_ref, child_ref=ref,
-                parent_projection_id=root_id, child_projection_id=node["projection_id"],
-                depth=1, order=order,
-            )
+            _append_membership(model, memberships, parent_ref=root_ref, child_ref=ref, parent_projection_id=root_id, child_projection_id=node["projection_id"], depth=1, order=order)
             node["tree_depth"] = 1
             node["tree_parent_ref"] = root_ref
             continue
@@ -401,11 +354,7 @@ def _apply_structure_tree(
         family_path = _family_path(entity, family_ref)
         if not family_path:
             family_root_ref = f"ST_FAMILY::{family_ref}"
-            _append_membership(
-                model, memberships, parent_ref=family_root_ref, child_ref=ref,
-                parent_projection_id=family_root_projection_id, child_projection_id=node["projection_id"],
-                depth=2, order=order,
-            )
+            _append_membership(model, memberships, parent_ref=family_root_ref, child_ref=ref, parent_projection_id=family_root_projection_id, child_projection_id=node["projection_id"], depth=2, order=order)
             node["tree_depth"] = 2
             node["tree_parent_ref"] = family_root_ref
             continue
@@ -418,36 +367,19 @@ def _apply_structure_tree(
             key = (family_ref, directory_path)
             if key not in directory_nodes:
                 structural_ref = _tree_ref_for_directory(family_ref, directory_path)
-                directory = _structural_node(
-                    source_id,
-                    kind="structure_tree_directory",
-                    structural_ref=structural_ref,
-                    label=parts[depth_index],
-                    depth=depth_index + 2,
-                    order=depth_index,
-                    family_ref=family_ref,
-                    path=directory_path,
-                )
+                directory = _structural_node(source_id, kind="structure_tree_directory", structural_ref=structural_ref, label=parts[depth_index], depth=depth_index + 2, order=depth_index, family_ref=family_ref, path=directory_path)
                 directory_nodes[key] = directory
                 model["nodes"].append(directory)
-                _append_membership(
-                    model, memberships, parent_ref=parent_ref, child_ref=structural_ref,
-                    parent_projection_id=parent_projection_id, child_projection_id=directory["projection_id"],
-                    depth=depth_index + 2, order=depth_index,
-                )
+                _append_membership(model, memberships, parent_ref=parent_ref, child_ref=structural_ref, parent_projection_id=parent_projection_id, child_projection_id=directory["projection_id"], depth=depth_index + 2, order=depth_index)
             parent_ref = directory_nodes[key]["structural_ref"]
             parent_projection_id = directory_nodes[key]["projection_id"]
 
         depth = len(parts) + 1
-        _append_membership(
-            model, memberships, parent_ref=parent_ref, child_ref=ref,
-            parent_projection_id=parent_projection_id, child_projection_id=node["projection_id"],
-            depth=depth, order=len(parts),
-        )
+        _append_membership(model, memberships, parent_ref=parent_ref, child_ref=ref, parent_projection_id=parent_projection_id, child_projection_id=node["projection_id"], depth=depth, order=len(parts))
         node["tree_depth"] = depth
         node["tree_parent_ref"] = parent_ref
 
-    hierarchy = {
+    structure_tree = {
         "hierarchy_id": "structure_tree",
         "label": "StructureTree",
         "kind": "structure_tree",
@@ -455,19 +387,19 @@ def _apply_structure_tree(
         "authority": "derived_navigation_only",
         "memberships": memberships,
     }
-    model["hierarchies"] = [hierarchy]
-    model["available_hierarchies"] = [copy.deepcopy(hierarchy)]
+    hierarchies = [structure_tree, *_members_hierarchies(entities)]
+    model["hierarchies"] = hierarchies
+    model["available_hierarchies"] = copy.deepcopy(hierarchies)
     model["active_hierarchy_id"] = "structure_tree"
     model["structure_tree"] = {
         "root_ref": root_ref,
         "root_projection_id": root_id,
         "identity_family_roots": family_roots,
         "entity_refs": sorted(entity_by_ref),
-        "file_refs": sorted(
-            ref for ref, entity in entity_by_ref.items()
-            if (_family_for_entity(entity, package) or (None, None, None))[0] == "#FILE"
-        ),
+        "file_refs": sorted(ref for ref, entity in entity_by_ref.items() if (_family_for_entity(entity, package) or (None, None, None))[0] == "#FILE"),
     }
+    model.setdefault("summary", {})["hierarchies"] = len(hierarchies)
+    model.setdefault("summary", {})["members_hierarchies"] = len(hierarchies) - 1
 
 
 def build_cw_projection(files: list[dict[str, str]], source_id: str) -> dict[str, Any]:
@@ -475,14 +407,8 @@ def build_cw_projection(files: list[dict[str, str]], source_id: str) -> dict[str
     resolved = read_cw_input(files)
     cw = resolved["document"]
     package = resolved["package"]
-    entities = [
-        entity for entity in cw.get("entities", [])
-        if isinstance(entity, dict) and isinstance(entity.get("id"), str)
-    ]
-    nodes = [
-        _canonical_entity_node(source_id, entity, index, package)
-        for index, entity in enumerate(entities)
-    ]
+    entities = [entity for entity in cw.get("entities", []) if isinstance(entity, dict) and isinstance(entity.get("id"), str)]
+    nodes = [_canonical_entity_node(source_id, entity, index, package) for index, entity in enumerate(entities)]
     model: dict[str, Any] = {
         "kind": "cw_projection",
         "projection_ir_version": "1.0.0",
@@ -501,8 +427,9 @@ def build_cw_projection(files: list[dict[str, str]], source_id: str) -> dict[str
             "canonical_truth_is_never_replaced": True,
             "structure_reads_only_cw": True,
             "source_code_ingress": False,
-            "structure_tree_is_only_projection": True,
+            "hierarchies_are_derived_views": True,
             "structure_tree_is_hierarchical_navigation": True,
+            "members_properties_define_selectable_hierarchies": True,
             "canonical_links_are_not_hierarchies": True,
             "canonical_entity_identity_is_structure_identity": True,
             "nodetype_reads_are_projection_not_property_whitelist": True,
