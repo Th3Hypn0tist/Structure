@@ -11,6 +11,7 @@ from server.canonical_state import apply_canonical_state, extract_canonical_stat
 from server.cw_editor import CWEditorStore
 from server.self_projection import build_structure_self_projection
 from server.specification import load_current_structure_contracts
+from server.start_templates import StartTemplateLibrary
 from server.test_runner import run_startup_suite
 from server.workspace import WORKSPACE_VERSION, WorkspaceStore, starting_workspace
 
@@ -23,6 +24,7 @@ DISPLAY_HOST = "127.0.0.1" if HOST in {"0.0.0.0", "::"} else HOST
 STORE = WorkspaceStore(os.path.join(BASE_DIR, "workspace.json"))
 ABSTRACTIONS = AbstractionLibrary(os.path.join(BASE_DIR, "library", "abstractions"))
 CW_EDITOR = CWEditorStore()
+START_TEMPLATES = StartTemplateLibrary(os.path.join(BASE_DIR, "StartTemplate"))
 
 
 def current_contract_payload() -> dict:
@@ -112,6 +114,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "workspace": STORE.load()})
             if path == "/api/starting-scene":
                 return self._json({"ok": True, "workspace": STORE._validate(starting_workspace())})
+            if path == "/api/start-templates":
+                return self._json({"ok": True, "templates": START_TEMPLATES.list()})
             if path == "/api/abstractions":
                 return self._json({"ok": True, "abstractions": ABSTRACTIONS.list()})
             if path.startswith("/api/abstractions/"):
@@ -126,6 +130,24 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         path = urllib.parse.urlparse(self.path).path
         try:
+            if path == "/api/start-templates/load":
+                payload = self._body()
+                template_id = payload.get("template")
+                files = START_TEMPLATES.files(template_id)
+                source_id = f"cw:start:{template_id}"
+                projection = CW_EDITOR.project(files, source_id=source_id)
+                return self._json({
+                    "ok": True,
+                    "source": {
+                        "id": source_id,
+                        "name": template_id,
+                        "transport": "cw",
+                        "origin": f"StartTemplate/{template_id}",
+                        "read_only": False,
+                        "visible": True,
+                    },
+                    "projection": projection,
+                })
             if path == "/api/cw/projection":
                 payload = self._body()
                 return self._json({
