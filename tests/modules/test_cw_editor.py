@@ -5,17 +5,24 @@ import unittest
 
 from CIC.cw_version import verify_entity_version
 from server.cw_editor import CWEditorError, CWEditorStore
+from server.cw_package_reader import CWPackageError
 from cw_test_fixture import sharded_cw_upload
+from test_cw_package_reader import package_upload
 
 
 class StructureCWEditorTests(unittest.TestCase):
-    def _sharded_upload(self):
-        return sharded_cw_upload()
+    def _package_upload(self):
+        return package_upload()
 
-    def test_STRUCTURE_CW_EDITOR_001_entity_name_edit_is_transactional(self):
+    def test_editor_rejects_non_package_cw(self):
         store = CWEditorStore()
-        store.project(self._sharded_upload(), source_id="dogfood")
-        ref = "#FILE:pkg:service"
+        with self.assertRaisesRegex(CWPackageError, "self-contained CW package"):
+            store.project(sharded_cw_upload(), source_id="rejected")
+
+    def test_entity_name_edit_is_transactional(self):
+        store = CWEditorStore()
+        store.project(self._package_upload(), source_id="dogfood")
+        ref = "#FILE:service"
 
         result = store.rename_entity(source_id="dogfood", entity_ref=ref, name="Service Core")
         entity = store.entity(source_id="dogfood", entity_ref=ref)
@@ -26,32 +33,30 @@ class StructureCWEditorTests(unittest.TestCase):
         projected = next(node for node in result["projection"]["nodes"] if node.get("canonical_ref") == ref)
         self.assertEqual(projected["canonical_ref"], ref)
 
-    def test_STRUCTURE_CW_EDITOR_002_property_target_mutates_inside_owner_entity(self):
+    def test_property_target_mutates_inside_owner_entity(self):
         store = CWEditorStore()
-        store.project(self._sharded_upload(), source_id="dogfood")
-        ref = "#FILE:pkg:service"
-        before = store.entity(source_id="dogfood", entity_ref=ref)
-        function = next(prop for prop in before["properties"] if prop.get("property_type_ref") == "function")
+        store.project(self._package_upload(), source_id="dogfood")
+        ref = "#FILE:service"
 
         store.mutate(
             source_id="dogfood",
             mutations=[{
-                "target_ref": function["id"],
+                "target_ref": "DATA_FILE",
                 "op": "set",
-                "path": ["value", "properties", "name"],
-                "value": "handle_edited",
+                "path": ["value", "properties", "edited"],
+                "value": True,
             }],
         )
 
         after = store.entity(source_id="dogfood", entity_ref=ref)
-        changed = next(prop for prop in after["properties"] if prop.get("id") == function["id"])
-        self.assertEqual(changed["value"]["properties"]["name"], "handle_edited")
+        changed = next(prop for prop in after["properties"] if prop.get("id") == "DATA_FILE")
+        self.assertTrue(changed["value"]["properties"]["edited"])
         verify_entity_version(after)
 
-    def test_STRUCTURE_CW_EDITOR_003_rejected_batch_keeps_previous_authoritative_source(self):
+    def test_rejected_batch_keeps_previous_authoritative_source(self):
         store = CWEditorStore()
-        store.project(self._sharded_upload(), source_id="dogfood")
-        ref = "#FILE:pkg:service"
+        store.project(self._package_upload(), source_id="dogfood")
+        ref = "#FILE:service"
         before = copy.deepcopy(store.entity(source_id="dogfood", entity_ref=ref))
 
         with self.assertRaises(CWEditorError):
@@ -65,10 +70,10 @@ class StructureCWEditorTests(unittest.TestCase):
 
         self.assertEqual(store.entity(source_id="dogfood", entity_ref=ref), before)
 
-    def test_STRUCTURE_CW_EDITOR_004_canonical_identity_is_immutable(self):
+    def test_canonical_identity_is_immutable(self):
         store = CWEditorStore()
-        store.project(self._sharded_upload(), source_id="dogfood")
-        ref = "#FILE:pkg:service"
+        store.project(self._package_upload(), source_id="dogfood")
+        ref = "#FILE:service"
 
         with self.assertRaisesRegex(CWEditorError, "canonical identity"):
             store.mutate(
