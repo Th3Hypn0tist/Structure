@@ -18,7 +18,7 @@ function structuralLinkProperties() {
 function structuralLinkDirection(property) {
   const value = property.value;
   if (value.link_type_ref === 'dependency') {
-    return { sourceRef: value.parent_ref, targetRef: value.child_ref, sourceSide: 'top', targetSide: 'bottom' };
+    return { sourceRef: value.child_ref, targetRef: value.parent_ref, sourceSide: 'top', targetSide: 'bottom' };
   }
   return { sourceRef: value.child_ref, targetRef: value.parent_ref, sourceSide: 'top', targetSide: 'bottom' };
 }
