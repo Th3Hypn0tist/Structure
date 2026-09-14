@@ -20,7 +20,6 @@ def apply_canonical_property_surfaces(
     canonical and are preserved in cw_property_refs/unread_property_refs.
 
     Link, Event and Function Properties have dedicated Structure render paths.
-    Legacy CW inputs without a package Format retain the old show-all behavior.
     """
     resolved = read_cw_input(files)
     document = resolved["document"]
@@ -41,11 +40,9 @@ def apply_canonical_property_surfaces(
         if entity is None:
             continue
 
-        readable_types: set[str] | None = None
-        if package is not None:
-            type_ref = package["entity_nodetypes"].get(entity_ref)
-            node_type = package["nodetypes"].get(type_ref)
-            readable_types = set(node_type.get("effective_reads", [])) if isinstance(node_type, dict) else set()
+        type_ref = package["entity_nodetypes"].get(entity_ref)
+        node_type = package["nodetypes"].get(type_ref)
+        readable_types = set(node_type.get("effective_reads", [])) if isinstance(node_type, dict) else set()
 
         surfaces: list[dict[str, Any]] = []
         unread_refs: list[str] = []
@@ -56,7 +53,7 @@ def apply_canonical_property_surfaces(
             if not isinstance(property_ref, str) or not property_ref:
                 continue
             property_type_ref = prop.get("property_type_ref")
-            if readable_types is not None and property_type_ref not in readable_types:
+            if property_type_ref not in readable_types:
                 unread_refs.append(property_ref)
                 continue
             if property_type_ref in _SEPARATE_RENDER_PATHS:
@@ -88,5 +85,5 @@ def apply_canonical_property_surfaces(
     ] = True
     model.setdefault("projection_policy", {})[
         "nodetype_reads_control_default_property_projection"
-    ] = package is not None
+    ] = True
     return model
