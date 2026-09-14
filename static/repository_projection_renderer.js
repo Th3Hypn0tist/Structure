@@ -13,6 +13,12 @@ const EVENT_FLOW_COLOR = [0.66, 0.24, 0.18];
 
 function textWidth(text, height) { return Math.max(.7, Math.min(5.5, String(text ?? '').length * height * .58)); }
 function projectedLinkDirection(link) {
+  // Canonical dependency semantics are provider -> dependent, but the visual
+  // dependency flow answers "what does this Node depend on?" and therefore
+  // travels dependent -> provider. Canonical parent/child truth is untouched.
+  if (link.link_kind === 'dependency') {
+    return { sourceId: link.target_projection_id, targetId: link.source_projection_id, linkType: link.link_kind };
+  }
   return { sourceId: link.source_projection_id, targetId: link.target_projection_id, linkType: link.link_kind };
 }
 function resolvableSharedLink(link) {
@@ -50,12 +56,47 @@ function composedSceneFor(scene) {
   const composed = ProjectionComposition.composeExactIdentityScenes(host.sourceScenes());
   return composed.find(item => item.projection_instance_id === scene.projection_instance_id) || scene;
 }
+function canonicalRelationIndex(scene) {
+  const host = service('workspaceSources', false);
+  const model = host?.projections instanceof Map ? host.projections.get(scene?.source_id) : null;
+  return new Map((model?.canonical_relation_records || []).map(record => [record.property_id, record]));
+}
+function canonicalSurfacePositions(nodes, functionFolds, projectionAbstraction = null) {
+  const positions = new Map();
+  for (const node of nodes) {
+    const events = ProjectionVisibility.isEventVisible(projectionAbstraction) && Array.isArray(node.event_surfaces) ? node.event_surfaces : [];
+    for (const row of ProjectionLanguage.eventSideItemLayout(node, events)) {
+      const ref = row.surface?.event_property_ref || row.surface?.property_ref || row.surface?.id;
+      if (typeof ref === 'string' && ref) positions.set(ref, row.center);
+    }
+    const properties = Array.isArray(node.property_surfaces) ? node.property_surfaces : [];
+    for (const row of ProjectionLanguage.propertySideItemLayout(node, properties)) {
+      const ref = row.surface?.property_ref || row.surface?.id;
+      if (typeof ref === 'string' && ref) positions.set(ref, row.center);
+    }
+    const fold = functionFolds.get(node.projection_id);
+    for (const row of fold?.rows || []) {
+      if (row.variable) continue;
+      const ref = row.surface?.function_ref || row.surface?.function_property_ref;
+      if (typeof ref === 'string' && ref && !positions.has(ref)) positions.set(ref, row.center);
+    }
+  }
+  return positions;
+}
+function canonicalVisualRefs(link, record) {
+  if (!record) return { sourceRef: null, targetRef: null };
+  if (link.link_kind === 'dependency') return { sourceRef: record.child_ref, targetRef: record.parent_ref };
+  return { sourceRef: record.parent_ref, targetRef: record.child_ref };
+}
 function buildRenderState(scene) {
   if (!scene || scene.kind !== 'repository_renderer_scene') throw new Error('repository renderer scene required');
   const instance = scene.projection_abstraction || null;
   const visibleLinks = scene.links.filter(link => ProjectionVisibility.isProjectedLinkVisible(link.link_kind, link.ruleset_ref || null, instance));
   const nodes = scene.nodes.map(node => ({ ...node, half_size: ProjectionLanguage.nodeHalfScale() }));
   const byId = new Map(nodes.map(node => [node.projection_id, node]));
+  const functionFolds = new Map(nodes.map(node => [node.projection_id, ProjectionLanguage.functionFoldLayout(node, node.function_surfaces || [], state.functionTouchRefs)]));
+  const surfacePositions = canonicalSurfacePositions(nodes, functionFolds, instance);
+  const relationIndex = canonicalRelationIndex(scene);
   const sharedLinks = visibleLinks.filter(resolvableSharedLink);
   const ports = ProjectionLanguage.typedSocketRows(nodes, sharedLinks, projectedLinkDirection);
   const links = visibleLinks.map(link => {
@@ -64,10 +105,28 @@ function buildRenderState(scene) {
     if (link.implementation_evidence) return { ...link, source: byId.get(link.source_projection_id), target: byId.get(link.target_projection_id), evidence_visual: true };
     if (!resolvableSharedLink(link)) return { ...link, source: byId.get(link.source_projection_id), target: byId.get(link.target_projection_id), unresolved_visual: true };
     const direction = projectedLinkDirection(link);
-    return { ...link, source: byId.get(direction.sourceId), target: byId.get(direction.targetId), start: ports.get(`${direction.sourceId}\u0000out\u0000${direction.linkType}`), end: ports.get(`${direction.targetId}\u0000in\u0000${direction.linkType}`), structural: false };
+    const source = byId.get(direction.sourceId);
+    const target = byId.get(direction.targetId);
+    const record = link.canonical_relation ? relationIndex.get(link.canonical_property_ref) || null : null;
+    const refs = canonicalVisualRefs(link, record);
+    const sourceSurface = refs.sourceRef ? surfacePositions.get(refs.sourceRef) || null : null;
+    const targetSurface = refs.targetRef ? surfacePositions.get(refs.targetRef) || null : null;
+    const start = sourceSurface || ports.get(`${direction.sourceId}\u0000out\u0000${direction.linkType}`);
+    const end = targetSurface || ports.get(`${direction.targetId}\u0000in\u0000${direction.linkType}`);
+    return {
+      ...link,
+      source,
+      target,
+      start,
+      end,
+      canonical_parent_ref: record?.parent_ref || null,
+      canonical_child_ref: record?.child_ref || null,
+      start_is_surface: Boolean(sourceSurface),
+      end_is_surface: Boolean(targetSurface),
+      structural: false,
+    };
   }).filter(link => link.source && link.target);
-  const functionFolds = new Map(nodes.map(node => [node.projection_id, ProjectionLanguage.functionFoldLayout(node, node.function_surfaces || [], state.functionTouchRefs)]));
-  return { ...scene, nodes, links, ports, functionFolds };
+  return { ...scene, nodes, links, ports, functionFolds, surfacePositions };
 }
 function drawProjectionSphere(node) {
   const radius = Math.max(...node.half_size) * 1.42; const segments = 32; const color = ProjectionLanguage.colors.structural;
@@ -107,9 +166,14 @@ function drawNode(node, functionFold, isProjectionRoot = false, projectionAbstra
   Drawing.billboardText(label, [node.position[0], node.position[1] + node.half_size[1] + .28 * nodeMasterSize(), node.position[2] + .012], textWidth(label, height), height, ProjectionLanguage.nodeLabelColor(selected));
   drawFunctionFold(node, functionFold);
   const events = ProjectionVisibility.isEventVisible(projectionAbstraction) && Array.isArray(node.event_surfaces) ? node.event_surfaces : [];
+  const causal = service('causal', false);
   for (const row of ProjectionLanguage.eventSideItemLayout(node, events)) {
     const eventColor = ProjectionLanguage.eventColor(row.surface); Drawing.box(row.center, row.halfScale, eventColor); Drawing.box(row.center, row.halfScale.map(value => value + .008), ProjectionLanguage.colors.event.outline, true);
     Drawing.text(row.surface.label || 'Event', [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .88, row.height * .68, ProjectionLanguage.colors.event.text);
+    const ref = row.surface?.event_property_ref || row.surface?.property_ref || row.surface?.id;
+    if (typeof ref === 'string' && ref && Array.isArray(causal?.state?.eventHitTargets)) {
+      causal.state.eventHitTargets.push({ ref, center: row.center, halfWidth: row.halfScale[0], halfHeight: row.halfScale[1] });
+    }
   }
   const properties = Array.isArray(node.property_surfaces) ? node.property_surfaces : [];
   for (const row of ProjectionLanguage.propertySideItemLayout(node, properties)) {
@@ -129,7 +193,8 @@ function drawLink(link, time, portRadius, flowRadius) {
   if (link.evidence_visual) { Drawing.line(link.source.position, link.target.position, ProjectionLanguage.colors.structural); return; }
   if (link.unresolved_visual || !link.start || !link.end) { Drawing.line(link.source.position, link.target.position, ProjectionLanguage.colors.node.unresolved); return; }
   Drawing.line(link.start, link.end, visualLinkRgb(link, 'base')); drawFlow(link.start, link.end, link, time, flowRadius);
-  Drawing.box(link.start, [portRadius, portRadius, portRadius], visualLinkRgb(link, 'flow')); Drawing.box(link.end, [portRadius, portRadius, portRadius], visualLinkRgb(link, 'flow'), true);
+  if (!link.start_is_surface) Drawing.box(link.start, [portRadius, portRadius, portRadius], visualLinkRgb(link, 'flow'));
+  if (!link.end_is_surface) Drawing.box(link.end, [portRadius, portRadius, portRadius], visualLinkRgb(link, 'flow'), true);
 }
 function drawScene(scene, time = performance.now()) {
   const render = buildRenderState(composedSceneFor(scene)); const portRadius = .055 * nodeMasterSize(); const flowRadius = ProjectionLanguage.structuralFlowRadius();
@@ -139,4 +204,4 @@ function drawScene(scene, time = performance.now()) {
   return render;
 }
 
-export const RepositoryProjectionRenderer = Object.freeze({ buildRenderState, drawScene, projectedLinkDirection, drawProjectionSphere, phases, functionTouchRuntime: FunctionTouchRuntime });
+export const RepositoryProjectionRenderer = Object.freeze({ buildRenderState, drawScene, projectedLinkDirection, canonicalSurfacePositions, drawProjectionSphere, phases, functionTouchRuntime: FunctionTouchRuntime });
