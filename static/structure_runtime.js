@@ -1,5 +1,5 @@
-// Canonical Structure browser host runtime.
-// Shared state and feature composition live here as explicit module APIs.
+// Structure browser host runtime.
+// Workspace owns projection/session state only. Canonical semantics live in mounted CW sources.
 import { SDOM } from './webgui/sdom.js';
 import { Vec3, Mat4 } from './webgui/s3d.js';
 import { WorkspaceRead } from './core/workspace.js';
@@ -27,39 +27,9 @@ function viewSettings() { return WorkspaceRead.viewSettings(assertWorkspace()); 
 function cameraSettings() { return WorkspaceRead.cameraSettings(assertWorkspace()); }
 function linkSettings() { return WorkspaceRead.linkSettings(assertWorkspace()); }
 function eventSettings() { return WorkspaceRead.eventSettings(assertWorkspace()); }
-function nodeMasterSize() { return WorkspaceRead.requiredNumber(viewSettings(), 'node_master_size', 'settings.view_defaults'); }
+function nodeMasterSize() { return WorkspaceRead.requiredNumber(viewSettings(), 'node_master_size', 'settings.view'); }
 function nodeHalfSize() { return .45 * nodeMasterSize(); }
-function gridSize() { return WorkspaceRead.requiredNumber(viewSettings(), 'grid_size', 'settings.view_defaults'); }
-function nodeTypeMap() { return new Map(assertWorkspace().node_types.map(item => [item.id, item])); }
-function rulesetMap() { return new Map(assertWorkspace().rulesets.map(item => [item.id, item])); }
-function colorSpaceMap() { return new Map(assertWorkspace().color_spaces.map(item => [item.id, item])); }
-function linkProperties() {
-  return assertWorkspace().entities.flatMap(owner => owner.properties
-    .filter(property => property.property_type_ref === 'link')
-    .map(property => ({ owner, property })));
-}
-function canonicalIndex() {
-  const index = new Map();
-  for (const entity of assertWorkspace().entities) {
-    index.set(entity.id, { ref: entity.id, kind: 'entity', owner: entity, object: entity });
-    for (const property of entity.properties) {
-      index.set(property.id, { ref: property.id, kind: 'property', propertyType: property.property_type_ref, owner: entity, object: property });
-    }
-  }
-  return index;
-}
-function entityForCanonicalRef(ref) { return canonicalIndex().get(ref)?.owner ?? null; }
-function nextId(prefix) {
-  const used = new Set([
-    ...assertWorkspace().entities.map(entity => entity.id),
-    ...assertWorkspace().entities.flatMap(entity => entity.properties.map(property => property.id)),
-  ]);
-  let index = 1;
-  let id;
-  do id = `${prefix}_${String(index++).padStart(4, '0')}`;
-  while (used.has(id));
-  return id;
-}
+function gridSize() { return WorkspaceRead.requiredNumber(viewSettings(), 'grid_size', 'settings.view'); }
 function fetchJson(url, options) {
   return fetch(url, options).then(async response => {
     const payload = await response.json();
@@ -131,13 +101,6 @@ export {
   nodeMasterSize,
   nodeHalfSize,
   gridSize,
-  nodeTypeMap,
-  rulesetMap,
-  colorSpaceMap,
-  linkProperties,
-  canonicalIndex,
-  entityForCanonicalRef,
-  nextId,
   fetchJson,
   registerService,
   service,
