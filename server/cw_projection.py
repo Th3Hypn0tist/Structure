@@ -10,14 +10,6 @@ from server.cw_package_reader import read_cw_input
 from server.repository_projection import RepositoryProjectionError
 
 
-LEGACY_IDENTITY_FAMILIES: dict[str, tuple[str, str, str]] = {
-    "code": ("#FILE", "FILE", "file"),
-    "abs": ("#ABS", "ABS", "abs"),
-    "doc": ("#DOC", "DOC", "doc"),
-    "contract": ("#CTRCT", "CTRCT", "contract"),
-}
-
-
 def _safe_source_id(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
         raise RepositoryProjectionError("CW projection requires non-empty source_id")
@@ -42,9 +34,7 @@ def _entity_label(entity: dict[str, Any]) -> str:
     return str(entity.get("id") or "Entity")
 
 
-def _readable_types(package: dict[str, Any] | None, entity: dict[str, Any]) -> set[str] | None:
-    if package is None:
-        return None
+def _readable_types(package: dict[str, Any], entity: dict[str, Any]) -> set[str]:
     type_ref = package["entity_nodetypes"].get(entity.get("id"))
     node_type = package["nodetypes"].get(type_ref)
     if not isinstance(node_type, dict):
@@ -54,9 +44,9 @@ def _readable_types(package: dict[str, Any] | None, entity: dict[str, Any]) -> s
 
 def _function_surfaces(
     entity: dict[str, Any],
-    readable_types: set[str] | None = None,
+    readable_types: set[str],
 ) -> list[dict[str, Any]]:
-    if readable_types is not None and "function" not in readable_types:
+    if "function" not in readable_types:
         return []
     surfaces: list[dict[str, Any]] = []
     for prop in entity.get("properties", []):
@@ -97,9 +87,9 @@ def _function_surfaces(
 
 def _event_surfaces(
     entity: dict[str, Any],
-    readable_types: set[str] | None = None,
+    readable_types: set[str],
 ) -> list[dict[str, Any]]:
-    if readable_types is not None and "event" not in readable_types:
+    if "event" not in readable_types:
         return []
     properties = [prop for prop in entity.get("properties", []) if isinstance(prop, dict)]
     handlers_by_event: dict[str, list[str]] = {}
@@ -178,23 +168,18 @@ def _canonical_relation_records(cw: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _family_for_entity(
     entity: dict[str, Any],
-    package: dict[str, Any] | None = None,
+    package: dict[str, Any],
 ) -> tuple[str, str, str] | None:
-    if package is not None:
-        entity_ref = entity.get("id")
-        family_ref = package["entity_family_refs"].get(entity_ref)
-        if not isinstance(family_ref, str):
-            return None
-        family_id = family_ref.removeprefix("#")
-        structural_kind = "file" if family_ref == "#FILE" else family_id.lower()
-        return family_ref, family_id, structural_kind
-    entity_type_ref = entity.get("entity_type_ref")
-    return LEGACY_IDENTITY_FAMILIES.get(entity_type_ref) if isinstance(entity_type_ref, str) else None
+    entity_ref = entity.get("id")
+    family_ref = package["entity_family_refs"].get(entity_ref)
+    if not isinstance(family_ref, str):
+        return None
+    family_id = family_ref.removeprefix("#")
+    structural_kind = "file" if family_ref == "#FILE" else family_id.lower()
+    return family_ref, family_id, structural_kind
 
 
-def _family_definitions(package: dict[str, Any] | None = None) -> list[tuple[str, str, str]]:
-    if package is None:
-        return list(LEGACY_IDENTITY_FAMILIES.values())
+def _family_definitions(package: dict[str, Any]) -> list[tuple[str, str, str]]:
     return [
         (
             item["family_ref"],
@@ -228,7 +213,7 @@ def _canonical_entity_node(
     source_id: str,
     entity: dict[str, Any],
     order: int,
-    package: dict[str, Any] | None = None,
+    package: dict[str, Any],
 ) -> dict[str, Any]:
     ref = entity["id"]
     family = _family_for_entity(entity, package)
@@ -240,7 +225,7 @@ def _canonical_entity_node(
     readable_types = _readable_types(package, entity)
     surfaces = _function_surfaces(entity, readable_types)
     events = _event_surfaces(entity, readable_types)
-    node_type_ref = package["entity_nodetypes"].get(ref) if package is not None else entity.get("entity_type_ref")
+    node_type_ref = package["entity_nodetypes"].get(ref)
     return {
         "projection_id": _projection_id(source_id, "entity", ref),
         "source_id": source_id,
@@ -257,7 +242,7 @@ def _canonical_entity_node(
         "semantic_node": True,
         "entity_type_ref": entity.get("entity_type_ref"),
         "nodetype_ref": node_type_ref,
-        "effective_reads": sorted(readable_types) if readable_types is not None else None,
+        "effective_reads": sorted(readable_types),
         "identity_family_ref": family_ref,
         "content_classification": ["cw"],
         "properties": {},
@@ -349,7 +334,7 @@ def _apply_structure_tree(
     model: dict[str, Any],
     cw: dict[str, Any],
     entities: list[dict[str, Any]],
-    package: dict[str, Any] | None = None,
+    package: dict[str, Any],
 ) -> None:
     source_id = model["source_id"]
     root_ref = f"ST_ROOT::{source_id}"
@@ -520,24 +505,19 @@ def build_cw_projection(files: list[dict[str, str]], source_id: str) -> dict[str
             "structure_tree_is_hierarchical_navigation": True,
             "canonical_links_are_not_hierarchies": True,
             "canonical_entity_identity_is_structure_identity": True,
-            "nodetype_reads_are_projection_not_property_whitelist": package is not None,
+            "nodetype_reads_are_projection_not_property_whitelist": True,
         },
-        "adapter": "cw-package" if package is not None else "cw-only",
-        "implementation_dependency_evidence": [],
-        "implementation_function_call_evidence": [],
+        "adapter": "cw-package",
     }
-    if package is not None:
-        model["format_context"] = {
-            "package": True,
-            "cw_package_version": package["cw_format"].get("version"),
-            "ccf_version": package["ccf"].get("version"),
-            "dr_version": package["dr"].get("version"),
-            "primary_family_ref": package["primary_family_ref"],
-            "family_refs": [item["family_ref"] for item in package["families"]],
-            "nodetype_refs": sorted(package["nodetypes"]),
-        }
-    else:
-        model["format_context"] = {"package": False}
+    model["format_context"] = {
+        "package": True,
+        "cw_package_version": package["cw_format"].get("version"),
+        "ccf_version": package["ccf"].get("version"),
+        "dr_version": package["dr"].get("version"),
+        "primary_family_ref": package["primary_family_ref"],
+        "family_refs": [item["family_ref"] for item in package["families"]],
+        "nodetype_refs": sorted(package["nodetypes"]),
+    }
     model["summary"]["canonical_relations"] = len(model["canonical_relation_records"])
     _apply_structure_tree(model, cw, entities, package)
     return model
