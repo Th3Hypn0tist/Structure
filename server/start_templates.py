@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import os
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -54,9 +55,17 @@ class StartTemplateLibrary:
                 continue
             relative = path.relative_to(root).as_posix()
             pure = PurePosixPath(relative)
+            if not pure.parts:
+                continue
+            if pure.parts[0] == "Assets":
+                files.append({
+                    "path": relative,
+                    "content_base64": base64.b64encode(path.read_bytes()).decode("ascii"),
+                })
+                continue
             semantic = (
-                (pure.parts and pure.parts[0] == "Format" and pure.suffix.lower() in {".json", ".cwn"})
-                or (pure.parts and pure.parts[0] == "Model" and pure.suffix.lower() == ".cw")
+                (pure.parts[0] == "Format" and pure.suffix.lower() in {".json", ".cwn"})
+                or (pure.parts[0] == "Model" and pure.suffix.lower() == ".cw")
             )
             if not semantic:
                 continue
@@ -66,5 +75,5 @@ class StartTemplateLibrary:
                 raise StartTemplateError(f"CW semantic artifact must be UTF-8 text: {relative}") from exc
             files.append({"path": relative, "content": content})
         if not files:
-            raise StartTemplateError(f"start template contains no CW semantic artifacts: {template_id}")
+            raise StartTemplateError(f"start template contains no CW package artifacts: {template_id}")
         return files
