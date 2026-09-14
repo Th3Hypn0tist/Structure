@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import base64
 import copy
 import json
+import urllib.parse
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -73,12 +75,27 @@ def _uploaded_files(files: Any) -> dict[str, str]:
         if not isinstance(item, dict):
             raise CWPackageError("CW package upload entry must be an object")
         path = _normalize_upload_path(item.get("path"))
-        content = item.get("content")
-        if not isinstance(content, str):
-            raise CWPackageError(f"CW package artifact content must be text: {path}")
+        has_text = "content" in item
+        has_binary = "content_base64" in item
+        if has_text == has_binary:
+            raise CWPackageError(f"CW package artifact requires exactly one content encoding: {path}")
+        if has_text:
+            content = item.get("content")
+            if not isinstance(content, str):
+                raise CWPackageError(f"CW package artifact content must be text: {path}")
+            normalized_content = content
+        else:
+            encoded = item.get("content_base64")
+            if not isinstance(encoded, str):
+                raise CWPackageError(f"CW package binary artifact content_base64 must be text: {path}")
+            try:
+                base64.b64decode(encoded, validate=True)
+            except Exception as exc:
+                raise CWPackageError(f"CW package binary artifact has invalid base64: {path}") from exc
+            normalized_content = ""
         if path in uploaded:
             raise CWPackageError(f"duplicate CW package upload path: {path}")
-        uploaded[path] = content
+        uploaded[path] = normalized_content
     return uploaded
 
 
@@ -297,6 +314,83 @@ def _compose_model(
     return validate_cw(assembled), model_root, manifest_path
 
 
+def _asset_file_type_index(dr: dict[str, Any]) -> dict[str, set[str]]:
+    records = dr.get("asset_file_types")
+    if not isinstance(records, list) or not records:
+        raise CWPackageError("DR.asset_file_types must be a non-empty array")
+    result: dict[str, set[str]] = {}
+    for record in records:
+        if not isinstance(record, dict):
+            raise CWPackageError("DR.asset_file_types entries must be objects")
+        type_ref = record.get("id")
+        extensions = record.get("extensions")
+        if not isinstance(type_ref, str) or not type_ref or type_ref in result:
+            raise CWPackageError("DR.asset_file_types ids must be unique non-empty strings")
+        if not isinstance(extensions, list) or not extensions or any(
+            not isinstance(extension, str) or not extension.startswith(".") for extension in extensions
+        ):
+            raise CWPackageError(f"DR asset file type {type_ref} requires extension strings")
+        result[type_ref] = set(extensions)
+    return result
+
+
+def _validate_assets(
+    uploaded: dict[str, str],
+    *,
+    package_root: str,
+    cw_format: dict[str, Any],
+    dr: dict[str, Any],
+    entity_index: dict[str, dict[str, Any]],
+    entity_family_refs: dict[str, str],
+) -> None:
+    asset_model = cw_format.get("asset_model")
+    if not isinstance(asset_model, dict):
+        raise CWPackageError("CW.asset_model must be an object")
+    asset_root_ref = _normalize_relative_ref(asset_model.get("root"), "CW.asset_model.root")
+    asset_root = _join(package_root, asset_root_ref)
+    file_types = _asset_file_type_index(dr)
+
+    for entity_ref, entity in entity_index.items():
+        assets = [
+            prop for prop in entity.get("properties", [])
+            if isinstance(prop, dict) and prop.get("property_type_ref") == "asset"
+        ]
+        if len(assets) > 1:
+            raise CWPackageError(f"Entity {entity_ref} owns more than one Asset Property")
+        if not assets:
+            continue
+        prop = assets[0]
+        value = prop.get("value")
+        if not isinstance(value, dict):
+            raise CWPackageError(f"Asset Property {prop.get('id')} value must be an object")
+        asset_ref = _normalize_relative_ref(value.get("asset_ref"), f"Asset {prop.get('id')}.asset_ref")
+        file_type_ref = value.get("file_type_ref")
+        if not isinstance(file_type_ref, str) or file_type_ref not in file_types:
+            raise CWPackageError(f"Asset Property {prop.get('id')} file_type_ref does not resolve: {file_type_ref!r}")
+
+        family_ref = entity_family_refs[entity_ref]
+        family_id = family_ref.removeprefix("#")
+        required_prefix = f"{asset_root_ref}/{family_id}/"
+        if not asset_ref.startswith(required_prefix):
+            raise CWPackageError(
+                f"Asset Property {prop.get('id')} must be under identity-family directory {required_prefix}"
+            )
+        absolute_asset_path = _join(package_root, asset_ref)
+        if absolute_asset_path not in uploaded:
+            raise CWPackageError(f"Asset Property {prop.get('id')} payload missing: {absolute_asset_path}")
+
+        asset_path = PurePosixPath(asset_ref)
+        expected_stem = urllib.parse.quote(entity_ref, safe="-._~")
+        if asset_path.stem != expected_stem:
+            raise CWPackageError(
+                f"Asset Property {prop.get('id')} filename stem must equal percent-encoded Entity.id {expected_stem!r}"
+            )
+        if asset_path.suffix not in file_types[file_type_ref]:
+            raise CWPackageError(
+                f"Asset Property {prop.get('id')} extension {asset_path.suffix!r} is not allowed by {file_type_ref}"
+            )
+
+
 def read_cw_package_files(files: Any) -> dict[str, Any]:
     uploaded = _uploaded_files(files)
     roots = _package_roots(uploaded)
@@ -369,6 +463,15 @@ def read_cw_package_files(files: Any) -> dict[str, Any]:
             prop_ref = prop["id"]
             property_index[prop_ref] = prop
             property_owner[prop_ref] = entity_ref
+
+    _validate_assets(
+        uploaded,
+        package_root=package_root,
+        cw_format=cw_format,
+        dr=dr,
+        entity_index=entity_index,
+        entity_family_refs=entity_family_refs,
+    )
 
     return {
         "kind": "cw_package",
