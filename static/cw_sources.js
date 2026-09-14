@@ -279,25 +279,13 @@ function setProjectionTranslation(instanceId, translation) {
   const instance = projectionInstances.get(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
   instance.translation = vector3(translation, 'Projection translation'); StructureRenderBatch.invalidate(`projection_translation:${instanceId}`); return instance;
 }
-function setProjectionRotation(instanceId, rotationDeg, snapToRightAngles = false) {
+function setProjectionRotation(instanceId, rotationDeg) {
   const instance = projectionInstances.get(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
-  const rotation = vector3(rotationDeg, 'Projection rotation'); instance.rotation_deg = snapToRightAngles ? snapProjectionRotation90(rotation) : rotation.map(normalizeDegrees);
-  StructureRenderBatch.invalidate(`projection_rotation:${instanceId}`); return instance;
+  instance.rotation_deg = vector3(rotationDeg, 'Projection rotation'); StructureRenderBatch.invalidate(`projection_rotation:${instanceId}`); return instance;
 }
-function navigateProjectionRoot(instanceId, direction, preview = false) {
-  const instance = projectionInstances.get(instanceId); if (!instance) return null;
-  const viewModel = projectionViewModel(instance);
-  const target = RepositoryProjectionScene.hierarchyNavigationTarget(viewModel, instance.root_projection_id, direction, { preview });
-  if (!preview && target) {
-    instance.root_projection_id = target;
-    instance.last_child_by_parent = viewModel.hierarchy_view.last_child_by_parent || {};
-    instance.last_parent_by_child = viewModel.hierarchy_view.last_parent_by_child || {};
-    state.activeProjectionInstanceId = instance.id;
-    const renderId = scopedNodeId(instance.id, target);
-    state.selectedProjectionIds.clear(); state.selectedProjectionIds.add(renderId); state.activeProjectionId = renderId;
-    StructureRenderBatch.invalidate(`projection_root:${instance.id}:${direction}`);
-  }
-  return target;
+function navigateProjectionRoot(instanceId, rootProjectionId) {
+  const instance = projectionInstances.get(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
+  instance.root_projection_id = rootProjectionId; StructureRenderBatch.invalidate(`projection_root:${instanceId}`); return instance;
 }
 
 function sourceNodeScreenBounds(node, vp = viewProjection()) {
@@ -334,6 +322,20 @@ function fitSourcesToView() {
   StructureRenderBatch.invalidate('cw_sources_fit'); return { center, node_count: nodes.length };
 }
 
+function mountProjectionSource(source, projection) {
+  if (!source || typeof source.id !== 'string' || !source.id) throw new Error('CW source descriptor requires id');
+  if (!projection || typeof projection !== 'object') throw new Error(`CW projection missing for ${source.id}`);
+  assertWorkspace().sources = assertWorkspace().sources.filter(item => item.id !== source.id);
+  assertWorkspace().sources.push({ ...source });
+  projections.set(source.id, projection);
+  attachedFiles.delete(source.id);
+  removeProjectionInstancesForSource(source.id);
+  ensurePrimaryProjection(source.id);
+  StructureRenderBatch.invalidate(`cw_mounted:${source.id}`);
+  renderSourcesPanel();
+  fitSourcesToView();
+  return source.id;
+}
 async function projectFiles(sourceId, files) {
   const source = descriptor(sourceId); if (!source) throw new Error(`CW model not found: ${sourceId}`);
   const received = [...files];
@@ -398,7 +400,7 @@ StructureRenderPipeline.addPass('cw-sources', drawSources, 100);
 window.addEventListener('load', installUi, { once: true });
 
 const WorkspaceSources = Object.freeze({
-  addCW, projectFiles, reloadSource, removeSource, setSourceVisible, applySharedProjectionVisibility, fitSourcesToView, renderSourcesPanel, resetTransientSourcesForWorkspace,
+  addCW, projectFiles, mountProjectionSource, reloadSource, removeSource, setSourceVisible, applySharedProjectionVisibility, fitSourcesToView, renderSourcesPanel, resetTransientSourcesForWorkspace,
   pickNodeAt, nodesInScreenBox, sourceNodeScreenBounds, stats: sourceStats, projections, projectionInstances, sourceScenes,
   viewModes: ProjectionViewModes.modes, dimensionalities: ProjectionViewModes.dimensionalities, exactEntityIdentity, validateProjectionIdentityUniqueness,
   activeProjectionContext, projectionContextForRenderId, detachProjectionFromNode, setProjectionDepth, setProjectionHierarchy, setProjectionDimensionality,
