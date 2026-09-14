@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import base64
+import io
 import json
 import mimetypes
 import os
 import urllib.parse
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server.cw_editor import CWEditorStore
@@ -47,6 +50,29 @@ def asset_content_type(path: str) -> str:
     return content_type or "application/octet-stream"
 
 
+def cw_package_zip(files: list[dict[str, str]]) -> bytes:
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for item in files:
+            path = item.get("path")
+            if not isinstance(path, str) or not path:
+                raise ValueError("CW export artifact path missing")
+            if "content" in item:
+                content = item["content"]
+                if not isinstance(content, str):
+                    raise ValueError(f"CW export text artifact is invalid: {path}")
+                raw = content.encode("utf-8")
+            elif "content_base64" in item:
+                content = item["content_base64"]
+                if not isinstance(content, str):
+                    raise ValueError(f"CW export binary artifact is invalid: {path}")
+                raw = base64.b64decode(content, validate=True)
+            else:
+                raise ValueError(f"CW export artifact content missing: {path}")
+            archive.writestr(path, raw)
+    return output.getvalue()
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = f"Structure/{WORKSPACE_VERSION}"
 
@@ -68,15 +94,21 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def _bytes(self, raw: bytes, content_type: str, filename: str | None = None) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        if filename:
+            safe_name = filename.replace('"', "").replace("\r", "").replace("\n", "")
+            self.send_header("Content-Disposition", f'attachment; filename="{safe_name}"')
+        self.end_headers()
+        self.wfile.write(raw)
+
     def _file_path(self, path: str, content_type: str | None = None) -> None:
         with open(path, "rb") as fh:
             raw = fh.read()
-        self.send_response(200)
-        self.send_header("Content-Type", content_type or asset_content_type(path))
-        self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(raw)
+        self._bytes(raw, content_type or asset_content_type(path))
 
     def do_GET(self) -> None:
         path = urllib.parse.urlparse(self.path).path
@@ -185,6 +217,16 @@ class Handler(BaseHTTPRequestHandler):
                     property_ref=payload.get("property_ref"),
                 )
                 return self._json({"ok": True, **result})
+            if path == "/api/cw/export":
+                payload = self._body()
+                source_id = payload.get("source_id")
+                files = CW_EDITOR.files(source_id=source_id)
+                filename = payload.get("filename")
+                if not isinstance(filename, str) or not filename.strip():
+                    filename = f"{str(source_id).replace(':', '-')}.zip"
+                if not filename.lower().endswith(".zip"):
+                    filename += ".zip"
+                return self._bytes(cw_package_zip(files), "application/zip", filename)
             if path == "/api/workspace":
                 workspace = STORE.save(self._body())
                 return self._json({"ok": True, "workspace": workspace})
