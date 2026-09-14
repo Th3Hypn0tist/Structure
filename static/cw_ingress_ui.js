@@ -73,9 +73,8 @@ async function projectIngress(sourceId, files) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ source_id: sourceId, files: payloadFiles }),
   });
-  WorkspaceSources.projections.set(sourceId, payload.projection);
+  WorkspaceSources.replaceProjectionModel(sourceId, payload.projection);
   attachedIngress.set(sourceId, { files: selected });
-  WorkspaceSources.renderSourcesPanel();
   WorkspaceSources.fitSourcesToView();
   status(`CW loaded: ${source.name || sourceId}`);
   return payload.projection;
@@ -89,19 +88,19 @@ async function addIngress(files) {
     name,
     transport: 'cw',
     origin: root || name,
-    read_only: true,
+    read_only: false,
     visible: true,
   };
-  assertWorkspace().sources.push(source);
-  try {
-    await projectIngress(source.id, selected);
-  } catch (error) {
-    assertWorkspace().sources = assertWorkspace().sources.filter(item => item.id !== source.id);
-    WorkspaceSources.projections.delete(source.id);
-    attachedIngress.delete(source.id);
-    WorkspaceSources.renderSourcesPanel();
-    throw error;
-  }
+  const payloadFiles = [];
+  for (const file of selected) payloadFiles.push({ path: relativePath(file), content: await file.text() });
+  const payload = await fetchJson('/api/cw/projection', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ source_id: source.id, files: payloadFiles }),
+  });
+  WorkspaceSources.mountProjectionSource(source, payload.projection);
+  attachedIngress.set(source.id, { files: selected });
+  status(`CW loaded: ${source.name}`);
   return source.id;
 }
 
@@ -138,21 +137,6 @@ function installUi() {
 
   addButton.onclick = () => beginPick();
   folderPicker.onchange = () => handlePicker(folderPicker);
-
-  $('#workspaceSourcesList').addEventListener('click', event => {
-    const button = event.target.closest('button[data-source-action]');
-    if (!button || button.dataset.sourceAction !== 'reload') return;
-    const sourceId = button.dataset.sourceId;
-    const attached = attachedIngress.get(sourceId);
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (attached?.files?.length) {
-      projectIngress(sourceId, attached.files).catch(error => {
-        reportStructureError(error, { type: 'cw_reload', ingress_mode: 'package', source_id: sourceId });
-        status(`CW error: ${error.message}`);
-      });
-    } else beginPick(sourceId);
-  }, true);
 }
 
 window.addEventListener('load', installUi, { once: true });
