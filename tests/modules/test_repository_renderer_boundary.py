@@ -19,14 +19,8 @@ class RepositoryRendererBoundaryTests(unittest.TestCase):
         self.assertIn("function hierarchyPositionMap", scene)
         self.assertIn("function buildScene", scene)
         for forbidden in (
-            "from './drawing.js'",
-            "Drawing.",
-            "function nodeColor",
-            "function linkColor",
-            "function eventColor",
-            "function drawEventSurfaces",
-            "function drawScene",
-            "function drawProjectionModel",
+            "from './drawing.js'", "Drawing.", "function nodeColor", "function linkColor",
+            "function eventColor", "function drawEventSurfaces", "function drawScene", "function drawProjectionModel",
         ):
             self.assertNotIn(forbidden, scene)
 
@@ -37,7 +31,7 @@ class RepositoryRendererBoundaryTests(unittest.TestCase):
         self.assertIn("model.kind !== 'cw_projection'", scene)
         self.assertNotIn("repository_projection_model", scene)
 
-    def test_structuretree_renderer_is_shared_projection_language_boundary(self):
+    def test_renderer_uses_shared_projection_language_boundary(self):
         renderer = source("repository_projection_renderer.js")
         self.assertIn("from './projection_language.js'", renderer)
         for token in (
@@ -51,7 +45,7 @@ class RepositoryRendererBoundaryTests(unittest.TestCase):
             self.assertIn(token, renderer)
         self.assertNotIn("pure-codebase", renderer)
 
-    def test_dependency_direction_is_not_reinterpreted_by_structuretree_layout(self):
+    def test_dependency_direction_is_not_reinterpreted_by_layout(self):
         scene = source("repository_projection_scene.js")
         renderer = source("repository_projection_renderer.js")
         self.assertNotIn("const dependent = link.source_projection_id", scene)
@@ -60,20 +54,13 @@ class RepositoryRendererBoundaryTests(unittest.TestCase):
         self.assertIn("targetId: link.target_projection_id", renderer)
         self.assertNotIn("model.adapter", scene)
         self.assertNotIn("scene.adapter", renderer)
-        self.assertNotIn("pure-codebase", scene)
-        self.assertNotIn("pure-codebase", renderer)
 
-    def test_event_links_have_one_renderer_owner(self):
-        generic = source("link_projection.js")
-        causal = source("causal_projection.js")
-        canonical_overlay = source("canonical_link_overlay.js")
-
-        self.assertIn("ProjectionVisibility.excludedLinkTypes.has(property.value.link_type_ref)", generic)
-        self.assertIn("function structuralLinkProperties", generic)
-        self.assertIn("function allEventRoutes", causal)
-        self.assertIn("mountedProjectionOwnsEventRoutes", causal)
-        self.assertIn("Deliberate no-op", canonical_overlay)
-        self.assertNotIn("StructureRenderPipeline.addPass", canonical_overlay)
+    def test_old_parallel_link_and_event_renderers_are_absent(self):
+        for name in ("link_projection.js", "causal_projection.js", "canonical_link_overlay.js"):
+            self.assertFalse((STATIC / name).exists(), name)
+        renderer = source("repository_projection_renderer.js")
+        self.assertIn("eventSideItemLayout", renderer)
+        self.assertIn("canonical_relation_records", source("repository_projection_renderer.js"))
 
 
 if __name__ == "__main__":
