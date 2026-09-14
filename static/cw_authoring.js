@@ -226,6 +226,35 @@ function openDeleteEntity() {
   });
 }
 
+async function exportActiveSource() {
+  let source;
+  try { source = activeSource(); }
+  catch (error) { status(error.message); return; }
+  const response = await fetch('/api/cw/export', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ source_id: source.id, filename: `${source.name || 'CW'}.zip` }),
+  });
+  if (!response.ok) {
+    let message = `${response.status} ${response.statusText}`;
+    try { message = (await response.json()).error || message; } catch (_) { /* binary/error fallback */ }
+    throw new Error(message);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${source.name || 'CW'}.zip`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  status(`CW exported: ${source.name || source.id}`);
+}
+
 function installUi() {
   const toolbar = $('#toolbar');
   if (!toolbar || document.querySelector('#cwCreateEntity')) return;
@@ -233,11 +262,13 @@ function installUi() {
   const createProperty = SDOM.button('+ Property', { id: 'cwCreateProperty', title: 'Create canonical CW Property in selected Entity' });
   const deleteProperty = SDOM.button('Delete Property', { id: 'cwDeleteProperty', title: 'Delete canonical CW Property from selected Entity' });
   const deleteEntity = SDOM.button('Delete Entity', { id: 'cwDeleteEntity', title: 'Delete selected canonical CW Entity' });
-  toolbar.append(createEntity, createProperty, deleteProperty, deleteEntity);
+  const exportCw = SDOM.button('Export CW', { id: 'exportCw', title: 'Export active canonical CW package as ZIP' });
+  toolbar.append(createEntity, createProperty, deleteProperty, deleteEntity, exportCw);
   createEntity.onclick = openCreateEntity;
   createProperty.onclick = () => openCreateProperty().catch(error => { reportStructureError(error, { type: 'cw_authoring' }); status(error.message); });
   deleteProperty.onclick = () => openDeleteProperty().catch(error => { reportStructureError(error, { type: 'cw_authoring' }); status(error.message); });
   deleteEntity.onclick = openDeleteEntity;
+  exportCw.onclick = () => exportActiveSource().catch(error => { reportStructureError(error, { type: 'cw_export' }); status(`CW export failed: ${error.message}`); });
 }
 
 window.addEventListener('load', installUi, { once: true });
@@ -249,4 +280,5 @@ export const CWAuthoring = Object.freeze({
   openCreateProperty,
   openDeleteProperty,
   openDeleteEntity,
+  exportActiveSource,
 });
