@@ -10,7 +10,7 @@ import { ProjectionViewModes } from './projection_view_modes.js';
 import { ProjectionVisibility } from './projection_visibility.js';
 import { project, viewProjection } from './scene_view.js';
 
-const projections = new Map(); // source_id -> derived CW projection model; never persisted as canonical truth.
+const projections = new Map();
 let projectionSerial = 1;
 let observedWorkspace = null;
 
@@ -75,6 +75,14 @@ function defaultHierarchyState(model, hierarchyRef) {
     node_positions: {},
   };
 }
+function defaultDisplayState() {
+  return {
+    hidden_link_types: {},
+    events_visible: true,
+    vertical_sort: 'structure_tree',
+    collapse_equal: false,
+  };
+}
 function createProjectionInstance(sourceId, { rootRef = null, depth = null, detached = false } = {}) {
   const model = projections.get(sourceId);
   if (!model) throw new Error(`CW source is not mounted: ${sourceId}`);
@@ -97,6 +105,7 @@ function createProjectionInstance(sourceId, { rootRef = null, depth = null, deta
       scale: [1, 1, 1],
     },
     hierarchy_states: { [hierarchyRef]: stateForHierarchy },
+    display: defaultDisplayState(),
     visible: true,
     order,
   };
@@ -389,7 +398,7 @@ const WorkspaceSources = Object.freeze({
   viewModes: ProjectionViewModes.modes, dimensionalities: ProjectionViewModes.dimensionalities, exactEntityIdentity, validateProjectionIdentityUniqueness,
   activeProjectionContext, projectionContextForRenderId, detachProjectionFromNode, setProjectionDepth, setProjectionHierarchy, setProjectionDimensionality,
   setProjectionViewMode, setProjectionTranslation, setProjectionRotation, snapProjectionRotation90, navigateProjectionRoot, hierarchySubtreeDragState, setHierarchyNodePositions,
-  localToWorld, projectionInstance,
+  localToWorld, projectionInstance, hierarchyState,
 });
 
 registerService('workspaceSources', WorkspaceSources);
