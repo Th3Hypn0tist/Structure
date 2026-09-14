@@ -1,12 +1,14 @@
-// Final canonical causal graph + scheduling semantics.
-// event_read is a prerequisite/read barrier, not a trigger.
-const EVENT_FORWARD_TYPES = new Set(['event_effect', 'event_output', 'event_cause']);
+// Canonical causal graph + scheduling semantics.
+// Input/read links are prerequisites, never trigger authority.
+const EVENT_FORWARD_TYPES = new Set(['event_handler', 'event_effect', 'event_output']);
+const FUNCTION_FORWARD_TYPES = new Set(['event_cause', 'event_dispatch']);
 const EFFECT_FORWARD_TYPES = new Set(['effect_target']);
-const ENTITY_FORWARD_TYPES = new Set(['event_condition', 'event_input', 'event_cause']);
+const ENTITY_FORWARD_TYPES = new Set(['event_condition', 'event_input']);
 
 function forwardTypesFor(item) {
   const type = item.kind === 'entity' ? 'entity' : item.propertyType;
   if (type === 'event') return EVENT_FORWARD_TYPES;
+  if (type === 'function') return FUNCTION_FORWARD_TYPES;
   if (type === 'effect') return EFFECT_FORWARD_TYPES;
   return ENTITY_FORWARD_TYPES;
 }
