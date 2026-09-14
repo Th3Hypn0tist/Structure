@@ -7,12 +7,16 @@ from CIC.cw_version import verify_entity_version
 from server.cw_editor import CWEditorError, CWEditorStore
 from server.cw_package_reader import CWPackageError
 from cw_test_fixture import sharded_cw_upload
-from test_cw_package_reader import package_upload
+from test_cw_package_reader import editable_entity_and_property, package_upload
 
 
 class StructureCWEditorTests(unittest.TestCase):
     def _package_upload(self):
         return package_upload()
+
+    def _target(self):
+        _, entity, prop = editable_entity_and_property(self._package_upload())
+        return entity["id"], prop["id"]
 
     def test_editor_rejects_non_package_cw(self):
         store = CWEditorStore()
@@ -22,13 +26,13 @@ class StructureCWEditorTests(unittest.TestCase):
     def test_entity_name_edit_is_transactional(self):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
-        ref = "#FILE:service"
+        ref, _ = self._target()
 
-        result = store.rename_entity(source_id="dogfood", entity_ref=ref, name="Service Core")
+        result = store.rename_entity(source_id="dogfood", entity_ref=ref, name="Golden Edited Entity")
         entity = store.entity(source_id="dogfood", entity_ref=ref)
 
         self.assertEqual(entity["id"], ref)
-        self.assertEqual(entity["name"], "Service Core")
+        self.assertEqual(entity["name"], "Golden Edited Entity")
         verify_entity_version(entity)
         projected = next(node for node in result["projection"]["nodes"] if node.get("canonical_ref") == ref)
         self.assertEqual(projected["canonical_ref"], ref)
@@ -36,27 +40,27 @@ class StructureCWEditorTests(unittest.TestCase):
     def test_property_target_mutates_inside_owner_entity(self):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
-        ref = "#FILE:service"
+        ref, property_ref = self._target()
 
         store.mutate(
             source_id="dogfood",
             mutations=[{
-                "target_ref": "DATA_FILE",
+                "target_ref": property_ref,
                 "op": "set",
-                "path": ["value", "properties", "edited"],
+                "path": ["value", "properties", "structure_test_marker"],
                 "value": True,
             }],
         )
 
         after = store.entity(source_id="dogfood", entity_ref=ref)
-        changed = next(prop for prop in after["properties"] if prop.get("id") == "DATA_FILE")
-        self.assertTrue(changed["value"]["properties"]["edited"])
+        changed = next(prop for prop in after["properties"] if prop.get("id") == property_ref)
+        self.assertTrue(changed["value"]["properties"]["structure_test_marker"])
         verify_entity_version(after)
 
     def test_rejected_batch_keeps_previous_authoritative_source(self):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
-        ref = "#FILE:service"
+        ref, _ = self._target()
         before = copy.deepcopy(store.entity(source_id="dogfood", entity_ref=ref))
 
         with self.assertRaises(CWEditorError):
@@ -64,7 +68,7 @@ class StructureCWEditorTests(unittest.TestCase):
                 source_id="dogfood",
                 mutations=[
                     {"target_ref": ref, "op": "set", "path": ["name"], "value": "Would Be Valid"},
-                    {"target_ref": ref, "op": "set", "path": ["id"], "value": "#FILE:illegal:rewrite"},
+                    {"target_ref": ref, "op": "set", "path": ["id"], "value": f"{ref}:illegal-rewrite"},
                 ],
             )
 
@@ -73,12 +77,12 @@ class StructureCWEditorTests(unittest.TestCase):
     def test_canonical_identity_is_immutable(self):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
-        ref = "#FILE:service"
+        ref, _ = self._target()
 
         with self.assertRaisesRegex(CWEditorError, "canonical identity"):
             store.mutate(
                 source_id="dogfood",
-                mutations=[{"target_ref": ref, "op": "set", "path": ["id"], "value": "#FILE:other"}],
+                mutations=[{"target_ref": ref, "op": "set", "path": ["id"], "value": f"{ref}:other"}],
             )
 
         self.assertEqual(store.entity(source_id="dogfood", entity_ref=ref)["id"], ref)
