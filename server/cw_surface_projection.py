@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from server.cw_authoring_catalog import build_authoring_catalog
 from server.cw_package_reader import read_cw_input
 from server.cw_package_semantics import validate_package_semantics
 
@@ -34,13 +35,14 @@ def apply_canonical_property_surfaces(
     model: dict[str, Any],
     files: list[dict[str, str]],
 ) -> dict[str, Any]:
-    """Validate package-local semantics, then attach CW-derived Property surfaces.
+    """Validate package-local semantics, then attach CW-derived editor/render views.
 
     canonical_property_records is the complete transient CW-derived Property index.
+    authoring_catalog is a package-derived capability view of the same mounted
+    Format + Model and is never a Structure-owned registry.
+
     Package-local NodeType effective reads select only default visible surfaces and
     never whitelist, delete or redefine canonical Properties.
-
-    Link, Event and Function Properties have dedicated Structure render paths.
     """
     resolved = read_cw_input(files)
     document = resolved["document"]
@@ -53,6 +55,7 @@ def apply_canonical_property_surfaces(
         if isinstance(entity, dict) and isinstance(entity.get("id"), str)
     }
     model["canonical_property_records"] = _canonical_property_records(document)
+    model["authoring_catalog"] = build_authoring_catalog(files)
 
     visible_property_count = 0
     unread_property_count = 0
@@ -107,6 +110,9 @@ def apply_canonical_property_surfaces(
     model.setdefault("summary", {})["unread_properties"] = unread_property_count
     model.setdefault("projection_policy", {})[
         "package_local_dr_semantics_are_projection_gate"
+    ] = True
+    model.setdefault("projection_policy", {})[
+        "authoring_catalog_is_package_derived"
     ] = True
     model.setdefault("projection_policy", {})[
         "canonical_property_records_are_complete_cw_derived_index"
