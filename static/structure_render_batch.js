@@ -1,5 +1,4 @@
 // Production Structure -> S3D batched rendering backend.
-// Drawing is composed through the explicit Drawing API; no function replacement.
 import { WebGLBatchRenderer } from './webgui/s3d.js';
 import { Drawing } from './drawing.js';
 import { state, viewSettings, linkSettings, service, registerService } from './structure_runtime.js';
@@ -22,14 +21,12 @@ function settingsSignature() {
   const view = viewSettings();
   const links = linkSettings();
   return JSON.stringify({
-    ruleset_ref: view.ruleset_ref,
-    hidden_link_types: view.hidden_link_types,
-    event_routes_visible: view.event_routes_visible,
-    show_all_props: view.show_all_props,
-    property_panel_collapsed: view.property_panel_collapsed,
     node_master_size: view.node_master_size,
     property_panel_size: view.property_panel_size,
+    show_all_props: view.show_all_props,
     grid_visible: view.grid_visible,
+    snap_to_grid: view.snap_to_grid,
+    grid_size: view.grid_size,
     anchor_spacing: links.anchor_spacing,
     anchor_offset: links.anchor_offset,
     flow_width: links.flow_width,
@@ -42,8 +39,7 @@ function residentFastPathEnabled() {
 }
 function dynamicProjectionActive() {
   if (!state.workspace) return true;
-  const causal = service('causal', false);
-  return Boolean(state.linkSource || state.linkTarget || state.dragAxis || state.boxSelection || causal?.state?.currentEvents?.length);
+  return Boolean(state.dragAxis || state.boxSelection || state.orbit || state.pan);
 }
 function invalidateResident(reason = 'unspecified') {
   residentValid = false;
