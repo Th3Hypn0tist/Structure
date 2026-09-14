@@ -25,6 +25,7 @@ async function loadTemplate(templateId) {
   });
   WorkspaceSources.mountProjectionSource(payload.source, payload.projection);
   status(`start template loaded: ${templateId}`);
+  return { kind: 'template', template: templateId };
 }
 
 function templateDialog(templates, resolve, reject) {
@@ -33,35 +34,22 @@ function templateDialog(templates, resolve, reject) {
     id: 'startTemplateDialog',
     title: 'Start',
     children: [
-      SDOM.h('small', { className: 'muted', text: 'Choose any CW package from StartTemplate, or start blank.' }),
+      SDOM.h('small', { className: 'muted', text: 'Choose a self-contained CW package from StartTemplate.' }),
       list,
     ],
   });
   dialog.hidden = false;
 
   const close = () => dialog.remove();
-  const chooseBlank = async () => {
-    try {
-      resetForNewStart();
-      status('blank workspace');
-      close();
-      resolve({ kind: 'blank' });
-    } catch (error) {
-      close();
-      reject(error);
-    }
-  };
-  list.appendChild(SDOM.button('Blank', { className: 'start-template-choice', on: { click: chooseBlank } }));
-
   for (const template of templates) {
     list.appendChild(SDOM.button(template.name, {
       className: 'start-template-choice',
       dataset: { templateId: template.id },
       on: { click: async () => {
         try {
-          await loadTemplate(template.id);
+          const result = await loadTemplate(template.id);
           close();
-          resolve({ kind: 'template', template: template.id });
+          resolve(result);
         } catch (error) {
           close();
           reject(error);
@@ -76,11 +64,7 @@ function templateDialog(templates, resolve, reject) {
 async function chooseStartTemplate() {
   const payload = await fetchJson('/api/start-templates');
   const templates = Array.isArray(payload.templates) ? payload.templates : [];
-  if (!templates.length) {
-    resetForNewStart();
-    status('blank workspace · no StartTemplate CW packages found');
-    return { kind: 'blank' };
-  }
+  if (!templates.length) throw new Error('Structure requires at least one self-contained CW package in StartTemplate');
   return new Promise((resolve, reject) => templateDialog(templates, resolve, reject));
 }
 
