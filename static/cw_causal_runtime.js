@@ -1,21 +1,30 @@
 // CW-native causal runtime adapter.
 // Canonical truth remains in mounted CW projection records; this module derives only transient graph/runtime state.
-import { registerService, service } from './structure_runtime.js';
+import { registerService, service, status } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
+import { project, viewProjection } from './scene_view.js';
 import { buildCausalGraph, causalEdgeSchedules } from './causal_semantics.js';
 
 const state = {
   eventHitTargets: [],
   activeEventRef: null,
+  activeSourceId: null,
+  activeProjectionInstanceId: null,
   graph: null,
   schedules: null,
 };
 
+function sourceHost() { return service('workspaceSources'); }
 function requireModel(model = null) {
   if (model) return model;
-  const context = service('workspaceSources').activeProjectionContext();
+  const context = sourceHost().activeProjectionContext();
   if (!context?.model) throw new Error('CW causal runtime requires an active mounted CW projection');
   return context.model;
+}
+function modelForSource(sourceId) {
+  const model = sourceHost().projections?.get(sourceId) || null;
+  if (!model) throw new Error(`CW causal source is not mounted: ${sourceId}`);
+  return model;
 }
 function canonicalIndexForModel(model = null) {
   const source = requireModel(model);
@@ -78,11 +87,69 @@ function schedulesForEvent(eventRef, maxDepth = 64, model = null) {
   state.schedules = schedules;
   return schedules;
 }
+function targetScreenBounds(target, vp = viewProjection()) {
+  const points = [];
+  for (const x of [-target.halfWidth, target.halfWidth]) {
+    for (const y of [-target.halfHeight, target.halfHeight]) {
+      for (const z of [-target.depthHalf, target.depthHalf]) {
+        const screen = project([
+          target.center[0] + x,
+          target.center[1] + y,
+          target.center[2] + z,
+        ], vp);
+        if (screen) points.push(screen);
+      }
+    }
+  }
+  if (!points.length) return null;
+  return {
+    minX: Math.min(...points.map(item => item[0])),
+    maxX: Math.max(...points.map(item => item[0])),
+    minY: Math.min(...points.map(item => item[1])),
+    maxY: Math.max(...points.map(item => item[1])),
+    depth: Math.min(...points.map(item => item[2])),
+  };
+}
+function pickEventAt(clientX, clientY) {
+  const density = devicePixelRatio || 1;
+  const x = clientX * density;
+  const y = clientY * density;
+  const vp = viewProjection();
+  let winner = null;
+  let bestDepth = Infinity;
+  for (const target of state.eventHitTargets) {
+    const bounds = targetScreenBounds(target, vp);
+    if (!bounds) continue;
+    if (x < bounds.minX || x > bounds.maxX || y < bounds.minY || y > bounds.maxY) continue;
+    if (bounds.depth >= bestDepth) continue;
+    winner = target;
+    bestDepth = bounds.depth;
+  }
+  return winner;
+}
+function activateEvent(targetOrRef, sourceId = null, projectionInstanceId = null) {
+  const target = typeof targetOrRef === 'string'
+    ? { ref: targetOrRef, source_id: sourceId, projection_instance_id: projectionInstanceId }
+    : targetOrRef;
+  if (!target?.ref || !target?.source_id) throw new Error('CW Event activation requires Event ref and source_id');
+  const model = modelForSource(target.source_id);
+  const schedules = schedulesForEvent(target.ref, 64, model);
+  state.activeSourceId = target.source_id;
+  state.activeProjectionInstanceId = target.projection_instance_id || null;
+  const playback = service('playback');
+  playback.reset();
+  playback.start();
+  status(`Event playback · ${target.ref} · ${state.graph.edges.length} causal edges`);
+  return { graph: state.graph, schedules };
+}
 function clear() {
   state.eventHitTargets.length = 0;
   state.activeEventRef = null;
+  state.activeSourceId = null;
+  state.activeProjectionInstanceId = null;
   state.graph = null;
   state.schedules = null;
+  service('playback', false)?.reset?.();
 }
 function clearFrameHitTargets() { state.eventHitTargets.length = 0; }
 
@@ -93,6 +160,9 @@ const CWCausalRuntime = Object.freeze({
   eventRefs,
   graphForEvent,
   schedulesForEvent,
+  targetScreenBounds,
+  pickEventAt,
+  activateEvent,
   clear,
 });
 
