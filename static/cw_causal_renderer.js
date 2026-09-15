@@ -33,17 +33,17 @@ function drawCausalPlayback() {
   if (!playback?.state?.startedAt) return;
   const elapsed = playback.elapsed();
   const render = RepositoryProjectionRenderer.buildRenderState(active.scene);
-  const linksByCanonicalRef = new Map(
+  const linksByRuntimeKey = new Map(
     render.links
-      .filter(link => typeof link.canonical_property_ref === 'string' && link.start && link.end)
-      .map(link => [link.canonical_property_ref, link]),
+      .filter(link => typeof link.relation_runtime_key === 'string' && link.start && link.end)
+      .map(link => [link.relation_runtime_key, link]),
   );
   const radius = ProjectionLanguage.structuralFlowRadius() * 1.55;
   for (const edge of active.causal.state.graph.edges) {
     const schedule = active.causal.state.schedules.get(edge.id);
     const progress = activeScheduleProgress(schedule, elapsed);
     if (progress === null) continue;
-    const link = linksByCanonicalRef.get(edge.id);
+    const link = linksByRuntimeKey.get(edge.id);
     if (!link) continue;
     const endpoint = pointAlong(link.start, link.end, progress);
     const color = ProjectionLanguage.linkTypeRgb(link.link_kind, 'flow', link.ruleset_ref || null);
