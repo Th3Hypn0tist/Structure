@@ -74,17 +74,20 @@ function propertyEditor(property) {
     ]),
   };
 }
-function setMutation(targetRef, path, value) {
-  return { target_ref: targetRef, op: 'set', path, value };
+function setEntityMutation(entityRef, path, value) {
+  return { entity_ref: entityRef, op: 'set', path, value };
+}
+function setPropertyMutation(entityRef, propertyId, path, value) {
+  return { entity_ref: entityRef, property_id: propertyId, op: 'set', path, value };
 }
 function collectMutations(entity, controls) {
   const mutations = [];
   const name = controls.name.value.trim();
   if (!name) throw new Error('CW Entity name is required');
-  if (name !== entity.name) mutations.push(setMutation(entity.id, ['name'], name));
+  if (name !== entity.name) mutations.push(setEntityMutation(entity.id, ['name'], name));
 
   const type = controls.entityType.value.trim() || null;
-  if (type !== (entity.entity_type_ref ?? null)) mutations.push(setMutation(entity.id, ['entity_type_ref'], type));
+  if (type !== (entity.entity_type_ref ?? null)) mutations.push(setEntityMutation(entity.id, ['entity_type_ref'], type));
 
   for (const row of controls.properties) {
     const propertyType = row.typeInput.value.trim();
@@ -92,16 +95,16 @@ function collectMutations(entity, controls) {
     if (!propertyType) throw new Error(`${row.property.id}: Property type is required`);
     if (!rulesetRef) throw new Error(`${row.property.id}: Ruleset is required`);
     if (propertyType !== row.property.property_type_ref) {
-      mutations.push(setMutation(row.property.id, ['property_type_ref'], propertyType));
+      mutations.push(setPropertyMutation(entity.id, row.property.id, ['property_type_ref'], propertyType));
     }
     if (rulesetRef !== row.property.ruleset_ref) {
-      mutations.push(setMutation(row.property.id, ['ruleset_ref'], rulesetRef));
+      mutations.push(setPropertyMutation(entity.id, row.property.id, ['ruleset_ref'], rulesetRef));
     }
     let value;
     try { value = JSON.parse(row.valueInput.value); }
     catch (error) { throw new Error(`${row.property.id}: invalid JSON (${error.message})`); }
     if (JSON.stringify(value) !== JSON.stringify(row.property.value)) {
-      mutations.push(setMutation(row.property.id, ['value'], value));
+      mutations.push(setPropertyMutation(entity.id, row.property.id, ['value'], value));
     }
   }
   return mutations;
@@ -150,7 +153,7 @@ function renderEntity(entity, descriptor) {
     SDOM.h('div', { className: 'muted', text: `${properties.length} canonical Properties` }),
     ...properties.map(item => item.element),
     apply,
-    SDOM.h('small', { className: 'muted', text: 'One Apply is one transaction. The edited artifact candidate must validate and reproject before it replaces the mounted CW. Canonical IDs remain immutable.' }),
+    SDOM.h('small', { className: 'muted', text: 'Property IDs are local to this Entity. One Apply is one transaction; owner Entity + local Property ID addresses each Property.' }),
   ]);
 }
 function renderNonCanonical(descriptor) {
