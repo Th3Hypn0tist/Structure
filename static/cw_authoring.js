@@ -4,6 +4,7 @@ import { SDOM, $, state, status, fetchJson, assertWorkspace } from './structure_
 import { WorkspaceSources } from './cw_sources.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 import { CWLinkGesture } from './cw_link_gesture.js';
+import { CWDependencyBatchGesture } from './cw_dependency_batch_gesture.js';
 import { reportStructureError } from './ui_shell.js';
 
 function sourceDescriptor(sourceId) {
@@ -204,6 +205,10 @@ async function openCreateLink() {
     });
   });
 }
+function openBatchDependency() {
+  try { CWDependencyBatchGesture.begin(); }
+  catch (error) { reportStructureError(error, { type: 'cw_dependency_batch' }); status(`Batch dependency: ${error.message}`); }
+}
 async function openDeleteProperty() {
   let descriptor;
   try { descriptor = await fetchActiveEntity(); } catch (error) { status(error.message); return; }
@@ -270,14 +275,16 @@ function installUi() {
   const createProperty = SDOM.button('+ Property', { id: 'cwCreateProperty', title: 'Create canonical CW Property in selected Entity' });
   const createEvent = SDOM.button('+ Event', { id: 'cwCreateEvent', title: 'Create canonical CW Event Property in selected Entity' });
   const createLink = SDOM.button('+ Link', { id: 'cwCreateLink', title: 'Create canonical CW Link from direct projection sockets' });
+  const batchDependency = SDOM.button('Batch Dependency', { id: 'cwBatchDependency', title: 'Create one owner-local dependency Link on each selected dependent Entity' });
   const deleteProperty = SDOM.button('Delete Property', { id: 'cwDeleteProperty', title: 'Delete canonical CW Property from selected Entity' });
   const deleteEntity = SDOM.button('Delete Entity', { id: 'cwDeleteEntity', title: 'Delete selected canonical CW Entity' });
   const exportCw = SDOM.button('Export CW', { id: 'exportCw', title: 'Export active canonical CW package as ZIP' });
-  toolbar.append(createEntity, createProperty, createEvent, createLink, deleteProperty, deleteEntity, exportCw);
+  toolbar.append(createEntity, createProperty, createEvent, createLink, batchDependency, deleteProperty, deleteEntity, exportCw);
   createEntity.onclick = openCreateEntity;
   createProperty.onclick = reportAction('cw_authoring', openCreateProperty);
   createEvent.onclick = reportAction('cw_authoring', openCreateEvent);
   createLink.onclick = reportAction('cw_authoring', openCreateLink);
+  batchDependency.onclick = openBatchDependency;
   deleteProperty.onclick = reportAction('cw_authoring', openDeleteProperty);
   deleteEntity.onclick = openDeleteEntity;
   exportCw.onclick = reportAction('cw_export', exportActiveSource);
@@ -286,6 +293,6 @@ window.addEventListener('load', installUi, { once: true });
 
 export const CWAuthoring = Object.freeze({
   authoringContext, activeSource, activeCanonicalEntity,
-  openCreateEntity, openCreateProperty, openCreateEvent, openCreateLink,
+  openCreateEntity, openCreateProperty, openCreateEvent, openCreateLink, openBatchDependency,
   openDeleteProperty, openDeleteEntity, exportActiveSource,
 });
