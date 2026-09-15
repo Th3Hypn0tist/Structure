@@ -174,7 +174,7 @@ canvas.addEventListener('mousedown', event => {
     const eventTarget = maybeService('causal', 'pickEventAt', event.clientX, event.clientY);
     if (eventTarget) {
       maybeService('causal', 'activateEvent', eventTarget);
-      StructureRenderBatch.invalidate(`event_playback:${eventTarget.source_id}:${eventTarget.ref}`);
+      StructureRenderBatch.invalidate(`event_playback:${eventTarget.source_id}:${eventTarget.owner_entity_ref}:${eventTarget.property_id}`);
       return;
     }
   }
