@@ -6,6 +6,7 @@ from typing import Any
 from server.cw_authoring_catalog import build_authoring_catalog
 from server.cw_package_reader import read_cw_input
 from server.cw_package_semantics import validate_package_semantics
+from server.cw_relation_projection import apply_owner_scoped_relations
 
 
 _SEPARATE_RENDER_PATHS = frozenset({"link", "event", "function"})
@@ -110,6 +111,11 @@ def apply_canonical_property_surfaces(
         node["unread_property_ids"] = unread_ids
         visible_property_count += len(surfaces)
         unread_property_count += len(unread_ids)
+
+    # build_cw_projection creates the structural shell first. Rebuild the relation
+    # IR here after the package-local semantic gate so bare endpoint strings are
+    # resolved in the Link declarer's owner scope, never as model-global Property ids.
+    apply_owner_scoped_relations(model, document)
 
     model.setdefault("summary", {})["canonical_properties"] = len(model["canonical_property_records"])
     model.setdefault("summary", {})["property_surfaces"] = visible_property_count
