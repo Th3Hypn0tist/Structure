@@ -21,14 +21,20 @@ def _canonical_property_records(document: dict[str, Any]) -> list[dict[str, Any]
             if not isinstance(prop, dict) or not isinstance(prop.get("id"), str):
                 continue
             records.append({
-                "property_ref": prop["id"],
+                "property_id": prop["id"],
                 "owner_entity_ref": owner_ref,
                 "property_type_ref": prop.get("property_type_ref"),
                 "ruleset_ref": prop.get("ruleset_ref"),
                 "status": prop.get("status"),
                 "value": copy.deepcopy(prop.get("value")),
             })
-    return records
+    return sorted(
+        records,
+        key=lambda item: (
+            item["owner_entity_ref"].lower(),
+            item["property_id"].lower(),
+        ),
+    )
 
 
 def apply_canonical_property_surfaces(
@@ -37,9 +43,9 @@ def apply_canonical_property_surfaces(
 ) -> dict[str, Any]:
     """Validate package-local semantics, then attach CW-derived editor/render views.
 
-    canonical_property_records is the complete transient CW-derived Property index.
-    authoring_catalog is a package-derived capability view of the same mounted
-    Format + Model and is never a Structure-owned registry.
+    canonical_property_records is complete but owner-scoped: each record carries
+    owner_entity_ref + property_id. Property ids are never promoted into a
+    model-global namespace. authoring_catalog is another derived package view.
 
     Package-local NodeType effective reads select only default visible surfaces and
     never whitelist, delete or redefine canonical Properties.
@@ -72,24 +78,24 @@ def apply_canonical_property_surfaces(
         readable_types = set(node_type.get("effective_reads", [])) if isinstance(node_type, dict) else set()
 
         surfaces: list[dict[str, Any]] = []
-        unread_refs: list[str] = []
+        unread_ids: list[str] = []
         for prop in entity.get("properties", []):
             if not isinstance(prop, dict):
                 continue
-            property_ref = prop.get("id")
-            if not isinstance(property_ref, str) or not property_ref:
+            property_id = prop.get("id")
+            if not isinstance(property_id, str) or not property_id:
                 continue
             property_type_ref = prop.get("property_type_ref")
             if property_type_ref not in readable_types:
-                unread_refs.append(property_ref)
+                unread_ids.append(property_id)
                 continue
             if property_type_ref in _SEPARATE_RENDER_PATHS:
                 continue
             name = prop.get("name")
-            label = name.strip() if isinstance(name, str) and name.strip() else property_ref
+            label = name.strip() if isinstance(name, str) and name.strip() else property_id
             surfaces.append({
-                "property_ref": property_ref,
-                "id": property_ref,
+                "property_id": property_id,
+                "id": property_id,
                 "owner_entity_ref": entity_ref,
                 "label": label,
                 "property_type_ref": property_type_ref,
@@ -101,9 +107,9 @@ def apply_canonical_property_surfaces(
             })
 
         node["property_surfaces"] = surfaces
-        node["unread_property_refs"] = unread_refs
+        node["unread_property_ids"] = unread_ids
         visible_property_count += len(surfaces)
-        unread_property_count += len(unread_refs)
+        unread_property_count += len(unread_ids)
 
     model.setdefault("summary", {})["canonical_properties"] = len(model["canonical_property_records"])
     model.setdefault("summary", {})["property_surfaces"] = visible_property_count
@@ -115,7 +121,7 @@ def apply_canonical_property_surfaces(
         "authoring_catalog_is_package_derived"
     ] = True
     model.setdefault("projection_policy", {})[
-        "canonical_property_records_are_complete_cw_derived_index"
+        "canonical_property_records_are_owner_scoped"
     ] = True
     model.setdefault("projection_policy", {})[
         "canonical_non_link_event_function_properties_are_generic_surfaces"
