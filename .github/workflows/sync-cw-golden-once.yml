@@ -1,0 +1,70 @@
+name: One-shot CW Golden sync
+
+on:
+  push:
+    branches:
+      - agent/structure-editor
+    paths:
+      - '.github/workflows/sync-cw-golden-once.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Structure branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/structure-editor
+          fetch-depth: 0
+
+      - name: Checkout CW canonical main
+        uses: actions/checkout@v4
+        with:
+          repository: Th3Hypn0tist/CW
+          ref: main
+          path: _cw
+
+      - name: Sync Ultralight Golden and Blank Format
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf StartTemplate/Ultralight_CMS
+          cp -a _cw/Examples/Ultralight_CMS StartTemplate/Ultralight_CMS
+
+          rm -rf StartTemplate/Blank/Format
+          cp -a _cw/Examples/Ultralight_CMS/Format StartTemplate/Blank/Format
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path('.')
+          ccf = json.loads((root / 'StartTemplate/Blank/Format/CCF.json').read_text(encoding='utf-8'))
+          model_path = root / 'StartTemplate/Blank/Model/model.cw'
+          model = json.loads(model_path.read_text(encoding='utf-8'))
+          model.setdefault('format', {})['contract_format'] = 'CANONICAL_CONTRACT'
+          model['format']['format_version'] = ccf['version']
+          model['specification_ref'] = 'LOCAL_FORMAT:Format'
+          model_path.write_text(json.dumps(model, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          PY
+
+          diff -qr _cw/Examples/Ultralight_CMS StartTemplate/Ultralight_CMS
+          rm -rf _cw
+
+      - name: Commit synchronized templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'Structure CW Sync'
+          git config user.email 'actions@users.noreply.github.com'
+          git add StartTemplate/Ultralight_CMS StartTemplate/Blank/Format StartTemplate/Blank/Model/model.cw
+          if git diff --cached --quiet; then
+            echo 'No template changes required.'
+            exit 0
+          fi
+          git commit -m 'Sync StartTemplates to CW Golden 2.1'
+          git push origin HEAD:agent/structure-editor
