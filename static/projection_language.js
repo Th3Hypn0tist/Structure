@@ -1,6 +1,7 @@
 // Renderer-neutral visual policy for CW projections.
 // Visuals are derived presentation only and never semantic authority.
 import { linkSettings, nodeMasterSize, nodeHalfSize, state } from './structure_runtime.js';
+import { propertyRuntimeKey } from './cw_runtime_keys.js';
 
 const COLORS = Object.freeze({
   node: Object.freeze({
@@ -90,9 +91,9 @@ function propertyPanelLayout(node, surfaces, { scale = 1, collapsed = false } = 
   }
   return { collapsed: false, center: expandedCenter, frameScale: [width / 2, expandedHeight / 2, metrics.propertyDepth], rows: expandedRows, width, height: expandedHeight };
 }
-function compactDataRef(ref) {
-  if (typeof ref !== 'string' || !ref) return null;
-  return ref.replace(/^DATA_/, '').split('_').filter(Boolean).map(part => part.toLowerCase()).join(' ');
+function compactDataId(id) {
+  if (typeof id !== 'string' || !id) return null;
+  return id.replace(/^DATA_/, '').split('_').filter(Boolean).map(part => part.toLowerCase()).join(' ');
 }
 function functionValue(surface) {
   if (surface?.item?.object?.value && typeof surface.item.object.value === 'object') return surface.item.object.value;
@@ -102,27 +103,52 @@ function functionValue(surface) {
 function functionDataRows(surface, touched) {
   if (!touched) return [];
   const value = functionValue(surface);
-  const inputs = Array.isArray(surface?.input_refs) ? surface.input_refs : Array.isArray(value.input_refs) ? value.input_refs : [];
-  const outputs = Array.isArray(surface?.output_refs) ? surface.output_refs : Array.isArray(value.output_refs) ? value.output_refs : [];
+  const inputs = Array.isArray(surface?.input_ids) ? surface.input_ids : Array.isArray(value.input_refs) ? value.input_refs : [];
+  const outputs = Array.isArray(surface?.output_ids) ? surface.output_ids : Array.isArray(value.output_refs) ? value.output_refs : [];
   return [
-    ...inputs.map(ref => ({ kind: 'input', ref, label: compactDataRef(ref) ? `IN · ${compactDataRef(ref)}` : null })),
-    ...outputs.map(ref => ({ kind: 'output', ref, label: compactDataRef(ref) ? `OUT · ${compactDataRef(ref)}` : null })),
+    ...inputs.map(id => ({ kind: 'input', id, label: compactDataId(id) ? `IN · ${compactDataId(id)}` : null })),
+    ...outputs.map(id => ({ kind: 'output', id, label: compactDataId(id) ? `OUT · ${compactDataId(id)}` : null })),
   ].filter(row => row.label);
 }
-function functionFoldLayout(node, surfaces, touchedRefs = new Set(), scale = 1) {
-  const functions = Array.isArray(surfaces) ? surfaces.filter(surface => surface && typeof surface.function_ref === 'string') : [];
-  if (!functions.length) return null;
+function functionFoldLayout(node, surfaces, touchedKeys = new Set(), scale = 1) {
+  const ownerRef = node?.canonical_ref;
+  const functions = Array.isArray(surfaces)
+    ? surfaces.filter(surface => surface && typeof surface.function_property_id === 'string')
+    : [];
+  if (!functions.length || typeof ownerRef !== 'string' || !ownerRef) return null;
   const metrics = sideItemMetrics(scale); const width = metrics.functionWidth; const rowHeight = metrics.functionRowHeight; const flattened = [];
   for (const surface of functions) {
-    const touched = touchedRefs.has(surface.function_ref);
-    flattened.push({ surface, touched, variable: false });
-    for (const dataRow of functionDataRows(surface, touched)) flattened.push({ surface: { label: dataRow.label, function_ref: surface.function_ref, data_ref: dataRow.ref, data_direction: dataRow.kind }, touched, variable: true });
+    const functionKey = propertyRuntimeKey(ownerRef, surface.function_property_id);
+    const touched = touchedKeys.has(functionKey);
+    flattened.push({ surface: { ...surface, function_runtime_key: functionKey }, touched, variable: false });
+    for (const dataRow of functionDataRows(surface, touched)) {
+      flattened.push({
+        surface: {
+          label: dataRow.label,
+          function_property_id: surface.function_property_id,
+          function_runtime_key: functionKey,
+          data_id: dataRow.id,
+          data_direction: dataRow.kind,
+        },
+        touched,
+        variable: true,
+      });
+    }
   }
   const height = flattened.length * rowHeight + Math.max(0, flattened.length - 1) * metrics.functionRowGap;
   const bottomEdge = node.position[1] + node.half_size[1] + .62 * metrics.master;
   const center = [node.position[0], bottomEdge + height / 2, node.position[2]];
   const rows = flattened.map((entry, index) => ({ ...entry, center: [center[0], bottomEdge + height - rowHeight / 2 - index * (rowHeight + metrics.functionRowGap), center[2]], halfScale: [width * (entry.variable ? .40 : .47), rowHeight * (entry.variable ? .34 : .42), metrics.functionDepth * (entry.variable ? 1.05 : 1.35)], width: width * (entry.variable ? .80 : .94), height: rowHeight * (entry.variable ? .68 : .84) }));
-  return { expanded: true, touched_count: functions.filter(surface => touchedRefs.has(surface.function_ref)).length, function_count: functions.length, center, frameScale: [width / 2, height / 2, metrics.functionDepth], width, height, rows };
+  return {
+    expanded: true,
+    touched_count: functions.filter(surface => touchedKeys.has(propertyRuntimeKey(ownerRef, surface.function_property_id))).length,
+    function_count: functions.length,
+    center,
+    frameScale: [width / 2, height / 2, metrics.functionDepth],
+    width,
+    height,
+    rows,
+  };
 }
 function eventSocketRowLayout(node, hasEvents = true) {
   if (!hasEvents) return null;
