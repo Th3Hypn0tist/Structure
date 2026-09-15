@@ -115,6 +115,33 @@ def _resolve_property_address(
     return entity_ref, prop
 
 
+def _resolve_scoped_property(
+    entities: dict[str, dict[str, Any]],
+    properties_by_entity: dict[str, dict[str, dict[str, Any]]],
+    owner_entity_ref: str,
+    value: Any,
+    context: str,
+    *,
+    property_type: str | None = None,
+) -> dict[str, Any]:
+    if isinstance(value, str):
+        return _resolve_local_property(
+            properties_by_entity,
+            owner_entity_ref,
+            value,
+            context,
+            property_type=property_type,
+        )
+    _owner, prop = _resolve_property_address(
+        entities,
+        properties_by_entity,
+        value,
+        context,
+        property_type=property_type,
+    )
+    return prop
+
+
 def _resolve_endpoint(
     entities: dict[str, dict[str, Any]],
     properties_by_entity: dict[str, dict[str, dict[str, Any]]],
@@ -184,6 +211,7 @@ def _validate_rule_binding(prop: dict[str, Any], rules: dict[str, dict[str, Any]
 
 
 def _validate_schema_refs(
+    entities: dict[str, dict[str, Any]],
     properties_by_entity: dict[str, dict[str, dict[str, Any]]],
     owner_entity_ref: str,
     definition: Any,
@@ -193,7 +221,8 @@ def _validate_schema_refs(
         return
     for field in ("schema_ref", "item_schema_ref", "value_schema_ref"):
         if field in definition:
-            _resolve_local_property(
+            _resolve_scoped_property(
+                entities,
                 properties_by_entity,
                 owner_entity_ref,
                 definition[field],
@@ -203,10 +232,22 @@ def _validate_schema_refs(
     fields = definition.get("fields")
     if isinstance(fields, dict):
         for field_name, contract in fields.items():
-            _validate_schema_refs(properties_by_entity, owner_entity_ref, contract, f"{context}.fields.{field_name}")
+            _validate_schema_refs(
+                entities,
+                properties_by_entity,
+                owner_entity_ref,
+                contract,
+                f"{context}.fields.{field_name}",
+            )
     elif isinstance(fields, list):
         for position, contract in enumerate(fields):
-            _validate_schema_refs(properties_by_entity, owner_entity_ref, contract, f"{context}.fields[{position}]")
+            _validate_schema_refs(
+                entities,
+                properties_by_entity,
+                owner_entity_ref,
+                contract,
+                f"{context}.fields[{position}]",
+            )
 
 
 def _validate_property(
@@ -269,22 +310,14 @@ def _validate_property(
                 )
         if link_type == "event_dispatch":
             selector = value.get("selector_ref")
-            if isinstance(selector, str):
-                _resolve_local_property(
-                    properties_by_entity,
-                    owner_entity_ref,
-                    selector,
-                    f"Link {property_id}.selector_ref",
-                    property_type="data",
-                )
-            else:
-                _resolve_property_address(
-                    entities,
-                    properties_by_entity,
-                    selector,
-                    f"Link {property_id}.selector_ref",
-                    property_type="data",
-                )
+            _resolve_scoped_property(
+                entities,
+                properties_by_entity,
+                owner_entity_ref,
+                selector,
+                f"Link {property_id}.selector_ref",
+                property_type="data",
+            )
         return
 
     if prop_type == "members":
@@ -306,7 +339,8 @@ def _validate_property(
 
     if prop_type == "data":
         if value.get("schema_ref") is not None:
-            _resolve_local_property(
+            _resolve_scoped_property(
+                entities,
                 properties_by_entity,
                 owner_entity_ref,
                 value.get("schema_ref"),
@@ -317,6 +351,7 @@ def _validate_property(
 
     if prop_type == "schema":
         _validate_schema_refs(
+            entities,
             properties_by_entity,
             owner_entity_ref,
             value.get("definition"),
@@ -395,9 +430,8 @@ def validate_package_semantics(document: dict[str, Any], dr: dict[str, Any]) -> 
     """Evaluate package-local DR invariants without a global Property namespace.
 
     Entity ids are model-global. Property ids are local to their owner Entity.
-    Bare local Property ids never resolve by scanning the Model closure. Explicit
-    cross-Entity semantics belong to Links/relations; Property endpoints carry
-    entity_ref + local property_ref when the relation targets a Property.
+    Bare Property refs are owner-local only. Explicit cross-Entity Property refs
+    carry entity_ref + local property_ref; no Model-wide Property-id scan exists.
     """
     rules = _rule_index(dr)
     entities, properties_by_entity = _model_index(document)
