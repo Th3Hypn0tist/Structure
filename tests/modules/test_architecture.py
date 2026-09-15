@@ -144,9 +144,13 @@ class ArchitectureTests(unittest.TestCase):
         self.assertIn("instance?.display?.collapse_equal", composition)
         self.assertNotIn("instance?.collapse_equal", composition)
 
-    def test_no_function_call_link_primitive_returns(self):
-        for path in (SERVER / "cw_projection.py", STATIC / "cw_sources.js", STATIC / "repository_projection_renderer.js"):
-            self.assertNotIn("function_call", path.read_text(encoding="utf-8"))
+    def test_function_call_is_same_owner_only_not_globally_forbidden(self):
+        semantics = (SERVER / "cw_package_semantics.py").read_text(encoding="utf-8")
+        causal = source("causal_semantics.js")
+        self.assertIn('link_type == "function_call"', semantics)
+        self.assertIn("function_call must remain inside one owning Entity", semantics)
+        self.assertIn("'function_call'", causal)
+        self.assertNotIn("cross-Entity Function invocation", causal)
 
 
 if __name__ == "__main__":
