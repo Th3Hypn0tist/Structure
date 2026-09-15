@@ -352,7 +352,8 @@ def _validate_link_semantics(
         return
 
     if link_type == "event_condition":
-        _require_property_endpoint(parent, "data", f"Link {property_id}.parent_ref")
+        if parent[0] != "property":
+            raise CWPackageSemanticError(f"Link {property_id}.parent_ref must resolve to condition Property surface")
         _require_property_endpoint(child, "event", f"Link {property_id}.child_ref")
         _validate_condition_fields(property_id, value, rule)
         return
