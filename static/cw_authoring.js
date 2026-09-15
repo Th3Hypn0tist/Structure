@@ -152,8 +152,8 @@ async function openCreateProperty() {
     const propertyId = id.value.trim(); if (!propertyId) throw new Error('Property ID is required');
     await createProperty(descriptor, {
       id: propertyId, property_type_ref: rule.property_type_ref, ruleset_ref: rule.id, status: 'unlocked', value: parseJsonObject(value, 'Property value'),
-    }, `cw_property_created:${propertyId}`);
-    status(`CW Property created: ${propertyId}`);
+    }, `cw_property_created:${descriptor.entity_ref}:${propertyId}`);
+    status(`CW Property created: ${descriptor.entity_ref} / ${propertyId}`);
   });
 }
 async function openCreateEvent() {
@@ -171,8 +171,8 @@ async function openCreateEvent() {
     if (!propertyId || !eventTypeRef) throw new Error('Event Property ID and event_type_ref are required');
     await createProperty(descriptor, {
       id: propertyId, property_type_ref: 'event', ruleset_ref: rule.id, status: 'unlocked', value: { event_type_ref: eventTypeRef, properties: {} },
-    }, `cw_event_created:${propertyId}`);
-    status(`CW Event created: ${propertyId}`);
+    }, `cw_event_created:${descriptor.entity_ref}:${propertyId}`);
+    status(`CW Event created: ${descriptor.entity_ref} / ${propertyId}`);
   });
 }
 async function openCreateLink() {
@@ -214,12 +214,17 @@ async function openDeleteProperty() {
     SDOM.h('div', { className: 'muted', text: `Owner: ${descriptor.entity_ref}` }), field('Property', select),
     SDOM.h('small', { className: 'muted', text: 'Deletion is accepted only if the complete CW package still validates. Dangling references are rejected transactionally.' }),
   ], async () => {
-    const propertyRef = select.value;
+    const propertyId = select.value;
     const payload = await fetchJson('/api/cw/property/delete', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ source_id: descriptor.source.id, property_ref: propertyRef }),
+      body: JSON.stringify({
+        source_id: descriptor.source.id,
+        owner_entity_ref: descriptor.entity_ref,
+        property_id: propertyId,
+      }),
     });
-    replaceProjection(descriptor.source.id, payload, `cw_property_deleted:${propertyRef}`); status(`CW Property deleted: ${propertyRef}`);
+    replaceProjection(descriptor.source.id, payload, `cw_property_deleted:${descriptor.entity_ref}:${propertyId}`);
+    status(`CW Property deleted: ${descriptor.entity_ref} / ${propertyId}`);
   });
 }
 function openDeleteEntity() {
@@ -227,7 +232,7 @@ function openDeleteEntity() {
   try { descriptor = activeCanonicalEntity(); } catch (error) { status(error.message); return; }
   dialog('Delete CW Entity', [
     SDOM.h('strong', { text: descriptor.entity_ref }),
-    SDOM.h('small', { className: 'muted', text: 'Deletion is transactional. If another canonical Property still references this Entity, the package is rejected and remains unchanged.' }),
+    SDOM.h('small', { className: 'muted', text: 'Deletion is transactional. If another canonical relation still references this Entity, the package is rejected and remains unchanged.' }),
   ], async () => {
     const payload = await fetchJson('/api/cw/entity/delete', {
       method: 'POST', headers: { 'content-type': 'application/json' },
