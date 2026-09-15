@@ -29,11 +29,11 @@ def _rules(records: Any) -> list[dict[str, Any]]:
 
 
 def build_authoring_catalog(files: Any) -> dict[str, Any]:
-    """Return authoring choices derived only from the mounted package Format + Model.
+    """Return authoring choices derived only from mounted package Format + Model.
 
-    This is a projection of the package-local interpretation environment, not a
-    Structure registry. UI consumers must not hard-code NodeTypes, Rulesets or
-    Link types when this catalog provides them.
+    Property ids are local to their owner Entity. Catalog records therefore
+    always carry owner_entity_ref + property_id as separate fields. Agreed local
+    ids may be repeated across Entities and may be used by projections as roles.
     """
     resolved = read_cw_input(files)
     package = resolved["package"]
@@ -52,11 +52,12 @@ def build_authoring_catalog(files: Any) -> dict[str, Any]:
     ]
     properties = [
         {
-            "ref": property_ref,
-            "owner_entity_ref": package["property_owner"].get(property_ref),
+            "owner_entity_ref": owner_ref,
+            "property_id": property_id,
             "property_type_ref": prop.get("property_type_ref"),
         }
-        for property_ref, prop in package["property_index"].items()
+        for owner_ref, local_index in package["properties_by_entity"].items()
+        for property_id, prop in local_index.items()
     ]
 
     return {
@@ -72,7 +73,10 @@ def build_authoring_catalog(files: Any) -> dict[str, Any]:
             key=str.lower,
         ),
         "entities": sorted(entities, key=lambda item: item["ref"].lower()),
-        "properties": sorted(properties, key=lambda item: item["ref"].lower()),
+        "properties": sorted(
+            properties,
+            key=lambda item: (item["owner_entity_ref"].lower(), item["property_id"].lower()),
+        ),
         "format": {
             "cw_package_version": package["cw_format"].get("version"),
             "ccf_version": package["ccf"].get("version"),
