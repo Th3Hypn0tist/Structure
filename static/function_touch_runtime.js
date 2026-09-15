@@ -1,96 +1,89 @@
-// Runtime/view-only execution touch state for observed/canonical Function surfaces.
-// Touch means semantic execution/activity reaches a function through an Event,
-// call, data/control-flow or equivalent runtime trace. It is not hover/selection.
+// Runtime/view-only execution touch state for canonical Function surfaces.
+// Keys are transient owner-scoped browser keys, never canonical Property identities.
 import { state } from './structure_runtime.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
+import { propertyRuntimeKey } from './cw_runtime_keys.js';
 
 const manualCounts = new Map();
-const scopedRefs = new Map();
+const scopedKeys = new Map();
 
-function normalizeRef(ref) {
-  if (typeof ref !== 'string' || !ref) throw new Error('Function touch ref must be a non-empty string');
-  return ref;
+function normalizeKey(key) {
+  if (typeof key !== 'string' || !key) throw new Error('Function touch key must be a non-empty string');
+  return key;
 }
-
 function normalizeScope(scope) {
   if (typeof scope !== 'string' || !scope) throw new Error('Function touch scope must be a non-empty string');
   return scope;
 }
-
-function effectiveRefs() {
-  const refs = new Set();
-  for (const [ref, count] of manualCounts) if (count > 0) refs.add(ref);
-  for (const values of scopedRefs.values()) for (const ref of values) refs.add(ref);
-  return refs;
+function keyFor(ownerEntityRef, functionPropertyId) {
+  return propertyRuntimeKey(ownerEntityRef, functionPropertyId);
 }
-
+function effectiveKeys() {
+  const keys = new Set();
+  for (const [key, count] of manualCounts) if (count > 0) keys.add(key);
+  for (const values of scopedKeys.values()) for (const key of values) keys.add(key);
+  return keys;
+}
 function sync(reason) {
-  const next = effectiveRefs();
+  const next = effectiveKeys();
   let changed = next.size !== state.functionTouchRefs.size;
-  if (!changed) for (const ref of next) if (!state.functionTouchRefs.has(ref)) { changed = true; break; }
+  if (!changed) for (const key of next) if (!state.functionTouchRefs.has(key)) { changed = true; break; }
   if (!changed) return new Set(state.functionTouchRefs);
   state.functionTouchRefs.clear();
-  for (const ref of next) state.functionTouchRefs.add(ref);
+  for (const key of next) state.functionTouchRefs.add(key);
   StructureRenderBatch.invalidate(reason);
   return new Set(state.functionTouchRefs);
 }
-
-function active(ref) {
-  return state.functionTouchRefs.has(normalizeRef(ref));
-}
-
-function begin(ref) {
-  const value = normalizeRef(ref);
+function active(key) { return state.functionTouchRefs.has(normalizeKey(key)); }
+function begin(key) {
+  const value = normalizeKey(key);
   manualCounts.set(value, (manualCounts.get(value) || 0) + 1);
   sync(`function_touch_begin:${value}`);
   return value;
 }
-
-function end(ref) {
-  const value = normalizeRef(ref);
+function end(key) {
+  const value = normalizeKey(key);
   const count = manualCounts.get(value) || 0;
   if (count <= 1) manualCounts.delete(value);
   else manualCounts.set(value, count - 1);
   sync(`function_touch_end:${value}`);
   return value;
 }
-
-function setScope(scope, refs) {
-  const key = normalizeScope(scope);
-  const next = new Set([...refs].map(normalizeRef));
-  if (next.size) scopedRefs.set(key, next);
-  else scopedRefs.delete(key);
-  return sync(`function_touch_scope:${key}`);
+function setScope(scope, keys) {
+  const scopeKey = normalizeScope(scope);
+  const next = new Set([...keys].map(normalizeKey));
+  if (next.size) scopedKeys.set(scopeKey, next);
+  else scopedKeys.delete(scopeKey);
+  return sync(`function_touch_scope:${scopeKey}`);
 }
-
 function clearScope(scope) {
   const key = normalizeScope(scope);
-  if (!scopedRefs.delete(key)) return new Set(state.functionTouchRefs);
+  if (!scopedKeys.delete(key)) return new Set(state.functionTouchRefs);
   return sync(`function_touch_scope_clear:${key}`);
 }
-
-function replace(refs) {
+function replace(keys) {
   manualCounts.clear();
-  scopedRefs.clear();
-  const next = new Set([...refs].map(normalizeRef));
-  if (next.size) scopedRefs.set('replace', next);
+  scopedKeys.clear();
+  const next = new Set([...keys].map(normalizeKey));
+  if (next.size) scopedKeys.set('replace', next);
   return sync('function_touch_replace');
 }
-
 function clear() {
-  if (!manualCounts.size && !scopedRefs.size && !state.functionTouchRefs.size) return;
+  if (!manualCounts.size && !scopedKeys.size && !state.functionTouchRefs.size) return;
   manualCounts.clear();
-  scopedRefs.clear();
+  scopedKeys.clear();
   state.functionTouchRefs.clear();
   StructureRenderBatch.invalidate('function_touch_clear');
 }
-
-function nodeTouched(functionSurfaces) {
-  return (functionSurfaces || []).some(surface => typeof surface?.function_ref === 'string' && state.functionTouchRefs.has(surface.function_ref));
+function nodeTouched(ownerEntityRef, functionSurfaces) {
+  return (functionSurfaces || []).some(surface =>
+    typeof surface?.function_property_id === 'string'
+    && state.functionTouchRefs.has(keyFor(ownerEntityRef, surface.function_property_id))
+  );
 }
 
 export const FunctionTouchRuntime = Object.freeze({
-  active, begin, end, setScope, clearScope, replace, clear, nodeTouched,
-  activeRefs: () => new Set(state.functionTouchRefs),
-  manualCount: ref => manualCounts.get(normalizeRef(ref)) || 0,
+  active, begin, end, setScope, clearScope, replace, clear, nodeTouched, keyFor,
+  activeKeys: () => new Set(state.functionTouchRefs),
+  manualCount: key => manualCounts.get(normalizeKey(key)) || 0,
 });
