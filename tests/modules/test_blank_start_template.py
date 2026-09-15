@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 from pathlib import Path
 
@@ -19,7 +20,18 @@ class BlankStartTemplateTests(unittest.TestCase):
         files = library.files("Blank")
         paths = {item["path"] for item in files}
         self.assertIn("Format/CW.json", paths)
+        self.assertIn("Format/CCF.json", paths)
+        self.assertIn("Format/DR.json", paths)
         self.assertIn("Model/model.cw", paths)
+
+        documents = {
+            item["path"]: json.loads(item["content"])
+            for item in files
+            if "content" in item and item["path"] in {"Format/CCF.json", "Format/DR.json", "Model/model.cw"}
+        }
+        self.assertEqual(documents["Format/CCF.json"]["version"], "2.5.0")
+        self.assertEqual(documents["Format/DR.json"]["version"], "4.4.0-reference")
+        self.assertEqual(documents["Model/model.cw"]["format"]["format_version"], "2.5.0")
 
         store = CWEditorStore()
         projection = store.project(files, source_id="cw:start:Blank")
@@ -29,12 +41,34 @@ class BlankStartTemplateTests(unittest.TestCase):
         self.assertTrue(projection["authoring_catalog"]["node_types"])
         self.assertTrue(projection["projection_policy"]["package_local_dr_semantics_are_projection_gate"])
 
+    def test_blank_and_golden_share_the_same_format_bytes(self):
+        for relative in ("CCF.json", "CW.json", "DR.json"):
+            self.assertEqual(
+                (ROOT / "StartTemplate" / "Blank" / "Format" / relative).read_bytes(),
+                (ROOT / "StartTemplate" / "Ultralight_CMS" / "Format" / relative).read_bytes(),
+                relative,
+            )
+
+        blank_types = ROOT / "StartTemplate" / "Blank" / "Format" / "NodeTypes"
+        golden_types = ROOT / "StartTemplate" / "Ultralight_CMS" / "Format" / "NodeTypes"
+        blank_files = sorted(path.relative_to(blank_types) for path in blank_types.rglob("*") if path.is_file())
+        golden_files = sorted(path.relative_to(golden_types) for path in golden_types.rglob("*") if path.is_file())
+        self.assertEqual(blank_files, golden_files)
+        for relative in blank_files:
+            self.assertEqual((blank_types / relative).read_bytes(), (golden_types / relative).read_bytes(), str(relative))
+
     def test_blank_contains_no_parallel_startup_semantics(self):
         source = (ROOT / "static" / "start_templates.js").read_text(encoding="utf-8")
+        app = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+        controller = (ROOT / "static" / "ui_controller.js").read_text(encoding="utf-8")
         self.assertNotIn("blankWorkspace", source)
         self.assertNotIn("startBlank", source)
         self.assertIn("loadTemplate(template.id)", source)
         self.assertIn("requires at least one self-contained CW package", source)
+        self.assertIn("loadBlankWorkspace", app)
+        self.assertIn("/api/workspace/new", controller)
+        self.assertNotIn("starting-scene", app)
+        self.assertFalse((ROOT / "server" / "starting_scene.py").exists())
 
 
 if __name__ == "__main__":
