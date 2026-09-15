@@ -5,7 +5,7 @@
   "status":"unlocked",
   "properties":[
     {
-      "id":"MEMBERS::#CTRCT:UltralightCMS",
+      "id":"MEMBERS",
       "property_type_ref":"members",
       "ruleset_ref":"RULESET_MEMBERS",
       "status":"unlocked",
