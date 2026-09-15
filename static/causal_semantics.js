@@ -1,8 +1,9 @@
 // Canonical causal graph + scheduling semantics.
 // event_input and event_condition are inbound prerequisites, never trigger authority.
 // event_dispatch is dynamic selector semantics and therefore never a static forward edge.
+// function_call is a forward edge only after the CW semantic gate has proven same-owner scope.
 const EVENT_FORWARD_TYPES = new Set(['event_handler', 'event_effect', 'event_output']);
-const FUNCTION_FORWARD_TYPES = new Set(['event_cause']);
+const FUNCTION_FORWARD_TYPES = new Set(['event_cause', 'function_call']);
 const EFFECT_FORWARD_TYPES = new Set(['effect_target']);
 const EVENT_PREREQUISITE_TYPES = new Set(['event_input', 'event_condition']);
 
