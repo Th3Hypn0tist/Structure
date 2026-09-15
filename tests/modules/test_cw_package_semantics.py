@@ -27,7 +27,7 @@ class CWPackageSemanticGateTests(unittest.TestCase):
             if prop.get("property_type_ref") == "link"
         )
         link["value"]["child_ref"] = "#ABS:DOES_NOT_EXIST"
-        with self.assertRaisesRegex(CWPackageSemanticError, "child_ref does not resolve"):
+        with self.assertRaisesRegex(CWPackageSemanticError, "child_ref.*does not resolve"):
             validate_package_semantics(candidate, dr)
 
     def test_ruleset_property_type_mismatch_is_rejected(self):
@@ -56,7 +56,7 @@ class CWPackageSemanticGateTests(unittest.TestCase):
         with self.assertRaisesRegex(CWPackageSemanticError, "member_refs.*does not resolve"):
             validate_package_semantics(candidate, dr)
 
-    def test_function_interface_refs_are_package_global_property_refs(self):
+    def test_function_interface_refs_are_owner_local_property_ids(self):
         document, dr = self.resolved()
         candidate = copy.deepcopy(document)
         function = next(
@@ -66,7 +66,36 @@ class CWPackageSemanticGateTests(unittest.TestCase):
             if prop.get("property_type_ref") == "function"
         )
         function["value"]["input_refs"] = ["DOES_NOT_EXIST"]
-        with self.assertRaisesRegex(CWPackageSemanticError, "input_refs.*does not resolve"):
+        with self.assertRaisesRegex(CWPackageSemanticError, "input_refs.*does not resolve inside Entity"):
+            validate_package_semantics(candidate, dr)
+
+    def test_function_interface_rejects_structured_cross_entity_property_address(self):
+        document, dr = self.resolved()
+        candidate = copy.deepcopy(document)
+        function = next(
+            prop
+            for entity in candidate["entities"]
+            for prop in entity.get("properties", [])
+            if prop.get("property_type_ref") == "function"
+        )
+        function["value"]["input_refs"] = [{
+            "entity_ref": "#FILE:content",
+            "property_ref": "DATA_CONTENT_COLLECTION",
+        }]
+        with self.assertRaisesRegex(CWPackageSemanticError, "must be a local Property id"):
+            validate_package_semantics(candidate, dr)
+
+    def test_cross_entity_link_property_endpoint_requires_structured_address(self):
+        document, dr = self.resolved()
+        candidate = copy.deepcopy(document)
+        renderer = next(entity for entity in candidate["entities"] if entity.get("id") == "#FILE:renderer")
+        link = next(
+            prop for prop in renderer["properties"]
+            if prop.get("id") == "LINK_RENDER_REQUEST_INPUT"
+        )
+        # DATA_PAGE_REQUEST belongs to #FILE:index. A bare id must not trigger a Model-wide lookup.
+        link["value"]["parent_ref"] = "DATA_PAGE_REQUEST"
+        with self.assertRaisesRegex(CWPackageSemanticError, "resolves neither owner-local Property nor Entity"):
             validate_package_semantics(candidate, dr)
 
 
