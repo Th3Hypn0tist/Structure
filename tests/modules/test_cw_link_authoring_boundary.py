@@ -20,14 +20,31 @@ class CWLinkAuthoringBoundaryTests(unittest.TestCase):
         self.assertNotIn("assertWorkspace", gesture)
         self.assertNotIn("workspace.", gesture)
 
+    def test_gesture_exposes_entity_and_property_surfaces(self):
+        gesture = source("cw_link_gesture.js")
+        self.assertIn("entityTarget", gesture)
+        self.assertIn("propertyTarget", gesture)
+        self.assertIn("node.event_surfaces", gesture)
+        self.assertIn("node.property_surfaces", gesture)
+        self.assertIn("node.function_surfaces", gesture)
+
+    def test_property_endpoint_serialization_is_owner_scoped(self):
+        gesture = source("cw_link_gesture.js")
+        body = gesture.split("function canonicalEndpoint(target)", 1)[1].split("function endpointLabel", 1)[0]
+        self.assertIn("target.owner_entity_ref === gesture.owner_entity_ref", body)
+        self.assertIn("return target.property_id", body)
+        self.assertIn("entity_ref: target.owner_entity_ref", body)
+        self.assertIn("property_ref: target.property_id", body)
+        self.assertNotIn("property_index", body)
+
     def test_dependency_visual_endpoints_map_back_to_canonical_roles(self):
         gesture = source("cw_link_gesture.js")
         body = gesture.split("function canonicalEndpoints()", 1)[1].split("async function commitLink", 1)[0]
         self.assertIn("gesture.rule.link_type_ref === 'dependency'", body)
-        self.assertIn("parent_ref: visualTarget", body)
-        self.assertIn("child_ref: visualSource", body)
-        self.assertIn("parent_ref: visualSource", body)
-        self.assertIn("child_ref: visualTarget", body)
+        self.assertIn("parent_ref: target", body)
+        self.assertIn("child_ref: source", body)
+        self.assertIn("parent_ref: source", body)
+        self.assertIn("child_ref: target", body)
 
     def test_link_authoring_uses_package_ruleset_then_direct_sockets(self):
         authoring = source("cw_authoring.js")
