@@ -9,6 +9,7 @@ import urllib.parse
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from server.cw_batch import create_properties_batch
 from server.cw_editor import CWEditorStore
 from server.start_templates import StartTemplateLibrary
 from server.test_runner import run_startup_suite
@@ -208,6 +209,14 @@ class Handler(BaseHTTPRequestHandler):
                     source_id=payload.get("source_id"),
                     owner_entity_ref=payload.get("owner_entity_ref"),
                     property=payload.get("property"),
+                )
+                return self._json({"ok": True, **result})
+            if path == "/api/cw/property/batch-create":
+                payload = self._body()
+                result = create_properties_batch(
+                    CW_EDITOR,
+                    source_id=payload.get("source_id"),
+                    operations=payload.get("operations"),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/property/delete":
