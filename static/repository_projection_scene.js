@@ -1,6 +1,7 @@
 // Explicit hierarchy layout/navigation over one canonical CW model.
 // StructureTree and members hierarchies are derived views; canonical Links remain overlays.
 import { ProjectionLanguage } from './projection_language.js';
+import { relationRuntimeKey } from './cw_runtime_keys.js';
 
 const DEFAULT_HIERARCHY_LEVEL_COUNT = 8;
 
@@ -19,7 +20,7 @@ function hierarchyDefinitions(model) {
     hierarchy_id: item.hierarchy_id,
     label: item.label || item.hierarchy_id,
     kind: item.kind || null,
-    members_property_ref: item.members_property_ref || null,
+    members_property_id: item.members_property_id || null,
     owner_entity_ref: item.owner_entity_ref || null,
     authority: item.authority || null,
     default: Boolean(item.default),
@@ -300,28 +301,28 @@ function activeHierarchyLinks(model, nodes) {
 }
 
 function canonicalRelationOverlayLinks(model, nodes) {
-  const endpointOwner = new Map();
+  const projectionByEntity = new Map();
   for (const node of nodes) {
-    const ownerRef = node.canonical_ref || node.identity_ref || node.canonical_binding_ref || null;
-    if (!ownerRef) continue;
-    endpointOwner.set(ownerRef, node.projection_id);
-    for (const propertyRef of node.cw_property_refs || []) {
-      if (typeof propertyRef === 'string' && propertyRef) endpointOwner.set(propertyRef, node.projection_id);
+    if (typeof node.canonical_ref === 'string' && node.canonical_ref) {
+      projectionByEntity.set(node.canonical_ref, node.projection_id);
     }
   }
   const overlays = [];
   for (const record of model.canonical_relation_records || []) {
-    const sourceProjectionId = endpointOwner.get(record.parent_ref);
-    const targetProjectionId = endpointOwner.get(record.child_ref);
+    const sourceProjectionId = projectionByEntity.get(record.parent_endpoint?.entity_ref);
+    const targetProjectionId = projectionByEntity.get(record.child_endpoint?.entity_ref);
     if (!sourceProjectionId || !targetProjectionId) continue;
+    const runtimeKey = relationRuntimeKey(record);
     overlays.push({
-      projection_id: `canonical-link:${record.property_id}`,
+      projection_id: `canonical-link:${runtimeKey}`,
       source_id: model.source_id,
       source_projection_id: sourceProjectionId,
       target_projection_id: targetProjectionId,
       link_kind: record.link_type_ref,
       ruleset_ref: record.ruleset_ref || null,
-      canonical_property_ref: record.property_id,
+      relation_runtime_key: runtimeKey,
+      relation_owner_entity_ref: record.property_owner_entity_ref,
+      relation_property_id: record.property_id,
       canonical_relation: true,
       semantic_status: record.semantic_status || 'canonical',
       authority: 'canonical',
@@ -351,7 +352,7 @@ function buildScene(model, groupOffset = 0) {
     source_id: model.source_id,
     active_hierarchy_id: hierarchy.hierarchy_id,
     hierarchy_kind: hierarchy.kind || null,
-    hierarchy_relation_type_ref: hierarchy.members_property_ref || null,
+    hierarchy_property_id: hierarchy.members_property_id || null,
     hierarchy_view: model.hierarchy_view || null,
     nodes,
     links,
