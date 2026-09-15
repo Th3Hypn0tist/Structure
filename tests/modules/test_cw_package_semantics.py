@@ -93,9 +93,30 @@ class CWPackageSemanticGateTests(unittest.TestCase):
             prop for prop in renderer["properties"]
             if prop.get("id") == "LINK_RENDER_REQUEST_INPUT"
         )
-        # DATA_PAGE_REQUEST belongs to #FILE:index. A bare id must not trigger a Model-wide lookup.
         link["value"]["parent_ref"] = "DATA_PAGE_REQUEST"
-        with self.assertRaisesRegex(CWPackageSemanticError, "resolves neither owner-local Property nor Entity"):
+        with self.assertRaisesRegex(CWPackageSemanticError, "does not resolve as local Property"):
+            validate_package_semantics(candidate, dr)
+
+    def test_event_condition_accepts_owner_local_link_property_data_surface(self):
+        document, dr = self.resolved()
+        renderer = next(entity for entity in document["entities"] if entity.get("id") == "#FILE:renderer")
+        link = next(
+            prop for prop in renderer["properties"]
+            if prop.get("id") == "LINK_COMPOSE_STYLE_READY"
+        )
+        self.assertEqual(link["value"]["parent_ref"], "LINK_RENDER_STYLE_INPUT")
+        validate_package_semantics(document, dr)
+
+    def test_event_condition_rejects_entity_as_condition_surface(self):
+        document, dr = self.resolved()
+        candidate = copy.deepcopy(document)
+        renderer = next(entity for entity in candidate["entities"] if entity.get("id") == "#FILE:renderer")
+        link = next(
+            prop for prop in renderer["properties"]
+            if prop.get("id") == "LINK_COMPOSE_STYLE_READY"
+        )
+        link["value"]["parent_ref"] = "#FILE:style"
+        with self.assertRaisesRegex(CWPackageSemanticError, "parent_ref must resolve to condition Property surface"):
             validate_package_semantics(candidate, dr)
 
 
