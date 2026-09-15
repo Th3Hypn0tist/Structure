@@ -124,7 +124,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "service": "Structure", "version": WORKSPACE_VERSION})
             if path == "/api/workspace":
                 return self._json({"ok": True, "workspace": STORE.load()})
-            if path == "/api/starting-scene":
+            if path == "/api/workspace/new":
                 return self._json({"ok": True, "workspace": STORE._validate(starting_workspace())})
             if path == "/api/start-templates":
                 return self._json({"ok": True, "templates": START_TEMPLATES.list()})
