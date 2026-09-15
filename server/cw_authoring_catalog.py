@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from typing import Any
 
 from server.cw_package_reader import read_cw_input
@@ -22,8 +23,12 @@ def _rules(records: Any) -> list[dict[str, Any]]:
             "id": rule_id,
             "property_type_ref": property_type_ref,
             "link_type_ref": item.get("link_type_ref") if isinstance(item.get("link_type_ref"), str) else None,
+            "parent_role": item.get("parent_role") if isinstance(item.get("parent_role"), str) else None,
+            "child_role": item.get("child_role") if isinstance(item.get("child_role"), str) else None,
+            "direction": item.get("direction") if isinstance(item.get("direction"), str) else None,
             "required_fields": list(item.get("required_fields", [])) if isinstance(item.get("required_fields"), list) else [],
             "optional_fields": list(item.get("optional_fields", [])) if isinstance(item.get("optional_fields"), list) else [],
+            "constraints": copy.deepcopy(item.get("constraints", [])) if isinstance(item.get("constraints"), list) else [],
         })
     return sorted(result, key=lambda item: item["id"].lower())
 
@@ -34,6 +39,8 @@ def build_authoring_catalog(files: Any) -> dict[str, Any]:
     Property ids are local to their owner Entity. Catalog records therefore
     always carry owner_entity_ref + property_id as separate fields. Agreed local
     ids may be repeated across Entities and may be used by projections as roles.
+    Link endpoint roles and directions are copied from the package-local DR so the
+    browser does not maintain a parallel Link semantics registry.
     """
     resolved = read_cw_input(files)
     package = resolved["package"]
