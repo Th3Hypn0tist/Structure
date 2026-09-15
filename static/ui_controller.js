@@ -39,8 +39,8 @@ function syncSettings() {
   for (const id of ['gridToggle', 'snapToggle']) $(`#${id}`).closest('.view-toggle').classList.toggle('active', $(`#${id}`).checked);
 }
 function syncProjectionUi() { maybeService('projection', 'renderControls'); }
-async function loadStartingScene() {
-  state.workspace = (await fetchJson('/api/starting-scene')).workspace;
+async function loadBlankWorkspace() {
+  state.workspace = (await fetchJson('/api/workspace/new')).workspace;
   assertWorkspace();
   clearSelection();
   state.selectedProjectionIds.clear();
@@ -117,7 +117,7 @@ export {
   syncCatalog,
   syncSettings,
   syncProjectionUi,
-  loadStartingScene,
+  loadBlankWorkspace,
   saveWorkspace,
   loadWorkspace,
   reportUiError,
