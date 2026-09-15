@@ -223,7 +223,8 @@ class Handler(BaseHTTPRequestHandler):
                 payload = self._body()
                 result = CW_EDITOR.delete_property(
                     source_id=payload.get("source_id"),
-                    property_ref=payload.get("property_ref"),
+                    owner_entity_ref=payload.get("owner_entity_ref"),
+                    property_id=payload.get("property_id"),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/export":
