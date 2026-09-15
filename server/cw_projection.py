@@ -42,9 +42,39 @@ def _readable_types(package: dict[str, Any], entity: dict[str, Any]) -> set[str]
     return set(node_type.get("effective_reads", []))
 
 
+def _property_endpoint(value: Any) -> tuple[str, str] | None:
+    if not isinstance(value, dict):
+        return None
+    entity_ref = value.get("entity_ref")
+    property_ref = value.get("property_ref")
+    if not isinstance(entity_ref, str) or not entity_ref:
+        return None
+    if not isinstance(property_ref, str) or not property_ref:
+        return None
+    return entity_ref, property_ref
+
+
+def _endpoint_record(value: Any) -> dict[str, Any] | None:
+    if isinstance(value, str) and value:
+        return {
+            "kind": "entity",
+            "entity_ref": value,
+            "property_id": None,
+        }
+    address = _property_endpoint(value)
+    if address is None:
+        return None
+    return {
+        "kind": "property",
+        "entity_ref": address[0],
+        "property_id": address[1],
+    }
+
+
 def _function_surfaces(entity: dict[str, Any], readable_types: set[str]) -> list[dict[str, Any]]:
     if "function" not in readable_types:
         return []
+    owner_ref = entity.get("id")
     surfaces: list[dict[str, Any]] = []
     for prop in entity.get("properties", []):
         if not isinstance(prop, dict) or prop.get("property_type_ref") != "function":
@@ -56,7 +86,9 @@ def _function_surfaces(entity: dict[str, Any], readable_types: set[str]) -> list
         if not isinstance(qualified_name, str) or not qualified_name:
             continue
         span = details.get("span") if isinstance(details.get("span"), dict) else {}
-        function_ref = prop.get("id")
+        property_id = prop.get("id")
+        if not isinstance(property_id, str) or not property_id:
+            continue
         surfaces.append({
             "label": f"{qualified_name}()",
             "name": name or qualified_name.rsplit(".", 1)[-1],
@@ -66,11 +98,10 @@ def _function_surfaces(entity: dict[str, Any], readable_types: set[str]) -> list
             "evidence_kind": "canonical_cw_function_property",
             "semantic_status": "canonical",
             "canonical": True,
-            "function_property_ref": function_ref,
-            "function_ref": function_ref,
-            "owner_entity_ref": entity.get("id"),
-            "input_refs": copy.deepcopy(value.get("input_refs", [])),
-            "output_refs": copy.deepcopy(value.get("output_refs", [])),
+            "function_property_id": property_id,
+            "owner_entity_ref": owner_ref,
+            "input_ids": copy.deepcopy(value.get("input_refs", [])),
+            "output_ids": copy.deepcopy(value.get("output_refs", [])),
             "parameters": copy.deepcopy(details.get("parameters", [])),
             "returns_annotation": details.get("returns_annotation"),
             "async": bool(details.get("async")),
@@ -79,12 +110,13 @@ def _function_surfaces(entity: dict[str, Any], readable_types: set[str]) -> list
             "decomposition_state": details.get("decomposition_state"),
             "logic_primitives": copy.deepcopy(value.get("logic", details.get("logic", {}))),
         })
-    return sorted(surfaces, key=lambda item: str(item["function_property_ref"]).lower())
+    return sorted(surfaces, key=lambda item: item["function_property_id"].lower())
 
 
 def _event_surfaces(entity: dict[str, Any], readable_types: set[str]) -> list[dict[str, Any]]:
     if "event" not in readable_types:
         return []
+    owner_ref = entity.get("id")
     properties = [prop for prop in entity.get("properties", []) if isinstance(prop, dict)]
     handlers_by_event: dict[str, list[str]] = {}
     for prop in properties:
@@ -93,34 +125,36 @@ def _event_surfaces(entity: dict[str, Any], readable_types: set[str]) -> list[di
         value = prop.get("value") if isinstance(prop.get("value"), dict) else {}
         if value.get("link_type_ref") != "event_handler":
             continue
-        parent_ref = value.get("parent_ref")
-        child_ref = value.get("child_ref")
-        if isinstance(parent_ref, str) and isinstance(child_ref, str):
-            handlers_by_event.setdefault(parent_ref, []).append(child_ref)
+        parent = _property_endpoint(value.get("parent_ref"))
+        child = _property_endpoint(value.get("child_ref"))
+        if parent is None or child is None:
+            continue
+        if parent[0] == owner_ref and child[0] == owner_ref:
+            handlers_by_event.setdefault(parent[1], []).append(child[1])
 
     surfaces: list[dict[str, Any]] = []
     for prop in properties:
         if prop.get("property_type_ref") != "event":
             continue
-        event_ref = prop.get("id")
+        property_id = prop.get("id")
         value = prop.get("value") if isinstance(prop.get("value"), dict) else {}
-        if not isinstance(event_ref, str):
+        if not isinstance(property_id, str):
             continue
         details = value.get("properties") if isinstance(value.get("properties"), dict) else {}
-        handler_refs = sorted(set(handlers_by_event.get(event_ref, [])))
+        handler_ids = sorted(set(handlers_by_event.get(property_id, [])))
         surfaces.append({
-            "event_property_ref": event_ref,
+            "event_property_id": property_id,
             "event_type_ref": value.get("event_type_ref"),
-            "owner_entity_ref": entity.get("id"),
-            "handler_function_refs": handler_refs,
-            "target_function_ref": handler_refs[0] if len(handler_refs) == 1 else None,
+            "owner_entity_ref": owner_ref,
+            "handler_function_ids": handler_ids,
+            "target_function_id": handler_ids[0] if len(handler_ids) == 1 else None,
             "trigger_rule_ref": details.get("trigger_rule_ref"),
-            "label": details.get("target_function_qualified_name") or value.get("event_type_ref") or event_ref,
+            "label": details.get("target_function_qualified_name") or value.get("event_type_ref") or property_id,
             "evidence_kind": "canonical_cw_event",
             "semantic_status": "canonical",
             "canonical": True,
         })
-    return sorted(surfaces, key=lambda item: item["event_property_ref"].lower())
+    return sorted(surfaces, key=lambda item: item["event_property_id"].lower())
 
 
 def _canonical_relation_records(cw: dict[str, Any]) -> list[dict[str, Any]]:
@@ -129,15 +163,21 @@ def _canonical_relation_records(cw: dict[str, Any]) -> list[dict[str, Any]]:
         if not isinstance(entity, dict):
             continue
         owner_ref = entity.get("id")
+        if not isinstance(owner_ref, str) or not owner_ref:
+            continue
         for prop in entity.get("properties", []):
             if not isinstance(prop, dict) or prop.get("property_type_ref") != "link":
                 continue
             value = prop.get("value") if isinstance(prop.get("value"), dict) else {}
             property_id = prop.get("id")
             link_type_ref = value.get("link_type_ref")
-            parent_ref = value.get("parent_ref")
-            child_ref = value.get("child_ref")
-            if not all(isinstance(item, str) and item for item in (property_id, link_type_ref, parent_ref, child_ref)):
+            parent_endpoint = _endpoint_record(value.get("parent_ref"))
+            child_endpoint = _endpoint_record(value.get("child_ref"))
+            if not isinstance(property_id, str) or not property_id:
+                continue
+            if not isinstance(link_type_ref, str) or not link_type_ref:
+                continue
+            if parent_endpoint is None or child_endpoint is None:
                 continue
             records.append({
                 "property_id": property_id,
@@ -145,8 +185,8 @@ def _canonical_relation_records(cw: dict[str, Any]) -> list[dict[str, Any]]:
                 "ruleset_ref": prop.get("ruleset_ref"),
                 "status": prop.get("status"),
                 "link_type_ref": link_type_ref,
-                "parent_ref": parent_ref,
-                "child_ref": child_ref,
+                "parent_endpoint": parent_endpoint,
+                "child_endpoint": child_endpoint,
                 "property_owner_entity_ref": owner_ref,
                 "semantic_status": "canonical",
                 "authority": "canonical",
@@ -157,7 +197,13 @@ def _canonical_relation_records(cw: dict[str, Any]) -> list[dict[str, Any]]:
                 "unresolved_endpoint_refs": [],
                 "origin": "CW",
             })
-    return sorted(records, key=lambda item: str(item["property_id"]).lower())
+    return sorted(
+        records,
+        key=lambda item: (
+            item["property_owner_entity_ref"].lower(),
+            item["property_id"].lower(),
+        ),
+    )
 
 
 def _family_for_entity(entity: dict[str, Any], package: dict[str, Any]) -> tuple[str, str, str] | None:
@@ -231,7 +277,7 @@ def _canonical_entity_node(source_id: str, entity: dict[str, Any], order: int, p
         "function_surfaces": surfaces,
         "function_candidates": [copy.deepcopy(surface) for surface in surfaces],
         "event_surfaces": events,
-        "cw_property_refs": [prop.get("id") for prop in entity.get("properties", []) if isinstance(prop, dict)],
+        "cw_property_ids": [prop.get("id") for prop in entity.get("properties", []) if isinstance(prop, dict)],
         "layout_slot": {"group": 0, "depth": 0, "order": order},
     }
 
@@ -261,7 +307,7 @@ def _structural_node(source_id: str, *, kind: str, structural_ref: str, label: s
         "function_surfaces": [],
         "function_candidates": [],
         "event_surfaces": [],
-        "cw_property_refs": [],
+        "cw_property_ids": [],
         "layout_slot": {"group": 0, "depth": depth, "order": order},
     }
 
@@ -291,11 +337,15 @@ def _members_hierarchies(entities: list[dict[str, Any]]) -> list[dict[str, Any]]
     result: list[dict[str, Any]] = []
     for entity in entities:
         owner_ref = entity["id"]
-        member_props = [prop for prop in entity.get("properties", []) if isinstance(prop, dict) and prop.get("property_type_ref") == "members"]
-        for position, prop in enumerate(member_props):
+        member_props = [
+            prop for prop in entity.get("properties", [])
+            if isinstance(prop, dict)
+            and prop.get("id") == "MEMBERS"
+            and prop.get("property_type_ref") == "members"
+        ]
+        for prop in member_props:
             value = prop.get("value") if isinstance(prop.get("value"), dict) else {}
             refs = value.get("member_refs") if isinstance(value.get("member_refs"), list) else []
-            hierarchy_id = owner_ref if len(member_props) == 1 else str(prop.get("id") or f"{owner_ref}:members:{position}")
             memberships = [{"member_ref": owner_ref, "parent_ref": None, "depth": 0, "order": 0}]
             memberships.extend(
                 {"member_ref": ref, "parent_ref": owner_ref, "depth": 1, "order": index}
@@ -303,13 +353,13 @@ def _members_hierarchies(entities: list[dict[str, Any]]) -> list[dict[str, Any]]
                 if isinstance(ref, str) and ref
             )
             result.append({
-                "hierarchy_id": hierarchy_id,
+                "hierarchy_id": owner_ref,
                 "label": _entity_label(entity),
                 "kind": "members",
-                "members_property_ref": prop.get("id"),
+                "members_property_id": "MEMBERS",
                 "owner_entity_ref": owner_ref,
                 "default": False,
-                "authority": "derived_from_members_property",
+                "authority": "derived_from_agreed_members_property",
                 "memberships": memberships,
             })
     return result
@@ -411,7 +461,7 @@ def build_cw_projection(files: list[dict[str, str]], source_id: str) -> dict[str
     nodes = [_canonical_entity_node(source_id, entity, index, package) for index, entity in enumerate(entities)]
     model: dict[str, Any] = {
         "kind": "cw_projection",
-        "projection_ir_version": "1.0.0",
+        "projection_ir_version": "1.1.0",
         "source_id": source_id,
         "source_label": cw.get("identity", {}).get("name") if isinstance(cw.get("identity"), dict) else source_id,
         "nodes": nodes,
@@ -429,9 +479,11 @@ def build_cw_projection(files: list[dict[str, str]], source_id: str) -> dict[str
             "source_code_ingress": False,
             "hierarchies_are_derived_views": True,
             "structure_tree_is_hierarchical_navigation": True,
-            "members_properties_define_selectable_hierarchies": True,
+            "agreed_members_property_id_defines_selectable_hierarchies": True,
             "canonical_links_are_not_hierarchies": True,
             "canonical_entity_identity_is_structure_identity": True,
+            "property_ids_are_owner_scoped": True,
+            "relation_property_endpoints_are_owner_scoped": True,
             "nodetype_reads_are_projection_not_property_whitelist": True,
         },
         "adapter": "cw-package",
