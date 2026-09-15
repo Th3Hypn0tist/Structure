@@ -1,8 +1,8 @@
 {
   "name": "Canonical Contract Format",
   "type": "canonical_contract_format",
-  "version": "2.4.3",
-  "status": "locked",
+  "version": "2.5.0",
+  "status": "unlocked",
   "position": 0,
   "purpose": "Define a representation-independent canonical semantic contract model for arbitrary domains using the minimal universal semantic core Entity + Property, with Property semantics resolved through inherited DependencyRules Rulesets.",
   "bootstrap": {
@@ -120,8 +120,8 @@
       "rule": "StructureTree or any equivalent resolved index/IR is derived and rebuildable and MUST NOT become a second canonical semantic authority."
     },
     {
-      "id": "CF_ENTITY_PROPERTY_IDS_SHARE_CANONICAL_NAMESPACE",
-      "rule": "Active Entity and Property identities share one canonical identity namespace. Every canonical Entity/Property ref MUST resolve deterministically to exactly one active target."
+      "id": "CF_ENTITY_GLOBAL_PROPERTY_OWNER_LOCAL_IDENTITY",
+      "rule": "Entity.id is canonical and model-global. Property.id is local to exactly one owning Entity.properties[] collection. Property canonical address is the ordered pair (owner Entity.id, local Property.id). Equal Property.id values in different Entities are valid."
     },
     {
       "id": "CF_LINK_IS_UNIVERSAL_DIRECTED_CONNECTION_PROPERTY",
@@ -178,6 +178,14 @@
     {
       "id": "CF_REFERENCE_RESOLUTION_DOES_NOT_IMPLY_COMPATIBILITY",
       "rule": "A deterministically resolved reference is not automatically semantically compatible with its field. Every machine-significant reference field MUST declare explicit target constraints or an explicit broad-by-design policy."
+    },
+    {
+      "id": "CF_PROPERTY_OWNERSHIP_BY_CONTAINMENT",
+      "rule": "Containment in Entity.properties[] establishes Property ownership. Property.id MUST NOT duplicate owner Entity.id merely to manufacture model-global uniqueness."
+    },
+    {
+      "id": "CF_CROSS_ENTITY_PROPERTY_ADDRESS_IS_EXPLICIT",
+      "rule": "A Property owned by another Entity MUST be addressed explicitly with {entity_ref, property_ref}. A bare Property.id MUST NEVER trigger a Model-wide Property search."
     }
   ],
   "dependency_rules": {
@@ -256,7 +264,7 @@
         "metadata",
         "prose"
       ],
-      "rule": "Property is the universal typed semantic attribute, relationship or behavior container attached to an Entity. Its ruleset_ref is resolved in the containing artifact's pinned immutable specification closure; that resolved DependencyRules Ruleset determines the required structure and meaning of value."
+      "rule": "Property is the universal typed semantic attribute, relationship or behavior container attached to an Entity. Property.id is unique only inside its owning Entity.properties[] collection; containment establishes ownership. Its ruleset_ref is resolved in the containing artifact's pinned immutable specification closure."
     }
   },
   "contract_shape": {
@@ -590,9 +598,9 @@
       "domain-specific heuristics",
       "current/latest registry fallback"
     ],
-    "identity_namespace": "single_canonical_identity_namespace",
-    "rule": "Every required reference MUST resolve deterministically in its declared resolution scope. Canonical Entity/Property refs resolve in the single canonical identity namespace. Ruleset/type/profile/format and other interpretation refs resolve inside the pinned immutable specification closure. Heuristic qualification and current/latest fallback are forbidden.",
-    "applicable_context": "Canonical identity refs resolve in the canonical identity namespace; specification-governed semantic refs resolve only inside the artifact's pinned immutable specification closure."
+    "identity_namespace": "entity_global_property_owner_local",
+    "rule": "Entity references resolve by model-global Entity.id. Bare Property ids resolve only inside an explicitly known owner Entity. Cross-Entity Property references use {entity_ref, property_ref}. Model-wide bare Property.id lookup is forbidden.",
+    "applicable_context": "Entity refs resolve in the model-global Entity namespace; Property refs resolve owner-locally or through an explicit Property address; specification-governed refs resolve only inside the pinned immutable specification closure."
   },
   "validator": {
     "required_operations": [
@@ -621,7 +629,7 @@
       "materialize_structure_tree",
       "calculate_readiness",
       "lock_eligible",
-      "validate_entity_property_identity_namespace",
+      "validate_entity_global_property_owner_local_identity",
       "resolve_link_owner_ruleset_semantics",
       "validate_event_references_as_links",
       "build_resolved_causal_graph",
@@ -632,7 +640,10 @@
       "validate_format_specification_compatibility",
       "validate_semantic_mechanism_references",
       "validate_reference_target_constraint_policy",
-      "validate_resolved_reference_compatibility"
+      "validate_resolved_reference_compatibility",
+      "validate_property_id_unique_per_owner",
+      "validate_no_model_wide_bare_property_lookup",
+      "validate_cross_entity_property_address"
     ],
     "finding_output": [
       "finding_id",
@@ -710,16 +721,26 @@
     }
   },
   "identity_model": {
-    "namespace": "single_canonical_identity_namespace",
-    "applies_to": [
-      "Entity",
-      "Property"
-    ],
+    "entity": {
+      "identity": "Entity.id",
+      "scope": "model_global",
+      "unique": "complete Model closure"
+    },
+    "property": {
+      "identity": [
+        "owner Entity.id",
+        "Property.id"
+      ],
+      "scope": "owning Entity.properties[]",
+      "same_id_across_different_entities": "valid",
+      "duplicate_id_inside_same_entity": "invalid"
+    },
     "rules": [
-      "Every active Entity id resolves to exactly one active Entity.",
-      "Every active Property id resolves to exactly one active Property.",
-      "Active Entity and Property ids MUST NOT collide.",
-      "Canonical Entity/Property references therefore resolve without heuristic qualification."
+      "Entity.id MUST be unique across the complete Model closure.",
+      "Property.id MUST be unique only inside the owning Entity.properties[] collection.",
+      "Entity.id and Property.id do not share one identity namespace.",
+      "A Property.id MAY equal an Entity.id without collision.",
+      "A bare Property.id MUST NOT escape its explicitly known owner scope."
     ]
   },
   "link_model": {
@@ -731,8 +752,8 @@
         "Entity",
         "Property"
       ],
-      "resolution": "single_canonical_identity_namespace",
-      "rule": "The applicable Link Ruleset constrains endpoint kinds and semantic roles."
+      "resolution": "Entity.id globally; Property owner-locally or by explicit {entity_ref, property_ref} address",
+      "rule": "The applicable Link Ruleset constrains endpoint kinds and semantic roles. A cross-Entity Property endpoint MUST use an explicit Property address."
     },
     "property_owner": {
       "authority": "applicable_link_ruleset",
@@ -792,7 +813,7 @@
   "core_invariants": [
     "Entity and Property are the minimal universal canonical semantic core.",
     "Entity properties[] is unbounded.",
-    "Entity and Property identities share one deterministic canonical identity namespace.",
+    "Entity identity is model-global; Property identity is owner-local and addressed canonically as owner Entity.id plus local Property.id.",
     "Every locked Property resolves an explicit Property Type and DependencyRules Ruleset.",
     "Link is the universal Property Type for directed canonical semantic connections.",
     "Link endpoints may resolve to Entity or Property identities as constrained by the applicable Link Ruleset.",
@@ -820,7 +841,7 @@
   "semantic_reference_resolution": {
     "principle": "Semantic reference meaning is determined by the containing artifact's pinned immutable specification closure.",
     "reference_classes": {
-      "canonical_identity_ref": "Entity/Property identities resolve in the artifact's canonical identity namespace.",
+      "canonical_identity_ref": "Entity identities resolve model-globally. Property identities resolve relative to an explicitly known owner Entity; cross-Entity Property addresses carry entity_ref + property_ref.",
       "local_specification_ref": "Ruleset/type/profile/format ids may be short local ids only when they resolve uniquely inside the pinned immutable specification closure.",
       "external_interpretation_ref": "Any interpretation dependency outside the pinned artifact must itself have immutable resolution.",
       "runtime_or_domain_ref": "External runtime/domain references are governed by their own contracts and are not automatically interpretation provenance."
@@ -915,5 +936,22 @@
       "resolved_but_incompatible_target": "INVALID_MODEL",
       "missing_reference_constraint_policy_in_specification": "INVALID_SPECIFICATION"
     }
+  },
+  "property_address_model": {
+    "identity": [
+      "owner_entity_ref",
+      "property_id"
+    ],
+    "canonical_storage": {
+      "owner_entity_ref": "implicit from Entity.properties[] containment",
+      "property_id": "Property.id"
+    },
+    "local_reference": "bare Property.id only when field semantics explicitly define owner-local resolution",
+    "cross_entity_address": {
+      "entity_ref": "canonical Entity.id",
+      "property_ref": "Property.id local to that Entity"
+    },
+    "synthetic_compound_id_forbidden": true,
+    "model_wide_property_id_scan_forbidden": true
   }
 }
