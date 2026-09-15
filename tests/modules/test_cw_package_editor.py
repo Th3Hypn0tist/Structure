@@ -40,25 +40,41 @@ class StructureCWPackageEditorTests(unittest.TestCase):
         verify_entity_version(entity)
         self.assertEqual(result["projection"]["adapter"], "cw-package")
 
-    def test_package_property_mutation_resolves_package_global_owner(self):
-        _, entity_ref, _, property_ref = self._target()
+    def test_package_property_mutation_requires_owner_plus_local_property_id(self):
+        _, entity_ref, _, property_id = self._target()
         store = CWEditorStore()
         store.project(package_upload(), source_id="package-dogfood")
 
         store.mutate(
             source_id="package-dogfood",
             mutations=[{
-                "target_ref": property_ref,
+                "entity_ref": entity_ref,
+                "property_id": property_id,
                 "op": "set",
                 "path": ["value", "properties", "structure_test_marker"],
                 "value": True,
             }],
         )
         entity = store.entity(source_id="package-dogfood", entity_ref=entity_ref)
-        prop = next(item for item in entity["properties"] if item.get("id") == property_ref)
+        prop = next(item for item in entity["properties"] if item.get("id") == property_id)
 
         self.assertTrue(prop["value"]["properties"]["structure_test_marker"])
         verify_entity_version(entity)
+
+    def test_property_mutation_without_owner_is_rejected(self):
+        _, _, _, property_id = self._target()
+        store = CWEditorStore()
+        store.project(package_upload(), source_id="package-dogfood")
+        with self.assertRaisesRegex(CWEditorError, "entity_ref is required"):
+            store.mutate(
+                source_id="package-dogfood",
+                mutations=[{
+                    "property_id": property_id,
+                    "op": "set",
+                    "path": ["value", "properties", "illegal_global_lookup"],
+                    "value": True,
+                }],
+            )
 
     def test_entity_create_and_delete_mutate_package_closure_transactionally(self):
         store = CWEditorStore()
@@ -92,12 +108,12 @@ class StructureCWPackageEditorTests(unittest.TestCase):
         _, entity_ref, _, _ = self._target()
         store = CWEditorStore()
         store.project(package_upload(), source_id="package-dogfood")
-        property_ref = "STRUCTURE_TEST_DATA"
+        property_id = "STRUCTURE_TEST_DATA"
         created = store.create_property(
             source_id="package-dogfood",
             owner_entity_ref=entity_ref,
             property={
-                "id": property_ref,
+                "id": property_id,
                 "property_type_ref": "data",
                 "ruleset_ref": "RULESET_DATA",
                 "status": "unlocked",
@@ -108,15 +124,20 @@ class StructureCWPackageEditorTests(unittest.TestCase):
                 },
             },
         )
-        self.assertEqual(created["property"]["id"], property_ref)
+        self.assertEqual(created["property"]["id"], property_id)
         entity = store.entity(source_id="package-dogfood", entity_ref=entity_ref)
-        self.assertTrue(any(item.get("id") == property_ref for item in entity["properties"]))
+        self.assertTrue(any(item.get("id") == property_id for item in entity["properties"]))
         verify_entity_version(entity)
 
-        deleted = store.delete_property(source_id="package-dogfood", property_ref=property_ref)
-        self.assertEqual(deleted["deleted_property_ref"], property_ref)
+        deleted = store.delete_property(
+            source_id="package-dogfood",
+            owner_entity_ref=entity_ref,
+            property_id=property_id,
+        )
+        self.assertEqual(deleted["owner_entity_ref"], entity_ref)
+        self.assertEqual(deleted["deleted_property_id"], property_id)
         entity = store.entity(source_id="package-dogfood", entity_ref=entity_ref)
-        self.assertFalse(any(item.get("id") == property_ref for item in entity["properties"]))
+        self.assertFalse(any(item.get("id") == property_id for item in entity["properties"]))
         verify_entity_version(entity)
 
     def test_delete_referenced_entity_is_rejected_and_previous_source_survives(self):
