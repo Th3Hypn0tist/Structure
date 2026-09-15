@@ -98,8 +98,8 @@ class StructureCWPackageReaderTests(unittest.TestCase):
                 prop["id"] for prop in entity.get("properties", [])
                 if prop.get("property_type_ref") not in readable
             }
-            self.assertEqual({item["property_ref"] for item in node["property_surfaces"]}, expected_visible)
-            self.assertEqual(set(node["unread_property_refs"]), expected_unread)
+            self.assertEqual({item["property_id"] for item in node["property_surfaces"]}, expected_visible)
+            self.assertEqual(set(node["unread_property_ids"]), expected_unread)
 
     def test_asset_payload_must_exist_at_canonical_asset_ref(self):
         files = package_upload()
@@ -133,7 +133,7 @@ class StructureCWPackageReaderTests(unittest.TestCase):
         with self.assertRaisesRegex(CWPackageError, "outside manifest closure"):
             read_cw_package_files(files)
 
-    def test_duplicate_package_global_property_identity_is_rejected(self):
+    def test_same_property_id_in_different_entities_is_valid(self):
         files = copy.deepcopy(package_upload())
         property_files = []
         for item in files:
@@ -143,11 +143,28 @@ class StructureCWPackageReaderTests(unittest.TestCase):
             if isinstance(document, dict) and document.get("properties"):
                 property_files.append((item, document))
         self.assertGreaterEqual(len(property_files), 2)
-        first_ref = property_files[0][1]["properties"][0]["id"]
+        shared_local_id = property_files[0][1]["properties"][0]["id"]
         target, document = property_files[1]
-        document["properties"][0]["id"] = first_ref
+        document["properties"][0]["id"] = shared_local_id
         target["content"] = _json(document)
-        with self.assertRaisesRegex(ValueError, "duplicate canonical identity"):
+        package = read_cw_package_files(files)
+        owners = [
+            owner_ref for owner_ref, local in package["properties_by_entity"].items()
+            if shared_local_id in local
+        ]
+        self.assertGreaterEqual(len(owners), 2)
+
+    def test_duplicate_property_id_inside_same_entity_is_rejected(self):
+        files = copy.deepcopy(package_upload())
+        target = next(
+            item for item in files
+            if "content" in item and item["path"].endswith("/Model/FILE/renderer.cw")
+        )
+        document = json.loads(target["content"])
+        self.assertGreaterEqual(len(document["properties"]), 2)
+        document["properties"][1]["id"] = document["properties"][0]["id"]
+        target["content"] = _json(document)
+        with self.assertRaisesRegex(ValueError, "duplicate Property id|duplicate canonical"):
             read_cw_package_files(files)
 
 
