@@ -347,7 +347,6 @@ def _validate_assets(
     if not isinstance(asset_model, dict):
         raise CWPackageError("CW.asset_model must be an object")
     asset_root_ref = _normalize_relative_ref(asset_model.get("root"), "CW.asset_model.root")
-    asset_root = _join(package_root, asset_root_ref)
     file_types = _asset_file_type_index(dr)
 
     for entity_ref, entity in entity_index.items():
@@ -441,8 +440,7 @@ def read_cw_package_files(files: Any) -> dict[str, Any]:
         )
 
     entity_index: dict[str, dict[str, Any]] = {}
-    property_index: dict[str, dict[str, Any]] = {}
-    property_owner: dict[str, str] = {}
+    properties_by_entity: dict[str, dict[str, dict[str, Any]]] = {}
     entity_nodetypes: dict[str, str] = {}
     entity_family_refs: dict[str, str] = {}
     for entity in document.get("entities", []):
@@ -459,10 +457,16 @@ def read_cw_package_files(files: Any) -> dict[str, Any]:
         entity_index[entity_ref] = entity
         entity_nodetypes[entity_ref] = entity_type_ref
         entity_family_refs[entity_ref] = family_ref
+
+        local_properties: dict[str, dict[str, Any]] = {}
         for prop in entity.get("properties", []):
-            prop_ref = prop["id"]
-            property_index[prop_ref] = prop
-            property_owner[prop_ref] = entity_ref
+            prop_id = prop.get("id") if isinstance(prop, dict) else None
+            if not isinstance(prop_id, str) or not prop_id:
+                raise CWPackageError(f"Entity {entity_ref} contains Property without non-empty id")
+            if prop_id in local_properties:
+                raise CWPackageError(f"duplicate Property id in Entity {entity_ref}: {prop_id}")
+            local_properties[prop_id] = prop
+        properties_by_entity[entity_ref] = local_properties
 
     _validate_assets(
         uploaded,
@@ -488,8 +492,7 @@ def read_cw_package_files(files: Any) -> dict[str, Any]:
         "families": families,
         "nodetypes": nodetypes,
         "entity_index": entity_index,
-        "property_index": property_index,
-        "property_owner": property_owner,
+        "properties_by_entity": properties_by_entity,
         "entity_nodetypes": entity_nodetypes,
         "entity_family_refs": entity_family_refs,
     }
