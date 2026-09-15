@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import unittest
 
+from CIC.cw import CWValidationError, validate_cw
 from CIC.cw_version import verify_entity_version
 from server.cw_batch import create_properties_batch
 from server.cw_editor import CWEditorError, CWEditorStore
@@ -39,20 +40,43 @@ class StructureCWEditorTests(unittest.TestCase):
     def test_property_target_mutates_inside_owner_entity(self):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
-        ref, property_ref = self._target()
+        entity_ref, property_id = self._target()
         store.mutate(
             source_id="dogfood",
             mutations=[{
-                "target_ref": property_ref,
+                "entity_ref": entity_ref,
+                "property_id": property_id,
                 "op": "set",
                 "path": ["value", "properties", "structure_test_marker"],
                 "value": True,
             }],
         )
-        after = store.entity(source_id="dogfood", entity_ref=ref)
-        changed = next(prop for prop in after["properties"] if prop.get("id") == property_ref)
+        after = store.entity(source_id="dogfood", entity_ref=entity_ref)
+        changed = next(prop for prop in after["properties"] if prop.get("id") == property_id)
         self.assertTrue(changed["value"]["properties"]["structure_test_marker"])
         verify_entity_version(after)
+
+    def test_same_property_id_is_valid_in_different_entities(self):
+        document = {
+            "format": {"contract_format": "CANONICAL_CONTRACT", "format_version": "test"},
+            "identity": {"id": "OWNER_SCOPED_PROPERTY_TEST"},
+            "entities": [
+                {"id": "#FILE:a", "properties": [{"id": "MEMBERS"}]},
+                {"id": "#FILE:b", "properties": [{"id": "MEMBERS"}]},
+            ],
+        }
+        self.assertIs(validate_cw(document), document)
+
+    def test_duplicate_property_id_is_invalid_inside_one_entity(self):
+        document = {
+            "format": {"contract_format": "CANONICAL_CONTRACT", "format_version": "test"},
+            "identity": {"id": "OWNER_SCOPED_PROPERTY_TEST"},
+            "entities": [
+                {"id": "#FILE:a", "properties": [{"id": "MEMBERS"}, {"id": "MEMBERS"}]},
+            ],
+        }
+        with self.assertRaisesRegex(CWValidationError, "duplicate Property id in Entity #FILE:a: MEMBERS"):
+            validate_cw(document)
 
     def test_binary_asset_payloads_survive_transactional_mutation_unchanged(self):
         files = self._package_upload()
@@ -77,18 +101,18 @@ class StructureCWEditorTests(unittest.TestCase):
         self.assertEqual(actual_assets, expected_assets)
         self.assertTrue(all("content" not in item for item in accepted if "content_base64" in item))
 
-    def test_atomic_dependency_batch_keeps_each_dependent_as_property_owner(self):
+    def test_atomic_dependency_batch_allows_same_local_link_id_in_each_dependent(self):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
 
         provider = "#FILE:renderer"
         dependents = ("#FILE:content", "#FILE:style")
-        operations = []
-        for index, dependent in enumerate(dependents, start=1):
-            operations.append({
+        property_id = "LINK_RENDERER_DEPENDENCY"
+        operations = [
+            {
                 "owner_entity_ref": dependent,
                 "property": {
-                    "id": f"LINK_BATCH_DEPENDENCY_{index}",
+                    "id": property_id,
                     "property_type_ref": "link",
                     "ruleset_ref": "RULESET_LINK_DEPENDENCY",
                     "status": "unlocked",
@@ -99,17 +123,50 @@ class StructureCWEditorTests(unittest.TestCase):
                         "properties": {},
                     },
                 },
-            })
+            }
+            for dependent in dependents
+        ]
 
         result = create_properties_batch(store, source_id="dogfood", operations=operations)
-        self.assertEqual(result["created_property_refs"], ["LINK_BATCH_DEPENDENCY_1", "LINK_BATCH_DEPENDENCY_2"])
+        self.assertEqual(
+            result["created_properties"],
+            [
+                {"owner_entity_ref": "#FILE:content", "property_id": property_id},
+                {"owner_entity_ref": "#FILE:style", "property_id": property_id},
+            ],
+        )
 
-        for index, dependent in enumerate(dependents, start=1):
+        for dependent in dependents:
             entity = store.entity(source_id="dogfood", entity_ref=dependent)
-            prop = next(item for item in entity["properties"] if item.get("id") == f"LINK_BATCH_DEPENDENCY_{index}")
+            prop = next(item for item in entity["properties"] if item.get("id") == property_id)
             self.assertEqual(prop["value"]["parent_ref"], provider)
             self.assertEqual(prop["value"]["child_ref"], dependent)
             verify_entity_version(entity)
+
+    def test_atomic_property_batch_rejects_duplicate_local_id_inside_same_owner(self):
+        store = CWEditorStore()
+        store.project(self._package_upload(), source_id="dogfood")
+        owner = "#FILE:content"
+        before = copy.deepcopy(store.entity(source_id="dogfood", entity_ref=owner))
+        property_id = "LINK_DUPLICATE_LOCAL"
+        operation = {
+            "owner_entity_ref": owner,
+            "property": {
+                "id": property_id,
+                "property_type_ref": "link",
+                "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+                "status": "unlocked",
+                "value": {
+                    "link_type_ref": "dependency",
+                    "parent_ref": "#FILE:renderer",
+                    "child_ref": owner,
+                    "properties": {},
+                },
+            },
+        }
+        with self.assertRaisesRegex(CWEditorError, "duplicate Property id in batch owner"):
+            create_properties_batch(store, source_id="dogfood", operations=[operation, copy.deepcopy(operation)])
+        self.assertEqual(store.entity(source_id="dogfood", entity_ref=owner), before)
 
     def test_atomic_property_batch_rejects_all_when_one_owner_is_invalid(self):
         store = CWEditorStore()
@@ -125,21 +182,31 @@ class StructureCWEditorTests(unittest.TestCase):
                     {
                         "owner_entity_ref": dependent,
                         "property": {
-                            "id": "DATA_BATCH_SHOULD_ROLL_BACK",
-                            "property_type_ref": "data",
-                            "ruleset_ref": "RULESET_DATA",
+                            "id": "LINK_VALID_OWNER",
+                            "property_type_ref": "link",
+                            "ruleset_ref": "RULESET_LINK_DEPENDENCY",
                             "status": "unlocked",
-                            "value": {"data_type_ref": "test", "value": None, "schema_ref": "SCHEMA_TEST", "properties": {}},
+                            "value": {
+                                "link_type_ref": "dependency",
+                                "parent_ref": "#FILE:renderer",
+                                "child_ref": dependent,
+                                "properties": {},
+                            },
                         },
                     },
                     {
                         "owner_entity_ref": "#FILE:does-not-exist",
                         "property": {
-                            "id": "DATA_BATCH_INVALID_OWNER",
-                            "property_type_ref": "data",
-                            "ruleset_ref": "RULESET_DATA",
+                            "id": "LINK_INVALID_OWNER",
+                            "property_type_ref": "link",
+                            "ruleset_ref": "RULESET_LINK_DEPENDENCY",
                             "status": "unlocked",
-                            "value": {"data_type_ref": "test", "value": None, "schema_ref": "SCHEMA_TEST", "properties": {}},
+                            "value": {
+                                "link_type_ref": "dependency",
+                                "parent_ref": "#FILE:renderer",
+                                "child_ref": "#FILE:does-not-exist",
+                                "properties": {},
+                            },
                         },
                     },
                 ],
@@ -150,28 +217,28 @@ class StructureCWEditorTests(unittest.TestCase):
     def test_rejected_batch_keeps_previous_authoritative_source(self):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
-        ref, _ = self._target()
-        before = copy.deepcopy(store.entity(source_id="dogfood", entity_ref=ref))
+        entity_ref, _ = self._target()
+        before = copy.deepcopy(store.entity(source_id="dogfood", entity_ref=entity_ref))
         with self.assertRaises(CWEditorError):
             store.mutate(
                 source_id="dogfood",
                 mutations=[
-                    {"target_ref": ref, "op": "set", "path": ["name"], "value": "Would Be Valid"},
-                    {"target_ref": ref, "op": "set", "path": ["id"], "value": f"{ref}:illegal-rewrite"},
+                    {"entity_ref": entity_ref, "op": "set", "path": ["name"], "value": "Would Be Valid"},
+                    {"entity_ref": entity_ref, "op": "set", "path": ["id"], "value": f"{entity_ref}:illegal-rewrite"},
                 ],
             )
-        self.assertEqual(store.entity(source_id="dogfood", entity_ref=ref), before)
+        self.assertEqual(store.entity(source_id="dogfood", entity_ref=entity_ref), before)
 
-    def test_canonical_identity_is_immutable(self):
+    def test_canonical_entity_identity_is_immutable(self):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
-        ref, _ = self._target()
+        entity_ref, _ = self._target()
         with self.assertRaisesRegex(CWEditorError, "canonical identity"):
             store.mutate(
                 source_id="dogfood",
-                mutations=[{"target_ref": ref, "op": "set", "path": ["id"], "value": f"{ref}:other"}],
+                mutations=[{"entity_ref": entity_ref, "op": "set", "path": ["id"], "value": f"{entity_ref}:other"}],
             )
-        self.assertEqual(store.entity(source_id="dogfood", entity_ref=ref)["id"], ref)
+        self.assertEqual(store.entity(source_id="dogfood", entity_ref=entity_ref)["id"], entity_ref)
 
 
 if __name__ == "__main__":
