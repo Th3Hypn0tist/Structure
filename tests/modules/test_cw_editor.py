@@ -4,6 +4,7 @@ import copy
 import unittest
 
 from CIC.cw_version import verify_entity_version
+from server.cw_batch import create_properties_batch
 from server.cw_editor import CWEditorError, CWEditorStore
 from server.cw_package_reader import CWPackageError
 from cw_test_fixture import non_package_cw_upload
@@ -75,6 +76,76 @@ class StructureCWEditorTests(unittest.TestCase):
         }
         self.assertEqual(actual_assets, expected_assets)
         self.assertTrue(all("content" not in item for item in accepted if "content_base64" in item))
+
+    def test_atomic_dependency_batch_keeps_each_dependent_as_property_owner(self):
+        store = CWEditorStore()
+        store.project(self._package_upload(), source_id="dogfood")
+
+        provider = "#FILE:renderer"
+        dependents = ("#FILE:content", "#FILE:style")
+        operations = []
+        for index, dependent in enumerate(dependents, start=1):
+            operations.append({
+                "owner_entity_ref": dependent,
+                "property": {
+                    "id": f"LINK_BATCH_DEPENDENCY_{index}",
+                    "property_type_ref": "link",
+                    "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+                    "status": "unlocked",
+                    "value": {
+                        "link_type_ref": "dependency",
+                        "parent_ref": provider,
+                        "child_ref": dependent,
+                        "properties": {},
+                    },
+                },
+            })
+
+        result = create_properties_batch(store, source_id="dogfood", operations=operations)
+        self.assertEqual(result["created_property_refs"], ["LINK_BATCH_DEPENDENCY_1", "LINK_BATCH_DEPENDENCY_2"])
+
+        for index, dependent in enumerate(dependents, start=1):
+            entity = store.entity(source_id="dogfood", entity_ref=dependent)
+            prop = next(item for item in entity["properties"] if item.get("id") == f"LINK_BATCH_DEPENDENCY_{index}")
+            self.assertEqual(prop["value"]["parent_ref"], provider)
+            self.assertEqual(prop["value"]["child_ref"], dependent)
+            verify_entity_version(entity)
+
+    def test_atomic_property_batch_rejects_all_when_one_owner_is_invalid(self):
+        store = CWEditorStore()
+        store.project(self._package_upload(), source_id="dogfood")
+        dependent = "#FILE:content"
+        before = copy.deepcopy(store.entity(source_id="dogfood", entity_ref=dependent))
+
+        with self.assertRaisesRegex(CWEditorError, "owner does not resolve"):
+            create_properties_batch(
+                store,
+                source_id="dogfood",
+                operations=[
+                    {
+                        "owner_entity_ref": dependent,
+                        "property": {
+                            "id": "DATA_BATCH_SHOULD_ROLL_BACK",
+                            "property_type_ref": "data",
+                            "ruleset_ref": "RULESET_DATA",
+                            "status": "unlocked",
+                            "value": {"data_type_ref": "test", "value": None, "schema_ref": "SCHEMA_TEST", "properties": {}},
+                        },
+                    },
+                    {
+                        "owner_entity_ref": "#FILE:does-not-exist",
+                        "property": {
+                            "id": "DATA_BATCH_INVALID_OWNER",
+                            "property_type_ref": "data",
+                            "ruleset_ref": "RULESET_DATA",
+                            "status": "unlocked",
+                            "value": {"data_type_ref": "test", "value": None, "schema_ref": "SCHEMA_TEST", "properties": {}},
+                        },
+                    },
+                ],
+            )
+
+        self.assertEqual(store.entity(source_id="dogfood", entity_ref=dependent), before)
 
     def test_rejected_batch_keeps_previous_authoritative_source(self):
         store = CWEditorStore()
