@@ -73,7 +73,7 @@ class StructureCWPackageProjectionTests(unittest.TestCase):
         record = next(
             item for item in model["canonical_relation_records"]
             if item["property_owner_entity_ref"] == "#FILE:index"
-            and item["property_id"] == "LINK_PAGE_REQUEST_HANDLER"
+            and item["property_id"] == "LINK_OPEN_PAGE_HANDLER"
         )
         self.assertEqual(record["parent_endpoint"], {
             "kind": "property", "entity_ref": "#FILE:index", "property_id": "EVENT_OPEN_PAGE",
