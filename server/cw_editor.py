@@ -83,7 +83,6 @@ def _entity_artifact(
 ) -> tuple[int, dict[str, Any], dict[str, Any]]:
     resolved = read_cw_input(files)
     package = resolved["package"]
-
     manifest_path = package.get("manifest_path")
     model_root = package.get("model_root")
     if not isinstance(manifest_path, str) or not isinstance(model_root, str):
@@ -94,7 +93,6 @@ def _entity_artifact(
     shards = manifest.get("shards")
     if not isinstance(shards, list):
         raise CWEditorError("CW package Model manifest shards must be an array")
-
     matches = [item for item in shards if isinstance(item, dict) and item.get("entity_ref") == entity_ref]
     if len(matches) != 1:
         raise CWEditorError(f"CW package manifest must resolve Entity {entity_ref} exactly once; found {len(matches)}")
@@ -118,33 +116,25 @@ def _all_entities(files: list[dict[str, str]]) -> list[dict[str, Any]]:
     return [copy.deepcopy(item) for item in entities if isinstance(item, dict)]
 
 
-def _property_owner(files: list[dict[str, str]], property_ref: str) -> str | None:
-    matches: list[str] = []
-    for entity in _all_entities(files):
-        for prop in entity.get("properties", []):
-            if isinstance(prop, dict) and prop.get("id") == property_ref:
-                matches.append(entity["id"])
-    if len(matches) > 1:
-        raise CWEditorError(f"CW Property identity is not unique: {property_ref}")
-    return matches[0] if matches else None
+def _property_in_entity(entity: dict[str, Any], property_id: str) -> dict[str, Any]:
+    matches = [
+        item for item in entity.get("properties", [])
+        if isinstance(item, dict) and item.get("id") == property_id
+    ]
+    if len(matches) != 1:
+        raise CWEditorError(
+            f"CW Property {property_id} must resolve exactly once inside Entity {entity.get('id')}; found {len(matches)}"
+        )
+    return matches[0]
 
 
 def _resolve_target(
-    files: list[dict[str, str]], target_ref: str
+    files: list[dict[str, str]], *, entity_ref: str, property_id: str | None = None
 ) -> tuple[int, dict[str, Any], dict[str, Any], dict[str, Any]]:
-    entity_ids = {item["id"] for item in _all_entities(files)}
-    if target_ref in entity_ids:
-        index, document, entity = _entity_artifact(files, target_ref)
+    index, document, entity = _entity_artifact(files, entity_ref)
+    if property_id is None:
         return index, document, entity, entity
-
-    owner_ref = _property_owner(files, target_ref)
-    if owner_ref is None:
-        raise CWEditorError(f"canonical target does not resolve: {target_ref}")
-    index, document, entity = _entity_artifact(files, owner_ref)
-    matches = [item for item in entity.get("properties", []) if isinstance(item, dict) and item.get("id") == target_ref]
-    if len(matches) != 1:
-        raise CWEditorError(f"CW Property {target_ref} must resolve exactly once; found {len(matches)}")
-    return index, document, entity, matches[0]
+    return index, document, entity, _property_in_entity(entity, property_id)
 
 
 def _mutation_path(value: Any) -> tuple[str, ...]:
@@ -250,11 +240,9 @@ def _asset_payload_paths(entity: dict[str, Any], package_root: str) -> set[str]:
 class CWEditorStore:
     """Transactional editor over mounted self-contained CW packages.
 
-    Projection state stays derived/read-only. Mutations are applied to a deep
-    candidate copy, changed Entities receive a new Node version, and the entire
-    candidate must pass the same package-aware CW ingress/projection gate before
-    it replaces the accepted mounted source. Opaque Asset payloads are preserved
-    byte-for-byte as base64 package members and are never parsed by the editor.
+    Entity identity is model-global. Property identity is scoped to the owning
+    Entity, so every Property mutation/delete target must carry owner_entity_ref
+    plus property_id. No global Property lookup or fallback is permitted.
     """
 
     def __init__(self) -> None:
@@ -294,8 +282,11 @@ class CWEditorStore:
         for mutation in mutations:
             if not isinstance(mutation, dict):
                 raise CWEditorError("CW mutation records must be objects")
-            if not isinstance(mutation.get("target_ref"), str) or not mutation["target_ref"]:
-                raise CWEditorError("CW mutation target_ref is required")
+            if not isinstance(mutation.get("entity_ref"), str) or not mutation["entity_ref"]:
+                raise CWEditorError("CW mutation entity_ref is required")
+            property_id = mutation.get("property_id")
+            if property_id is not None and (not isinstance(property_id, str) or not property_id):
+                raise CWEditorError("CW mutation property_id must be a non-empty string when present")
 
         with self._lock:
             accepted = self._files_by_source.get(source_id)
@@ -304,7 +295,11 @@ class CWEditorStore:
             candidate = copy.deepcopy(accepted)
 
             for mutation in mutations:
-                index, _document, entity, target = _resolve_target(candidate, mutation["target_ref"])
+                index, _document, entity, target = _resolve_target(
+                    candidate,
+                    entity_ref=mutation["entity_ref"],
+                    property_id=mutation.get("property_id"),
+                )
                 _apply(target, mutation)
                 finalized = _serialize_entity_version(entity)
                 candidate[index]["content"] = _serialize(finalized)
@@ -320,7 +315,7 @@ class CWEditorStore:
         result = self.mutate(
             source_id=source_id,
             mutations=[{
-                "target_ref": entity_ref,
+                "entity_ref": entity_ref,
                 "op": "set",
                 "path": ["name"],
                 "value": name.strip(),
@@ -351,20 +346,23 @@ class CWEditorStore:
             raise CWEditorError("new CW Entity properties must be an array")
         draft.setdefault("status", "unlocked")
 
+        local_property_ids: set[str] = set()
+        for prop in draft["properties"]:
+            property_id = prop.get("id") if isinstance(prop, dict) else None
+            if not isinstance(property_id, str) or not property_id:
+                raise CWEditorError("new CW Entity Property requires a non-empty id")
+            if property_id in local_property_ids:
+                raise CWEditorError(f"duplicate Property id in new Entity {entity_ref}: {property_id}")
+            local_property_ids.add(property_id)
+
         with self._lock:
             accepted = self._files_by_source.get(source_id)
             if not accepted:
                 raise CWEditorError(f"CW source is not mounted: {source_id}")
             candidate = copy.deepcopy(accepted)
             package, manifest_index, manifest = _manifest_context(candidate)
-            if entity_ref in package["entity_index"] or entity_ref in package["property_index"]:
-                raise CWEditorError(f"canonical identity already exists: {entity_ref}")
-            for prop in draft["properties"]:
-                prop_ref = prop.get("id") if isinstance(prop, dict) else None
-                if not isinstance(prop_ref, str) or not prop_ref:
-                    raise CWEditorError("new CW Entity Property requires a non-empty id")
-                if prop_ref in package["entity_index"] or prop_ref in package["property_index"]:
-                    raise CWEditorError(f"canonical identity already exists: {prop_ref}")
+            if entity_ref in package["entity_index"]:
+                raise CWEditorError(f"canonical Entity identity already exists: {entity_ref}")
 
             relative_ref = _safe_model_artifact_ref(artifact_ref) if artifact_ref is not None else _default_model_artifact_ref(draft, package)
             shard_path = str(PurePosixPath(package["model_root"], relative_ref))
@@ -422,8 +420,8 @@ class CWEditorStore:
         if not isinstance(property, dict):
             raise CWEditorError("CW Property create requires a property object")
         draft = copy.deepcopy(property)
-        property_ref = draft.get("id")
-        if not isinstance(property_ref, str) or not property_ref:
+        property_id = draft.get("id")
+        if not isinstance(property_id, str) or not property_id:
             raise CWEditorError("new CW Property requires a non-empty id")
         draft.setdefault("status", "unlocked")
 
@@ -433,8 +431,10 @@ class CWEditorStore:
                 raise CWEditorError(f"CW source is not mounted: {source_id}")
             candidate = copy.deepcopy(accepted)
             package = read_cw_input(candidate)["package"]
-            if property_ref in package["entity_index"] or property_ref in package["property_index"]:
-                raise CWEditorError(f"canonical identity already exists: {property_ref}")
+            if owner_entity_ref not in package["entity_index"]:
+                raise CWEditorError(f"CW Property owner does not resolve: {owner_entity_ref}")
+            if property_id in package["properties_by_entity"].get(owner_entity_ref, {}):
+                raise CWEditorError(f"Property id already exists in Entity {owner_entity_ref}: {property_id}")
             index, _document, entity = _entity_artifact(candidate, owner_entity_ref)
             entity["properties"].append(draft)
             finalized = _serialize_entity_version(entity)
@@ -443,25 +443,29 @@ class CWEditorStore:
             projection = _project(candidate, source_id)
             self._files_by_source[source_id] = candidate
 
-        created = next(item for item in finalized["properties"] if isinstance(item, dict) and item.get("id") == property_ref)
+        created = next(item for item in finalized["properties"] if isinstance(item, dict) and item.get("id") == property_id)
         return {"entity": copy.deepcopy(finalized), "property": copy.deepcopy(created), "projection": projection}
 
-    def delete_property(self, *, source_id: str, property_ref: str) -> dict[str, Any]:
+    def delete_property(self, *, source_id: str, owner_entity_ref: str, property_id: str) -> dict[str, Any]:
         source_id = _source_key(source_id)
-        if not isinstance(property_ref, str) or not property_ref:
-            raise CWEditorError("CW Property delete requires property_ref")
+        if not isinstance(owner_entity_ref, str) or not owner_entity_ref:
+            raise CWEditorError("CW Property delete requires owner_entity_ref")
+        if not isinstance(property_id, str) or not property_id:
+            raise CWEditorError("CW Property delete requires property_id")
         with self._lock:
             accepted = self._files_by_source.get(source_id)
             if not accepted:
                 raise CWEditorError(f"CW source is not mounted: {source_id}")
             candidate = copy.deepcopy(accepted)
             package = read_cw_input(candidate)["package"]
-            owner_ref = package["property_owner"].get(property_ref)
-            prop = package["property_index"].get(property_ref)
-            if not isinstance(owner_ref, str) or not isinstance(prop, dict):
-                raise CWEditorError(f"CW Property does not resolve: {property_ref}")
-            index, _document, entity = _entity_artifact(candidate, owner_ref)
-            entity["properties"] = [item for item in entity["properties"] if not (isinstance(item, dict) and item.get("id") == property_ref)]
+            prop = package["properties_by_entity"].get(owner_entity_ref, {}).get(property_id)
+            if not isinstance(prop, dict):
+                raise CWEditorError(f"CW Property does not resolve in Entity {owner_entity_ref}: {property_id}")
+            index, _document, entity = _entity_artifact(candidate, owner_entity_ref)
+            entity["properties"] = [
+                item for item in entity["properties"]
+                if not (isinstance(item, dict) and item.get("id") == property_id)
+            ]
             remove_paths = _asset_payload_paths({"properties": [prop]}, package["package_root"])
             finalized = _serialize_entity_version(entity)
             candidate[index]["content"] = _serialize(finalized)
@@ -470,4 +474,9 @@ class CWEditorStore:
             projection = _project(candidate, source_id)
             self._files_by_source[source_id] = candidate
 
-        return {"deleted_property_ref": property_ref, "entity": copy.deepcopy(finalized), "projection": projection}
+        return {
+            "owner_entity_ref": owner_entity_ref,
+            "deleted_property_id": property_id,
+            "entity": copy.deepcopy(finalized),
+            "projection": projection,
+        }
