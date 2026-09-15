@@ -4,10 +4,11 @@ import { registerService, service, status } from './structure_runtime.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { project, viewProjection } from './scene_view.js';
 import { buildCausalGraph, causalEdgeSchedules } from './causal_semantics.js';
+import { entityRuntimeKey, endpointRuntimeKey, propertyRuntimeKey, relationRuntimeKey } from './cw_runtime_keys.js';
 
 const state = {
   eventHitTargets: [],
-  activeEventRef: null,
+  activeEventKey: null,
   activeSourceId: null,
   activeProjectionInstanceId: null,
   graph: null,
@@ -30,19 +31,23 @@ function canonicalIndexForModel(model = null) {
   const source = requireModel(model);
   const index = new Map();
   for (const node of source.nodes || []) {
-    const ref = node?.canonical_ref;
-    if (typeof ref !== 'string' || !ref) continue;
-    index.set(ref, { ref, kind: 'entity', owner: node, object: node });
+    const entityRef = node?.canonical_ref;
+    if (typeof entityRef !== 'string' || !entityRef) continue;
+    const key = entityRuntimeKey(entityRef);
+    index.set(key, { key, kind: 'entity', entityRef, owner: node, object: node });
   }
   for (const record of source.canonical_property_records || []) {
-    const ref = record?.property_ref;
-    if (typeof ref !== 'string' || !ref) continue;
-    if (index.has(ref)) throw new Error(`canonical causal identity collision: ${ref}`);
-    index.set(ref, {
-      ref,
+    const ownerRef = record?.owner_entity_ref;
+    const propertyId = record?.property_id;
+    if (typeof ownerRef !== 'string' || !ownerRef || typeof propertyId !== 'string' || !propertyId) continue;
+    const key = propertyRuntimeKey(ownerRef, propertyId);
+    if (index.has(key)) throw new Error(`duplicate owner-scoped causal Property key: ${ownerRef}/${propertyId}`);
+    index.set(key, {
+      key,
       kind: 'property',
       propertyType: record.property_type_ref,
-      ownerRef: record.owner_entity_ref,
+      ownerRef,
+      propertyId,
       object: record,
     });
   }
@@ -52,36 +57,42 @@ function canonicalLinksForModel(model = null) {
   const source = requireModel(model);
   return (source.canonical_relation_records || []).map(record => ({
     property: {
-      id: record.property_id,
+      id: relationRuntimeKey(record),
+      owner_entity_ref: record.property_owner_entity_ref,
+      property_id: record.property_id,
       property_type_ref: record.property_type_ref,
       ruleset_ref: record.ruleset_ref,
       status: record.status,
     },
-    value: record.value,
+    value: {
+      ...record.value,
+      parent_ref: endpointRuntimeKey(record.parent_endpoint),
+      child_ref: endpointRuntimeKey(record.child_endpoint),
+    },
   }));
 }
-function eventRefs(model = null) {
+function eventKeys(model = null) {
   const index = canonicalIndexForModel(model);
   return [...index.values()]
     .filter(item => item.kind === 'property' && item.propertyType === 'event')
-    .map(item => item.ref)
+    .map(item => item.key)
     .sort();
 }
-function graphForEvent(eventRef, maxDepth = 64, model = null) {
+function graphForEventKey(eventKey, maxDepth = 64, model = null) {
   const source = requireModel(model);
   const graph = buildCausalGraph(
-    eventRef,
+    eventKey,
     maxDepth,
     canonicalIndexForModel(source),
     canonicalLinksForModel(source),
   );
-  state.activeEventRef = eventRef;
+  state.activeEventKey = eventKey;
   state.graph = graph;
   state.schedules = null;
   return graph;
 }
-function schedulesForEvent(eventRef, maxDepth = 64, model = null) {
-  const graph = graphForEvent(eventRef, maxDepth, model);
+function schedulesForEventKey(eventKey, maxDepth = 64, model = null) {
+  const graph = graphForEventKey(eventKey, maxDepth, model);
   const playback = service('playback');
   const schedules = causalEdgeSchedules(graph, playback.timingMs());
   state.schedules = schedules;
@@ -127,24 +138,24 @@ function pickEventAt(clientX, clientY) {
   }
   return winner;
 }
-function activateEvent(targetOrRef, sourceId = null, projectionInstanceId = null) {
-  const target = typeof targetOrRef === 'string'
-    ? { ref: targetOrRef, source_id: sourceId, projection_instance_id: projectionInstanceId }
-    : targetOrRef;
-  if (!target?.ref || !target?.source_id) throw new Error('CW Event activation requires Event ref and source_id');
+function activateEvent(target) {
+  if (!target?.owner_entity_ref || !target?.property_id || !target?.source_id) {
+    throw new Error('CW Event activation requires owner Entity, local Event Property id and source_id');
+  }
+  const eventKey = target.runtime_key || propertyRuntimeKey(target.owner_entity_ref, target.property_id);
   const model = modelForSource(target.source_id);
-  const schedules = schedulesForEvent(target.ref, 64, model);
+  const schedules = schedulesForEventKey(eventKey, 64, model);
   state.activeSourceId = target.source_id;
   state.activeProjectionInstanceId = target.projection_instance_id || null;
   const playback = service('playback');
   playback.reset();
   playback.start();
-  status(`Event playback · ${target.ref} · ${state.graph.edges.length} causal edges`);
+  status(`Event playback · ${target.owner_entity_ref} / ${target.property_id} · ${state.graph.edges.length} causal edges`);
   return { graph: state.graph, schedules };
 }
 function clear() {
   state.eventHitTargets.length = 0;
-  state.activeEventRef = null;
+  state.activeEventKey = null;
   state.activeSourceId = null;
   state.activeProjectionInstanceId = null;
   state.graph = null;
@@ -157,9 +168,9 @@ const CWCausalRuntime = Object.freeze({
   state,
   canonicalIndexForModel,
   canonicalLinksForModel,
-  eventRefs,
-  graphForEvent,
-  schedulesForEvent,
+  eventKeys,
+  graphForEventKey,
+  schedulesForEventKey,
   targetScreenBounds,
   pickEventAt,
   activateEvent,
