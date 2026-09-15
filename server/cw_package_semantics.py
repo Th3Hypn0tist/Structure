@@ -71,9 +71,7 @@ def _resolve_local_property(
         raise CWPackageSemanticError(f"{context} must be a non-empty local Property id")
     target = properties_by_entity.get(owner_entity_ref, {}).get(property_id)
     if target is None:
-        raise CWPackageSemanticError(
-            f"{context} does not resolve inside Entity {owner_entity_ref}: {property_id}"
-        )
+        raise CWPackageSemanticError(f"{context} does not resolve inside Entity {owner_entity_ref}: {property_id}")
     if property_type is not None and target.get("property_type_ref") != property_type:
         raise CWPackageSemanticError(
             f"{context} must resolve to {property_type} Property inside Entity {owner_entity_ref}: {property_id}"
@@ -105,14 +103,13 @@ def _resolve_property_address(
 ) -> tuple[str, dict[str, Any]]:
     entity_ref, property_ref = _property_address(value, context)
     _resolve_entity(entities, entity_ref, f"{context}.entity_ref")
-    prop = _resolve_local_property(
+    return entity_ref, _resolve_local_property(
         properties_by_entity,
         entity_ref,
         property_ref,
         context,
         property_type=property_type,
     )
-    return entity_ref, prop
 
 
 def _resolve_scoped_property(
@@ -148,12 +145,7 @@ def _resolve_endpoint(
     endpoint: Any,
     context: str,
 ) -> tuple[str, str, dict[str, Any]]:
-    """Resolve a Link endpoint without Model-wide Property lookup.
-
-    Structured {entity_ref, property_ref} is always an explicit Property address.
-    A bare string may mean an owner-local Property id or a model-global Entity id.
-    If both resolve, the endpoint is ambiguous and MUST be made explicit.
-    """
+    """Resolve one Link endpoint without any Model-wide Property-id lookup."""
     if isinstance(endpoint, dict):
         endpoint_owner, prop = _resolve_property_address(
             entities,
@@ -164,7 +156,6 @@ def _resolve_endpoint(
         return "property", endpoint_owner, prop
     if not isinstance(endpoint, str) or not endpoint:
         raise CWPackageSemanticError(f"{context} must be an Entity ref, local Property id, or Property address")
-
     local_prop = properties_by_entity.get(owner_entity_ref, {}).get(endpoint)
     entity = entities.get(endpoint)
     if local_prop is not None and entity is not None:
@@ -195,6 +186,11 @@ def _endpoint_owner_entity_ref(
         context,
     )
     return resolved_owner if kind == "property" else str(resolved.get("id"))
+
+
+def _require_property_endpoint(endpoint: tuple[str, str, dict[str, Any]], property_type: str, context: str) -> None:
+    if endpoint[0] != "property" or endpoint[2].get("property_type_ref") != property_type:
+        raise CWPackageSemanticError(f"{context} must resolve to {property_type} Property")
 
 
 def _resolve_local_list(
@@ -293,11 +289,34 @@ def _validate_schema_refs(
             )
 
 
+def _validate_condition_fields(property_id: str, value: dict[str, Any], rule: dict[str, Any]) -> None:
+    mode = value.get("condition_mode")
+    supported = rule.get("supported_condition_modes", [])
+    if not isinstance(mode, str) or mode not in supported:
+        raise CWPackageSemanticError(f"Link {property_id}.condition_mode is not registered by its Ruleset: {mode!r}")
+    mode_fields = rule.get("mode_fields", {})
+    contract = mode_fields.get(mode, {}) if isinstance(mode_fields, dict) else {}
+    for field in contract.get("required", []) if isinstance(contract, dict) else []:
+        if field not in value:
+            raise CWPackageSemanticError(f"Link {property_id} condition_mode={mode} requires field {field}")
+    for field in contract.get("forbidden", []) if isinstance(contract, dict) else []:
+        if field in value:
+            raise CWPackageSemanticError(f"Link {property_id} condition_mode={mode} forbids field {field}")
+    if mode == "value_equals":
+        expected = value.get("expected_value")
+        valid = isinstance(expected, (str, int, bool)) and not isinstance(expected, float)
+        if not valid:
+            raise CWPackageSemanticError(
+                f"Link {property_id}.expected_value must be boolean, integer or string for value_equals"
+            )
+
+
 def _validate_link_semantics(
     *,
     owner_entity_ref: str,
     property_id: str,
     value: dict[str, Any],
+    rule: dict[str, Any],
     entities: dict[str, dict[str, Any]],
     properties_by_entity: dict[str, dict[str, dict[str, Any]]],
 ) -> None:
@@ -317,29 +336,57 @@ def _validate_link_semantics(
         f"Link {property_id}.child_ref",
     )
 
+    if link_type == "dependency":
+        return
+
+    if link_type == "event_input":
+        if parent[0] != "property":
+            raise CWPackageSemanticError(f"Link {property_id}.parent_ref must resolve to input Property")
+        _require_property_endpoint(child, "event", f"Link {property_id}.child_ref")
+        return
+
+    if link_type == "event_output":
+        _require_property_endpoint(parent, "event", f"Link {property_id}.parent_ref")
+        if child[0] != "property":
+            raise CWPackageSemanticError(f"Link {property_id}.child_ref must resolve to output Property")
+        return
+
+    if link_type == "event_condition":
+        _require_property_endpoint(parent, "data", f"Link {property_id}.parent_ref")
+        _require_property_endpoint(child, "event", f"Link {property_id}.child_ref")
+        _validate_condition_fields(property_id, value, rule)
+        return
+
     if link_type == "event_handler":
-        if parent[0] != "property" or parent[2].get("property_type_ref") != "event":
-            raise CWPackageSemanticError(f"Link {property_id}.parent_ref must resolve to Event Property")
-        if child[0] != "property" or child[2].get("property_type_ref") != "function":
-            raise CWPackageSemanticError(f"Link {property_id}.child_ref must resolve to Function Property")
+        _require_property_endpoint(parent, "event", f"Link {property_id}.parent_ref")
+        _require_property_endpoint(child, "function", f"Link {property_id}.child_ref")
         if parent[1] != child[1]:
             raise CWPackageSemanticError(f"Link {property_id} event_handler Event and Function must have same owner")
         return
 
     if link_type == "event_cause":
-        if parent[0] != "property" or parent[2].get("property_type_ref") != "function":
-            raise CWPackageSemanticError(f"Link {property_id}.parent_ref must resolve to Function Property")
-        if child[0] != "property" or child[2].get("property_type_ref") != "event":
-            raise CWPackageSemanticError(f"Link {property_id}.child_ref must resolve to Event Property")
+        _require_property_endpoint(parent, "function", f"Link {property_id}.parent_ref")
+        _require_property_endpoint(child, "event", f"Link {property_id}.child_ref")
         if parent[1] != owner_entity_ref:
             raise CWPackageSemanticError(f"Link {property_id} event_cause must be owned by the causing Function owner")
         return
 
+    if link_type == "event_effect":
+        _require_property_endpoint(parent, "event", f"Link {property_id}.parent_ref")
+        _require_property_endpoint(child, "effect", f"Link {property_id}.child_ref")
+        return
+
+    if link_type == "effect_target":
+        _require_property_endpoint(parent, "effect", f"Link {property_id}.parent_ref")
+        if child[0] == "property" and child[2].get("property_type_ref") != "data":
+            raise CWPackageSemanticError(f"Link {property_id}.child_ref Property target must be Data")
+        if child[0] not in {"property", "entity"}:
+            raise CWPackageSemanticError(f"Link {property_id}.child_ref must resolve to Data Property or Entity")
+        return
+
     if link_type == "function_call":
-        if parent[0] != "property" or parent[2].get("property_type_ref") != "function":
-            raise CWPackageSemanticError(f"Link {property_id}.parent_ref must resolve to caller Function Property")
-        if child[0] != "property" or child[2].get("property_type_ref") != "function":
-            raise CWPackageSemanticError(f"Link {property_id}.child_ref must resolve to called Function Property")
+        _require_property_endpoint(parent, "function", f"Link {property_id}.parent_ref")
+        _require_property_endpoint(child, "function", f"Link {property_id}.child_ref")
         if parent[1] != child[1] or parent[1] != owner_entity_ref:
             raise CWPackageSemanticError(f"Link {property_id} function_call must remain inside one owning Entity")
         _resolve_local_list(
@@ -359,15 +406,13 @@ def _validate_link_semantics(
         return
 
     if link_type == "event_dispatch":
-        if parent[0] != "property" or parent[2].get("property_type_ref") != "function":
-            raise CWPackageSemanticError(f"Link {property_id}.parent_ref must resolve to dispatching Function Property")
+        _require_property_endpoint(parent, "function", f"Link {property_id}.parent_ref")
         if parent[1] != owner_entity_ref:
             raise CWPackageSemanticError(f"Link {property_id} event_dispatch must be owned by dispatching Function owner")
         if child[0] != "entity":
             raise CWPackageSemanticError(f"Link {property_id}.child_ref must resolve to dispatch-domain Entity")
         domain_members = [
-            prop
-            for prop in child[2].get("properties", [])
+            prop for prop in child[2].get("properties", [])
             if isinstance(prop, dict) and prop.get("property_type_ref") == "members"
         ]
         if len(domain_members) != 1:
@@ -405,16 +450,16 @@ def _validate_property(
             owner_entity_ref=owner_entity_ref,
             property_id=str(property_id),
             value=value,
+            rule=rule,
             entities=entities,
             properties_by_entity=properties_by_entity,
         )
         if "required_link_ref" in value and value.get("required_link_ref") is not None:
-            required_ref = value.get("required_link_ref")
             required_owner, required = _resolve_scoped_property(
                 entities,
                 properties_by_entity,
                 owner_entity_ref,
-                required_ref,
+                value.get("required_link_ref"),
                 f"Link {property_id}.required_link_ref",
                 property_type="required_link",
             )
@@ -465,6 +510,19 @@ def _validate_property(
 
     if prop_type == "effect":
         _resolve_local_list(properties_by_entity, owner_entity_ref, value.get("input_refs"), f"Property {property_id}.input_refs")
+        effect_type_ref = value.get("effect_type_ref")
+        effect_types = {
+            item.get("id"): item for item in dr.get("effect_types", [])
+            if isinstance(item, dict) and isinstance(item.get("id"), str)
+        }
+        effect_type = effect_types.get(effect_type_ref)
+        if effect_type is None:
+            raise CWPackageSemanticError(f"Effect {property_id}.effect_type_ref is not registered: {effect_type_ref}")
+        operations = effect_type.get("operation_values")
+        if isinstance(operations, list):
+            operation = value.get("operation")
+            if operation not in operations:
+                raise CWPackageSemanticError(f"Effect {property_id}.operation is not registered for {effect_type_ref}: {operation!r}")
         return
 
     if prop_type == "data":
@@ -480,6 +538,9 @@ def _validate_property(
         return
 
     if prop_type == "schema":
+        schema_type_ref = value.get("schema_type_ref")
+        if schema_type_ref not in set(dr.get("schema_types", [])):
+            raise CWPackageSemanticError(f"Schema {property_id}.schema_type_ref is not registered: {schema_type_ref}")
         _validate_schema_refs(
             entities,
             properties_by_entity,
@@ -500,7 +561,9 @@ def _validate_property(
         maximum = value.get("max")
         if not isinstance(minimum, int) or isinstance(minimum, bool) or minimum < 0:
             raise CWPackageSemanticError(f"Required Link {property_id}.min must be non-negative integer")
-        if maximum is not None and (not isinstance(maximum, int) or isinstance(maximum, bool) or maximum < minimum):
+        if maximum is not None and (
+            not isinstance(maximum, int) or isinstance(maximum, bool) or maximum < minimum
+        ):
             raise CWPackageSemanticError(f"Required Link {property_id}.max must be integer >= min")
         return
 
@@ -523,6 +586,8 @@ def _validate_required_link_cardinality(
     for entity in document.get("entities", []):
         entity_ref = entity.get("id")
         for prop in entity.get("properties", []):
+            if not isinstance(prop, dict):
+                continue
             if prop.get("property_type_ref") == "link":
                 links.append((entity_ref, prop))
             elif prop.get("property_type_ref") == "required_link":
@@ -537,13 +602,12 @@ def _validate_required_link_cardinality(
             value = _value(link)
             if value.get("link_type_ref") != spec.get("link_type_ref"):
                 continue
-            endpoint = value.get(self_endpoint)
             try:
                 endpoint_owner = _endpoint_owner_entity_ref(
                     entities,
                     properties_by_entity,
                     link_owner,
-                    endpoint,
+                    value.get(self_endpoint),
                     f"Link {link.get('id')}.{self_endpoint}",
                 )
             except CWPackageSemanticError:
@@ -570,12 +634,7 @@ def _validate_required_link_cardinality(
 
 
 def validate_package_semantics(document: dict[str, Any], dr: dict[str, Any]) -> None:
-    """Evaluate package-local DR invariants without a global Property namespace.
-
-    Entity ids are model-global. Property ids are local to their owner Entity.
-    Bare Property refs are owner-local only. Explicit cross-Entity Property refs
-    carry entity_ref + local property_ref; no Model-wide Property-id scan exists.
-    """
+    """Evaluate package-local DR semantics with model-global Entity and owner-local Property identity."""
     rules = _rule_index(dr)
     entities, properties_by_entity = _model_index(document)
     for entity_ref, entity in entities.items():
