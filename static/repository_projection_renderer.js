@@ -5,6 +5,7 @@ import { ProjectionLanguage } from './projection_language.js';
 import { ProjectionVisibility } from './projection_visibility.js';
 import { ProjectionComposition } from './projection_composition.js';
 import { FunctionTouchRuntime } from './function_touch_runtime.js';
+import { propertyRuntimeKey, relationRuntimeKey } from './cw_runtime_keys.js';
 
 const phases = new Map();
 const STRUCTURE_TREE_COLOR = [0.055, 0.12, 0.24];
@@ -54,36 +55,51 @@ function composedSceneFor(scene) {
 function canonicalRelationIndex(scene) {
   const host = service('workspaceSources', false);
   const model = host?.projections instanceof Map ? host.projections.get(scene?.source_id) : null;
-  return new Map((model?.canonical_relation_records || []).map(record => [record.property_id, record]));
+  return new Map((model?.canonical_relation_records || []).map(record => [relationRuntimeKey(record), record]));
 }
 function canonicalSurfacePositions(nodes, functionFolds, projectionAbstraction = null) {
   const positions = new Map();
   for (const node of nodes) {
+    const ownerRef = node.canonical_ref;
+    if (typeof ownerRef !== 'string' || !ownerRef) continue;
     const events = ProjectionVisibility.isEventVisible(projectionAbstraction) && Array.isArray(node.event_surfaces) ? node.event_surfaces : [];
     for (const row of ProjectionLanguage.eventSideItemLayout(node, events)) {
-      const ref = row.surface?.event_property_ref || row.surface?.property_ref || row.surface?.id;
-      if (typeof ref === 'string' && ref) positions.set(ref, row.center);
+      const propertyId = row.surface?.event_property_id;
+      if (typeof propertyId === 'string' && propertyId) positions.set(propertyRuntimeKey(ownerRef, propertyId), row.center);
     }
     const properties = Array.isArray(node.property_surfaces) ? node.property_surfaces : [];
     for (const row of ProjectionLanguage.propertySideItemLayout(node, properties)) {
-      const ref = row.surface?.property_ref || row.surface?.id;
-      if (typeof ref === 'string' && ref) positions.set(ref, row.center);
+      const propertyId = row.surface?.property_id || row.surface?.id;
+      if (typeof propertyId === 'string' && propertyId) positions.set(propertyRuntimeKey(ownerRef, propertyId), row.center);
     }
     const fold = functionFolds.get(node.projection_id);
     for (const row of fold?.rows || []) {
       if (row.variable) continue;
-      const ref = row.surface?.function_ref || row.surface?.function_property_ref;
-      if (typeof ref === 'string' && ref && !positions.has(ref)) positions.set(ref, row.center);
+      const propertyId = row.surface?.function_property_id;
+      if (typeof propertyId === 'string' && propertyId) {
+        const key = propertyRuntimeKey(ownerRef, propertyId);
+        if (!positions.has(key)) positions.set(key, row.center);
+      }
     }
   }
   return positions;
 }
-function canonicalVisualRefs(link, record) {
-  if (!record) return { sourceRef: null, targetRef: null };
+function endpointSurfaceKey(endpoint) {
+  if (endpoint?.kind !== 'property') return null;
+  return propertyRuntimeKey(endpoint.entity_ref, endpoint.property_id);
+}
+function canonicalVisualKeys(record) {
+  if (!record) return { sourceKey: null, targetKey: null };
   if (record.link_type_ref === 'dependency') {
-    return { sourceRef: record.child_ref, targetRef: record.parent_ref };
+    return {
+      sourceKey: endpointSurfaceKey(record.child_endpoint),
+      targetKey: endpointSurfaceKey(record.parent_endpoint),
+    };
   }
-  return { sourceRef: record.parent_ref, targetRef: record.child_ref };
+  return {
+    sourceKey: endpointSurfaceKey(record.parent_endpoint),
+    targetKey: endpointSurfaceKey(record.child_endpoint),
+  };
 }
 function buildRenderState(scene) {
   if (!scene || scene.kind !== 'repository_renderer_scene') throw new Error('repository renderer scene required');
@@ -104,10 +120,10 @@ function buildRenderState(scene) {
     const direction = projectedLinkDirection(link);
     const source = byId.get(direction.sourceId);
     const target = byId.get(direction.targetId);
-    const record = link.canonical_relation ? relationIndex.get(link.canonical_property_ref) || null : null;
-    const refs = canonicalVisualRefs(link, record);
-    const sourceSurface = refs.sourceRef ? surfacePositions.get(refs.sourceRef) || null : null;
-    const targetSurface = refs.targetRef ? surfacePositions.get(refs.targetRef) || null : null;
+    const record = link.canonical_relation ? relationIndex.get(link.relation_runtime_key) || null : null;
+    const keys = canonicalVisualKeys(record);
+    const sourceSurface = keys.sourceKey ? surfacePositions.get(keys.sourceKey) || null : null;
+    const targetSurface = keys.targetKey ? surfacePositions.get(keys.targetKey) || null : null;
     const start = sourceSurface || ports.get(`${direction.sourceId}\u0000out\u0000${direction.linkType}`);
     const end = targetSurface || ports.get(`${direction.targetId}\u0000in\u0000${direction.linkType}`);
     return {
@@ -116,8 +132,8 @@ function buildRenderState(scene) {
       target,
       start,
       end,
-      canonical_parent_ref: record?.parent_ref || null,
-      canonical_child_ref: record?.child_ref || null,
+      canonical_parent_endpoint: record?.parent_endpoint || null,
+      canonical_child_endpoint: record?.child_endpoint || null,
       start_is_surface: Boolean(sourceSurface),
       end_is_surface: Boolean(targetSurface),
       structural: false,
@@ -167,10 +183,12 @@ function drawNode(node, functionFold, isProjectionRoot = false, projectionAbstra
   for (const row of ProjectionLanguage.eventSideItemLayout(node, events)) {
     const eventColor = ProjectionLanguage.eventColor(row.surface); Drawing.box(row.center, row.halfScale, eventColor); Drawing.box(row.center, row.halfScale.map(value => value + .008), ProjectionLanguage.colors.event.outline, true);
     Drawing.text(row.surface.label || 'Event', [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .88, row.height * .68, ProjectionLanguage.colors.event.text);
-    const ref = row.surface?.event_property_ref || row.surface?.property_ref || row.surface?.id;
-    if (typeof ref === 'string' && ref && Array.isArray(causal?.state?.eventHitTargets)) {
+    const propertyId = row.surface?.event_property_id;
+    if (typeof node.canonical_ref === 'string' && typeof propertyId === 'string' && propertyId && Array.isArray(causal?.state?.eventHitTargets)) {
       causal.state.eventHitTargets.push({
-        ref,
+        owner_entity_ref: node.canonical_ref,
+        property_id: propertyId,
+        runtime_key: propertyRuntimeKey(node.canonical_ref, propertyId),
         source_id: node.source_id || null,
         projection_instance_id: node.projection_instance_id || null,
         center: row.center,
