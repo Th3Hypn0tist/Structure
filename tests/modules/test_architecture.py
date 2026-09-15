@@ -41,6 +41,53 @@ class ArchitectureTests(unittest.TestCase):
         ):
             self.assertFalse((STATIC / module).exists(), module)
 
+    def test_legacy_structure_owned_server_authorities_are_physically_absent(self):
+        for module in (
+            "canonical_marker_reader.py",
+            "cw_registry_adapter.py",
+            "cw_spec_integrity.py",
+            "nodetypes.py",
+            "readiness.py",
+            "reference_compatibility.py",
+            "semantics.py",
+            "spec_integrity.py",
+            "specification.py",
+            "specification_provider.py",
+            "provenance.py",
+            "starting_scene.py",
+            "repository_projection_dispatch.py",
+            "repo_structure_tree.py",
+            "structure_tree.py",
+            "structure_tree_identity.py",
+            "directory_hierarchy_projection.py",
+            "relation_hierarchy_projection.py",
+            "abstraction_boundary.py",
+            "aigmos_coverage_projection.py",
+            "aigmos_repository_adapter.py",
+            "cic_repository_projection.py",
+            "cic_repository_projection_dispatch.py",
+            "codebase_projection.py",
+            "codebase_semantic_analysis.py",
+            "cw_implementation_correspondence.py",
+        ):
+            self.assertFalse((SERVER / module).exists(), module)
+
+    def test_startup_gate_has_no_parallel_structure_specification(self):
+        runner = (SERVER / "test_runner.py").read_text(encoding="utf-8")
+        self.assertNotIn("server.specification", runner)
+        self.assertNotIn("validate_current_structure_specification", runner)
+        self.assertIn("implementation conformance gate", runner)
+
+    def test_startup_is_blank_workspace_then_package_chooser(self):
+        app = source("app.js")
+        controller = source("ui_controller.js")
+        server = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertIn("await loadBlankWorkspace();", app)
+        self.assertIn("await StartTemplates.choose();", app)
+        self.assertIn("/api/workspace/new", controller)
+        self.assertIn('path == "/api/workspace/new"', server)
+        self.assertNotIn("/api/starting-scene", server)
+
     def test_workspace_server_contains_no_canonical_semantic_authority(self):
         workspace = (SERVER / "workspace.py").read_text(encoding="utf-8")
         for forbidden in (
