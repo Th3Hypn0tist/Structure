@@ -340,14 +340,14 @@ function mountProjectionSource(source, projection) {
   assertWorkspace().sources.push({ ...source });
   projections.set(source.id, projection);
   ensurePrimaryProjection(source.id);
-  StructureRenderBatch.invalidate(`cw_mounted:${source.id}`); renderSourcesPanel(); fitSourcesToView();
+  StructureRenderBatch.invalidate(`cw_mounted:${source.id}`); renderSourcesPanel(); ProjectionVisibility.renderControls(); fitSourcesToView();
   return source.id;
 }
 function replaceProjectionModel(sourceId, projection) {
   if (!sourceDescriptor(sourceId)) throw new Error(`CW model not found: ${sourceId}`);
   projections.set(sourceId, projection);
   ensurePrimaryProjection(sourceId);
-  StructureRenderBatch.invalidate(`cw_reprojected:${sourceId}`); renderSourcesPanel();
+  StructureRenderBatch.invalidate(`cw_reprojected:${sourceId}`); renderSourcesPanel(); ProjectionVisibility.renderControls();
   return projection;
 }
 function removeSource(sourceId) {
@@ -355,7 +355,7 @@ function removeSource(sourceId) {
   assertWorkspace().projections = assertWorkspace().projections.filter(instance => instance.source_id !== sourceId);
   projections.delete(sourceId);
   state.selectedProjectionIds.clear(); state.activeProjectionId = null; state.activeProjectionInstanceId = null;
-  StructureRenderBatch.invalidate(`cw_removed:${sourceId}`); renderSourcesPanel();
+  StructureRenderBatch.invalidate(`cw_removed:${sourceId}`); renderSourcesPanel(); ProjectionVisibility.renderControls();
 }
 function setSourceVisible(sourceId, visible) { const source = sourceDescriptor(sourceId); if (!source) return; source.visible = Boolean(visible); StructureRenderBatch.invalidate(`cw_visibility:${sourceId}`); renderSourcesPanel(); }
 function sourceStats() { return { total: assertWorkspace().sources.length, attached: projections.size, projections: assertWorkspace().projections.length, nodes: [...projections.values()].reduce((sum, model) => sum + Number(model.summary?.semantic_nodes || 0), 0) }; }
@@ -372,16 +372,17 @@ function renderSourcesPanel() {
 }
 function resetTransientSourcesForWorkspace(workspace) {
   observedWorkspace = workspace; projections.clear(); state.selectedProjectionIds.clear(); state.selectedProjectionPositions.clear(); state.activeProjectionId = null; state.activeProjectionInstanceId = null;
-  StructureRenderBatch.invalidate('cw_workspace_replaced'); renderSourcesPanel();
+  StructureRenderBatch.invalidate('cw_workspace_replaced'); renderSourcesPanel(); ProjectionVisibility.renderControls();
 }
 function observeWorkspace() { if (state.workspace && state.workspace !== observedWorkspace) resetTransientSourcesForWorkspace(state.workspace); }
 function installUi() {
+  if (document.querySelector('#workspaceSourcesButton')) return;
   observedWorkspace = state.workspace;
-  const toolbar = $('#toolbar'); const exportButton = $('#exportCw');
+  const toolbar = $('#toolbar');
   const addButton = SDOM.button('Add CW', { id: 'addCWSource', title: 'Load a self-contained CW package.' });
   const sourcesButton = SDOM.button('CW Models', { id: 'workspaceSourcesButton', title: 'Manage loaded CW models' });
   const panel = SDOM.h('aside', { id: 'workspaceSourcesPanel', hidden: true, className: 'workspace-sources-panel' }, [SDOM.h('h3', { text: 'CW Models' }), SDOM.h('div', { id: 'workspaceSourcesSummary', className: 'muted' }), SDOM.h('div', { id: 'workspaceSourcesList', className: 'workspace-sources-list' }), SDOM.button('Fit CW', { id: 'fitWorkspaceSources' }), SDOM.button('Close', { id: 'closeWorkspaceSources' })]);
-  toolbar.insertBefore(addButton, exportButton); toolbar.insertBefore(sourcesButton, exportButton); document.body.appendChild(panel);
+  toolbar.append(addButton, sourcesButton); document.body.appendChild(panel);
   sourcesButton.onclick = () => { panel.hidden = false; renderSourcesPanel(); };
   $('#closeWorkspaceSources').onclick = () => { panel.hidden = true; }; $('#fitWorkspaceSources').onclick = () => fitSourcesToView();
   $('#workspaceSourcesList').addEventListener('click', event => { const button = event.target.closest('button[data-source-action]'); if (button?.dataset.sourceAction === 'remove') removeSource(button.dataset.sourceId); });
