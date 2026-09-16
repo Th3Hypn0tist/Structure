@@ -23,7 +23,10 @@ class SharedProjectionLanguageTests(unittest.TestCase):
         language = source("projection_language.js")
         self.assertIn("ProjectionLanguage.linkTypeRgb", renderer)
         self.assertIn("function uniqueLinkRuleset", language)
-        self.assertIn("colorSpace.colors?.[variant]", language)
+        self.assertIn("const COLORS = Object.freeze", language)
+        self.assertIn("COLORS.link.base", language)
+        self.assertIn("COLORS.link.flow", language)
+        self.assertNotIn("colorSpace", language)
         self.assertNotIn("function linkColor", renderer)
 
     def test_projection_language_owns_surface_orientation_and_typed_sockets(self):
