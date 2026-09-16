@@ -21,16 +21,18 @@ class JsModuleCoreTests(unittest.TestCase):
         self.assertIn("import './app.js';", bootstrap)
         self.assertNotIn("globalThis.Structure", bootstrap + runtime)
 
-    def test_workspace_core_is_pure_canonical_read_logic(self):
+    def test_workspace_core_is_pure_projection_state_read_logic(self):
         workspace = source("core/workspace.js")
         self.assertIn("export const WorkspaceRead", workspace)
-        self.assertIn("function canonicalIndex(workspace)", workspace)
-        self.assertIn("property.property_type_ref === 'link'", workspace)
-        self.assertNotIn("document.", workspace)
-        self.assertNotIn("window.", workspace)
-        self.assertNotIn("globalThis.", workspace)
-        self.assertNotIn(".push(", workspace)
-        self.assertNotIn(".splice(", workspace)
+        self.assertIn("function sourceMap(workspace)", workspace)
+        self.assertIn("function projectionMap(workspace)", workspace)
+        self.assertIn("function hierarchyState(projection", workspace)
+        for forbidden in (
+            "canonicalIndex", "property_type_ref", "ruleset_ref",
+            "workspace.entities", "workspace.node_types", "workspace.rulesets",
+            "document.", "window.", "globalThis.", ".push(", ".splice(",
+        ):
+            self.assertNotIn(forbidden, workspace)
 
     def test_app_state_contains_runtime_state_not_semantic_catalogs(self):
         state = source("core/app_state.js")
