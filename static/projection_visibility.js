@@ -1,5 +1,5 @@
 // Projection visibility is Workspace projection state. It never owns CW semantics.
-import { SDOM, status, service, registerService } from './structure_runtime.js';
+import { SDOM, state, status, service, registerService } from './structure_runtime.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 
 const EVENT_LINK_TYPES = new Set([
@@ -9,7 +9,10 @@ const EVENT_LINK_TYPES = new Set([
 const excludedLinkTypes = EVENT_LINK_TYPES;
 
 function workspaceSources() { return service('workspaceSources', false); }
-function activeProjectionContext() { return workspaceSources()?.activeProjectionContext() || null; }
+function activeProjectionContext() {
+  if (!state.workspace) return null;
+  return workspaceSources()?.activeProjectionContext() || null;
+}
 function activeProjectionInstance() { return activeProjectionContext()?.instance || null; }
 function ensureDisplay(instance) {
   if (!instance) return null;
@@ -73,6 +76,10 @@ function displayLinkType(linkType) { return linkType.replaceAll('_', ' ').replac
 function renderControls() {
   const root = document.querySelector('#projectionControls');
   if (!root) return;
+  if (!state.workspace) {
+    SDOM.replace(root, SDOM.h('div', { className: 'muted', text: 'Workspace initializing' }));
+    return;
+  }
   const instance = activeProjectionInstance();
   if (!instance) {
     SDOM.replace(root, SDOM.h('div', { className: 'muted', text: 'No active Projection' }));
