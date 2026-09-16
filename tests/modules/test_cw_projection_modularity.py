@@ -50,9 +50,9 @@ class CWProjectionModularityTests(unittest.TestCase):
         for forbidden in (
             "link_type_ref",
             "required_link_ref",
-            "dependency",
-            "event_handler",
-            "event_cause",
+            "canonical_relation_records",
+            "_endpoint_record",
+            "apply_owner_scoped_relations",
         ):
             self.assertNotIn(forbidden, hierarchy)
 
