@@ -45,21 +45,20 @@ class RepositoryRendererBoundaryTests(unittest.TestCase):
             self.assertIn(token, renderer)
         self.assertNotIn("pure-codebase", renderer)
 
-    def test_dependency_visual_flows_from_dependent_to_provider_without_mutating_canonical_refs(self):
-        scene = source("repository_projection_scene.js")
+    def test_dependency_visual_flows_from_dependent_to_provider_without_mutating_canonical_endpoints(self):
         renderer = source("repository_projection_renderer.js")
         direction = renderer.split("function projectedLinkDirection(link)", 1)[1].split("function resolvableSharedLink", 1)[0]
-        refs = renderer.split("function canonicalVisualRefs(link, record)", 1)[1].split("function buildRenderState", 1)[0]
+        refs = renderer.split("function canonicalVisualKeys(record)", 1)[1].split("function buildRenderState", 1)[0]
 
         self.assertIn("link.link_kind === 'dependency'", direction)
         self.assertIn("sourceId: link.target_projection_id", direction)
         self.assertIn("targetId: link.source_projection_id", direction)
         self.assertIn("record.link_type_ref === 'dependency'", refs)
-        self.assertIn("sourceRef: record.child_ref", refs)
-        self.assertIn("targetRef: record.parent_ref", refs)
-        self.assertIn("canonical_parent_ref: record?.parent_ref", renderer)
-        self.assertIn("canonical_child_ref: record?.child_ref", renderer)
-        self.assertNotIn("model.adapter", scene)
+        self.assertIn("sourceKey: endpointSurfaceKey(record.child_endpoint)", refs)
+        self.assertIn("targetKey: endpointSurfaceKey(record.parent_endpoint)", refs)
+        self.assertIn("canonical_parent_endpoint: record?.parent_endpoint", renderer)
+        self.assertIn("canonical_child_endpoint: record?.child_endpoint", renderer)
+        self.assertNotIn("model.adapter", scene := source("repository_projection_scene.js"))
         self.assertNotIn("scene.adapter", renderer)
 
     def test_old_parallel_link_and_event_renderers_are_absent(self):
