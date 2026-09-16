@@ -6,7 +6,7 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from CIC.identity import canonical_file_key_from_ref
-from server.cw_projection_surfaces import event_surfaces, function_surfaces
+from server.cw_projection_behavior_surfaces import event_surfaces, function_surfaces
 
 
 class CWProjectionError(ValueError):
