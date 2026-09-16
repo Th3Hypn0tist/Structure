@@ -38,11 +38,12 @@ class CWProjectionModularityTests(unittest.TestCase):
         expected = {
             "cw_projection.py",
             "cw_projection_nodes.py",
-            "cw_projection_surfaces.py",
+            "cw_projection_behavior_surfaces.py",
             "cw_projection_hierarchy.py",
             "cw_relation_projection.py",
         }
         self.assertTrue(expected.issubset({path.name for path in SERVER.iterdir()}))
+        self.assertFalse((SERVER / "cw_projection_surfaces.py").exists())
 
     def test_hierarchy_projection_does_not_own_relation_semantics(self):
         hierarchy = self.source("cw_projection_hierarchy.py")
