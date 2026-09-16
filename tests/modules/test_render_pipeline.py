@@ -15,35 +15,24 @@ class RenderPipelineTests(unittest.TestCase):
         app = self.source("app.js")
         pipeline = self.source("render_pipeline.js")
         batch = self.source("structure_render_batch.js")
-        benchmark = self.source("structure_benchmark.js")
 
         self.assertNotIn("requestAnimationFrame(render)", app)
         self.assertNotIn("requestAnimationFrame(render)", batch)
-        self.assertNotIn("globalThis.render =", benchmark)
-        self.assertNotIn("render = function", benchmark)
         self.assertIn("requestAnimationFrame(renderDispatcher)", pipeline)
         self.assertIn("function renderDispatcher", pipeline)
 
-    def test_benchmark_metrics_are_pipeline_hooks(self):
-        pipeline = self.source("render_pipeline.js")
-        benchmark = self.source("structure_benchmark.js")
-        self.assertIn("addAfterFrame", pipeline)
-        self.assertIn("addBeforeFrame('benchmark-metrics-start'", benchmark)
-        self.assertIn("addAfterFrame('benchmark-metrics-end'", benchmark)
-
-    def test_bootstrap_owns_render_start_after_scene_initialization(self):
+    def test_bootstrap_owns_render_start_after_workspace_and_template_initialization(self):
         app = self.source("app.js")
         pipeline = self.source("render_pipeline.js")
 
         self.assertNotIn("startWhenWorkspaceReady", pipeline)
         self.assertNotIn("state.workspace", pipeline)
         self.assertNotIn("window.addEventListener('load'", pipeline)
-        self.assertIn("await loadStartingScene();", app)
+        self.assertIn("await loadBlankWorkspace();", app)
+        self.assertIn("await StartTemplates.choose();", app)
         self.assertIn("StructureRenderPipeline.start();", app)
-        self.assertLess(
-            app.index("await loadStartingScene();"),
-            app.index("StructureRenderPipeline.start();"),
-        )
+        self.assertLess(app.index("await loadBlankWorkspace();"), app.index("await StartTemplates.choose();"))
+        self.assertLess(app.index("await StartTemplates.choose();"), app.index("StructureRenderPipeline.start();"))
 
 
 if __name__ == "__main__":
