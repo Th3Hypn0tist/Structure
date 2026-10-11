@@ -26,6 +26,7 @@ const offStroke = {
 export const RelationalSchemaProjection = Object.freeze({
   id: 'relational_schema',
   label: 'Relations',
+  layout_class: 'box',
   item_types: {},
   box_types: {
     table: {
