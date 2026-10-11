@@ -74,17 +74,38 @@ class SsvgSurfaceTests(unittest.TestCase):
         layout = source("ssvg/core/auto_align_layout.js")
         self.assertIn("auto_align: { default: true, parent_source: 'parent_ref' }", mindmap)
         self.assertIn("auto_align: { default: true, parent_source: 'flow_link' }", flowchart)
-        self.assertIn("layout_side", layout)
+        self.assertIn("output_anchor", layout)
         self.assertIn("groups = { left: [], right: [], top: [], bottom: [] }", layout)
         self.assertIn("drag.source_side", editor)
         self.assertIn("Auto align:", editor)
 
-    def test_auto_align_item_drag_moves_projection_origin_as_group(self):
+    def test_auto_align_item_drag_uses_ctrl_for_projection_and_plain_drag_for_child(self):
         editor = source("ssvg/editor.js")
+        drag = source("ssvg/core/auto_align_drag.js")
+        self.assertIn("event.ctrlKey || event.metaKey", editor)
         self.assertIn("mode: 'projection'", editor)
-        self.assertIn("start_origin_x", editor)
-        self.assertIn("start_world_x", editor)
+        self.assertIn("mode: 'auto_align_child'", editor)
+        self.assertIn("AutoAlignDrag.update", editor)
+        self.assertIn("context.child.output_anchor = targetAnchor", drag)
+        self.assertIn("item.order = order", drag)
         self.assertIn("this.drag.start_origin_x + point.x - this.drag.start_world_x", editor)
+
+    def test_auto_align_graph_is_shared_by_mindmap_and_flowchart(self):
+        graph = source("ssvg/core/auto_align_graph.js")
+        layout = source("ssvg/core/auto_align_layout.js")
+        drag = source("ssvg/core/auto_align_drag.js")
+        self.assertIn("parent_source === 'parent_ref'", graph)
+        self.assertIn("parent_source === 'flow_link'", graph)
+        self.assertIn("AutoAlignGraph.parentMap", layout)
+        self.assertIn("AutoAlignGraph.parentMap", drag)
+
+    def test_output_anchor_is_projection_state_not_cw_semantics(self):
+        model = source("ssvg/core/model.js")
+        codec = source("ssvg/core/cw_svg_codec.js")
+        self.assertIn("output_anchor:", model)
+        self.assertIn("delete value.output_anchor", codec)
+        self.assertIn("projection_state:", codec)
+        self.assertIn("output_anchor: item.output_anchor", codec)
 
     def test_auto_align_off_snapshots_derived_geometry_for_free_edit(self):
         editor = source("ssvg/editor.js")
