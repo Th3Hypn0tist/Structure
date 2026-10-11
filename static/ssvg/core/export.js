@@ -236,6 +236,55 @@ export function buildCwSsvgPackage({
   };
 }
 
+export function buildCurrentWorkspacePackage({
+  world,
+  semantic,
+  geometry = {},
+  manifest,
+  frames,
+  allView,
+}) {
+  const document = structuredClone(semantic);
+  const workspaceManifest = structuredClone(manifest);
+  const parents = new Map();
+  const linkSidecars = buildOutgoingLinkSidecars(document);
+
+  // Keep descriptor list aligned to the actual canonical Parents in the document.
+  const projectionById = new Map((document.projections ?? []).map(projection => [projection.id, projection]));
+  workspaceManifest.parents = workspaceManifest.parents
+    .filter(parent => projectionById.has(parent.id))
+    .map(parent => structuredClone(parent));
+
+  for (const projection of document.projections ?? []) {
+    let descriptor = workspaceManifest.parents.find(parent => parent.id === projection.id);
+    if (!descriptor) {
+      descriptor = SsvgPackageModel.addParent(workspaceManifest, {
+        id: projection.id,
+        label: projection.label ?? projection.id,
+        projection_type: projection.type,
+      });
+    }
+
+    const built = serializeParentSvg(world, document, geometry, projection);
+    const links = linkSidecars.get(projection.id) ?? SsvgPackageModel.createParentLinks({ parent_ref: projection.id });
+    parents.set(projection.id, { ...built, links });
+  }
+
+  const frameCopies = new Map();
+  for (const descriptor of workspaceManifest.frames) {
+    const frame = frames.get(descriptor.id);
+    if (!frame) throw new Error(`workspace frame missing: ${descriptor.id}`);
+    frameCopies.set(descriptor.id, structuredClone(frame));
+  }
+
+  return buildWorkspacePackage({
+    manifest: workspaceManifest,
+    parents,
+    frames: frameCopies,
+    allView: structuredClone(allView),
+  });
+}
+
 export function buildWorkspacePackage({ manifest, parents, frames, allView }) {
   SsvgPackageModel.validatePackageIndex(manifest);
   SsvgPackageModel.validateAllView(allView, manifest);
@@ -283,6 +332,20 @@ export function downloadSsvgPackage({ world, semantic, geometry = {}, filename =
   return built;
 }
 
+export function downloadCurrentWorkspacePackage({
+  world,
+  semantic,
+  geometry = {},
+  manifest,
+  frames,
+  allView,
+  filename = 'structure.ssvg',
+}) {
+  const built = buildCurrentWorkspacePackage({ world, semantic, geometry, manifest, frames, allView });
+  downloadBytes(built.bytes, filename);
+  return built;
+}
+
 export function downloadWorkspacePackage({ manifest, parents, frames, allView, filename = 'structure.ssvg' }) {
   const built = buildWorkspacePackage({ manifest, parents, frames, allView });
   downloadBytes(built.bytes, filename);
@@ -294,7 +357,9 @@ export const SsvgExport = Object.freeze({
   serializeParentSvg,
   buildCwSsvgPackage,
   buildWorkspacePackage,
+  buildCurrentWorkspacePackage,
   downloadSsvgPackage,
+  downloadCurrentWorkspacePackage,
   downloadWorkspacePackage,
   defaultFrameFromDocument,
   defaultAllViewFromDocument,
