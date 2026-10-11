@@ -11,7 +11,7 @@ export const RelationalSchemaProjection = Object.freeze({
         right: { link: true, link_type: 'relation' },
         bottom: { add: ['field'], link: false, placement: 'bottom' },
       },
-      allowed_children: ['field'],
+      allowed_children: ['field'], child_layout: { mode: 'ordered', axis: 'y', padding: 18, gap: 10 },
     },
     field: {
       anchors: ['left', 'right'],
