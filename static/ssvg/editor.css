@@ -7,7 +7,8 @@
 .ssvg-link{fill:none;stroke:#6f86a5;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
 .ssvg-link-group.selected>.ssvg-link{stroke:#67adff;stroke-width:2.5}
 .ssvg-link-hit{fill:none;stroke:transparent;stroke-width:12;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}
-.ssvg-link-endpoint{fill:#0d1420;stroke:#67adff;stroke-width:2;vector-effect:non-scaling-stroke;cursor:crosshair}
+.ssvg-link-endpoint{fill:#0d1420;stroke:#67adff;stroke-width:2;vector-effect:non-scaling-stroke;cursor:crosshair;opacity:0;pointer-events:none}
+.ssvg-link-group:hover>.ssvg-link-endpoint,.ssvg-link-group.selected>.ssvg-link-endpoint{opacity:1;pointer-events:all}
 .ssvg-link-endpoint:hover{fill:#67adff;stroke:#fff}
 .ssvg-hierarchy-edge{stroke:#536b8b}
 .ssvg-link-preview{stroke:#67adff;stroke-dasharray:6 5}
