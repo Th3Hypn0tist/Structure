@@ -22,6 +22,8 @@ function dataProperty(record) {
   delete value.kind;
   delete value.parent_ref;
   delete value.projection_ref;
+  delete value.output_anchor;
+  delete value.layout_side;
   return {
     id: `DATA:${record.id}`,
     property_type_ref: 'data',
@@ -136,6 +138,15 @@ export function encodeParent(document, projection) {
     parent_ref: projection.id,
     projection_type: projection.type,
     root_entity_ref: projection.group_ref,
+    projection_state: {
+      items: Object.fromEntries(
+        (document.items ?? [])
+          .filter(item => refs.has(item.id))
+          .map(item => [item.id, {
+            output_anchor: item.output_anchor ?? item.layout_side ?? 'right',
+          }]),
+      ),
+    },
     entities,
   };
 }
@@ -194,6 +205,9 @@ export function decodeParent(payload) {
     } else if (kind === 'box') {
       document.boxes.push(record);
     } else {
+      const projectionState = payload.projection_state?.items?.[entity.id] ?? {};
+      record.output_anchor = projectionState.output_anchor ?? record.output_anchor ?? record.layout_side ?? 'right';
+      delete record.layout_side;
       document.items.push(record);
     }
   }
