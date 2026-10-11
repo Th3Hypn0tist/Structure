@@ -16,11 +16,10 @@ export const RelationalSchemaProjection = Object.freeze({
           control: { position: 'bottom-right', label: '+C', title: 'Add column' },
         },
       },
-      anchors: ['left', 'right', 'bottom'],
+      anchors: ['left', 'right'],
       anchor_rules: {
         left: { link: true, link_type: 'relation' },
         right: { link: true, link_type: 'relation' },
-        bottom: { add: ['field'], link: false, placement: 'bottom' },
       },
       allowed_children: ['field'],
       child_layout: {
@@ -49,7 +48,7 @@ export const RelationalSchemaProjection = Object.freeze({
     const table = SsvgModel.addItem(document, {
       projection_ref: projection.id, parent_ref: projection.group_ref,
       ...TABLE_DEFAULTS,
-      item_type: 'table', label: 'table', anchors: ['left', 'right', 'bottom'], x: ox, y: oy,
+      item_type: 'table', label: 'table', anchors: ['left', 'right'], x: ox, y: oy,
     });
     SsvgModel.addItem(document, {
       projection_ref: projection.id, parent_ref: table.id,
