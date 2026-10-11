@@ -46,6 +46,9 @@ export class SsvgEditor {
     this.reorderDrag = null;
     this.panDrag = null;
     this.anchorDrag = null;
+    this.linkEndpointDrag = null;
+    this.selectedLinkRef = null;
+    this.hoverLinkRef = null;
     this.hoverAnchorId = null;
     this.view = { x: 0, y: 0, zoom: 1 };
     this.projectionSequence = 0;
@@ -390,6 +393,9 @@ export class SsvgEditor {
     this.drag = null;
     this.reorderDrag = null;
     this.anchorDrag = null;
+    this.linkEndpointDrag = null;
+    this.selectedLinkRef = null;
+    this.hoverLinkRef = null;
     this.hoverAnchorId = null;
     this.projectionSequence = 0;
     this.view = { x: 0, y: 0, zoom: 1 };
@@ -768,10 +774,165 @@ export class SsvgEditor {
   }
 
   deleteSelected() {
+    if (this.selectedLinkRef) {
+      SsvgModel.remove(this.document, this.selectedLinkRef);
+      this.selectedLinkRef = null;
+      this.hoverLinkRef = null;
+    }
     for (const ref of [...this.selected]) SsvgModel.remove(this.document, ref);
     this.selected.clear();
     this.hoverAnchorId = null;
     this.normalizePositionalRefs();
+    this.render();
+  }
+
+  graphLinkGrammar(link) {
+    if (!link?.projection_ref) return null;
+    const projection = this.document.projections.find(candidate => candidate.id === link.projection_ref);
+    if (!projection) return null;
+    const grammar = ProjectionRegistry.get(projection.type);
+    if (!grammar?.graph || grammar.graph.topology_link_type !== link.link_type) return null;
+    return { projection, grammar };
+  }
+
+  linkEndpointCandidates(drag) {
+    const link = this.document.links.find(candidate => candidate.id === drag.link_ref);
+    const context = this.graphLinkGrammar(link);
+    if (!link || !context) return [];
+
+    const result = [];
+    for (const record of this.document.items.filter(item => item.projection_ref === link.projection_ref)) {
+      const visual = this.visualRecord(record);
+      if (!visual || !this.geometry.has(record.id)) continue;
+
+      for (const side of this.anchorSides(record)) {
+        const patch = drag.endpoint === 'source'
+          ? {
+              source_ref: record.id,
+              source_anchor: side,
+              output_anchor: side,
+            }
+          : {
+              target_ref: record.id,
+              target_anchor: side,
+              output_anchor: link.source_anchor ?? 'right',
+            };
+
+        if (!SemanticCommands.canRewireGraphLink(
+          this.document,
+          context.grammar,
+          link.id,
+          patch,
+        )) continue;
+
+        const [x, y] = SsvgAnchors.anchorPoint(visual, side);
+        const client = this.worldToClient(x, y);
+        result.push({
+          id: `${record.id}:${side}`,
+          record_ref: record.id,
+          side,
+          world_x: x,
+          world_y: y,
+          x: client.x,
+          y: client.y,
+        });
+      }
+    }
+    return result;
+  }
+
+  acquireLinkEndpoint(clientX, clientY, drag) {
+    return DensityAdaptiveTargeting.acquire(
+      { x: clientX, y: clientY },
+      this.linkEndpointCandidates(drag),
+      {
+        minRadius: 6,
+        maxRadius: 30,
+        competitionScale: 0.5,
+      },
+    );
+  }
+
+  beginLinkEndpointDrag(link, endpoint, event) {
+    const context = this.graphLinkGrammar(link);
+    if (!context || !['source', 'target'].includes(endpoint)) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    this.closePalette();
+    this.selected.clear();
+    this.selectedLinkRef = link.id;
+
+    this.linkEndpointDrag = {
+      link_ref: link.id,
+      endpoint,
+      start_client_x: event.clientX,
+      start_client_y: event.clientY,
+      client_x: event.clientX,
+      client_y: event.clientY,
+      pointer: this.clientToWorld(event.clientX, event.clientY),
+      started: false,
+      target: null,
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    this.render();
+  }
+
+  updateLinkEndpointDrag(event) {
+    const drag = this.linkEndpointDrag;
+    if (!drag) return;
+
+    if (!drag.started) {
+      const dx = event.clientX - drag.start_client_x;
+      const dy = event.clientY - drag.start_client_y;
+      if (Math.hypot(dx, dy) < 4) return;
+      drag.started = true;
+    }
+
+    drag.client_x = event.clientX;
+    drag.client_y = event.clientY;
+    drag.pointer = this.clientToWorld(event.clientX, event.clientY);
+
+    const acquired = this.acquireLinkEndpoint(event.clientX, event.clientY, drag);
+    drag.target = acquired?.candidate ?? null;
+    this.hoverAnchorId = drag.target?.id ?? null;
+    this.render();
+  }
+
+  finishLinkEndpointDrag() {
+    const drag = this.linkEndpointDrag;
+    if (!drag) return;
+
+    const link = this.document.links.find(candidate => candidate.id === drag.link_ref);
+    const context = this.graphLinkGrammar(link);
+    if (drag.started && drag.target && link && context) {
+      const patch = drag.endpoint === 'source'
+        ? {
+            source_ref: drag.target.record_ref,
+            source_anchor: drag.target.side,
+            output_anchor: drag.target.side,
+          }
+        : {
+            target_ref: drag.target.record_ref,
+            target_anchor: drag.target.side,
+            output_anchor: link.source_anchor ?? 'right',
+          };
+
+      try {
+        SemanticCommands.rewireGraphLink(
+          this.document,
+          context.grammar,
+          link.id,
+          patch,
+        );
+        this.setStatus(`${link.link_type} link rewired`);
+      } catch (error) {
+        this.setStatus(error?.message ?? 'link rewire rejected');
+      }
+    }
+
+    this.linkEndpointDrag = null;
+    this.hoverAnchorId = null;
     this.render();
   }
 
@@ -780,6 +941,7 @@ export class SsvgEditor {
     if (!(rule?.link === true || rule?.bind === true)) return;
     event.stopPropagation();
 
+    this.selectedLinkRef = null;
     this.anchorDrag = {
       source_ref: record.id,
       source_side: side,
@@ -1085,17 +1247,29 @@ export class SsvgEditor {
     }, { passive: false });
 
     this.canvas.addEventListener('pointerdown', event => {
-      if (event.target.closest?.('.ssvg-item') || event.target.closest?.('.ssvg-box') || event.target.closest?.('.ssvg-anchor')) return;
+      if (
+        event.target.closest?.('.ssvg-item')
+        || event.target.closest?.('.ssvg-box')
+        || event.target.closest?.('.ssvg-anchor')
+        || event.target.closest?.('.ssvg-link-hit')
+        || event.target.closest?.('.ssvg-link-endpoint')
+        || event.target.closest?.('.ssvg-projection-label')
+      ) return;
       this.closePalette();
       this.panDrag = { x: event.clientX, y: event.clientY, startX: this.view.x, startY: this.view.y };
       this.canvas.setPointerCapture(event.pointerId);
-      if (!event.ctrlKey && !event.shiftKey) this.selected.clear();
+      if (!event.ctrlKey && !event.shiftKey) {
+        this.selected.clear();
+        this.selectedLinkRef = null;
+      }
       this.hoverAnchorId = null;
       this.render();
     });
 
     this.canvas.addEventListener('pointermove', event => {
-      if (this.anchorDrag) {
+      if (this.linkEndpointDrag) {
+        this.updateLinkEndpointDrag(event);
+      } else if (this.anchorDrag) {
         this.updateAnchorDrag(event);
       } else if (this.reorderDrag) {
         this.updateReorderDrag(event);
@@ -1145,6 +1319,7 @@ export class SsvgEditor {
     });
 
     const end = () => {
+      if (this.linkEndpointDrag) this.finishLinkEndpointDrag();
       if (this.anchorDrag) this.finishAnchorDrag();
       if (this.drag?.mode === 'projection') this.persistActiveViewPlacements();
       this.drag = null;
@@ -1154,8 +1329,9 @@ export class SsvgEditor {
     this.canvas.addEventListener('pointerup', end);
     this.canvas.addEventListener('pointercancel', end);
     this.canvas.addEventListener('pointerleave', () => {
-      if (!this.anchorDrag) {
+      if (!this.anchorDrag && !this.linkEndpointDrag) {
         this.hoverAnchorId = null;
+        this.hoverLinkRef = null;
         this.render();
       }
     });
@@ -1222,13 +1398,61 @@ export class SsvgEditor {
         }
       : SsvgAnchors.closestAnchorPair(sourceVisual, targetVisual);
 
-    return svg('path', {
-      class: 'ssvg-link',
+    const active = this.selectedLinkRef === link.id || this.hoverLinkRef === link.id;
+    const group = svg('g', {
+      class: `ssvg-link-group${this.selectedLinkRef === link.id ? ' selected' : ''}`,
+      'data-link-ref': link.id,
+    });
+
+    group.append(
+      svg('path', {
+        class: 'ssvg-link',
+        d: this.linkPath(pair.source, pair.target),
+        'data-source-anchor': link.source_anchor ?? '',
+        'data-target-anchor': link.target_anchor ?? '',
+      }),
+    );
+
+    const hit = svg('path', {
+      class: 'ssvg-link-hit',
       d: this.linkPath(pair.source, pair.target),
       'data-link-ref': link.id,
-      'data-source-anchor': link.source_anchor ?? '',
-      'data-target-anchor': link.target_anchor ?? '',
     });
+    hit.addEventListener('mouseenter', () => {
+      this.hoverLinkRef = link.id;
+      this.render();
+    });
+    hit.addEventListener('mouseleave', () => {
+      if (!this.linkEndpointDrag) {
+        this.hoverLinkRef = null;
+        this.render();
+      }
+    });
+    hit.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      this.selected.clear();
+      this.selectedLinkRef = link.id;
+      this.render();
+    });
+    group.append(hit);
+
+    if (active && this.graphLinkGrammar(link)) {
+      for (const [endpoint, point] of [['source', pair.source], ['target', pair.target]]) {
+        const handle = svg('circle', {
+          class: `ssvg-link-endpoint ssvg-link-endpoint-${endpoint}`,
+          cx: point[0],
+          cy: point[1],
+          r: 6,
+          'data-link-ref': link.id,
+          'data-endpoint': endpoint,
+        });
+        handle.addEventListener('pointerdown', event => this.beginLinkEndpointDrag(link, endpoint, event));
+        group.append(handle);
+      }
+    }
+
+    return group;
   }
 
   renderAnchor(group, record, side, rect) {
@@ -1372,6 +1596,7 @@ export class SsvgEditor {
         this.setStatus(toggled.data?.value === true ? 'matrix row enabled for bound column' : 'matrix row disabled for bound column');
         return;
       }
+      this.selectedLinkRef = null;
       if (event.ctrlKey || event.shiftKey) {
         if (this.selected.has(record.id)) this.selected.delete(record.id);
         else this.selected.add(record.id);
@@ -1613,6 +1838,37 @@ export class SsvgEditor {
     return svg('path', { class: 'ssvg-link ssvg-link-preview', d: this.linkPath(source, target) });
   }
 
+  renderLinkEndpointPreview(recordMap) {
+    const drag = this.linkEndpointDrag;
+    if (!drag?.started) return null;
+
+    const link = this.document.links.find(candidate => candidate.id === drag.link_ref);
+    if (!link) return null;
+    const sourceRecord = recordMap.get(link.source_ref);
+    const targetRecord = recordMap.get(link.target_ref);
+    if (!sourceRecord || !targetRecord) return null;
+
+    const sourceVisual = this.visualRecord(sourceRecord);
+    const targetVisual = this.visualRecord(targetRecord);
+    const pair = link.source_anchor && link.target_anchor
+      ? {
+          source: SsvgAnchors.anchorPoint(sourceVisual, link.source_anchor),
+          target: SsvgAnchors.anchorPoint(targetVisual, link.target_anchor),
+        }
+      : SsvgAnchors.closestAnchorPair(sourceVisual, targetVisual);
+
+    const pointer = drag.target
+      ? [drag.target.world_x, drag.target.world_y]
+      : [drag.pointer.x, drag.pointer.y];
+
+    const source = drag.endpoint === 'source' ? pointer : pair.source;
+    const target = drag.endpoint === 'target' ? pointer : pair.target;
+    return svg('path', {
+      class: 'ssvg-link ssvg-link-preview ssvg-link-rewire-preview',
+      d: this.linkPath(source, target),
+    });
+  }
+
   renderProjectionLabel(projection, bounds) {
     const root = projection.root_ref ? this.index().get(projection.root_ref)?.record ?? null : null;
     const grammar = ProjectionRegistry.get(projection.type);
@@ -1714,6 +1970,8 @@ export class SsvgEditor {
 
     const preview = this.renderAnchorPreview(recordMap);
     if (preview) this.world.append(preview);
+    const endpointPreview = this.renderLinkEndpointPreview(recordMap);
+    if (endpointPreview) this.world.append(endpointPreview);
   }
 
   snapshot() {
