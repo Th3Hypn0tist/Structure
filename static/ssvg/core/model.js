@@ -54,6 +54,7 @@ function addFrame(document, values = {}) {
   };
   if (![null, 'h', 'v'].includes(frame.split)) throw new Error('frame.split must be null, h or v');
   document.frames.push(frame);
+  attachChild(document, frame.parent_ref, frame.id);
   return frame;
 }
 
@@ -71,6 +72,7 @@ function addGroup(document, values = {}) {
     h: Number(values.h ?? 0),
   };
   document.groups.push(group);
+  attachChild(document, group.parent_ref, group.id);
   return group;
 }
 
@@ -177,12 +179,31 @@ function duplicateItemTree(document, rootRef, offset = [28, 28]) {
   return { root: copyOne(rootRef, null), refMap };
 }
 
+function translateTree(document, ref, dx, dy) {
+  const map = index(document);
+  const root = map.get(ref);
+  if (!root || root.kind === 'link') throw new Error('move root must be FRAME, GROUP or ITEM');
+
+  const deltaX = Number(dx);
+  const deltaY = Number(dy);
+  const refs = [ref, ...descendants(document, ref)];
+
+  for (const memberRef of refs) {
+    const found = map.get(memberRef);
+    if (!found || found.kind === 'link') continue;
+    const record = found.record;
+    if (typeof record.x === 'number') record.x += deltaX;
+    if (typeof record.y === 'number') record.y += deltaY;
+  }
+  return root.record;
+}
+
 function moveItem(document, ref, x, y) {
   const found = index(document).get(ref);
   if (found?.kind !== 'item') throw new Error('move target must be ITEM');
-  found.record.x = Number(x);
-  found.record.y = Number(y);
-  return found.record;
+  const nextX = Number(x);
+  const nextY = Number(y);
+  return translateTree(document, ref, nextX - found.record.x, nextY - found.record.y);
 }
 
 export const SsvgModel = Object.freeze({
@@ -195,5 +216,6 @@ export const SsvgModel = Object.freeze({
   descendants,
   remove,
   duplicateItemTree,
+  translateTree,
   moveItem,
 });
