@@ -147,6 +147,24 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("anchors: ['left', 'right']", matrix)
         self.assertIn("allowed_children: ['cell']", matrix)
 
+    def test_item_type_captions_are_not_rendered(self):
+        editor = source("ssvg/editor.js")
+        css = source("ssvg/editor.css")
+        self.assertNotIn("class: 'ssvg-type'", editor)
+        self.assertNotIn(".ssvg-type{", css)
+
+    def test_anchor_double_click_add_is_available_for_table_and_timeline_grammars(self):
+        editor = source("ssvg/editor.js")
+        matrix = source("ssvg/projections/matrix.js")
+        relations = source("ssvg/projections/relational_schema.js")
+        timeline = source("ssvg/projections/timeline.js")
+        self.assertIn("this.addFromAnchor(item, side", editor)
+        self.assertIn("class: 'ssvg-anchor-hit'", editor)
+        self.assertIn("top: { add: ['row']", matrix)
+        self.assertIn("left: { add: ['cell']", matrix)
+        self.assertIn("bottom: { add: ['field']", relations)
+        self.assertIn("add: ['event', 'milestone']", timeline)
+
     def test_projection_six_requires_registry_only(self):
         registry = source("ssvg/core/projection_registry.js")
         editor = source("ssvg/editor.js")
