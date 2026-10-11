@@ -51,6 +51,13 @@ export const MindmapProjection = Object.freeze({
       anchors: ['top', 'right', 'bottom', 'left'],
       anchor_rules: graphRules,
       allowed_children: ['node'],
+      behavior: 'general',
+      flow: {
+        min_inputs: 0,
+        max_inputs: 1,
+        min_outputs: 0,
+        max_outputs: 'many',
+      },
     },
   },
   seed(document, projection) {
