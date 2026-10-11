@@ -114,6 +114,22 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("ArrowDown", editor)
         self.assertIn("Geometry/proximity is deliberately not consulted", graph)
 
+    def test_floating_graph_link_endpoint_drag_rewires_existing_link(self):
+        editor = source("ssvg/editor.js")
+        commands = source("ssvg/core/semantic_commands.js")
+        css = source("ssvg/editor.css")
+        self.assertIn("beginLinkEndpointDrag", editor)
+        self.assertIn("updateLinkEndpointDrag", editor)
+        self.assertIn("finishLinkEndpointDrag", editor)
+        self.assertIn("SemanticCommands.rewireGraphLink", editor)
+        self.assertIn("SemanticCommands.canRewireGraphLink", editor)
+        self.assertIn("renderLinkEndpointPreview", editor)
+        self.assertIn("ssvg-link-endpoint", editor)
+        self.assertIn("function graphRewirePlan", commands)
+        self.assertIn("excludeLinkRef", commands)
+        self.assertIn(".ssvg-link-hit", css)
+        self.assertIn(".ssvg-link-endpoint", css)
+
     def test_output_anchor_is_projection_state_not_cw_semantics(self):
         model = source("ssvg/core/model.js")
         codec = source("ssvg/core/cw_svg_codec.js")
