@@ -344,6 +344,7 @@ export class SsvgEditor {
       frame_ref: frame.id,
       group_ref: group.id,
       origin: [origin?.x ?? 0, origin?.y ?? 0],
+      child_group_positions: {},
       auto_align_enabled: descriptor.auto_align ? this.autoAlignEnabled : false,
     };
     this.document.projections.push(projection);
