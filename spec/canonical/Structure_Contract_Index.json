@@ -1,6 +1,6 @@
 {
   "document_type": "structure_contract_index",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "status": "locked",
   "canonical_authority": {
     "application_architecture": "Structure_Application_CW_v1.5.0.json",
@@ -16,7 +16,7 @@
     "structuretree_comparison": "Structure_StructureTree_Comparison_CW_v1.0.0.json",
     "specification_set": "Structure_CW_Specification_Set_v1.3.0.json",
     "pipeline": "Structure_Canonicalization_Pipeline_CW_v1.0.0.json",
-    "ssvg_editor": "Structure_SSVG_Editor_CW_v1.2.0.json",
+    "ssvg_editor": "Structure_SSVG_Editor_CW_v1.3.0.json",
     "ui_primitives": "Structure_UI_Primitives_CW_v1.0.0.json"
   },
   "baseline": {
@@ -51,9 +51,9 @@
   },
   "migration": {
     "contract_set": {
-      "from_index_version": "1.15.0",
-      "to_index_version": "1.16.0",
-      "mode": "ssvg_typed_relations",
+      "from_index_version": "1.16.0",
+      "to_index_version": "1.17.0",
+      "mode": "ssvg_floating_graph_unification",
       "updated_scopes": [
         "ssvg_editor"
       ],
@@ -74,13 +74,13 @@
         "ui_primitives"
       ],
       "historical_rewrite": false,
-      "reason": "Lock the SSVG general relation vocabulary to parent/dependency/relation/reference, allow typed hierarchy edges, and define per-type color and visibility toggle semantics while keeping BIND outside the general relation vocabulary."
+      "reason": "Replace Mindmap-specific parent_ref hierarchy mechanics with the shared explicit-Link FloatingGraph model used by Flowchart; add flow to the SSVG relation vocabulary; forbid cross-Parent parent links; lock projection-origin/child-group/output-anchor/order persistence, endpoint rewiring/cardinality, graph navigation and JOIN barrier semantics."
     },
     "specification_set": {
       "from": "STRUCTURE_CW_SPECSET_2026_09_11_LOCK_4",
       "to": "STRUCTURE_CW_SPECSET_2026_09_11_LOCK_4",
       "changed": false,
-      "reason": "No change to the immutable CW interpretation closure is required for the non-CW SSVG surface or host-neutral UI primitives."
+      "reason": "The SSVG FloatingGraph contract is a non-CW Structure surface contract and does not change the immutable CW interpretation closure."
     }
   },
   "invariants": [
@@ -90,10 +90,17 @@
     "SSVG meaning is explicit structure; layout geometry and rendered SVG never create semantic structure.",
     "SSVG BOX is a first-class identified primitive with explicit per-side stroke state.",
     "SSVG positional refs use ':' namespaces such as parent:r0, parent:c1 and parent:r0:c1; structural reorder atomically reindexes and remaps refs.",
-    "SSVG relation types are locked to parent, dependency, relation and reference.",
     "SSVG link-type color and visibility toggles are presentation state only; they never create or alter semantic structure.",
-    "SSVG parent_ref hierarchy edges may carry any locked relation type independently while parent_ref remains containment SSOT.",
     "SSVG BIND is a separate interaction/domain mechanism, not a general relation type.",
+    "SSVG relation types are locked to parent, dependency, relation, reference and flow.",
+    "SSVG Mindmap and Flowchart use one shared FloatingGraph/FloatingNode engine; Mindmap topology uses explicit parent Links and Flowchart topology uses explicit flow Links.",
+    "SSVG parent_ref is structural primitive containment only and never substitutes for FloatingGraph topology.",
+    "SSVG cross-Parent Links may use dependency, relation, reference or flow; parent is forbidden across Parent/projection structural boundaries.",
+    "SSVG auto-aligned FloatingGraph persistence separates projection_origin, parent-local child_group_position, output_anchor and order; derived absolute child geometry is not duplicate persisted truth.",
+    "SSVG child interaction never moves its parent or projection_origin.",
+    "SSVG FloatingGraph is navigable through explicit Links and addressable anchor directions; visual proximity never defines traversal.",
+    "SSVG existing-Link endpoint drag is rewire, not duplicate Link creation; endpoint cardinality is enforced before connect/rewire.",
+    "SSVG JOIN is a synchronization barrier and proceeds only after all connected accepted inputs have arrived.",
     "Density-Adaptive Targeting is a host-neutral UI primitive and only valid candidates participate in local density competition.",
     "StructureTree is a thin derived rebuildable projection of validated CW and MUST NOT become a second canonical semantic authority.",
     "StructureTree is one hierarchy; #FILE, #ABS, #DOC and #CTRCT are branches over canonical Nodes.",
