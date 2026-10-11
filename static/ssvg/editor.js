@@ -45,6 +45,7 @@ export class SsvgEditor {
     this.document = SsvgModel.createDocument();
     this.selected = new Set();
     this.drag = null;
+    this.reorderDrag = null;
     this.panDrag = null;
     this.anchorDrag = null;
     this.hoverAnchorId = null;
@@ -140,6 +141,7 @@ export class SsvgEditor {
     this.document = SsvgModel.createDocument();
     this.selected.clear();
     this.drag = null;
+    this.reorderDrag = null;
     this.anchorDrag = null;
     this.hoverAnchorId = null;
     this.projectionSequence = 0;
@@ -169,6 +171,103 @@ export class SsvgEditor {
   anchorRule(item, side) {
     const grammar = this.grammarForItem(item);
     return grammar?.item_types?.[item.item_type]?.anchor_rules?.[side] ?? null;
+  }
+
+  childLayout(parent) {
+    const grammar = this.grammarForItem(parent);
+    return grammar?.item_types?.[parent.item_type]?.child_layout ?? null;
+  }
+
+  orderedParent(item) {
+    if (!item.parent_ref) return null;
+    const found = SsvgModel.index(this.document).get(item.parent_ref);
+    if (found?.kind !== 'item') return null;
+    return this.childLayout(found.record)?.mode === 'ordered' ? found.record : null;
+  }
+
+  layoutOrderedChildren(parent) {
+    const layout = this.childLayout(parent);
+    if (layout?.mode !== 'ordered') return;
+    const map = SsvgModel.index(this.document);
+    const children = SsvgModel.childrenOf(this.document, parent.id)
+      .map(ref => map.get(ref))
+      .filter(found => found?.kind === 'item')
+      .map(found => found.record);
+    if (!children.length) return;
+
+    const gap = Number(layout.gap ?? 10);
+    const padding = Number(layout.padding ?? 16);
+    const axis = layout.axis === 'x' ? 'x' : 'y';
+
+    if (axis === 'y') {
+      const total = children.reduce((sum, child) => sum + child.h, 0) + gap * Math.max(0, children.length - 1);
+      let cursor = parent.y - total / 2;
+      for (const child of children) {
+        child.x = parent.x;
+        child.y = cursor + child.h / 2;
+        child.w = Math.min(child.w, Math.max(24, parent.w - padding * 2));
+        cursor += child.h + gap;
+      }
+    } else {
+      const total = children.reduce((sum, child) => sum + child.w, 0) + gap * Math.max(0, children.length - 1);
+      let cursor = parent.x - total / 2;
+      for (const child of children) {
+        child.x = cursor + child.w / 2;
+        child.y = parent.y;
+        child.h = Math.min(child.h, Math.max(20, parent.h - padding * 2));
+        cursor += child.w + gap;
+      }
+    }
+  }
+
+  layoutAllOrderedChildren() {
+    // Re-run to a small fixed point so nested ordered containers settle parent-first.
+    for (let pass = 0; pass < 3; pass += 1) {
+      for (const item of this.document.items) this.layoutOrderedChildren(item);
+    }
+  }
+
+  beginReorderDrag(item, event) {
+    const parent = this.orderedParent(item);
+    if (!parent) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.closePalette();
+    this.selected = new Set([item.id]);
+    this.reorderDrag = { ref: item.id, parent_ref: parent.id };
+    this.canvas.setPointerCapture(event.pointerId);
+    this.render();
+  }
+
+  updateReorderDrag(event) {
+    const drag = this.reorderDrag;
+    if (!drag) return;
+    const map = SsvgModel.index(this.document);
+    const parent = map.get(drag.parent_ref)?.record;
+    const item = map.get(drag.ref)?.record;
+    if (!parent || !item) return;
+
+    const layout = this.childLayout(parent);
+    const axis = layout?.axis === 'x' ? 'x' : 'y';
+    const point = this.clientToWorld(event.clientX, event.clientY);
+    const siblings = SsvgModel.childrenOf(this.document, parent.id)
+      .map(ref => map.get(ref))
+      .filter(found => found?.kind === 'item' && found.record.id !== item.id)
+      .map(found => found.record);
+
+    let targetIndex = siblings.length;
+    for (let i = 0; i < siblings.length; i += 1) {
+      const midpoint = axis === 'x' ? siblings[i].x : siblings[i].y;
+      const value = axis === 'x' ? point.x : point.y;
+      if (value < midpoint) {
+        targetIndex = i;
+        break;
+      }
+    }
+
+    SsvgModel.reorderItem(this.document, item.id, targetIndex);
+    this.layoutOrderedChildren(parent);
+    this.render();
   }
 
   anchorCandidates({ forLink = false, sourceRef = null } = {}) {
@@ -212,7 +311,8 @@ export class SsvgEditor {
     const definition = grammar?.item_types?.[childType];
     if (!projection || !rule || !definition) return;
 
-    const [dx, dy] = sideOffset(parent, side);
+    const layout = this.childLayout(parent);
+    const [dx, dy] = layout?.mode === 'ordered' ? [0, 0] : sideOffset(parent, side);
     const child = SsvgModel.addItem(this.document, {
       projection_ref: projection.id,
       parent_ref: parent.id,
@@ -222,6 +322,7 @@ export class SsvgEditor {
       x: parent.x + dx,
       y: parent.y + dy,
     });
+    if (layout?.mode === 'ordered') this.layoutOrderedChildren(parent);
 
     if (rule.link === true) {
       SsvgModel.addLink(this.document, {
@@ -331,7 +432,7 @@ export class SsvgEditor {
   }
 
   updatePassiveAnchorHover(event) {
-    if (this.drag || this.panDrag || this.anchorDrag) return;
+    if (this.drag || this.reorderDrag || this.panDrag || this.anchorDrag) return;
     const acquired = this.acquireAnchor(event.clientX, event.clientY);
     const next = acquired?.candidate?.id ?? null;
     if (next === this.hoverAnchorId) return;
@@ -379,6 +480,8 @@ export class SsvgEditor {
     this.canvas.addEventListener('pointermove', event => {
       if (this.anchorDrag) {
         this.updateAnchorDrag(event);
+      } else if (this.reorderDrag) {
+        this.updateReorderDrag(event);
       } else if (this.drag) {
         const point = this.clientToWorld(event.clientX, event.clientY);
         SsvgModel.moveItem(this.document, this.drag.ref, point.x - this.drag.dx, point.y - this.drag.dy);
@@ -395,6 +498,7 @@ export class SsvgEditor {
     const end = () => {
       if (this.anchorDrag) this.finishAnchorDrag();
       this.drag = null;
+      this.reorderDrag = null;
       this.panDrag = null;
     };
     this.canvas.addEventListener('pointerup', end);
@@ -503,6 +607,28 @@ export class SsvgEditor {
 
     for (const side of item.anchors ?? []) this.renderAnchor(group, item, side);
 
+    if (this.orderedParent(item)) {
+      const handle = svg('g', { class: 'ssvg-reorder-handle', 'data-item-ref': item.id });
+      const handleWidth = 14;
+      handle.append(svg('rect', {
+        x: -item.w / 2,
+        y: -item.h / 2,
+        width: handleWidth,
+        height: item.h,
+        rx: 4,
+        ry: 4,
+      }));
+      for (const offset of [-3, 0, 3]) {
+        handle.append(svg('circle', {
+          cx: -item.w / 2 + handleWidth / 2,
+          cy: offset,
+          r: 1,
+        }));
+      }
+      handle.addEventListener('pointerdown', event => this.beginReorderDrag(item, event));
+      group.append(handle);
+    }
+
     group.addEventListener('click', event => {
       event.stopPropagation();
       if (event.ctrlKey || event.shiftKey) {
@@ -522,13 +648,20 @@ export class SsvgEditor {
     });
 
     group.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || event.target.closest?.('.ssvg-anchor')) return;
+      if (event.button !== 0 || event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-reorder-handle')) return;
       event.stopPropagation();
       this.closePalette();
+      if (!this.selected.has(item.id)) this.selected = new Set([item.id]);
+
+      if (this.orderedParent(item)) {
+        // Ordered children are structurally contained. Their only positional edit is REORDER.
+        this.render();
+        return;
+      }
+
       const point = this.clientToWorld(event.clientX, event.clientY);
       this.drag = { ref: item.id, dx: point.x - item.x, dy: point.y - item.y };
       this.canvas.setPointerCapture(event.pointerId);
-      if (!this.selected.has(item.id)) this.selected = new Set([item.id]);
       this.render();
     });
 
@@ -547,6 +680,7 @@ export class SsvgEditor {
   }
 
   render() {
+    this.layoutAllOrderedChildren();
     this.world.setAttribute('transform', `translate(${this.view.x} ${this.view.y}) scale(${this.view.zoom})`);
     this.world.replaceChildren();
 
@@ -556,14 +690,15 @@ export class SsvgEditor {
     }
 
     const itemMap = new Map(this.document.items.map(item => [item.id, item]));
+    const containers = new Set(['matrix', 'table', 'lane', 'row']);
+    for (const item of this.document.items.filter(item => containers.has(item.item_type))) this.world.append(this.renderItem(item));
+    for (const item of this.document.items.filter(item => !containers.has(item.item_type))) this.world.append(this.renderItem(item));
+
+    // Links are the top render layer so no ITEM can occlude relation geometry.
     for (const link of this.document.links) {
       const rendered = this.renderLink(link, itemMap);
       if (rendered) this.world.append(rendered);
     }
-
-    const containers = new Set(['matrix', 'table', 'lane', 'row']);
-    for (const item of this.document.items.filter(item => containers.has(item.item_type))) this.world.append(this.renderItem(item));
-    for (const item of this.document.items.filter(item => !containers.has(item.item_type))) this.world.append(this.renderItem(item));
 
     const preview = this.renderAnchorPreview(itemMap);
     if (preview) this.world.append(preview);
