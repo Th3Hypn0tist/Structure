@@ -90,16 +90,26 @@ function addMatrixColumn(document, grammar, matrix) {
 }
 
 function addTableField(document, grammar, table) {
+  const row = SsvgModel.addBox(document, {
+    ...boxDefaults(grammar, 'row'),
+    id: tempRef(`${table.id}:row`),
+    projection_ref: table.projection_ref,
+    parent_ref: table.id,
+    role: 'row',
+  });
   const field = SsvgModel.addBox(document, {
     ...boxDefaults(grammar, 'field'),
     id: tempRef(`${table.id}:field`),
     projection_ref: table.projection_ref,
-    parent_ref: table.id,
+    parent_ref: row.id,
     role: 'field',
+    row_ref: row.id,
+    col_ref: SsvgModel.colRef(table.id, 0),
   });
-  const refMap = SsvgModel.reindexLinearBoxes(document, table.id, { role: 'field', prefix: 'r' });
+  const refMap = SsvgModel.reindexSingleColumnTable(document, table.id);
   return {
     refMap,
+    row: SsvgModel.index(document).get(refMap.get(row.id) ?? row.id)?.record ?? null,
     field: SsvgModel.index(document).get(refMap.get(field.id) ?? field.id)?.record ?? null,
   };
 }
@@ -132,6 +142,20 @@ function addTimelineItem(document, grammar, lane, role) {
   return item;
 }
 
+function setBoxStroke(document, boxRef, side, value) {
+  const found = SsvgModel.index(document).get(boxRef);
+  if (found?.kind !== 'box') throw new Error('SET_STROKE target must be BOX');
+  if (!['top', 'right', 'bottom', 'left'].includes(side)) throw new Error(`unknown BOX stroke side: ${side}`);
+  const normalized = SsvgModel.normalizeStroke({ [side]: value });
+  found.record.stroke[side] = normalized[side];
+  return found.record;
+}
+
+function setBoxStrokeAll(document, boxRef, value) {
+  for (const side of ['top', 'right', 'bottom', 'left']) setBoxStroke(document, boxRef, side, value);
+  return SsvgModel.index(document).get(boxRef).record;
+}
+
 export const SemanticCommands = Object.freeze({
   addHierarchyChild,
   reparentHierarchyTarget,
@@ -140,4 +164,6 @@ export const SemanticCommands = Object.freeze({
   addTableField,
   addTimelineLane,
   addTimelineItem,
+  setBoxStroke,
+  setBoxStrokeAll,
 });
