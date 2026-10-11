@@ -98,6 +98,14 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("this.showPalette(", editor)
         self.assertIn("rule.drag_empty_title ?? 'Add'", editor)
 
+    def test_item_double_click_keeps_item_context_for_edit(self):
+        editor = source("ssvg/editor.js")
+        self.assertIn("Do not rebuild SVG between click #1 and click #2", editor)
+        self.assertIn("this.refreshSelectionVisual()", editor)
+        self.assertIn("event.preventDefault();", editor)
+        self.assertIn("this.editSelected();", editor)
+        self.assertIn("if (Math.hypot(dx, dy) < 4) return;", editor)
+
     def test_ssvg_export_builds_dual_zip_package(self):
         exporter = source("ssvg/core/export.js")
         zip_store = source("ssvg/core/zip_store.js")
