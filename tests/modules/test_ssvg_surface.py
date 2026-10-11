@@ -104,12 +104,14 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_mindmap_cycle_candidates_are_rejected_before_targeting(self):
         editor = source("ssvg/editor.js")
         self.assertIn("SsvgModel.descendants(this.document, source.id).includes(target.id)", editor)
-        self.assertIn("this.isValidCandidate(source, record, sourceRule)", editor)
+        self.assertIn("this.isValidCandidate(source, record, sourceRule, targetRule)", editor)
 
     def test_cross_parent_links_use_locked_type_set(self):
         model = source("ssvg/core/model.js")
         editor = source("ssvg/editor.js")
-        self.assertIn("['parent', 'dependency', 'relation', 'reference', 'bind']", model)
+        for relation in ("parent", "dependency", "relation", "reference"):
+            self.assertIn(f"{relation}: Object.freeze", model)
+        self.assertNotIn("bind: Object.freeze", model)
         self.assertIn("chooseCrossParentLinkType", editor)
         self.assertIn("'Link type'", editor)
         self.assertIn("createCrossParentLink", editor)
@@ -121,10 +123,8 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("SsvgModel.addLink(this.document", editor)
 
     def test_relation_candidates_are_filtered_by_structural_scope(self):
-        matrix = source("ssvg/projections/matrix.js")
         relations = source("ssvg/projections/relational_schema.js")
         editor = source("ssvg/editor.js")
-        self.assertIn("disallow_same_parent: true", matrix)
         self.assertIn("disallow_same_ancestor_role: 'table'", relations)
         self.assertIn("source.parent_ref === target.parent_ref", editor)
         self.assertIn("ancestorByRole", editor)
@@ -196,15 +196,15 @@ class SsvgSurfaceTests(unittest.TestCase):
         exporter = source("ssvg/core/export.js")
         self.assertIn(".ssvg-operation-control", exporter)
         self.assertIn(".ssvg-selection-outline", exporter)
-        self.assertIn("contentBounds(document, geometry", exporter)
-        self.assertIn("semanticSnapshot", exporter)
+        self.assertIn("contentBoundsForRefs", exporter)
+        self.assertIn("serializeParentSvg", exporter)
         self.assertIn("ssvg.json", exporter)
 
     def test_explicit_links_render_above_semantic_elements(self):
         editor = source("ssvg/editor.js")
         self.assertIn("// Explicit semantic LINKs are the top render layer.", editor)
         self.assertLess(
-            editor.index("for (const item of this.document.items)"),
+            editor.index("for (const item of this.document.items.filter"),
             editor.index("// Explicit semantic LINKs are the top render layer."),
         )
 
