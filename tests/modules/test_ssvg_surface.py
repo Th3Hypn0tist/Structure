@@ -138,11 +138,16 @@ class SsvgSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(export_name, index)
 
-    def test_matrix_row_grammar_has_left_right_anchors(self):
+    def test_matrix_has_first_class_row_and_column_operations(self):
         matrix = source("ssvg/projections/matrix.js")
-        self.assertIn("row: {", matrix)
-        self.assertIn("anchors: ['left', 'right']", matrix)
-        self.assertIn("allowed_children: ['cell']", matrix)
+        editor = source("ssvg/editor.js")
+        self.assertIn("add_row:", matrix)
+        self.assertIn("add_col:", matrix)
+        self.assertIn("row_type: 'row'", matrix)
+        self.assertIn("cell_type: 'cell'", matrix)
+        self.assertIn("this.executeItemOperation(item, operationId)", editor)
+        self.assertIn("if (operationId === 'add_row')", editor)
+        self.assertIn("if (operationId === 'add_col')", editor)
 
     def test_item_type_captions_are_not_rendered(self):
         editor = source("ssvg/editor.js")
@@ -150,30 +155,34 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertNotIn("class: 'ssvg-type'", editor)
         self.assertNotIn(".ssvg-type{", css)
 
-    def test_anchor_double_click_add_is_available_for_table_and_timeline_grammars(self):
-        editor = source("ssvg/editor.js")
+    def test_tabular_structures_do_not_use_generic_anchor_add(self):
         matrix = source("ssvg/projections/matrix.js")
         relations = source("ssvg/projections/relational_schema.js")
         timeline = source("ssvg/projections/timeline.js")
-        self.assertIn("this.addFromAnchor(item, side", editor)
-        self.assertIn("class: 'ssvg-anchor-hit'", editor)
-        self.assertIn("top: { add: ['row']", matrix)
-        self.assertIn("left: { add: ['cell']", matrix)
-        self.assertIn("bottom: { add: ['field']", relations)
+        self.assertNotIn("add: ['row']", matrix)
+        self.assertNotIn("add: ['cell']", matrix)
+        self.assertNotIn("add: ['field']", relations)
         self.assertIn("add: ['event', 'milestone']", timeline)
 
-    def test_container_headers_edit_and_plus_controls_add_children(self):
+    def test_container_headers_and_operation_controls(self):
         editor = source("ssvg/editor.js")
         matrix = source("ssvg/projections/matrix.js")
         relations = source("ssvg/projections/relational_schema.js")
         timeline = source("ssvg/projections/timeline.js")
         self.assertIn("label_position: 'header'", matrix)
-        self.assertIn("add_control: { position: 'bottom-right', add: ['row']", matrix)
-        self.assertIn("add_control: { position: 'bottom-right', add: ['field']", relations)
-        self.assertIn("add_control: { position: 'bottom-right', add: ['event', 'milestone']", timeline)
-        self.assertIn("class: 'ssvg-add-control'", editor)
-        self.assertIn("this.createChildFromControl(item, addControl", editor)
+        self.assertIn("control: { position: 'bottom-right', label: '+R'", matrix)
+        self.assertIn("control: { position: 'top-right', label: '+C'", matrix)
+        self.assertIn("add_col:", relations)
+        self.assertIn("class: 'ssvg-operation-control'", editor)
+        self.assertIn("this.renderOperationControls(group, item)", editor)
+        self.assertIn("add_control: { position: 'bottom-right'", timeline)
         self.assertIn("definition?.label_position === 'header'", editor)
+
+    def test_relational_table_uses_add_col_operation(self):
+        relations = source("ssvg/projections/relational_schema.js")
+        self.assertIn("add_col:", relations)
+        self.assertIn("cell_type: 'field'", relations)
+        self.assertNotIn("bottom: { add: ['field']", relations)
 
     def test_relational_created_fields_use_same_geometry_defaults_as_seed_field(self):
         editor = source("ssvg/editor.js")
