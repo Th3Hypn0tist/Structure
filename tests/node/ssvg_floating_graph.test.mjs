@@ -71,7 +71,8 @@ test('FloatingGraph projection state roundtrips without becoming semantic entity
   const decodedLink = decoded.links.find(candidate => candidate.id === link.id);
 
   assert.equal(payload.version, '0.2');
-  assert.deepEqual(decodedProjection.origin, [321, 654]);
+  assert.equal('origin' in payload.projection_state, false);
+  assert.deepEqual(decodedProjection.origin, [0, 0]);
   assert.equal(decodedProjection.root_ref, projection.root_ref);
   assert.deepEqual(decodedProjection.child_group_positions[root.id].bottom, [25, 60]);
   assert.equal(decodedChild.output_anchor, 'bottom');
