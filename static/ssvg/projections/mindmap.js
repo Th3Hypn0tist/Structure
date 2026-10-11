@@ -31,6 +31,7 @@ export const MindmapProjection = Object.freeze({
   id: 'mindmap',
   label: 'Mindmap',
   semantic_model: 'label_text_parent_child_hierarchy',
+  auto_align: { default: true, parent_source: 'parent_ref' },
   item_types: {
     node: {
       anchors: ['top', 'right', 'bottom', 'left'],
@@ -45,6 +46,7 @@ export const MindmapProjection = Object.freeze({
       item_type: 'node',
       label: 'Mindmap',
       anchors: ['top', 'right', 'bottom', 'left'],
+      layout_side: 'center',
       w: 170,
       h: 54,
     }).id;
