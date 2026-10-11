@@ -597,7 +597,7 @@ export class SsvgEditor {
     throw new Error(`unsupported SSVG operation: ${record.kind}:${record.role ?? record.item_type}:${operationId}`);
   }
 
-  createFromAddControl(parent, control, clientX, clientY, outputAnchor = 'right') {
+  createFromAddControl(parent, control, clientX, clientY) {
     const types = Array.isArray(control?.add) ? control.add : [];
     if (!types.length) return;
     const grammar = this.grammarFor(parent);
@@ -612,7 +612,7 @@ export class SsvgEditor {
       }
 
       if (parent.kind === 'item') {
-        const child = SemanticCommands.addHierarchyChild(this.document, grammar, parent, role, outputAnchor);
+        const child = SemanticCommands.addHierarchyChild(this.document, grammar, parent, role);
         this.selected = new Set([child.id]);
         this.render();
         return this.setStatus(`added ${role}`);
@@ -741,7 +741,7 @@ export class SsvgEditor {
     const rule = this.anchorRule(record, side);
     const types = Array.isArray(rule?.add) ? rule.add : [];
     if (!types.length) return;
-    this.createFromAddControl(record, { add: types, title: 'Add' }, clientX, clientY, side);
+    this.createFromAddControl(record, { add: types, title: 'Add' }, clientX, clientY);
   }
 
   editSelected() {
@@ -893,7 +893,6 @@ export class SsvgEditor {
       const target = this.index().get(drag.target.record_ref)?.record;
       if (target && drag.target.mode === 'hierarchy') {
         const moved = SemanticCommands.reparentHierarchyTarget(this.document, source, target);
-        moved.output_anchor = drag.target.side;
         this.selected = new Set([moved.id]);
         this.setStatus('hierarchy updated');
       } else if (target && drag.target.mode === 'link') {
