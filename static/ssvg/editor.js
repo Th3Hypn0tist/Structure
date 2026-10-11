@@ -623,12 +623,6 @@ export class SsvgEditor {
         return this.setStatus(`added ${role}`);
       }
 
-      if (parent.kind === 'item') {
-        const child = SemanticCommands.addHierarchyChild(this.document, grammar, parent, role, outputAnchor);
-        this.selected = new Set([child.id]);
-        this.render();
-        return this.setStatus(`added ${role}`);
-      }
     };
 
     if (types.length === 1) return create(types[0]);
