@@ -1,7 +1,6 @@
 import { SsvgModel } from './core/model.js';
 import { SsvgAnchors } from './core/anchors.js';
 import { BoxLayout } from './core/box_layout.js';
-import { HierarchyLayout } from './core/hierarchy_layout.js';
 import { AutoAlignLayout } from './core/auto_align_layout.js';
 import { AutoAlignDrag } from './core/auto_align_drag.js';
 import { SemanticCommands } from './core/semantic_commands.js';
@@ -358,6 +357,7 @@ export class SsvgEditor {
       scale: 1,
     });
     const rootRef = descriptor.seed(this.document, projection);
+    projection.root_ref = rootRef ?? null;
     this.selected = new Set(rootRef ? [rootRef] : []);
     this.hoverAnchorId = null;
     this.render();
@@ -481,8 +481,6 @@ export class SsvgEditor {
 
       if (grammar.auto_align && this.projectionAutoAlignEnabled(projection)) {
         for (const [ref, rect] of AutoAlignLayout.layoutProjection(this.document, projection, grammar)) geometry.set(ref, rect);
-      } else if (grammar.semantic_model === 'label_text_parent_child_hierarchy' && !grammar.auto_align) {
-        for (const [ref, rect] of HierarchyLayout.layoutProjection(this.document, projection)) geometry.set(ref, rect);
       }
 
       for (const item of this.document.items.filter(item => item.projection_ref === projection.id)) {
@@ -506,10 +504,6 @@ export class SsvgEditor {
     const top = Math.min(...rects.map(rect => rect.y - rect.h / 2)) - 36;
     const bottom = Math.max(...rects.map(rect => rect.y + rect.h / 2)) + 36;
     return { x: left, y: top, w: right - left, h: bottom - top };
-  }
-
-  isHierarchyItem(record) {
-    return record?.kind === 'item' && this.grammarFor(record)?.semantic_model === 'label_text_parent_child_hierarchy';
   }
 
   reorderOnlyParent(record) {
@@ -597,7 +591,7 @@ export class SsvgEditor {
     throw new Error(`unsupported SSVG operation: ${record.kind}:${record.role ?? record.item_type}:${operationId}`);
   }
 
-  createFromAddControl(parent, control, clientX, clientY) {
+  createFromAddControl(parent, control, clientX, clientY, outputAnchor = 'right') {
     const types = Array.isArray(control?.add) ? control.add : [];
     if (!types.length) return;
     const grammar = this.grammarFor(parent);
@@ -611,8 +605,24 @@ export class SsvgEditor {
         return this.setStatus(`added ${role}`);
       }
 
+      if (parent.kind === 'item' && grammar.graph) {
+        const visual = this.visualRecord(parent);
+        const [dx, dy] = sideOffset(visual, outputAnchor);
+        const child = SemanticCommands.addGraphChild(
+          this.document,
+          grammar,
+          parent,
+          role,
+          outputAnchor,
+          { x: visual.x + dx, y: visual.y + dy },
+        );
+        this.selected = new Set([child.id]);
+        this.render();
+        return this.setStatus(`added ${role}`);
+      }
+
       if (parent.kind === 'item') {
-        const child = SemanticCommands.addHierarchyChild(this.document, grammar, parent, role);
+        const child = SemanticCommands.addHierarchyChild(this.document, grammar, parent, role, outputAnchor);
         this.selected = new Set([child.id]);
         this.render();
         return this.setStatus(`added ${role}`);
@@ -656,7 +666,6 @@ export class SsvgEditor {
   bindingMode(source, target, sourceRule, targetRule) {
     const sameProjection = source.projection_ref === target.projection_ref;
 
-    if (sameProjection && sourceRule?.hierarchy === true && targetRule?.hierarchy === true) return 'hierarchy';
     if (sameProjection && sourceRule?.link === true && targetRule?.link === true) return 'link';
 
     if (sourceRule?.bind === true && targetRule?.bind === true && this.isBindable(source) && this.isBindable(target)) {
@@ -683,10 +692,11 @@ export class SsvgEditor {
       if (sourceAncestor && targetAncestor && sourceAncestor.id === targetAncestor.id) return false;
     }
 
-    if (mode === 'hierarchy') {
-      if (source.kind !== 'item' || target.kind !== 'item') return false;
-      if (source.parent_ref === target.id) return false;
-      if (SsvgModel.descendants(this.document, source.id).includes(target.id)) return false;
+    if (mode === 'link') {
+      const grammar = this.grammarFor(source);
+      if (grammar?.graph && !SemanticCommands.canConnectGraphNodes(this.document, grammar, source, target)) {
+        return false;
+      }
     }
 
     return true;
@@ -705,7 +715,7 @@ export class SsvgEditor {
         if (!targetRule) continue;
         const mode = source ? this.bindingMode(source, record, sourceRule, targetRule) : null;
         if (source && (!mode || !this.isValidCandidate(source, record, sourceRule, targetRule))) continue;
-        if (!sourceRule && !(targetRule.link === true || targetRule.hierarchy === true || targetRule.bind === true || (Array.isArray(targetRule.add) && targetRule.add.length))) continue;
+        if (!sourceRule && !(targetRule.link === true || targetRule.bind === true || (Array.isArray(targetRule.add) && targetRule.add.length))) continue;
 
         const [x, y] = SsvgAnchors.anchorPoint(visual, side);
         const client = this.worldToClient(x, y);
@@ -741,7 +751,7 @@ export class SsvgEditor {
     const rule = this.anchorRule(record, side);
     const types = Array.isArray(rule?.add) ? rule.add : [];
     if (!types.length) return;
-    this.createFromAddControl(record, { add: types, title: 'Add' }, clientX, clientY);
+    this.createFromAddControl(record, { add: types, title: 'Add' }, clientX, clientY, side);
   }
 
   editSelected() {
@@ -771,7 +781,7 @@ export class SsvgEditor {
 
   beginAnchorDrag(record, side, event) {
     const rule = this.anchorRule(record, side);
-    if (!(rule?.link === true || rule?.hierarchy === true || rule?.bind === true)) return;
+    if (!(rule?.link === true || rule?.bind === true)) return;
     event.stopPropagation();
 
     this.anchorDrag = {
@@ -817,31 +827,18 @@ export class SsvgEditor {
     this.render();
   }
 
-  createFlowchartNodeAt(source, childType, x, y, linkType, outputAnchor = 'right') {
-    const projection = this.projectionFor(source);
+  createGraphNodeAt(source, childType, x, y, outputAnchor = 'right') {
     const grammar = this.grammarFor(source);
-    const definition = grammar?.item_types?.[childType];
-    if (!projection || !definition) return null;
+    if (!grammar?.graph) return null;
 
-    const child = SsvgModel.addItem(this.document, {
-      ...(definition.defaults ?? {}),
-      projection_ref: projection.id,
-      parent_ref: projection.group_ref,
-      item_type: childType,
-      label: definition.defaults?.label ?? childType,
-      anchors: definition.anchors,
-      output_anchor: outputAnchor,
-      x,
-      y,
-    });
-
-    SsvgModel.addLink(this.document, {
-      projection_ref: projection.id,
-      source_ref: source.id,
-      target_ref: child.id,
-      link_type: linkType,
-    });
-
+    const child = SemanticCommands.addGraphChild(
+      this.document,
+      grammar,
+      source,
+      childType,
+      outputAnchor,
+      { x, y },
+    );
     this.selected = new Set([child.id]);
     return child;
   }
@@ -850,6 +847,18 @@ export class SsvgEditor {
     if (!SsvgModel.CROSS_PARENT_LINK_TYPES.includes(linkType)) {
       throw new Error(`unsupported cross-parent link type: ${linkType}`);
     }
+    const duplicate = this.document.links.find(link =>
+      link.projection_ref == null
+      && link.source_ref === source.id
+      && link.target_ref === target.id
+      && link.link_type === linkType
+    );
+    if (duplicate) {
+      this.setStatus(`cross-parent ${linkType} link already exists`);
+      this.render();
+      return duplicate;
+    }
+
     const link = SsvgModel.addLink(this.document, {
       projection_ref: null,
       source_ref: source.id,
@@ -863,10 +872,10 @@ export class SsvgEditor {
 
   chooseCrossParentLinkType(source, target, clientX, clientY) {
     const labels = {
-      parent: 'Parent',
       dependency: 'Dependency',
       relation: 'Relation',
       reference: 'Reference',
+      flow: 'Flow',
     };
     this.showPalette(
       clientX,
@@ -891,18 +900,29 @@ export class SsvgEditor {
 
     if (drag.target && source && rule) {
       const target = this.index().get(drag.target.record_ref)?.record;
-      if (target && drag.target.mode === 'hierarchy') {
-        const moved = SemanticCommands.reparentHierarchyTarget(this.document, source, target);
-        this.selected = new Set([moved.id]);
-        this.setStatus('hierarchy updated');
-      } else if (target && drag.target.mode === 'link') {
-        SsvgModel.addLink(this.document, {
-          projection_ref: source.projection_ref,
-          source_ref: source.id,
-          target_ref: target.id,
-          link_type: rule.link_type ?? 'relation',
-        });
-        this.setStatus('link created');
+      if (target && drag.target.mode === 'link') {
+        const grammar = this.grammarFor(source);
+        if (grammar?.graph) {
+          const link = SemanticCommands.connectGraphNodes(
+            this.document,
+            grammar,
+            source,
+            target,
+            drag.source_side,
+          );
+          if (link) {
+            this.selected = new Set([target.id]);
+            this.setStatus(`${grammar.graph.topology_link_type} link created`);
+          }
+        } else {
+          SsvgModel.addLink(this.document, {
+            projection_ref: source.projection_ref,
+            source_ref: source.id,
+            target_ref: target.id,
+            link_type: rule.link_type ?? 'relation',
+          });
+          this.setStatus('link created');
+        }
       } else if (target && drag.target.mode === 'cross_parent') {
         this.chooseCrossParentLinkType(source, target, drag.client_x, drag.client_y);
       }
@@ -910,21 +930,14 @@ export class SsvgEditor {
       const types = Array.isArray(rule.drag_empty_create) ? rule.drag_empty_create : [rule.drag_empty_create];
 
       const create = childType => {
-        if (rule.hierarchy === true) {
-          const child = SemanticCommands.addHierarchyChild(this.document, this.grammarFor(source), source, childType, drag.source_side);
-          this.selected = new Set([child.id]);
-          this.setStatus('child added');
-        } else {
-          this.createFlowchartNodeAt(
-            source,
-            childType,
-            drag.pointer.x,
-            drag.pointer.y,
-            rule.link_type ?? 'relation',
-            drag.source_side,
-          );
-          this.setStatus(`added ${childType}`);
-        }
+        this.createGraphNodeAt(
+          source,
+          childType,
+          drag.pointer.x,
+          drag.pointer.y,
+          drag.source_side,
+        );
+        this.setStatus(`added ${childType}`);
         this.render();
       };
 
@@ -1166,23 +1179,6 @@ export class SsvgEditor {
     });
   }
 
-  renderHierarchyEdges(projection, recordMap) {
-    const paths = [];
-    for (const item of this.document.items.filter(record => record.projection_ref === projection.id)) {
-      if (!item.parent_ref) continue;
-      const parent = recordMap.get(item.parent_ref);
-      if (parent?.kind !== 'item') continue;
-      const pair = SsvgAnchors.closestAnchorPair(this.visualRecord(parent), this.visualRecord(item));
-      paths.push(svg('path', {
-        class: 'ssvg-link ssvg-hierarchy-edge',
-        d: this.linkPath(pair.source, pair.target),
-        'data-parent-ref': parent.id,
-        'data-child-ref': item.id,
-      }));
-    }
-    return paths;
-  }
-
   renderAnchor(group, record, side, rect) {
     const id = `${record.id}:${side}`;
     const hovered = this.hoverAnchorId === id;
@@ -1360,36 +1356,19 @@ export class SsvgEditor {
       const projection = this.projectionFor(record);
       const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
       if (record.kind === 'item' && projection && grammar?.auto_align && this.projectionAutoAlignEnabled(projection)) {
-        if (event.ctrlKey || event.metaKey) {
-          this.drag = {
-            mode: 'projection',
-            ref: record.id,
-            projection_ref: projection.id,
-            start_origin_x: projection.origin?.[0] ?? 0,
-            start_origin_y: projection.origin?.[1] ?? 0,
-            start_world_x: point.x,
-            start_world_y: point.y,
-            start_client_x: event.clientX,
-            start_client_y: event.clientY,
-            started: false,
-          };
-        } else {
-          const context = AutoAlignDrag.dragContext(this.document, projection, grammar, record.id);
-          if (!context) return;
-          this.drag = {
-            mode: 'auto_align_child',
-            ref: record.id,
-            projection_ref: projection.id,
-            start_client_x: event.clientX,
-            start_client_y: event.clientY,
-            started: false,
-          };
-        }
+        const context = AutoAlignDrag.dragContext(this.document, projection, grammar, record.id);
+        if (!context) return;
+        this.drag = {
+          mode: 'auto_align_child',
+          ref: record.id,
+          projection_ref: projection.id,
+          start_client_x: event.clientX,
+          start_client_y: event.clientY,
+          started: false,
+        };
         event.currentTarget.setPointerCapture?.(event.pointerId);
         return;
       }
-
-      if (this.isHierarchyItem(record)) return;
 
       if (record.kind === 'box') {
         const projection = this.projectionFor(record);
@@ -1622,13 +1601,6 @@ export class SsvgEditor {
     for (const box of this.document.boxes.filter(record => visibleProjectionRefs.has(record.projection_ref) && record.layout?.reference === true)) {
       const rendered = this.renderBox(box);
       if (rendered) this.world.append(rendered);
-    }
-
-    for (const projection of this.document.projections) {
-      if (!visibleProjectionRefs.has(projection.id)) continue;
-      if (ProjectionRegistry.get(projection.type).semantic_model === 'label_text_parent_child_hierarchy') {
-        for (const edge of this.renderHierarchyEdges(projection, recordMap)) this.world.append(edge);
-      }
     }
 
     // Explicit semantic LINKs are the top render layer.
