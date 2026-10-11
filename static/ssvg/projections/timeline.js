@@ -5,6 +5,7 @@ const EDGE = '#3f5068';
 export const TimelineProjection = Object.freeze({
   id: 'timeline',
   label: 'Timeline',
+  layout_class: 'box',
   item_types: {},
   box_types: {
     timeline: {
