@@ -1405,7 +1405,7 @@ export class SsvgEditor {
       start_client_y: event.clientY,
       started: false,
     };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    this.canvas.setPointerCapture?.(event.pointerId);
   }
 
   updateChildGroupDrag(event) {
