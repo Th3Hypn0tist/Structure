@@ -3,6 +3,7 @@ import { SsvgAnchors } from './core/anchors.js';
 import { BoxLayout } from './core/box_layout.js';
 import { HierarchyLayout } from './core/hierarchy_layout.js';
 import { AutoAlignLayout } from './core/auto_align_layout.js';
+import { AutoAlignDrag } from './core/auto_align_drag.js';
 import { SemanticCommands } from './core/semantic_commands.js';
 import { ProjectionRegistry } from './projections/index.js';
 import { DensityAdaptiveTargeting } from '../webgui/density_adaptive_targeting.js';
@@ -1075,6 +1076,19 @@ export class SsvgEditor {
               this.drag.start_origin_y + point.y - this.drag.start_world_y,
             ];
           }
+        } else if (this.drag.mode === 'auto_align_child') {
+          const projection = this.document.projections.find(candidate => candidate.id === this.drag.projection_ref);
+          const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
+          if (projection && grammar) {
+            AutoAlignDrag.update(
+              this.document,
+              projection,
+              grammar,
+              this.drag.ref,
+              point,
+              this.geometry,
+            );
+          }
         } else {
           SsvgModel.moveItem(this.document, this.drag.ref, point.x - this.drag.dx, point.y - this.drag.dy);
         }
@@ -1346,18 +1360,31 @@ export class SsvgEditor {
       const projection = this.projectionFor(record);
       const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
       if (record.kind === 'item' && projection && grammar?.auto_align && this.projectionAutoAlignEnabled(projection)) {
-        this.drag = {
-          mode: 'projection',
-          ref: record.id,
-          projection_ref: projection.id,
-          start_origin_x: projection.origin?.[0] ?? 0,
-          start_origin_y: projection.origin?.[1] ?? 0,
-          start_world_x: point.x,
-          start_world_y: point.y,
-          start_client_x: event.clientX,
-          start_client_y: event.clientY,
-          started: false,
-        };
+        if (event.ctrlKey || event.metaKey) {
+          this.drag = {
+            mode: 'projection',
+            ref: record.id,
+            projection_ref: projection.id,
+            start_origin_x: projection.origin?.[0] ?? 0,
+            start_origin_y: projection.origin?.[1] ?? 0,
+            start_world_x: point.x,
+            start_world_y: point.y,
+            start_client_x: event.clientX,
+            start_client_y: event.clientY,
+            started: false,
+          };
+        } else {
+          const context = AutoAlignDrag.dragContext(this.document, projection, grammar, record.id);
+          if (!context) return;
+          this.drag = {
+            mode: 'auto_align_child',
+            ref: record.id,
+            projection_ref: projection.id,
+            start_client_x: event.clientX,
+            start_client_y: event.clientY,
+            started: false,
+          };
+        }
         event.currentTarget.setPointerCapture?.(event.pointerId);
         return;
       }
