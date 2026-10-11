@@ -72,30 +72,32 @@ class SsvgSurfaceTests(unittest.TestCase):
         flowchart = source("ssvg/projections/flowchart.js")
         editor = source("ssvg/editor.js")
         layout = source("ssvg/core/auto_align_layout.js")
-        self.assertIn("auto_align: { default: true, parent_source: 'parent_ref' }", mindmap)
-        self.assertIn("auto_align: { default: true, parent_source: 'flow_link' }", flowchart)
+        self.assertIn("topology_link_type: 'parent'", mindmap)
+        self.assertIn("topology_link_type: 'flow'", flowchart)
+        self.assertIn("auto_align: { default: true }", mindmap)
+        self.assertIn("auto_align: { default: true }", flowchart)
         self.assertIn("output_anchor", layout)
         self.assertIn("groups = { left: [], right: [], top: [], bottom: [] }", layout)
         self.assertIn("drag.source_side", editor)
         self.assertIn("Auto align:", editor)
 
-    def test_auto_align_item_drag_uses_ctrl_for_projection_and_plain_drag_for_child(self):
+    def test_auto_align_item_drag_keeps_projection_origin_out_of_child_drag(self):
         editor = source("ssvg/editor.js")
         drag = source("ssvg/core/auto_align_drag.js")
-        self.assertIn("event.ctrlKey || event.metaKey", editor)
-        self.assertIn("mode: 'projection'", editor)
         self.assertIn("mode: 'auto_align_child'", editor)
         self.assertIn("AutoAlignDrag.update", editor)
         self.assertIn("context.child.output_anchor = targetAnchor", drag)
         self.assertIn("item.order = order", drag)
-        self.assertIn("this.drag.start_origin_x + point.x - this.drag.start_world_x", editor)
+        self.assertIn("renderProjectionLabel", editor)
+        self.assertIn("mode: 'projection'", editor)
 
     def test_auto_align_graph_is_shared_by_mindmap_and_flowchart(self):
         graph = source("ssvg/core/auto_align_graph.js")
         layout = source("ssvg/core/auto_align_layout.js")
         drag = source("ssvg/core/auto_align_drag.js")
-        self.assertIn("parent_source === 'parent_ref'", graph)
-        self.assertIn("parent_source === 'flow_link'", graph)
+        self.assertIn("grammar?.graph?.topology_link_type", graph)
+        self.assertNotIn("parent_source === 'parent_ref'", graph)
+        self.assertNotIn("parent_source === 'flow_link'", graph)
         self.assertIn("AutoAlignGraph.parentMap", layout)
         self.assertIn("AutoAlignGraph.parentMap", drag)
 
@@ -112,26 +114,29 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("snapshotAutoAlignedGeometry", editor)
         self.assertIn("item.x = rect.x", editor)
         self.assertIn("item.y = rect.y", editor)
-    def test_mindmap_is_parent_child_hierarchy_not_semantic_link(self):
+    def test_mindmap_is_explicit_parent_link_floating_graph(self):
         mindmap = source("ssvg/projections/mindmap.js")
         commands = source("ssvg/core/semantic_commands.js")
         editor = source("ssvg/editor.js")
-        self.assertIn("semantic_model: 'label_text_parent_child_hierarchy'", mindmap)
-        self.assertIn("SsvgModel.reparentItem(document, source.id, target.id)", commands)
-        self.assertIn("renderHierarchyEdges", editor)
-        self.assertIn("data-parent-ref", editor)
-        self.assertIn("data-child-ref", editor)
+        self.assertIn("topology_link_type: 'parent'", mindmap)
+        self.assertIn("parent_ref: projection.group_ref", commands)
+        self.assertIn("addGraphLink(document, grammar, source, child)", commands)
+        self.assertNotIn("renderHierarchyEdges", editor)
+        self.assertNotIn("semantic_model: 'label_text_parent_child_hierarchy'", mindmap)
 
-    def test_mindmap_cycle_candidates_are_rejected_before_targeting(self):
+    def test_mindmap_cycle_candidates_are_rejected_from_explicit_link_graph(self):
+        commands = source("ssvg/core/semantic_commands.js")
         editor = source("ssvg/editor.js")
-        self.assertIn("SsvgModel.descendants(this.document, source.id).includes(target.id)", editor)
-        self.assertIn("this.isValidCandidate(source, record, sourceRule, targetRule)", editor)
+        self.assertIn("graphHasPath", commands)
+        self.assertIn("grammar?.graph?.acyclic === true", commands)
+        self.assertIn("SemanticCommands.canConnectGraphNodes", editor)
 
     def test_cross_parent_links_use_locked_type_set(self):
         model = source("ssvg/core/model.js")
         editor = source("ssvg/editor.js")
-        for relation in ("parent", "dependency", "relation", "reference"):
+        for relation in ("parent", "dependency", "relation", "reference", "flow"):
             self.assertIn(f"{relation}: Object.freeze", model)
+        self.assertIn("filter(linkType => linkType !== 'parent')", model)
         self.assertNotIn("bind: Object.freeze", model)
         self.assertIn("chooseCrossParentLinkType", editor)
         self.assertIn("'Link type'", editor)
@@ -140,8 +145,8 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_flowchart_keeps_explicit_semantic_links(self):
         flowchart = source("ssvg/projections/flowchart.js")
         editor = source("ssvg/editor.js")
-        self.assertIn("link_type: 'flow'", flowchart)
-        self.assertIn("SsvgModel.addLink(this.document", editor)
+        self.assertIn("topology_link_type: 'flow'", flowchart)
+        self.assertIn("SemanticCommands.connectGraphNodes", editor)
 
     def test_relation_candidates_are_filtered_by_structural_scope(self):
         relations = source("ssvg/projections/relational_schema.js")
