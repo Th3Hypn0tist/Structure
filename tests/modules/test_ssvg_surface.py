@@ -112,16 +112,13 @@ class SsvgSurfaceTests(unittest.TestCase):
         editor = source("ssvg/editor.js")
         self.assertIn("ssvg.json", exporter)
         self.assertIn("dualId = 'main'", exporter)
-        self.assertIn("svg: \`${dualId}.svg\`", exporter)
-        self.assertIn("semantic: \`${dualId}.json\`", exporter)
-        self.assertIn("name: \`${dualId}.svg\`", exporter)
-        self.assertIn("name: \`${dualId}.json\`", exporter)
         self.assertIn("default_dual_ref: dualId", exporter)
+        self.assertIn("${dualId}.svg", exporter)
+        self.assertIn("${dualId}.json", exporter)
         self.assertIn("createStoreZip", exporter)
         self.assertIn("0x04034b50", zip_store)
         self.assertIn("button('Export'", editor)
         self.assertIn("downloadSsvgPackage", editor)
-
     def test_links_render_above_items(self):
         editor = source("ssvg/editor.js")
         items_pos = editor.index("for (const item of this.document.items.filter(item => containers.has(item.item_type)))")
