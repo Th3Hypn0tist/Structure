@@ -289,7 +289,7 @@ export class SsvgEditor {
         if (root.role === 'matrix') {
           this.applyRefMap(SsvgModel.reindexMatrix(this.document, root.id));
         } else if (root.role === 'table') {
-          this.applyRefMap(SsvgModel.reindexLinearBoxes(this.document, root.id, { role: 'field', prefix: 'r' }));
+          this.applyRefMap(SsvgModel.reindexSingleColumnTable(this.document, root.id));
         } else if (root.role === 'timeline') {
           this.applyRefMap(SsvgModel.reindexLinearBoxes(this.document, root.id, { role: 'lane', prefix: 'r' }));
         }
@@ -370,12 +370,30 @@ export class SsvgEditor {
     );
   }
 
+  ancestorByRole(record, role) {
+    let current = record;
+    const map = this.index();
+    while (current?.parent_ref) {
+      const parent = map.get(current.parent_ref)?.record ?? null;
+      if (!parent) return null;
+      if (parent.kind === 'box' && parent.role === role) return parent;
+      current = parent;
+    }
+    return null;
+  }
+
   isValidCandidate(source, target, sourceRule) {
     if (!source || !target || source.id === target.id) return false;
     if (source.projection_ref !== target.projection_ref) return false;
 
     if (sourceRule?.disallow_same_parent === true && source.parent_ref && source.parent_ref === target.parent_ref) {
       return false;
+    }
+
+    if (sourceRule?.disallow_same_ancestor_role) {
+      const sourceAncestor = this.ancestorByRole(source, sourceRule.disallow_same_ancestor_role);
+      const targetAncestor = this.ancestorByRole(target, sourceRule.disallow_same_ancestor_role);
+      if (sourceAncestor && targetAncestor && sourceAncestor.id === targetAncestor.id) return false;
     }
 
     if (sourceRule?.hierarchy === true) {
@@ -661,8 +679,8 @@ export class SsvgEditor {
     let refMap = new Map();
     if (parent.role === 'matrix' && record.role === 'row') {
       refMap = SsvgModel.reindexMatrix(this.document, parent.id);
-    } else if (parent.role === 'table' && record.role === 'field') {
-      refMap = SsvgModel.reindexLinearBoxes(this.document, parent.id, { role: 'field', prefix: 'r' });
+    } else if (parent.role === 'table' && record.role === 'row') {
+      refMap = SsvgModel.reindexSingleColumnTable(this.document, parent.id);
     } else if (parent.role === 'timeline' && record.role === 'lane') {
       refMap = SsvgModel.reindexLinearBoxes(this.document, parent.id, { role: 'lane', prefix: 'r' });
     }
