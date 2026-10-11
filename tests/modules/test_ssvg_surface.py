@@ -98,6 +98,19 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("this.showPalette(", editor)
         self.assertIn("rule.drag_empty_title ?? 'Add'", editor)
 
+    def test_ssvg_export_builds_dual_zip_package(self):
+        exporter = source("ssvg/core/export.js")
+        zip_store = source("ssvg/core/zip_store.js")
+        editor = source("ssvg/editor.js")
+        self.assertIn("ssvg.json", exporter)
+        self.assertIn("main.svg", exporter)
+        self.assertIn("main.json", exporter)
+        self.assertIn("default_dual_ref", exporter)
+        self.assertIn("createStoreZip", exporter)
+        self.assertIn("0x04034b50", zip_store)
+        self.assertIn("button('Export'", editor)
+        self.assertIn("downloadSsvgPackage", editor)
+
     def test_links_render_above_items(self):
         editor = source("ssvg/editor.js")
         items_pos = editor.index("for (const item of this.document.items.filter(item => containers.has(item.item_type)))")
