@@ -5,6 +5,10 @@
 .ssvg-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}
 .ssvg-frame{fill:none;stroke:#243044;stroke-width:1;stroke-dasharray:6 6;vector-effect:non-scaling-stroke;pointer-events:none}
 .ssvg-link{fill:none;stroke:#6f86a5;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.ssvg-link-group.selected>.ssvg-link{stroke:#67adff;stroke-width:2.5}
+.ssvg-link-hit{fill:none;stroke:transparent;stroke-width:12;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}
+.ssvg-link-endpoint{fill:#0d1420;stroke:#67adff;stroke-width:2;vector-effect:non-scaling-stroke;cursor:crosshair}
+.ssvg-link-endpoint:hover{fill:#67adff;stroke:#fff}
 .ssvg-hierarchy-edge{stroke:#536b8b}
 .ssvg-link-preview{stroke:#67adff;stroke-dasharray:6 5}
 .ssvg-item rect,.ssvg-item polygon,.ssvg-item ellipse{fill:#111722;stroke:#51627a;stroke-width:1.5;vector-effect:non-scaling-stroke}
