@@ -78,7 +78,15 @@
               "move_semantics": "moving FRAME, GROUP or ITEM moves its complete derived containment subtree by the same delta",
               "geometry_implies_structure": false,
               "ordered_child_rule": "When projection grammar declares a table-like child_layout with movement=reorder_only, child ITEM geometry is parent-controlled and user movement is REORDER only.",
-              "link_render_layer": "LINK geometry renders above ITEM geometry."
+              "link_render_layer": "LINK geometry renders above ITEM geometry.",
+              "export_package": {
+                "container_extension": ".ssvg",
+                "physical_format": "ZIP",
+                "manifest": "ssvg.json",
+                "dual_shape": "<dual>.svg + <dual>.json",
+                "manifest_explicit_refs": true,
+                "geometry_semantics_inference": false
+              }
             },
             "properties": {}
           }
@@ -217,6 +225,10 @@
       {
         "id": "SSVG_FLOWCHART_DRAG_CREATE_OR_LINK",
         "rule": "For flowchart anchors, drag to an acquired valid anchor MUST link to that target; drag ending without an acquired target MUST open a context palette containing only grammar-valid flowchart node types, then create the selected child at the drop position and link it to the source."
+      },
+      {
+        "id": "SSVG_EXPORT_DUAL_AUTHORITY",
+        "rule": "SSVG export MUST package semantic JSON and SVG together as one dual, referenced explicitly by ssvg.json; export MUST NOT infer missing semantics from rendered geometry."
       }
     ]
   },
