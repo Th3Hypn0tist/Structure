@@ -82,13 +82,14 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("link_type: 'flow'", flowchart)
         self.assertIn("SsvgModel.addLink(this.document", editor)
 
-    def test_same_parent_relation_candidates_are_filtered(self):
+    def test_relation_candidates_are_filtered_by_structural_scope(self):
         matrix = source("ssvg/projections/matrix.js")
         relations = source("ssvg/projections/relational_schema.js")
         editor = source("ssvg/editor.js")
         self.assertIn("disallow_same_parent: true", matrix)
-        self.assertIn("disallow_same_parent: true", relations)
+        self.assertIn("disallow_same_ancestor_role: 'table'", relations)
         self.assertIn("source.parent_ref === target.parent_ref", editor)
+        self.assertIn("ancestorByRole", editor)
 
     def test_matrix_has_explicit_rows_columns_cells_and_operations(self):
         matrix = source("ssvg/projections/matrix.js")
@@ -101,13 +102,23 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("add_col:", matrix)
         self.assertIn("SsvgModel.reindexMatrix", commands)
 
-    def test_relations_use_box_fields_and_auto_layout(self):
+    def test_relations_use_table_row_cell_and_column_boxes(self):
         relations = source("ssvg/projections/relational_schema.js")
         commands = source("ssvg/core/semantic_commands.js")
+        model = source("ssvg/core/model.js")
         self.assertIn("role: 'table'", relations)
+        self.assertIn("role: 'column'", relations)
+        self.assertIn("role: 'row'", commands)
         self.assertIn("role: 'field'", commands)
         self.assertIn("add_col:", relations)
-        self.assertIn("reindexLinearBoxes", commands)
+        self.assertIn("reindexSingleColumnTable", model)
+        self.assertIn("column.member_refs", relations)
+
+    def test_box_stroke_commands_can_target_reference_boxes(self):
+        commands = source("ssvg/core/semantic_commands.js")
+        self.assertIn("function setBoxStroke(document, boxRef, side, value)", commands)
+        self.assertIn("function setBoxStrokeAll(document, boxRef, value)", commands)
+        self.assertIn("found.record.stroke[side]", commands)
 
     def test_timeline_root_adds_lines_not_events(self):
         timeline = source("ssvg/projections/timeline.js")
