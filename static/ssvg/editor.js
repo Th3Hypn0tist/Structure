@@ -48,7 +48,6 @@ export class SsvgEditor {
     this.anchorDrag = null;
     this.linkEndpointDrag = null;
     this.selectedLinkRef = null;
-    this.hoverLinkRef = null;
     this.hoverAnchorId = null;
     this.view = { x: 0, y: 0, zoom: 1 };
     this.projectionSequence = 0;
@@ -777,7 +776,6 @@ export class SsvgEditor {
     if (this.selectedLinkRef) {
       SsvgModel.remove(this.document, this.selectedLinkRef);
       this.selectedLinkRef = null;
-      this.hoverLinkRef = null;
     }
     for (const ref of [...this.selected]) SsvgModel.remove(this.document, ref);
     this.selected.clear();
@@ -1331,7 +1329,6 @@ export class SsvgEditor {
     this.canvas.addEventListener('pointerleave', () => {
       if (!this.anchorDrag && !this.linkEndpointDrag) {
         this.hoverAnchorId = null;
-        this.hoverLinkRef = null;
         this.render();
       }
     });
@@ -1398,7 +1395,6 @@ export class SsvgEditor {
         }
       : SsvgAnchors.closestAnchorPair(sourceVisual, targetVisual);
 
-    const active = this.selectedLinkRef === link.id || this.hoverLinkRef === link.id;
     const group = svg('g', {
       class: `ssvg-link-group${this.selectedLinkRef === link.id ? ' selected' : ''}`,
       'data-link-ref': link.id,
@@ -1418,16 +1414,6 @@ export class SsvgEditor {
       d: this.linkPath(pair.source, pair.target),
       'data-link-ref': link.id,
     });
-    hit.addEventListener('mouseenter', () => {
-      this.hoverLinkRef = link.id;
-      this.render();
-    });
-    hit.addEventListener('mouseleave', () => {
-      if (!this.linkEndpointDrag) {
-        this.hoverLinkRef = null;
-        this.render();
-      }
-    });
     hit.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
@@ -1437,7 +1423,7 @@ export class SsvgEditor {
     });
     group.append(hit);
 
-    if (active && this.graphLinkGrammar(link)) {
+    if (this.graphLinkGrammar(link)) {
       for (const [endpoint, point] of [['source', pair.source], ['target', pair.target]]) {
         const handle = svg('circle', {
           class: `ssvg-link-endpoint ssvg-link-endpoint-${endpoint}`,
