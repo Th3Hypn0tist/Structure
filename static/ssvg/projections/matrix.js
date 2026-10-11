@@ -7,16 +7,16 @@ export const MatrixProjection = Object.freeze({
     matrix: {
       anchors: ['top', 'bottom'],
       anchor_rules: {
-        top: { add: ['row'], link: true, placement: 'top', link_type: 'relation' },
-        bottom: { add: ['row'], link: true, placement: 'bottom', link_type: 'relation' },
+        top: { add: ['row'], link: false, placement: 'top' },
+        bottom: { add: ['row'], link: false, placement: 'bottom' },
       },
       allowed_children: ['row'],
     },
     row: {
       anchors: ['left', 'right'],
       anchor_rules: {
-        left: { add: ['cell'], link: true, placement: 'left', link_type: 'relation' },
-        right: { add: ['cell'], link: true, placement: 'right', link_type: 'relation' },
+        left: { add: ['cell'], link: false, placement: 'left' },
+        right: { add: ['cell'], link: false, placement: 'right' },
       },
       allowed_children: ['cell'],
     },
