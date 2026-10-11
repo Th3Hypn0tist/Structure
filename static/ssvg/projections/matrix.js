@@ -5,6 +5,8 @@ export const MatrixProjection = Object.freeze({
   label: 'Matrix',
   item_types: {
     matrix: {
+      label_position: 'header',
+      add_control: { position: 'bottom-right', add: ['row'], title: 'Add row' },
       anchors: ['top', 'bottom'],
       anchor_rules: {
         top: { add: ['row'], link: false, placement: 'top' },
@@ -13,6 +15,7 @@ export const MatrixProjection = Object.freeze({
       allowed_children: ['row'], child_layout: { mode: 'ordered', family: 'table', movement: 'reorder_only', axis: 'y', padding: 18, gap: 12 },
     },
     row: {
+      add_control: { position: 'bottom-right', add: ['cell'], title: 'Add cell' },
       anchors: ['left', 'right'],
       anchor_rules: {
         left: { add: ['cell'], link: false, placement: 'left' },
