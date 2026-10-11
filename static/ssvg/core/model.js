@@ -190,6 +190,10 @@ function addLink(document, values = {}) {
     target_ref: values.target_ref,
     link_type: values.link_type ?? 'relation',
     label: values.label ?? '',
+    // Projection attachment state. Semantic identity remains source/target/type.
+    source_anchor: SIDES.includes(values.source_anchor) ? values.source_anchor : null,
+    target_anchor: SIDES.includes(values.target_anchor) ? values.target_anchor : null,
+    order: Number(values.order ?? 0),
   };
   document.links.push(link);
   return link;
