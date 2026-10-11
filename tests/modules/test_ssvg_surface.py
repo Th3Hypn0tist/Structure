@@ -67,6 +67,30 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("link.target_ref = mapValue(link.target_ref)", model)
         self.assertIn("function reindexMatrix(document, matrixRef)", model)
 
+    def test_mindmap_and_flowchart_support_side_aware_auto_align(self):
+        mindmap = source("ssvg/projections/mindmap.js")
+        flowchart = source("ssvg/projections/flowchart.js")
+        editor = source("ssvg/editor.js")
+        layout = source("ssvg/core/auto_align_layout.js")
+        self.assertIn("auto_align: { default: true, parent_source: 'parent_ref' }", mindmap)
+        self.assertIn("auto_align: { default: true, parent_source: 'flow_link' }", flowchart)
+        self.assertIn("layout_side", layout)
+        self.assertIn("groups = { left: [], right: [], top: [], bottom: [] }", layout)
+        self.assertIn("drag.source_side", editor)
+        self.assertIn("Auto align:", editor)
+
+    def test_auto_align_item_drag_moves_projection_origin_as_group(self):
+        editor = source("ssvg/editor.js")
+        self.assertIn("mode: 'projection'", editor)
+        self.assertIn("start_origin_x", editor)
+        self.assertIn("start_world_x", editor)
+        self.assertIn("this.drag.start_origin_x + point.x - this.drag.start_world_x", editor)
+
+    def test_auto_align_off_snapshots_derived_geometry_for_free_edit(self):
+        editor = source("ssvg/editor.js")
+        self.assertIn("snapshotAutoAlignedGeometry", editor)
+        self.assertIn("item.x = rect.x", editor)
+        self.assertIn("item.y = rect.y", editor)
     def test_mindmap_is_parent_child_hierarchy_not_semantic_link(self):
         mindmap = source("ssvg/projections/mindmap.js")
         commands = source("ssvg/core/semantic_commands.js")
