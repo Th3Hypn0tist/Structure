@@ -47,6 +47,7 @@ export class SsvgEditor {
     this.panDrag = null;
     this.anchorDrag = null;
     this.linkEndpointDrag = null;
+    this.childGroupDrag = null;
     this.selectedLinkRef = null;
     this.hoverAnchorId = null;
     this.view = { x: 0, y: 0, zoom: 1 };
@@ -393,6 +394,7 @@ export class SsvgEditor {
     this.reorderDrag = null;
     this.anchorDrag = null;
     this.linkEndpointDrag = null;
+    this.childGroupDrag = null;
     this.selectedLinkRef = null;
     this.hoverLinkRef = null;
     this.hoverAnchorId = null;
@@ -1213,6 +1215,152 @@ export class SsvgEditor {
     return true;
   }
 
+  childGroupsForProjection(projection, grammar) {
+    if (!grammar?.graph || !this.projectionAutoAlignEnabled(projection)) return [];
+
+    const items = AutoAlignGraph.projectionItems(this.document, projection);
+    const byId = new Map(items.map(item => [item.id, item]));
+    const parentByChild = AutoAlignGraph.parentMap(this.document, projection, grammar, items);
+    const childrenByParent = AutoAlignGraph.childrenByParent(items, parentByChild);
+    const groups = [];
+
+    for (const [parentRef, children] of childrenByParent.entries()) {
+      const parentRect = this.geometry.get(parentRef);
+      if (!parentRect || !byId.has(parentRef)) continue;
+
+      for (const side of AutoAlignGraph.SIDES) {
+        const members = children.filter(child =>
+          AutoAlignGraph.normalizeOutputAnchor(child.output_anchor) === side
+        );
+        if (!members.length) continue;
+
+        const memberRects = members.map(child => this.geometry.get(child.id)).filter(Boolean);
+        if (!memberRects.length) continue;
+
+        const center = {
+          x: memberRects.reduce((sum, rect) => sum + rect.x, 0) / memberRects.length,
+          y: memberRects.reduce((sum, rect) => sum + rect.y, 0) / memberRects.length,
+        };
+        groups.push({
+          parent_ref: parentRef,
+          side,
+          child_refs: members.map(child => child.id),
+          handle_x: parentRect.x + (center.x - parentRect.x) * 0.48,
+          handle_y: parentRect.y + (center.y - parentRect.y) * 0.48,
+        });
+      }
+    }
+    return groups;
+  }
+
+  beginChildGroupDrag(projection, grammar, groupState, event) {
+    if (event.button !== 0) return;
+    const context = AutoAlignDrag.childGroupDragContext(
+      projection,
+      groupState.parent_ref,
+      groupState.side,
+    );
+    if (!context) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    const point = this.clientToWorld(event.clientX, event.clientY);
+    this.closePalette();
+    this.selected.clear();
+    this.selectedLinkRef = null;
+    this.childGroupDrag = {
+      projection_ref: projection.id,
+      grammar_id: grammar.id,
+      parent_ref: groupState.parent_ref,
+      side: groupState.side,
+      context,
+      start_world_x: point.x,
+      start_world_y: point.y,
+      start_client_x: event.clientX,
+      start_client_y: event.clientY,
+      started: false,
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  }
+
+  updateChildGroupDrag(event) {
+    const drag = this.childGroupDrag;
+    if (!drag) return;
+
+    if (!drag.started) {
+      const dx = event.clientX - drag.start_client_x;
+      const dy = event.clientY - drag.start_client_y;
+      if (Math.hypot(dx, dy) < 4) return;
+      drag.started = true;
+    }
+
+    const projection = this.document.projections.find(candidate => candidate.id === drag.projection_ref);
+    if (!projection) return;
+    const point = this.clientToWorld(event.clientX, event.clientY);
+    AutoAlignDrag.updateChildGroup(
+      projection,
+      drag.context,
+      {
+        x: point.x - drag.start_world_x,
+        y: point.y - drag.start_world_y,
+      },
+    );
+    this.render();
+  }
+
+  finishChildGroupDrag() {
+    const drag = this.childGroupDrag;
+    if (!drag) return;
+    if (drag.started) {
+      const position = AutoAlignGraph.childGroupPosition(
+        this.document.projections.find(candidate => candidate.id === drag.projection_ref),
+        drag.parent_ref,
+        drag.side,
+      );
+      this.setStatus(
+        `child group ${drag.side}: ${Math.round(position[0])}, ${Math.round(position[1])}`,
+      );
+    }
+    this.childGroupDrag = null;
+    this.render();
+  }
+
+  renderChildGroupHandles(projection, grammar) {
+    const group = svg('g', {
+      class: 'ssvg-child-group-handles',
+      'data-projection-ref': projection.id,
+    });
+
+    for (const state of this.childGroupsForProjection(projection, grammar)) {
+      const handle = svg('g', {
+        class: 'ssvg-child-group-handle',
+        transform: `translate(${state.handle_x} ${state.handle_y})`,
+        'data-parent-ref': state.parent_ref,
+        'data-side': state.side,
+      });
+      handle.append(
+        svg('circle', {
+          class: 'ssvg-child-group-handle-hit',
+          cx: 0,
+          cy: 0,
+          r: 12,
+        }),
+        svg('circle', {
+          class: 'ssvg-child-group-handle-dot',
+          cx: 0,
+          cy: 0,
+          r: 4,
+        }),
+      );
+      handle.addEventListener('pointerdown', event =>
+        this.beginChildGroupDrag(projection, grammar, state, event)
+      );
+      group.append(handle);
+    }
+
+    return group.childNodes.length ? group : null;
+  }
+
   bindCanvas() {
     this.canvas.addEventListener('dblclick', event => {
       if (event.target !== this.canvas) return;
@@ -1251,6 +1399,7 @@ export class SsvgEditor {
         || event.target.closest?.('.ssvg-anchor')
         || event.target.closest?.('.ssvg-link-hit')
         || event.target.closest?.('.ssvg-link-endpoint')
+        || event.target.closest?.('.ssvg-child-group-handle')
         || event.target.closest?.('.ssvg-projection-label')
       ) return;
       this.closePalette();
@@ -1265,7 +1414,9 @@ export class SsvgEditor {
     });
 
     this.canvas.addEventListener('pointermove', event => {
-      if (this.linkEndpointDrag) {
+      if (this.childGroupDrag) {
+        this.updateChildGroupDrag(event);
+      } else if (this.linkEndpointDrag) {
         this.updateLinkEndpointDrag(event);
       } else if (this.anchorDrag) {
         this.updateAnchorDrag(event);
@@ -1317,6 +1468,7 @@ export class SsvgEditor {
     });
 
     const end = () => {
+      if (this.childGroupDrag) this.finishChildGroupDrag();
       if (this.linkEndpointDrag) this.finishLinkEndpointDrag();
       if (this.anchorDrag) this.finishAnchorDrag();
       if (this.drag?.mode === 'projection') this.persistActiveViewPlacements();
@@ -1327,7 +1479,7 @@ export class SsvgEditor {
     this.canvas.addEventListener('pointerup', end);
     this.canvas.addEventListener('pointercancel', end);
     this.canvas.addEventListener('pointerleave', () => {
-      if (!this.anchorDrag && !this.linkEndpointDrag) {
+      if (!this.anchorDrag && !this.linkEndpointDrag && !this.childGroupDrag) {
         this.hoverAnchorId = null;
         this.render();
       }
@@ -1946,6 +2098,13 @@ export class SsvgEditor {
     for (const box of this.document.boxes.filter(record => visibleProjectionRefs.has(record.projection_ref) && record.layout?.reference === true)) {
       const rendered = this.renderBox(box);
       if (rendered) this.world.append(rendered);
+    }
+
+    for (const projection of this.document.projections) {
+      if (!visibleProjectionRefs.has(projection.id)) continue;
+      const grammar = ProjectionRegistry.get(projection.type);
+      const handles = this.renderChildGroupHandles(projection, grammar);
+      if (handles) this.world.append(handles);
     }
 
     // Explicit semantic LINKs are the top render layer.
