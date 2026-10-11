@@ -167,7 +167,8 @@ function addItem(document, values = {}) {
     w: Number(values.w ?? 150),
     h: Number(values.h ?? 48),
     data: values.data && typeof values.data === 'object' ? clone(values.data) : {},
-    layout_side: values.layout_side ?? 'right',
+    // Projection-only auto-align group selector. Never semantic topology.
+    output_anchor: values.output_anchor ?? values.layout_side ?? 'right',
     parent_link_type: values.parent_link_type ?? 'parent',
   };
   document.items.push(item);
