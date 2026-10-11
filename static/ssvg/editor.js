@@ -757,9 +757,133 @@ export class SsvgEditor {
     this.createFromAddControl(record, { add: types, title: 'Add' }, clientX, clientY, side);
   }
 
+  cardinalityFieldValue(value) {
+    return value == null || value === 'many' ? 'many' : String(value);
+  }
+
+  parseCardinalityField(value) {
+    const normalized = String(value ?? '').trim().toLowerCase();
+    if (!normalized || normalized === 'many' || normalized === '*') return 'many';
+    const parsed = Number(normalized);
+    if (!Number.isFinite(parsed) || parsed < 0) throw new Error(`invalid cardinality: ${value}`);
+    return parsed;
+  }
+
+  openNodeEditor(record) {
+    const grammar = this.grammarFor(record);
+    const definition = grammar?.item_types?.[record.item_type] ?? {};
+    const profile = SemanticCommands.graphProfile(grammar, record);
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'ssvg-node-editor';
+    dialog.setAttribute('data-node-ref', record.id);
+
+    const form = document.createElement('form');
+    form.method = 'dialog';
+    form.className = 'ssvg-node-editor-form';
+
+    const title = document.createElement('h3');
+    title.textContent = 'Node data';
+    form.append(title);
+
+    const field = (labelText, control) => {
+      const label = document.createElement('label');
+      label.className = 'ssvg-node-editor-field';
+      const caption = document.createElement('span');
+      caption.textContent = labelText;
+      label.append(caption, control);
+      form.append(label);
+      return control;
+    };
+
+    const labelInput = field('Label', document.createElement('input'));
+    labelInput.name = 'label';
+    labelInput.value = record.label ?? '';
+
+    const textInput = field('Text', document.createElement('textarea'));
+    textInput.name = 'text';
+    textInput.value = record.data?.text ?? '';
+
+    const typeSelect = field('Type', document.createElement('select'));
+    typeSelect.name = 'item_type';
+    for (const type of Object.keys(grammar?.item_types ?? {})) {
+      const option = document.createElement('option');
+      option.value = type;
+      option.textContent = type;
+      option.selected = type === record.item_type;
+      typeSelect.append(option);
+    }
+
+    const behaviorInput = field('Behavior', document.createElement('input'));
+    behaviorInput.name = 'behavior';
+    behaviorInput.value = profile.behavior ?? definition.behavior ?? 'general';
+
+    const minInputs = field('Min inputs', document.createElement('input'));
+    minInputs.name = 'min_inputs';
+    minInputs.value = this.cardinalityFieldValue(profile.flow.min_inputs ?? 0);
+
+    const maxInputs = field('Max inputs', document.createElement('input'));
+    maxInputs.name = 'max_inputs';
+    maxInputs.value = this.cardinalityFieldValue(profile.flow.max_inputs ?? 'many');
+
+    const minOutputs = field('Min outputs', document.createElement('input'));
+    minOutputs.name = 'min_outputs';
+    minOutputs.value = this.cardinalityFieldValue(profile.flow.min_outputs ?? 0);
+
+    const maxOutputs = field('Max outputs', document.createElement('input'));
+    maxOutputs.name = 'max_outputs';
+    maxOutputs.value = this.cardinalityFieldValue(profile.flow.max_outputs ?? 'many');
+
+    const actions = document.createElement('div');
+    actions.className = 'ssvg-node-editor-actions';
+    const cancel = button('Cancel', () => dialog.close('cancel'), { type: 'button' });
+    const save = button('Save', () => {}, { type: 'submit' });
+    actions.append(cancel, save);
+    form.append(actions);
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      try {
+        const nextType = typeSelect.value;
+        if (!grammar?.item_types?.[nextType]) throw new Error(`unknown node type: ${nextType}`);
+
+        record.item_type = nextType;
+        record.label = labelInput.value;
+        record.data = {
+          ...(record.data ?? {}),
+          text: textInput.value,
+          behavior: behaviorInput.value.trim() || grammar.item_types[nextType]?.behavior || 'general',
+          flow: {
+            min_inputs: this.parseCardinalityField(minInputs.value),
+            max_inputs: this.parseCardinalityField(maxInputs.value),
+            min_outputs: this.parseCardinalityField(minOutputs.value),
+            max_outputs: this.parseCardinalityField(maxOutputs.value),
+          },
+        };
+        dialog.close('save');
+        this.render();
+        this.setStatus('node data updated');
+      } catch (error) {
+        this.setStatus(error?.message ?? 'invalid node data');
+      }
+    });
+
+    dialog.addEventListener('close', () => dialog.remove());
+    this.root.append(dialog);
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+  }
+
   editSelected() {
     const record = this.selectedElement();
     if (!record || !['item', 'box'].includes(record.kind)) return this.setStatus('select one editable element first');
+
+    const grammar = this.grammarFor(record);
+    if (record.kind === 'item' && grammar?.graph) {
+      this.openNodeEditor(record);
+      return;
+    }
+
     const value = window.prompt('Label', record.label ?? '');
     if (value == null) return;
     record.label = value;
