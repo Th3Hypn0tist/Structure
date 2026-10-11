@@ -21,6 +21,17 @@ class WebGuiLibraryTests(unittest.TestCase):
         self.assertIn("export const SDOM", sdom_entry)
         self.assertIn("export * from '../3d/index.js';", s3d_entry)
 
+    def test_density_adaptive_targeting_is_host_neutral_public_primitive(self):
+        webgui = source("webgui/index.js")
+        targeting = source("webgui/density_adaptive_targeting.js")
+        self.assertIn("DensityAdaptiveTargeting", webgui)
+        self.assertIn("minRadius: 6", targeting)
+        self.assertIn("maxRadius: 30", targeting)
+        self.assertIn("competitionScale: 0.5", targeting)
+        self.assertIn("nearestCompetitor * competitionScale", targeting)
+        for forbidden in ("Structure", "SSVG", "CW", "document.", "window."):
+            self.assertNotIn(forbidden, targeting)
+
     def test_sdom_has_no_host_semantics_or_global_registration(self):
         sdom = source("webgui/sdom.js")
         self.assertIn("export const SDOM", sdom)
