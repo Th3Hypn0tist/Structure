@@ -1,54 +1,13 @@
 // Projection-level auto alignment for hierarchical and flow graph views.
-// layout_side is projection state, never semantic containment.
+// output_anchor is projection state only. It chooses the visual output group.
 // parent_ref / semantic LINKs remain the structural authority.
 
-const SIDES = Object.freeze(['left', 'right', 'top', 'bottom']);
+import { AutoAlignGraph } from './auto_align_graph.js';
 
-function normalizeSide(value) {
-  return SIDES.includes(value) ? value : 'right';
-}
+const { SIDES, normalizeOutputAnchor } = AutoAlignGraph;
 
 function itemRect(item, x, y) {
   return { x, y, w: Number(item.w ?? 150), h: Number(item.h ?? 48) };
-}
-
-function buildParentMap(document, projection, grammar, items) {
-  const byId = new Map(items.map(item => [item.id, item]));
-  const parentByChild = new Map();
-
-  if (grammar.auto_align?.parent_source === 'parent_ref') {
-    for (const item of items) {
-      if (byId.has(item.parent_ref)) parentByChild.set(item.id, item.parent_ref);
-    }
-    return parentByChild;
-  }
-
-  if (grammar.auto_align?.parent_source === 'flow_link') {
-    const links = document.links
-      .filter(link => link.projection_ref === projection.id && link.link_type === 'flow')
-      .sort((a, b) => String(a.id).localeCompare(String(b.id)));
-
-    for (const link of links) {
-      if (!byId.has(link.source_ref) || !byId.has(link.target_ref)) continue;
-      if (!parentByChild.has(link.target_ref)) parentByChild.set(link.target_ref, link.source_ref);
-    }
-  }
-
-  return parentByChild;
-}
-
-function childrenByParent(items, parentByChild) {
-  const result = new Map();
-  for (const item of items) {
-    const parentRef = parentByChild.get(item.id);
-    if (!parentRef) continue;
-    if (!result.has(parentRef)) result.set(parentRef, []);
-    result.get(parentRef).push(item);
-  }
-  for (const list of result.values()) {
-    list.sort((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0) || String(a.id).localeCompare(String(b.id)));
-  }
-  return result;
 }
 
 function sideSlots(children, side, options) {
@@ -91,10 +50,9 @@ function sideSlots(children, side, options) {
 }
 
 function layoutProjection(document, projection, grammar, options = {}) {
-  const items = document.items.filter(item => item.projection_ref === projection.id);
-  const byId = new Map(items.map(item => [item.id, item]));
-  const parentByChild = buildParentMap(document, projection, grammar, items);
-  const children = childrenByParent(items, parentByChild);
+  const items = AutoAlignGraph.projectionItems(document, projection);
+  const parentByChild = AutoAlignGraph.parentMap(document, projection, grammar, items);
+  const children = AutoAlignGraph.childrenByParent(items, parentByChild);
   const roots = items
     .filter(item => !parentByChild.has(item.id))
     .sort((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0) || String(a.id).localeCompare(String(b.id)));
@@ -109,7 +67,7 @@ function layoutProjection(document, projection, grammar, options = {}) {
 
     const groups = { left: [], right: [], top: [], bottom: [] };
     for (const child of children.get(parent.id) ?? []) {
-      groups[normalizeSide(child.layout_side)].push(child);
+      groups[normalizeOutputAnchor(child.output_anchor)].push(child);
     }
 
     for (const side of SIDES) {
@@ -139,6 +97,6 @@ function layoutProjection(document, projection, grammar, options = {}) {
 
 export const AutoAlignLayout = Object.freeze({
   SIDES,
-  normalizeSide,
+  normalizeOutputAnchor,
   layoutProjection,
 });
