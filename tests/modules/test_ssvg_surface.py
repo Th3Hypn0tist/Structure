@@ -82,6 +82,14 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("SsvgModel.descendants(this.document, source.id).includes(target.id)", editor)
         self.assertIn("this.isValidCandidate(source, record, sourceRule)", editor)
 
+    def test_cross_parent_links_use_locked_type_set(self):
+        model = source("ssvg/core/model.js")
+        editor = source("ssvg/editor.js")
+        self.assertIn("['parent', 'dependency', 'relation', 'reference', 'bind']", model)
+        self.assertIn("chooseCrossParentLinkType", editor)
+        self.assertIn("'Link type'", editor)
+        self.assertIn("createCrossParentLink", editor)
+
     def test_flowchart_keeps_explicit_semantic_links(self):
         flowchart = source("ssvg/projections/flowchart.js")
         editor = source("ssvg/editor.js")
