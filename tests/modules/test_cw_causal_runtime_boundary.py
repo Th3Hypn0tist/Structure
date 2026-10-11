@@ -81,7 +81,7 @@ class CWCausalRuntimeBoundaryTests(unittest.TestCase):
         self.assertNotIn("child_ref", overlay)
 
     def test_browser_bootstraps_one_cw_causal_runtime_and_renderer(self):
-        bootstrap = source("bootstrap.js")
+        bootstrap = source("bootstrap3d.js")
         self.assertIn("import './cw_causal_runtime.js';", bootstrap)
         self.assertIn("import './cw_causal_renderer.js';", bootstrap)
         self.assertNotIn("cw_causal_playback.js", bootstrap)
