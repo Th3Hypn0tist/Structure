@@ -70,11 +70,6 @@ export class SsvgEditor {
     this.toolbar.className = 'ssvg-toolbar';
     this.toolbar.append(document.createElement('structure-brand'));
 
-    this.viewTabs = document.createElement('div');
-    this.viewTabs.className = 'ssvg-view-tabs';
-    this.toolbar.append(this.viewTabs);
-    this.renderViewTabs();
-
     const spacer = document.createElement('span');
     spacer.className = 'spacer';
     this.toolbar.append(spacer);
@@ -92,13 +87,17 @@ export class SsvgEditor {
     hint.textContent = 'All: dblclick empty = new Parent · Shift-select 2+ Parents = open/create Frame · Frames: author links';
     this.toolbar.append(hint);
 
+    this.viewTabs = document.createElement('div');
+    this.viewTabs.className = 'ssvg-view-tabs';
+    this.renderViewTabs();
+
     this.canvas = svg('svg', { class: 'ssvg-canvas', tabindex: '0' });
     this.world = svg('g');
     this.canvas.append(this.world);
     this.status = document.createElement('div');
     this.status.className = 'ssvg-status';
 
-    this.root.replaceChildren(this.canvas, this.toolbar, this.status);
+    this.root.replaceChildren(this.canvas, this.toolbar, this.viewTabs, this.status);
     this.bindCanvas();
     this.setStatus('Double-click empty canvas to create a projection');
   }
@@ -116,8 +115,8 @@ export class SsvgEditor {
       this.viewTabs.append(tab);
     };
 
-    for (const descriptor of this.workspaceManifest.frames) appendTab(descriptor.id, descriptor.label);
     appendTab('all', this.workspaceManifest.all_view?.label ?? 'All');
+    for (const descriptor of this.workspaceManifest.frames) appendTab(descriptor.id, descriptor.label);
   }
 
   activeFrame() {
