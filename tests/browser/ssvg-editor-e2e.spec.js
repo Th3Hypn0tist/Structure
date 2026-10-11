@@ -1,0 +1,186 @@
+import { test, expect } from '@playwright/test';
+
+async function waitForSsvg(page) {
+  const errors = [];
+  page.on('pageerror', error => errors.push(String(error?.stack ?? error)));
+  await page.goto('/');
+  await expect(page.locator('#surface-ssvg')).toBeVisible();
+  await expect(page.locator('svg.ssvg-canvas')).toBeVisible();
+  await page.waitForFunction(() => document.documentElement.dataset.structureSurface === 'ssvg');
+  return errors;
+}
+
+async function editorSnapshot(page) {
+  return page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    return SsvgSurface.editor().snapshot();
+  });
+}
+
+async function editorState(page) {
+  return page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const editor = SsvgSurface.editor();
+    return {
+      document: structuredClone(editor.document),
+      selected: [...editor.selected],
+      selectedLinkRef: editor.selectedLinkRef,
+    };
+  });
+}
+
+async function dragLocatorTo(page, source, target, { steps = 12 } = {}) {
+  const sourceBox = await source.boundingBox();
+  const targetBox = await target.boundingBox();
+  if (!sourceBox || !targetBox) throw new Error('drag endpoint is not visible');
+  const sx = sourceBox.x + sourceBox.width / 2;
+  const sy = sourceBox.y + sourceBox.height / 2;
+  const tx = targetBox.x + targetBox.width / 2;
+  const ty = targetBox.y + targetBox.height / 2;
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  await page.mouse.move(tx, ty, { steps });
+  await page.mouse.up();
+}
+
+test('live SSVG editor creates and edits a Mindmap through real pointer UI', async ({ page }) => {
+  const errors = await waitForSsvg(page);
+  const canvas = page.locator('svg.ssvg-canvas');
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error('SSVG canvas has no bounds');
+
+  await page.mouse.dblclick(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await expect(page.locator('.ssvg-palette')).toBeVisible();
+  await page.getByRole('button', { name: 'Mindmap', exact: true }).click();
+
+  await expect(page.locator('.ssvg-projection-label')).toHaveCount(1);
+  await expect(page.locator('.ssvg-item')).toHaveCount(1);
+
+  const rootRef = await page.locator('.ssvg-item').first().getAttribute('data-item-ref');
+  expect(rootRef).toBeTruthy();
+
+  const rightAnchor = page.locator(`.ssvg-item[data-item-ref="${rootRef}"] .ssvg-anchor[data-side="right"] .ssvg-anchor-hit`);
+  const anchorBox = await rightAnchor.boundingBox();
+  if (!anchorBox) throw new Error('root right anchor has no bounds');
+
+  await page.mouse.move(anchorBox.x + anchorBox.width / 2, anchorBox.y + anchorBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(anchorBox.x + 240, anchorBox.y, { steps: 12 });
+  await page.mouse.up();
+
+  await expect(page.locator('.ssvg-item')).toHaveCount(2);
+  await expect(page.locator('.ssvg-link-group')).toHaveCount(1);
+
+  const beforeGroupDrag = await editorState(page);
+  const projectionBefore = beforeGroupDrag.document.projections[0];
+  const originBefore = [...projectionBefore.origin];
+
+  const groupHandle = page.locator('.ssvg-child-group-handle[data-side="right"]').first();
+  await expect(groupHandle).toBeVisible();
+  const groupBox = await groupHandle.boundingBox();
+  if (!groupBox) throw new Error('child group handle has no bounds');
+  await page.mouse.move(groupBox.x + groupBox.width / 2, groupBox.y + groupBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(groupBox.x + groupBox.width / 2 + 38, groupBox.y + groupBox.height / 2 + 21, { steps: 10 });
+  await page.mouse.up();
+
+  const afterGroupDrag = await editorState(page);
+  const projectionAfter = afterGroupDrag.document.projections[0];
+  expect(projectionAfter.origin).toEqual(originBefore);
+  expect(projectionAfter.child_group_positions[rootRef].right[0]).toBeGreaterThan(20);
+  expect(projectionAfter.child_group_positions[rootRef].right[1]).toBeGreaterThan(10);
+
+  const label = page.locator('.ssvg-projection-label').first();
+  const labelBoxBefore = await label.boundingBox();
+  if (!labelBoxBefore) throw new Error('projection label has no bounds');
+  const originBeforeProjectionDrag = [...projectionAfter.origin];
+  await page.mouse.move(labelBoxBefore.x + 8, labelBoxBefore.y + labelBoxBefore.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(labelBoxBefore.x + 68, labelBoxBefore.y + labelBoxBefore.height / 2 + 33, { steps: 10 });
+  await page.mouse.up();
+
+  const afterProjectionDrag = await editorState(page);
+  expect(afterProjectionDrag.document.projections[0].origin[0]).toBeGreaterThan(originBeforeProjectionDrag[0] + 40);
+  expect(afterProjectionDrag.document.projections[0].origin[1]).toBeGreaterThan(originBeforeProjectionDrag[1] + 20);
+
+  await label.dblclick();
+  const dialog = page.locator('dialog.ssvg-node-editor');
+  await expect(dialog).toBeVisible();
+  await dialog.locator('input[name="label"]').fill('Edited root');
+  await dialog.locator('textarea[name="text"]').fill('Semantic text');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(`.ssvg-item[data-item-ref="${rootRef}"] .ssvg-label`)).toHaveText('Edited root');
+
+  const snapshot = await editorSnapshot(page);
+  const root = snapshot.items.find(item => item.id === rootRef);
+  expect(root.label).toBe('Edited root');
+  expect(root.data.text).toBe('Semantic text');
+  expect(snapshot.links[0].link_type).toBe('parent');
+  expect(errors).toEqual([]);
+});
+
+test('live link endpoint drag rewires the existing Flowchart LINK identity', async ({ page }) => {
+  const errors = await waitForSsvg(page);
+
+  const refs = await page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const { SemanticCommands } = await import('/static/ssvg/core/semantic_commands.js');
+    const { FlowchartProjection } = await import('/static/ssvg/projections/flowchart.js');
+
+    const editor = SsvgSurface.editor();
+    const projection = editor.addProjection('flowchart', { x: 420, y: 330 });
+    const root = editor.document.items.find(item => item.id === projection.root_ref);
+    const b = SemanticCommands.addGraphChild(editor.document, FlowchartProjection, root, 'general', 'right');
+    const c = SemanticCommands.addGraphChild(editor.document, FlowchartProjection, b, 'general', 'right');
+    const ab = editor.document.links.find(link => link.source_ref === root.id && link.target_ref === b.id);
+    const bc = editor.document.links.find(link => link.source_ref === b.id && link.target_ref === c.id);
+    editor.render();
+    return { a: root.id, b: b.id, c: c.id, ab: ab.id, bc: bc.id };
+  });
+
+  const linkHit = page.locator(`.ssvg-link-group[data-link-ref="${refs.ab}"] .ssvg-link-hit`);
+  await linkHit.click();
+  await expect(page.locator(`.ssvg-link-group[data-link-ref="${refs.ab}"]`)).toHaveClass(/selected/);
+
+  const targetEndpoint = page.locator(`.ssvg-link-endpoint-target[data-link-ref="${refs.ab}"]`);
+  const cLeftAnchor = page.locator(`.ssvg-item[data-item-ref="${refs.c}"] .ssvg-anchor[data-side="left"] .ssvg-anchor-hit`);
+  await dragLocatorTo(page, targetEndpoint, cLeftAnchor);
+
+  const after = await editorState(page);
+  const rewired = after.document.links.find(link => link.id === refs.ab);
+  const unrelated = after.document.links.find(link => link.id === refs.bc);
+
+  expect(rewired.source_ref).toBe(refs.a);
+  expect(rewired.target_ref).toBe(refs.c);
+  expect(rewired.target_anchor).toBe('left');
+  expect(unrelated.source_ref).toBe(refs.b);
+  expect(unrelated.target_ref).toBe(refs.c);
+  expect(after.document.links.filter(link => link.id === refs.ab)).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test('semantic arrow navigation follows persisted anchors rather than geometry', async ({ page }) => {
+  const errors = await waitForSsvg(page);
+
+  const refs = await page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const { SemanticCommands } = await import('/static/ssvg/core/semantic_commands.js');
+    const { MindmapProjection } = await import('/static/ssvg/projections/mindmap.js');
+
+    const editor = SsvgSurface.editor();
+    const projection = editor.addProjection('mindmap', { x: 500, y: 360 });
+    const root = editor.document.items.find(item => item.id === projection.root_ref);
+    const right = SemanticCommands.addGraphChild(editor.document, MindmapProjection, root, 'node', 'right');
+    editor.selected = new Set([root.id]);
+    editor.render();
+    return { root: root.id, right: right.id };
+  });
+
+  await page.locator('svg.ssvg-canvas').focus();
+  await page.keyboard.press('ArrowRight');
+
+  const after = await editorState(page);
+  expect(after.selected).toEqual([refs.right]);
+  expect(errors).toEqual([]);
+});
