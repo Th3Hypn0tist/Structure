@@ -6,7 +6,7 @@ import { AutoAlignLayout } from './core/auto_align_layout.js';
 import { SemanticCommands } from './core/semantic_commands.js';
 import { ProjectionRegistry } from './projections/index.js';
 import { DensityAdaptiveTargeting } from '../webgui/density_adaptive_targeting.js';
-import { downloadSsvgPackage } from './core/export.js';
+import { downloadCurrentWorkspacePackage } from './core/export.js';
 import { SsvgPackageModel } from './core/package_model.js';
 import '../structure_brand.js';
 
@@ -369,12 +369,14 @@ export class SsvgEditor {
   exportSsvg() {
     this.persistActiveViewPlacements();
     this.render();
-    downloadSsvgPackage({
+    downloadCurrentWorkspacePackage({
       world: this.world,
       semantic: this.snapshot(),
       geometry: Object.fromEntries(this.geometry),
+      manifest: this.workspaceManifest,
+      frames: this.workspaceFrames,
+      allView: this.allView,
       filename: 'structure.ssvg',
-      dualId: 'main',
     });
     this.setStatus('exported structure.ssvg');
   }
