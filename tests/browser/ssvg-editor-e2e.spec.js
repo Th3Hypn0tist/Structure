@@ -77,6 +77,10 @@ test('live SSVG editor creates and edits a Mindmap through real pointer UI', asy
 
   const groupHandle = page.locator('.ssvg-child-group-handle[data-side="right"]').first();
   await expect(groupHandle).toBeVisible();
+  const groupParentRef = await groupHandle.getAttribute('data-parent-ref');
+  const groupSide = await groupHandle.getAttribute('data-side');
+  expect(groupParentRef).toBeTruthy();
+  expect(groupSide).toBe('right');
   const groupBox = await groupHandle.boundingBox();
   if (!groupBox) throw new Error('child group handle has no bounds');
   await page.mouse.move(groupBox.x + groupBox.width / 2, groupBox.y + groupBox.height / 2);
@@ -87,8 +91,8 @@ test('live SSVG editor creates and edits a Mindmap through real pointer UI', asy
   const afterGroupDrag = await editorState(page);
   const projectionAfter = afterGroupDrag.document.projections[0];
   expect(projectionAfter.origin).toEqual(originBefore);
-  expect(projectionAfter.child_group_positions[rootRef].right[0]).toBeGreaterThan(20);
-  expect(projectionAfter.child_group_positions[rootRef].right[1]).toBeGreaterThan(10);
+  expect(projectionAfter.child_group_positions[groupParentRef][groupSide][0]).toBeGreaterThan(20);
+  expect(projectionAfter.child_group_positions[groupParentRef][groupSide][1]).toBeGreaterThan(10);
 
   const label = page.locator('.ssvg-projection-label').first();
   const labelBoxBefore = await label.boundingBox();
@@ -139,9 +143,32 @@ test('live link endpoint drag rewires the existing Flowchart LINK identity', asy
     return { a: root.id, b: b.id, c: c.id, ab: ab.id, bc: bc.id };
   });
 
-  const linkHit = page.locator(`.ssvg-link-group[data-link-ref="${refs.ab}"] .ssvg-link-hit`);
-  await linkHit.click();
-  await expect(page.locator(`.ssvg-link-group[data-link-ref="${refs.ab}"]`)).toHaveClass(/selected/);
+  const linkGroup = page.locator(`.ssvg-link-group[data-link-ref="${refs.ab}"]`);
+  const linkHit = linkGroup.locator('.ssvg-link-hit');
+  const linkVisual = linkGroup.locator('.ssvg-link');
+  const linkDiag = await linkVisual.evaluate(path => {
+    const style = getComputedStyle(path);
+    const length = path.getTotalLength();
+    const point = path.getPointAtLength(length / 2);
+    const matrix = path.getScreenCTM();
+    const screen = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+    return {
+      stroke: style.stroke,
+      strokeWidth: style.strokeWidth,
+      opacity: style.opacity,
+      visibility: style.visibility,
+      display: style.display,
+      length,
+      screen: { x: screen.x, y: screen.y },
+      d: path.getAttribute('d'),
+    };
+  });
+  console.log('SSVG_LINK_DIAG', JSON.stringify(linkDiag));
+  expect(linkDiag.stroke).not.toBe('none');
+  expect(Number.parseFloat(linkDiag.strokeWidth)).toBeGreaterThan(0);
+  expect(linkDiag.length).toBeGreaterThan(0);
+  await page.mouse.click(linkDiag.screen.x, linkDiag.screen.y);
+  await expect(linkGroup).toHaveClass(/selected/);
 
   const targetEndpoint = page.locator(`.ssvg-link-endpoint-target[data-link-ref="${refs.ab}"]`);
   const cLeftAnchor = page.locator(`.ssvg-item[data-item-ref="${refs.c}"] .ssvg-anchor[data-side="left"] .ssvg-anchor-hit`);
