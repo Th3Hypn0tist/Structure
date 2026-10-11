@@ -91,10 +91,11 @@ class SsvgSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(export_name, index)
 
-    def test_matrix_row_is_item_with_left_right_anchors(self):
+    def test_matrix_row_grammar_has_left_right_anchors(self):
         matrix = source("ssvg/projections/matrix.js")
-        self.assertIn("item_type: 'row'", matrix)
+        self.assertIn("row: {", matrix)
         self.assertIn("anchors: ['left', 'right']", matrix)
+        self.assertIn("allowed_children: ['cell']", matrix)
 
     def test_projection_six_requires_registry_only(self):
         registry = source("ssvg/core/projection_registry.js")
