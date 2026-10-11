@@ -876,7 +876,12 @@ export class SsvgEditor {
         const point = this.clientToWorld(event.clientX, event.clientY);
         if (this.drag.mode === 'projection') {
           const projection = this.document.projections.find(candidate => candidate.id === this.drag.projection_ref);
-          if (projection) projection.origin = [point.x - this.drag.dx, point.y - this.drag.dy];
+          if (projection) {
+            projection.origin = [
+              this.drag.start_origin_x + point.x - this.drag.start_world_x,
+              this.drag.start_origin_y + point.y - this.drag.start_world_y,
+            ];
+          }
         } else {
           SsvgModel.moveItem(this.document, this.drag.ref, point.x - this.drag.dx, point.y - this.drag.dy);
         }
@@ -1139,8 +1144,10 @@ export class SsvgEditor {
           mode: 'projection',
           ref: record.id,
           projection_ref: projection.id,
-          dx: point.x - rect.x,
-          dy: point.y - rect.y,
+          start_origin_x: projection.origin?.[0] ?? 0,
+          start_origin_y: projection.origin?.[1] ?? 0,
+          start_world_x: point.x,
+          start_world_y: point.y,
           start_client_x: event.clientX,
           start_client_y: event.clientY,
           started: false,
@@ -1158,8 +1165,10 @@ export class SsvgEditor {
           mode: 'projection',
           ref: record.id,
           projection_ref: projection.id,
-          dx: point.x - rect.x,
-          dy: point.y - rect.y,
+          start_origin_x: projection.origin?.[0] ?? 0,
+          start_origin_y: projection.origin?.[1] ?? 0,
+          start_world_x: point.x,
+          start_world_y: point.y,
           start_client_x: event.clientX,
           start_client_y: event.clientY,
           started: false,
