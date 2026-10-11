@@ -1,6 +1,7 @@
 import { SsvgModel } from './core/model.js';
 import { SsvgAnchors } from './core/anchors.js';
 import { ProjectionRegistry } from './projections/index.js';
+import '../structure_brand.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -54,7 +55,7 @@ export class SsvgEditor {
 
     this.toolbar = document.createElement('div');
     this.toolbar.className = 'ssvg-toolbar';
-    this.toolbar.append(Object.assign(document.createElement('strong'), { textContent: 'Structure · SSVG' }));
+    this.toolbar.append(document.createElement('structure-brand'));
 
     this.projectionSelect = document.createElement('select');
     for (const projection of ProjectionRegistry.list()) {
