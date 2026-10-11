@@ -178,11 +178,12 @@ export class SsvgEditor {
     return grammar?.item_types?.[parent.item_type]?.child_layout ?? null;
   }
 
-  orderedParent(item) {
+  reorderOnlyParent(item) {
     if (!item.parent_ref) return null;
     const found = SsvgModel.index(this.document).get(item.parent_ref);
     if (found?.kind !== 'item') return null;
-    return this.childLayout(found.record)?.mode === 'ordered' ? found.record : null;
+    const layout = this.childLayout(found.record);
+    return layout?.movement === 'reorder_only' ? found.record : null;
   }
 
   layoutOrderedChildren(parent) {
@@ -228,7 +229,7 @@ export class SsvgEditor {
   }
 
   beginReorderDrag(item, event) {
-    const parent = this.orderedParent(item);
+    const parent = this.reorderOnlyParent(item);
     if (!parent) return;
     event.preventDefault();
     event.stopPropagation();
@@ -607,7 +608,7 @@ export class SsvgEditor {
 
     for (const side of item.anchors ?? []) this.renderAnchor(group, item, side);
 
-    if (this.orderedParent(item)) {
+    if (this.reorderOnlyParent(item)) {
       const handle = svg('g', { class: 'ssvg-reorder-handle', 'data-item-ref': item.id });
       const handleWidth = 14;
       handle.append(svg('rect', {
@@ -653,8 +654,8 @@ export class SsvgEditor {
       this.closePalette();
       if (!this.selected.has(item.id)) this.selected = new Set([item.id]);
 
-      if (this.orderedParent(item)) {
-        // Ordered children are structurally contained. Their only positional edit is REORDER.
+      if (this.reorderOnlyParent(item)) {
+        // Table/list-contained children with movement=reorder_only may only REORDER within their parent.
         this.render();
         return;
       }
