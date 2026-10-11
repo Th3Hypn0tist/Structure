@@ -11,7 +11,6 @@ const LINK_TYPES = Object.freeze({
   dependency: Object.freeze({ id: 'dependency', label: 'Dependency', color: '#e0a458' }),
   relation: Object.freeze({ id: 'relation', label: 'Relation', color: '#55b6b2' }),
   reference: Object.freeze({ id: 'reference', label: 'Reference', color: '#9b8afb' }),
-  bind: Object.freeze({ id: 'bind', label: 'Bind', color: '#6fbe73' }),
 });
 const CROSS_PARENT_LINK_TYPES = Object.freeze(Object.keys(LINK_TYPES));
 const SIDES = Object.freeze(['top', 'right', 'bottom', 'left']);
