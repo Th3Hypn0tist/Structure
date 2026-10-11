@@ -10,7 +10,7 @@ function boxDefaults(grammar, role) {
   return definition.defaults ?? {};
 }
 
-function addHierarchyChild(document, grammar, parent, childType = 'node') {
+function addHierarchyChild(document, grammar, parent, childType = 'node', layoutSide = 'right') {
   const definition = grammar?.item_types?.[childType];
   if (!definition) throw new Error(`item type not defined by grammar: ${childType}`);
   return SsvgModel.addItem(document, {
@@ -20,6 +20,7 @@ function addHierarchyChild(document, grammar, parent, childType = 'node') {
     item_type: childType,
     label: definition.defaults?.label ?? childType,
     anchors: definition.anchors,
+    layout_side: layoutSide,
   });
 }
 
