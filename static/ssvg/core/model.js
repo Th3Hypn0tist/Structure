@@ -42,9 +42,13 @@ function createDocument() {
   };
 }
 
-function recordArray(document, kind) {
+function collectionName(kind) {
   if (!KINDS.includes(kind)) throw new Error(`unsupported SSVG primitive kind: ${kind}`);
-  return document[`${kind}s`];
+  return kind === 'box' ? 'boxes' : `${kind}s`;
+}
+
+function recordArray(document, kind) {
+  return document[collectionName(kind)];
 }
 
 function index(document) {
@@ -201,7 +205,8 @@ function remove(document, ref) {
   const refs = new Set([ref, ...descendants(document, ref)]);
 
   for (const kind of CONTAINMENT_KINDS) {
-    document[`${kind}s`] = document[`${kind}s`].filter(record => !refs.has(record.id));
+    const collection = collectionName(kind);
+    document[collection] = document[collection].filter(record => !refs.has(record.id));
   }
   document.links = document.links.filter(link => !refs.has(link.source_ref) && !refs.has(link.target_ref) && !refs.has(link.id));
   for (const box of document.boxes) box.member_refs = box.member_refs.filter(memberRef => !refs.has(memberRef));
@@ -477,6 +482,7 @@ function reindexSingleColumnTable(document, tableRef) {
 
 export const SsvgModel = Object.freeze({
   KINDS,
+  collectionName,
   createDocument,
   index,
   containmentIndex,
