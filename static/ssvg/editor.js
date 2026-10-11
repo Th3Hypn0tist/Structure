@@ -2,6 +2,7 @@ import { SsvgModel } from './core/model.js';
 import { SsvgAnchors } from './core/anchors.js';
 import { ProjectionRegistry } from './projections/index.js';
 import { DensityAdaptiveTargeting } from '../webgui/density_adaptive_targeting.js';
+import { downloadSsvgPackage } from './core/export.js';
 import '../structure_brand.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -67,6 +68,7 @@ export class SsvgEditor {
     spacer.className = 'spacer';
     this.toolbar.append(spacer);
     this.toolbar.append(
+      button('Export', () => this.exportSsvg()),
       button('Duplicate', () => this.duplicateSelected()),
       button('Delete', () => this.deleteSelected()),
       button('Clear', () => this.reset()),
@@ -135,6 +137,18 @@ export class SsvgEditor {
     this.render();
     this.setStatus(`added ${descriptor.label}`);
     return projection;
+  }
+
+  exportSsvg() {
+    this.layoutAllOrderedChildren();
+    this.render();
+    downloadSsvgPackage({
+      world: this.world,
+      semantic: this.snapshot(),
+      filename: 'structure.ssvg',
+      dualId: 'main',
+    });
+    this.setStatus('exported structure.ssvg');
   }
 
   reset() {
