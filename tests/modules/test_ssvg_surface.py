@@ -135,6 +135,10 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("nextLineNumber", commands)
         self.assertIn("add: ['event', 'milestone']", timeline)
 
+    def test_selection_outline_never_inherits_item_fill(self):
+        css = source("ssvg/editor.css")
+        self.assertIn(".ssvg-item>.ssvg-selection-outline,.ssvg-box>.ssvg-selection-outline{fill:none", css)
+
     def test_parent_labels_render_outside_upper_left_in_caps(self):
         editor = source("ssvg/editor.js")
         css = source("ssvg/editor.css")
