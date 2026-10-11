@@ -1,6 +1,6 @@
 {
   "document_type": "structure_contract_index",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "status": "locked",
   "canonical_authority": {
     "application_architecture": "Structure_Application_CW_v1.5.0.json",
@@ -16,7 +16,7 @@
     "structuretree_comparison": "Structure_StructureTree_Comparison_CW_v1.0.0.json",
     "specification_set": "Structure_CW_Specification_Set_v1.3.0.json",
     "pipeline": "Structure_Canonicalization_Pipeline_CW_v1.0.0.json",
-    "ssvg_editor": "Structure_SSVG_Editor_CW_v1.1.0.json",
+    "ssvg_editor": "Structure_SSVG_Editor_CW_v1.2.0.json",
     "ui_primitives": "Structure_UI_Primitives_CW_v1.0.0.json"
   },
   "baseline": {
@@ -51,9 +51,9 @@
   },
   "migration": {
     "contract_set": {
-      "from_index_version": "1.14.0",
-      "to_index_version": "1.15.0",
-      "mode": "ssvg_semantic_structure_box",
+      "from_index_version": "1.15.0",
+      "to_index_version": "1.16.0",
+      "mode": "ssvg_typed_relations",
       "updated_scopes": [
         "ssvg_editor"
       ],
@@ -74,7 +74,7 @@
         "ui_primitives"
       ],
       "historical_rewrite": false,
-      "reason": "Promote BOX to a first-class SSVG semantic primitive and lock one-way structure -> layout -> SVG semantics, positional ':' refs, hierarchy editing, tabular reindexing and timeline lane structure."
+      "reason": "Lock the SSVG general relation vocabulary to parent/dependency/relation/reference, allow typed hierarchy edges, and define per-type color and visibility toggle semantics while keeping BIND outside the general relation vocabulary."
     },
     "specification_set": {
       "from": "STRUCTURE_CW_SPECSET_2026_09_11_LOCK_4",
@@ -90,6 +90,10 @@
     "SSVG meaning is explicit structure; layout geometry and rendered SVG never create semantic structure.",
     "SSVG BOX is a first-class identified primitive with explicit per-side stroke state.",
     "SSVG positional refs use ':' namespaces such as parent:r0, parent:c1 and parent:r0:c1; structural reorder atomically reindexes and remaps refs.",
+    "SSVG relation types are locked to parent, dependency, relation and reference.",
+    "SSVG link-type color and visibility toggles are presentation state only; they never create or alter semantic structure.",
+    "SSVG parent_ref hierarchy edges may carry any locked relation type independently while parent_ref remains containment SSOT.",
+    "SSVG BIND is a separate interaction/domain mechanism, not a general relation type.",
     "Density-Adaptive Targeting is a host-neutral UI primitive and only valid candidates participate in local density competition.",
     "StructureTree is a thin derived rebuildable projection of validated CW and MUST NOT become a second canonical semantic authority.",
     "StructureTree is one hierarchy; #FILE, #ABS, #DOC and #CTRCT are branches over canonical Nodes.",
