@@ -11,8 +11,9 @@ const LINK_TYPES = Object.freeze({
   dependency: Object.freeze({ id: 'dependency', label: 'Dependency', color: '#e0a458' }),
   relation: Object.freeze({ id: 'relation', label: 'Relation', color: '#55b6b2' }),
   reference: Object.freeze({ id: 'reference', label: 'Reference', color: '#9b8afb' }),
+  flow: Object.freeze({ id: 'flow', label: 'Flow', color: '#67adff' }),
 });
-const CROSS_PARENT_LINK_TYPES = Object.freeze(Object.keys(LINK_TYPES));
+const CROSS_PARENT_LINK_TYPES = Object.freeze(Object.keys(LINK_TYPES).filter(linkType => linkType !== 'parent'));
 const SIDES = Object.freeze(['top', 'right', 'bottom', 'left']);
 let sequence = 0;
 
