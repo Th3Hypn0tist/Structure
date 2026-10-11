@@ -161,7 +161,7 @@
             "value": {
               "double_click_canvas": "open projection palette at pointer world position",
               "double_click_item_body": "edit ITEM",
-              "double_click_anchor": "add child/next ITEM according to projection grammar",
+              "double_click_anchor": "No universal creation meaning; only projection grammars that explicitly declare add[] may use anchor double-click.",
               "drag_item_body": "move ITEM plus complete containment subtree",
               "drag_anchor": "create LINK to acquired valid target",
               "inactive_anchor_visibility": "hidden except locally hovered valid anchor",
@@ -170,7 +170,8 @@
               "drag_targeting": "Density-Adaptive Targeting primitive over valid target anchors",
               "toolbar_projection_selector": false,
               "toolbar_add_projection": false,
-              "toolbar_add_child": false
+              "toolbar_add_child": false,
+              "mindmap_anchor_drag": "Drag from mindmap anchor: acquire a valid existing anchor with a deliberately tight density-adaptive targeting profile; if acquired, create LINK; if no target is acquired, create a new child node at the drop world position and link it to the source."
             },
             "properties": {}
           }
@@ -194,7 +195,7 @@
       },
       {
         "id": "SSVG_CONTEXTUAL_ANCHORS",
-        "rule": "Anchor operations are defined by the active projection grammar; anchors are not globally equivalent to add buttons."
+        "rule": "Anchor operations are defined by the active projection grammar; anchors are not globally equivalent to add buttons, and a grammar may define empty-drop creation on anchor drag."
       },
       {
         "id": "SSVG_DENSITY_TARGETING",
@@ -207,6 +208,10 @@
       {
         "id": "SSVG_LINK_TOP_LAYER",
         "rule": "LINK geometry MUST render above ITEM geometry so relation paths are not visually occluded by elements."
+      },
+      {
+        "id": "SSVG_MINDMAP_DRAG_CREATE_OR_LINK",
+        "rule": "For mindmap node anchors, drag to an acquired valid anchor MUST link to that target; drag ending without an acquired target MUST create a new child node at the drop position and link it to the source. Mindmap target acquisition MUST use a tighter profile than the generic maximum so empty-space creation remains practical."
       }
     ]
   },
