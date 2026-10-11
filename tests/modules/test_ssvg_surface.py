@@ -72,6 +72,13 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertNotIn("movement: 'reorder_only'", timeline)
         self.assertIn("this.updateReorderDrag(event)", editor)
 
+    def test_anchor_double_click_does_not_fall_through_to_canvas_projection_palette(self):
+        editor = source("ssvg/editor.js")
+        self.assertIn("if (event.target !== this.canvas) return;", editor)
+        self.assertIn("if (!drag.started)", editor)
+        self.assertIn("Math.hypot(dx, dy) < 4", editor)
+        self.assertIn("this.addFromAnchor(item, side", editor)
+
     def test_links_render_above_items(self):
         editor = source("ssvg/editor.js")
         items_pos = editor.index("for (const item of this.document.items.filter(item => containers.has(item.item_type)))")
