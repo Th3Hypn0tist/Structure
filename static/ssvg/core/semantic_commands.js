@@ -24,9 +24,9 @@ function addHierarchyChild(document, grammar, parent, childType = 'node') {
 }
 
 function reparentHierarchyTarget(document, source, target) {
-  if (source.id === target.id) return target;
-  if (target.parent_ref === source.id) return target;
-  return SsvgModel.reparentItem(document, target.id, source.id);
+  if (source.id === target.id) return source;
+  if (source.parent_ref === target.id) return source;
+  return SsvgModel.reparentItem(document, source.id, target.id);
 }
 
 function addMatrixRow(document, grammar, matrix) {
@@ -105,13 +105,14 @@ function addTableField(document, grammar, table) {
 }
 
 function addTimelineLane(document, grammar, timeline) {
+  const nextLineNumber = SsvgModel.directBoxes(document, timeline.id, 'lane').length + 1;
   const lane = SsvgModel.addBox(document, {
     ...boxDefaults(grammar, 'lane'),
     id: tempRef(`${timeline.id}:lane`),
     projection_ref: timeline.projection_ref,
     parent_ref: timeline.id,
     role: 'lane',
-    label: `LINE ${SsvgModel.directBoxes(document, timeline.id, 'lane').length + 1}`,
+    label: `LINE ${nextLineNumber}`,
   });
   const refMap = SsvgModel.reindexLinearBoxes(document, timeline.id, { role: 'lane', prefix: 'r' });
   return {
