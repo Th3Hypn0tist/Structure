@@ -90,6 +90,7 @@ function addMatrixColumn(document, grammar, matrix) {
 }
 
 function addTableField(document, grammar, table) {
+  const column = SsvgModel.directBoxes(document, table.id, 'column')[0] ?? null;
   const row = SsvgModel.addBox(document, {
     ...boxDefaults(grammar, 'row'),
     id: tempRef(`${table.id}:row`),
@@ -104,7 +105,7 @@ function addTableField(document, grammar, table) {
     parent_ref: row.id,
     role: 'field',
     row_ref: row.id,
-    col_ref: SsvgModel.colRef(table.id, 0),
+    col_ref: column?.id ?? SsvgModel.colRef(table.id, 0),
   });
   const refMap = SsvgModel.reindexSingleColumnTable(document, table.id);
   return {
