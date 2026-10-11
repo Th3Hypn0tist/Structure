@@ -32,3 +32,9 @@
 .ssvg-add-control-mark{fill:none;stroke:#9bb7d8;stroke-width:1.6;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
 .ssvg-add-control:hover .ssvg-add-control-bg{stroke:#67adff}
 .ssvg-add-control:hover .ssvg-add-control-mark{stroke:#67adff}
+
+.ssvg-operation-control{cursor:pointer}
+.ssvg-operation-control-bg{fill:#0a0d12;stroke:#51627a;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.ssvg-operation-control-label{fill:#9bb7d8;font:700 9px system-ui,sans-serif;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.ssvg-operation-control:hover .ssvg-operation-control-bg{stroke:#67adff}
+.ssvg-operation-control:hover .ssvg-operation-control-label{fill:#67adff}
