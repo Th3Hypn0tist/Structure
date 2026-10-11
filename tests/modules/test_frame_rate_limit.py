@@ -10,7 +10,7 @@ STATIC = ROOT / "static"
 class FrameRateLimitTests(unittest.TestCase):
     def test_frame_rate_limit_is_served_and_bootstrapped(self):
         app = (ROOT / "app.py").read_text(encoding="utf-8")
-        bootstrap = (STATIC / "bootstrap.js").read_text(encoding="utf-8")
+        bootstrap = (STATIC / "bootstrap3d.js").read_text(encoding="utf-8")
         playback = (STATIC / "playback_runtime.js").read_text(encoding="utf-8")
         self.assertIn('path.startswith("/static/")', app)
         self.assertTrue((STATIC / 'frame_rate_limit.js').is_file())
