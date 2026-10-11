@@ -6,7 +6,9 @@ function validate(descriptor) {
   if (!descriptor || typeof descriptor !== 'object') throw new Error('projection descriptor must be an object');
   if (typeof descriptor.id !== 'string' || !descriptor.id) throw new Error('projection descriptor requires id');
   if (typeof descriptor.seed !== 'function') throw new Error(`projection ${descriptor.id} requires seed(document, projection)`);
-  if (!descriptor.item_types || typeof descriptor.item_types !== 'object') throw new Error(`projection ${descriptor.id} requires item_types`);
+  const hasItems = descriptor.item_types && typeof descriptor.item_types === 'object';
+  const hasBoxes = descriptor.box_types && typeof descriptor.box_types === 'object';
+  if (!hasItems && !hasBoxes) throw new Error(`projection ${descriptor.id} requires item_types and/or box_types`);
   return descriptor;
 }
 

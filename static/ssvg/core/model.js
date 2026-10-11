@@ -1,10 +1,12 @@
 // SSVG structural model.
-// Geometry is projection state. Explicit structure lives in FRAME/GROUP/ITEM/LINK records.
-// Containment has one source of truth: parent_ref on FRAME/GROUP/ITEM.
-// Child/member sets are always derived from structure, never stored separately.
+// Structure owns meaning. Layout owns geometry. SVG owns rendering. Editor owns interaction.
+// Geometry MUST NOT be used to infer containment, hierarchy, row/column membership or links.
+// Containment has one source of truth: parent_ref on FRAME/GROUP/BOX/ITEM.
 
-const KINDS = Object.freeze(['frame', 'group', 'item', 'link']);
-const CONTAINMENT_KINDS = Object.freeze(['frame', 'group', 'item']);
+const KINDS = Object.freeze(['frame', 'group', 'box', 'item', 'link']);
+const CONTAINMENT_KINDS = Object.freeze(['frame', 'group', 'box', 'item']);
+const ENDPOINT_KINDS = Object.freeze(['box', 'item']);
+const SIDES = Object.freeze(['top', 'right', 'bottom', 'left']);
 let sequence = 0;
 
 function nextId(prefix) {
@@ -16,12 +18,24 @@ function clone(value) {
   return structuredClone(value);
 }
 
+function normalizeStrokeSide(value = {}) {
+  return {
+    enabled: value?.enabled === true,
+    color: typeof value?.color === 'string' && value.color ? value.color : '#51627a',
+  };
+}
+
+function normalizeStroke(value = {}) {
+  return Object.fromEntries(SIDES.map(side => [side, normalizeStrokeSide(value?.[side])]));
+}
+
 function createDocument() {
   return {
     format: 'SSVG',
-    version: '0.1',
+    version: '0.2',
     frames: [],
     groups: [],
+    boxes: [],
     items: [],
     links: [],
     projections: [],
@@ -69,7 +83,7 @@ function assertParent(document, parentRef) {
   if (!parentRef) return;
   const parent = index(document).get(parentRef);
   if (!parent || parent.kind === 'link') {
-    throw new Error(`parent_ref must resolve to FRAME, GROUP or ITEM: ${parentRef}`);
+    throw new Error(`parent_ref must resolve to FRAME, GROUP, BOX or ITEM: ${parentRef}`);
   }
 }
 
@@ -97,13 +111,31 @@ function addGroup(document, values = {}) {
     projection_ref: values.projection_ref ?? null,
     parent_ref: values.parent_ref ?? null,
     label: values.label ?? '',
-    x: Number(values.x ?? 0),
-    y: Number(values.y ?? 0),
-    w: Number(values.w ?? 0),
-    h: Number(values.h ?? 0),
   };
   document.groups.push(group);
   return group;
+}
+
+function addBox(document, values = {}) {
+  assertParent(document, values.parent_ref ?? null);
+  const box = {
+    id: values.id ?? nextId('box'),
+    kind: 'box',
+    projection_ref: values.projection_ref ?? null,
+    parent_ref: values.parent_ref ?? null,
+    role: values.role ?? 'box',
+    label: values.label ?? '',
+    order: Number(values.order ?? childrenOf(document, values.parent_ref ?? null).length),
+    anchors: Array.isArray(values.anchors) ? [...values.anchors] : [],
+    layout: values.layout && typeof values.layout === 'object' ? clone(values.layout) : {},
+    stroke: normalizeStroke(values.stroke),
+    member_refs: Array.isArray(values.member_refs) ? [...values.member_refs] : [],
+    row_ref: values.row_ref ?? null,
+    col_ref: values.col_ref ?? null,
+    data: values.data && typeof values.data === 'object' ? clone(values.data) : {},
+  };
+  document.boxes.push(box);
+  return box;
 }
 
 function addItem(document, values = {}) {
@@ -117,6 +149,7 @@ function addItem(document, values = {}) {
     label: values.label ?? 'Item',
     anchors: Array.isArray(values.anchors) ? [...values.anchors] : ['top', 'right', 'bottom', 'left'],
     order: Number(values.order ?? childrenOf(document, values.parent_ref ?? null).length),
+    // Free/spatial ITEM geometry is projection state. Structural semantics never derive from it.
     x: Number(values.x ?? 0),
     y: Number(values.y ?? 0),
     w: Number(values.w ?? 150),
@@ -130,8 +163,8 @@ function addItem(document, values = {}) {
 function addLink(document, values = {}) {
   if (!values.source_ref || !values.target_ref) throw new Error('link requires source_ref and target_ref');
   const map = index(document);
-  if (map.get(values.source_ref)?.kind !== 'item' || map.get(values.target_ref)?.kind !== 'item') {
-    throw new Error('SSVG LINK endpoints must be ITEM records');
+  if (!ENDPOINT_KINDS.includes(map.get(values.source_ref)?.kind) || !ENDPOINT_KINDS.includes(map.get(values.target_ref)?.kind)) {
+    throw new Error('SSVG LINK endpoints must be BOX or ITEM records');
   }
   const link = {
     id: values.id ?? nextId('link'),
@@ -171,6 +204,7 @@ function remove(document, ref) {
     document[`${kind}s`] = document[`${kind}s`].filter(record => !refs.has(record.id));
   }
   document.links = document.links.filter(link => !refs.has(link.source_ref) && !refs.has(link.target_ref) && !refs.has(link.id));
+  for (const box of document.boxes) box.member_refs = box.member_refs.filter(memberRef => !refs.has(memberRef));
   return true;
 }
 
@@ -207,7 +241,7 @@ function duplicateItemTree(document, rootRef, offset = [28, 28]) {
 function translateTree(document, ref, dx, dy) {
   const map = index(document);
   const root = map.get(ref);
-  if (!root || root.kind === 'link') throw new Error('move root must be FRAME, GROUP or ITEM');
+  if (!root || root.kind === 'link') throw new Error('move root must be FRAME, GROUP, BOX or ITEM');
 
   const deltaX = Number(dx);
   const deltaY = Number(dy);
@@ -231,14 +265,14 @@ function moveItem(document, ref, x, y) {
   return translateTree(document, ref, nextX - found.record.x, nextY - found.record.y);
 }
 
-function reorderItem(document, ref, targetIndex) {
+function reorderRecord(document, ref, targetIndex, expectedKind) {
   const map = index(document);
   const found = map.get(ref);
-  if (found?.kind !== 'item') throw new Error('reorder target must be ITEM');
+  if (found?.kind !== expectedKind) throw new Error(`reorder target must be ${expectedKind.toUpperCase()}`);
   if (!found.record.parent_ref) throw new Error('reorder target must have parent_ref');
 
   const siblings = childrenOf(document, found.record.parent_ref)
-    .filter(siblingRef => map.get(siblingRef)?.kind === 'item' && siblingRef !== ref);
+    .filter(siblingRef => map.get(siblingRef)?.kind === expectedKind && siblingRef !== ref);
   const indexValue = Math.max(0, Math.min(Number(targetIndex), siblings.length));
   siblings.splice(indexValue, 0, ref);
 
@@ -248,13 +282,168 @@ function reorderItem(document, ref, targetIndex) {
   return found.record;
 }
 
+function reorderItem(document, ref, targetIndex) {
+  return reorderRecord(document, ref, targetIndex, 'item');
+}
+
+function reorderBox(document, ref, targetIndex) {
+  return reorderRecord(document, ref, targetIndex, 'box');
+}
+
+function reparentItem(document, ref, parentRef) {
+  const map = index(document);
+  const found = map.get(ref);
+  const parent = map.get(parentRef);
+  if (found?.kind !== 'item' || parent?.kind !== 'item') throw new Error('mindmap REPARENT requires ITEM -> ITEM');
+  if (ref === parentRef) throw new Error('item cannot parent itself');
+  if (descendants(document, ref).includes(parentRef)) throw new Error('reparent would create containment cycle');
+
+  const oldParent = found.record.parent_ref;
+  found.record.parent_ref = parentRef;
+  found.record.order = childrenOf(document, parentRef).filter(candidate => candidate !== ref).length;
+
+  if (oldParent) {
+    const oldSiblings = childrenOf(document, oldParent).filter(candidate => candidate !== ref);
+    oldSiblings.forEach((siblingRef, order) => {
+      const sibling = index(document).get(siblingRef);
+      if (sibling?.kind === 'item') sibling.record.order = order;
+    });
+  }
+  return found.record;
+}
+
+function rowRef(parentRef, rowIndex) {
+  return `${parentRef}:r${Number(rowIndex)}`;
+}
+
+function colRef(parentRef, colIndex) {
+  return `${parentRef}:c${Number(colIndex)}`;
+}
+
+function cellRef(parentRef, rowIndex, colIndex) {
+  return `${rowRef(parentRef, rowIndex)}:c${Number(colIndex)}`;
+}
+
+function remapReferences(document, refMap) {
+  if (!(refMap instanceof Map) || !refMap.size) return refMap;
+  const targets = [...refMap.values()];
+  if (new Set(targets).size !== targets.length) throw new Error('ref remap target collision');
+
+  for (const kind of KINDS) {
+    for (const record of recordArray(document, kind)) {
+      const originalId = record.id;
+      if (refMap.has(originalId)) record.id = refMap.get(originalId);
+    }
+  }
+
+  const mapValue = value => refMap.get(value) ?? value;
+  for (const kind of CONTAINMENT_KINDS) {
+    for (const record of recordArray(document, kind)) {
+      if (record.parent_ref) record.parent_ref = mapValue(record.parent_ref);
+    }
+  }
+  for (const box of document.boxes) {
+    if (box.row_ref) box.row_ref = mapValue(box.row_ref);
+    if (box.col_ref) box.col_ref = mapValue(box.col_ref);
+    box.member_refs = box.member_refs.map(mapValue);
+  }
+  for (const link of document.links) {
+    link.source_ref = mapValue(link.source_ref);
+    link.target_ref = mapValue(link.target_ref);
+  }
+  for (const projection of document.projections) {
+    if (projection.frame_ref) projection.frame_ref = mapValue(projection.frame_ref);
+    if (projection.group_ref) projection.group_ref = mapValue(projection.group_ref);
+  }
+  return refMap;
+}
+
+function directBoxes(document, parentRef, role = null) {
+  const map = index(document);
+  return childrenOf(document, parentRef)
+    .map(ref => map.get(ref))
+    .filter(found => found?.kind === 'box' && (role == null || found.record.role === role))
+    .map(found => found.record);
+}
+
+function reindexLinearBoxes(document, parentRef, { role, prefix = 'r' } = {}) {
+  const boxes = directBoxes(document, parentRef, role ?? null);
+  const refMap = new Map();
+  boxes.forEach((box, position) => {
+    const nextRef = `${parentRef}:${prefix}${position}`;
+    if (box.id !== nextRef) refMap.set(box.id, nextRef);
+    box.order = position;
+  });
+  remapReferences(document, refMap);
+  return refMap;
+}
+
+function reindexMatrix(document, matrixRef) {
+  const rows = directBoxes(document, matrixRef, 'row');
+  const columns = directBoxes(document, matrixRef, 'column');
+  const mapBefore = index(document);
+  const refMap = new Map();
+
+  rows.forEach((row, position) => {
+    const nextRef = rowRef(matrixRef, position);
+    if (row.id !== nextRef) refMap.set(row.id, nextRef);
+  });
+  columns.forEach((column, position) => {
+    const nextRef = colRef(matrixRef, position);
+    if (column.id !== nextRef) refMap.set(column.id, nextRef);
+  });
+
+  const rowPosition = new Map(rows.map((row, position) => [row.id, position]));
+  const colPosition = new Map(columns.map((column, position) => [column.id, position]));
+  for (const cell of document.boxes.filter(box => box.role === 'cell' && box.projection_ref === mapBefore.get(matrixRef)?.record?.projection_ref)) {
+    const r = rowPosition.get(cell.row_ref);
+    const c = colPosition.get(cell.col_ref);
+    if (r == null || c == null) continue;
+    const nextRef = cellRef(matrixRef, r, c);
+    if (cell.id !== nextRef) refMap.set(cell.id, nextRef);
+  }
+
+  remapReferences(document, refMap);
+
+  const map = index(document);
+  const nextRows = directBoxes(document, matrixRef, 'row');
+  const nextColumns = directBoxes(document, matrixRef, 'column');
+  nextRows.forEach((row, position) => { row.order = position; });
+  nextColumns.forEach((column, position) => { column.order = position; });
+
+  for (const row of nextRows) {
+    const cells = directBoxes(document, row.id, 'cell');
+    cells.sort((a, b) => {
+      const ac = nextColumns.findIndex(column => column.id === a.col_ref);
+      const bc = nextColumns.findIndex(column => column.id === b.col_ref);
+      return ac - bc;
+    });
+    cells.forEach((cell, position) => {
+      cell.order = position;
+      cell.row_ref = row.id;
+    });
+  }
+
+  for (const column of nextColumns) {
+    column.member_refs = nextRows
+      .map(row => directBoxes(document, row.id, 'cell').find(cell => cell.col_ref === column.id)?.id)
+      .filter(Boolean);
+  }
+
+  // Assert final identity uniqueness immediately after the atomic remap.
+  index(document);
+  return refMap;
+}
+
 export const SsvgModel = Object.freeze({
+  KINDS,
   createDocument,
   index,
   containmentIndex,
   childrenOf,
   addFrame,
   addGroup,
+  addBox,
   addItem,
   addLink,
   descendants,
@@ -263,4 +452,14 @@ export const SsvgModel = Object.freeze({
   translateTree,
   moveItem,
   reorderItem,
+  reorderBox,
+  reparentItem,
+  normalizeStroke,
+  rowRef,
+  colRef,
+  cellRef,
+  remapReferences,
+  directBoxes,
+  reindexLinearBoxes,
+  reindexMatrix,
 });

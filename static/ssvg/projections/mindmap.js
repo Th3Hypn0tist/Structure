@@ -1,27 +1,27 @@
 import { SsvgModel } from '../core/model.js';
 
-const nodeRules = {
+const hierarchyRules = {
   top: {
-    link: true,
-    link_type: 'branch',
+    hierarchy: true,
+    add: ['node'],
     drag_empty_create: 'node',
     targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
   },
   right: {
-    link: true,
-    link_type: 'branch',
+    hierarchy: true,
+    add: ['node'],
     drag_empty_create: 'node',
     targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
   },
   bottom: {
-    link: true,
-    link_type: 'branch',
+    hierarchy: true,
+    add: ['node'],
     drag_empty_create: 'node',
     targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
   },
   left: {
-    link: true,
-    link_type: 'branch',
+    hierarchy: true,
+    add: ['node'],
     drag_empty_create: 'node',
     targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
   },
@@ -30,13 +30,23 @@ const nodeRules = {
 export const MindmapProjection = Object.freeze({
   id: 'mindmap',
   label: 'Mindmap',
+  semantic_model: 'label_text_parent_child_hierarchy',
   item_types: {
-    node: { anchors: ['top', 'right', 'bottom', 'left'], anchor_rules: nodeRules, allowed_children: ['node'] },
+    node: {
+      anchors: ['top', 'right', 'bottom', 'left'],
+      anchor_rules: hierarchyRules,
+      allowed_children: ['node'],
+    },
   },
   seed(document, projection) {
     return SsvgModel.addItem(document, {
-      projection_ref: projection.id, parent_ref: projection.group_ref,
-      item_type: 'node', label: 'Mindmap', x: projection.origin[0], y: projection.origin[1], w: 170, h: 54,
+      projection_ref: projection.id,
+      parent_ref: projection.group_ref,
+      item_type: 'node',
+      label: 'Mindmap',
+      anchors: ['top', 'right', 'bottom', 'left'],
+      w: 170,
+      h: 54,
     }).id;
   },
 });

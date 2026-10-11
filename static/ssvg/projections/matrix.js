@@ -1,80 +1,115 @@
 import { SsvgModel } from '../core/model.js';
 
-const MATRIX_DEFAULTS = Object.freeze({ w: 220, h: 120 });
-const ROW_DEFAULTS = Object.freeze({ w: 180, h: 50 });
-const CELL_DEFAULTS = Object.freeze({ w: 120, h: 34 });
+const EDGE = '#3f5068';
+const CELL_EDGE = '#51627a';
+
+const rootStroke = {
+  top: { enabled: true, color: EDGE },
+  right: { enabled: false, color: EDGE },
+  bottom: { enabled: false, color: EDGE },
+  left: { enabled: false, color: EDGE },
+};
+
+const rowStroke = {
+  top: { enabled: false, color: EDGE },
+  right: { enabled: true, color: EDGE },
+  bottom: { enabled: true, color: EDGE },
+  left: { enabled: true, color: EDGE },
+};
+
+const cellStroke = {
+  top: { enabled: false, color: CELL_EDGE },
+  right: { enabled: true, color: CELL_EDGE },
+  bottom: { enabled: false, color: CELL_EDGE },
+  left: { enabled: false, color: CELL_EDGE },
+};
+
+const offStroke = {
+  top: { enabled: false, color: EDGE },
+  right: { enabled: false, color: EDGE },
+  bottom: { enabled: false, color: EDGE },
+  left: { enabled: false, color: EDGE },
+};
 
 export const MatrixProjection = Object.freeze({
   id: 'matrix',
   label: 'Matrix',
-  item_types: {
+  item_types: {},
+  box_types: {
     matrix: {
-      defaults: MATRIX_DEFAULTS,
-      label_position: 'header',
+      defaults: {
+        label: 'Matrix',
+        layout: {
+          direction: 'column',
+          gap: 0,
+          padding: 0,
+          min_width: 220,
+          min_height: 44,
+          label_position: 'outside',
+          movement: 'reorder_only',
+        },
+        stroke: rootStroke,
+      },
       operations: {
         add_row: {
           row_type: 'row',
           cell_type: 'cell',
-          fill_from_columns: true,
           control: { position: 'bottom-right', label: '+R', title: 'Add row' },
         },
         add_col: {
-          row_type: 'row',
+          column_type: 'column',
           cell_type: 'cell',
           control: { position: 'top-right', label: '+C', title: 'Add column' },
         },
       },
-      anchors: [],
-      anchor_rules: {},
-      allowed_children: ['row'],
-      child_layout: {
-        mode: 'ordered',
-        family: 'table',
-        movement: 'reorder_only',
-        axis: 'y',
-        padding: 18,
-        gap: 10,
-        auto_size: true,
-        cross_auto_size: true,
-      },
     },
     row: {
-      defaults: ROW_DEFAULTS,
-      anchors: [],
-      anchor_rules: {},
-      allowed_children: ['cell'],
-      child_layout: {
-        mode: 'ordered',
-        family: 'table',
-        movement: 'reorder_only',
-        axis: 'x',
-        padding: 12,
-        gap: 8,
-        auto_size: true,
-        cross_auto_size: true,
+      defaults: {
+        label: '',
+        layout: {
+          direction: 'row',
+          gap: 0,
+          padding: 0,
+          min_width: 120,
+          min_height: 34,
+        },
+        stroke: rowStroke,
+      },
+    },
+    column: {
+      defaults: {
+        label: '',
+        layout: {
+          reference: true,
+          min_width: 1,
+          min_height: 1,
+        },
+        stroke: offStroke,
       },
     },
     cell: {
-      defaults: CELL_DEFAULTS,
-      anchors: ['left', 'right'],
+      defaults: {
+        label: '',
+        layout: {
+          min_width: 120,
+          min_height: 34,
+        },
+        stroke: cellStroke,
+        anchors: ['left', 'right'],
+      },
       anchor_rules: {
         left: { link: true, link_type: 'relation' },
         right: { link: true, link_type: 'relation' },
       },
-      allowed_children: [],
     },
   },
   seed(document, projection) {
-    return SsvgModel.addItem(document, {
-      ...MATRIX_DEFAULTS,
+    return SsvgModel.addBox(document, {
+      id: `${projection.id}:matrix`,
       projection_ref: projection.id,
       parent_ref: projection.group_ref,
-      item_type: 'matrix',
-      label: 'Matrix',
-      anchors: [],
-      data: { columns: 0 },
-      x: projection.origin[0],
-      y: projection.origin[1],
+      role: 'matrix',
+      ...this.box_types.matrix.defaults,
     }).id;
   },
 });
