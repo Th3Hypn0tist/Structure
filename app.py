@@ -116,6 +116,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/":
                 return self._file_path(safe_asset_path(STATIC_DIR, "structure.html"))
+            if path == "/3d":
+                return self._file_path(safe_asset_path(STATIC_DIR, "structure3d.html"))
             if path.startswith("/static/"):
                 return self._file_path(safe_asset_path(STATIC_DIR, path.removeprefix("/static/")))
             if path.startswith("/images/"):
