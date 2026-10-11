@@ -29,6 +29,21 @@ function reparentHierarchyTarget(document, source, target) {
   return SsvgModel.reparentItem(document, source.id, target.id);
 }
 
+function addMatrixCell(document, grammar, matrix, row, column) {
+  return SsvgModel.addBox(document, {
+    ...boxDefaults(grammar, 'cell'),
+    id: tempRef(`${matrix.id}:cell`),
+    projection_ref: matrix.projection_ref,
+    parent_ref: row.id,
+    role: 'cell',
+    row_ref: row.id,
+    col_ref: column.id,
+    label: '',
+    anchors: [],
+    data: { value: false },
+  });
+}
+
 function addMatrixRow(document, grammar, matrix) {
   const columns = SsvgModel.directBoxes(document, matrix.id, 'column');
   const row = SsvgModel.addBox(document, {
@@ -39,18 +54,7 @@ function addMatrixRow(document, grammar, matrix) {
     role: 'row',
   });
 
-  for (const column of columns) {
-    SsvgModel.addBox(document, {
-      ...boxDefaults(grammar, 'cell'),
-      id: tempRef(`${matrix.id}:cell`),
-      projection_ref: matrix.projection_ref,
-      parent_ref: row.id,
-      role: 'cell',
-      row_ref: row.id,
-      col_ref: column.id,
-      label: '',
-    });
-  }
+  for (const column of columns) addMatrixCell(document, grammar, matrix, row, column);
 
   const refMap = SsvgModel.reindexMatrix(document, matrix.id);
   return {
@@ -69,24 +73,22 @@ function addMatrixColumn(document, grammar, matrix) {
   });
 
   const rows = SsvgModel.directBoxes(document, matrix.id, 'row');
-  for (const row of rows) {
-    SsvgModel.addBox(document, {
-      ...boxDefaults(grammar, 'cell'),
-      id: tempRef(`${matrix.id}:cell`),
-      projection_ref: matrix.projection_ref,
-      parent_ref: row.id,
-      role: 'cell',
-      row_ref: row.id,
-      col_ref: column.id,
-      label: '',
-    });
-  }
+  for (const row of rows) addMatrixCell(document, grammar, matrix, row, column);
 
   const refMap = SsvgModel.reindexMatrix(document, matrix.id);
   return {
     refMap,
     column: SsvgModel.index(document).get(refMap.get(column.id) ?? column.id)?.record ?? null,
   };
+}
+
+function toggleMatrixCell(document, cellRef) {
+  const found = SsvgModel.index(document).get(cellRef);
+  if (found?.kind !== 'box' || found.record.role !== 'cell') {
+    throw new Error('TOGGLE_MATRIX_CELL target must be matrix CELL BOX');
+  }
+  found.record.data = { value: found.record.data?.value !== true };
+  return found.record;
 }
 
 function addTableField(document, grammar, table) {
@@ -162,6 +164,7 @@ export const SemanticCommands = Object.freeze({
   reparentHierarchyTarget,
   addMatrixRow,
   addMatrixColumn,
+  toggleMatrixCell,
   addTableField,
   addTimelineLane,
   addTimelineItem,
