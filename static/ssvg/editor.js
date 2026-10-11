@@ -194,6 +194,54 @@ export class SsvgEditor {
     return grammar?.item_types?.[item.item_type]?.anchor_rules?.[side] ?? null;
   }
 
+  itemDefinition(item) {
+    const grammar = this.grammarForItem(item);
+    return grammar?.item_types?.[item.item_type] ?? null;
+  }
+
+  addControl(item) {
+    return this.itemDefinition(item)?.add_control ?? null;
+  }
+
+  createChildFromControl(parent, control, clientX, clientY) {
+    const types = Array.isArray(control?.add) ? control.add : [];
+    if (!types.length) return;
+
+    const create = childType => {
+      const projection = this.projectionForItem(parent);
+      const grammar = this.grammarForItem(parent);
+      const definition = grammar?.item_types?.[childType];
+      if (!projection || !definition) return;
+
+      const child = SsvgModel.addItem(this.document, {
+        projection_ref: projection.id,
+        parent_ref: parent.id,
+        item_type: childType,
+        label: childType,
+        anchors: definition.anchors,
+        x: parent.x,
+        y: parent.y,
+      });
+      this.layoutOrderedChildren(parent);
+      this.selected = new Set([child.id]);
+      this.render();
+      this.setStatus(`added ${childType}`);
+    };
+
+    if (types.length === 1) {
+      create(types[0]);
+      return;
+    }
+
+    this.showPalette(
+      clientX,
+      clientY,
+      control.title ?? 'Add',
+      types.map(type => ({ id: type, label: type })),
+      choice => create(choice.id),
+    );
+  }
+
   childLayout(parent) {
     const grammar = this.grammarForItem(parent);
     return grammar?.item_types?.[parent.item_type]?.child_layout ?? null;
@@ -726,9 +774,43 @@ export class SsvgEditor {
     }
     group.append(shape);
 
-    const label = svg('text', { class: 'ssvg-label', x: 0, y: 3 });
+    const definition = this.itemDefinition(item);
+    const labelY = definition?.label_position === 'header'
+      ? -item.h / 2 + 18
+      : 3;
+    const label = svg('text', {
+      class: `ssvg-label${definition?.label_position === 'header' ? ' ssvg-label-header' : ''}`,
+      x: 0,
+      y: labelY,
+      'data-label-ref': item.id,
+    });
     label.textContent = item.label;
     group.append(label);
+
+    const addControl = this.addControl(item);
+    if (addControl?.position === 'bottom-right') {
+      const cx = item.w / 2 - 10;
+      const cy = item.h / 2 - 10;
+      const plus = svg('g', {
+        class: 'ssvg-add-control',
+        'data-item-ref': item.id,
+        transform: `translate(${cx} ${cy})`,
+      });
+      plus.append(
+        svg('circle', { class: 'ssvg-add-control-bg', cx: 0, cy: 0, r: 9 }),
+        svg('path', { class: 'ssvg-add-control-mark', d: 'M -4 0 H 4 M 0 -4 V 4' }),
+      );
+      plus.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        event.stopPropagation();
+      });
+      plus.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        this.createChildFromControl(item, addControl, event.clientX, event.clientY);
+      });
+      group.append(plus);
+    }
 
     for (const side of item.anchors ?? []) this.renderAnchor(group, item, side);
 
@@ -768,16 +850,22 @@ export class SsvgEditor {
     });
 
     group.addEventListener('dblclick', event => {
-      if (event.target.closest?.('.ssvg-anchor')) return;
+      if (event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-add-control')) return;
       event.preventDefault();
       event.stopPropagation();
+
+      // Container-like items bind edit intent to their visible header label.
+      // Ordinary nodes keep whole-body double-click edit.
+      const definition = this.itemDefinition(item);
+      if (definition?.label_position === 'header' && !event.target.closest?.('.ssvg-label')) return;
+
       this.selected = new Set([item.id]);
       this.refreshSelectionVisual();
       this.editSelected();
     });
 
     group.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-reorder-handle')) return;
+      if (event.button !== 0 || event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-reorder-handle') || event.target.closest?.('.ssvg-add-control')) return;
       event.stopPropagation();
 
       if (this.reorderOnlyParent(item)) {
