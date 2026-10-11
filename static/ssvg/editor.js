@@ -298,10 +298,15 @@ export class SsvgEditor {
   }
 
   acquireAnchor(clientX, clientY, options = {}) {
+    const { targeting = null, ...candidateOptions } = options;
     return DensityAdaptiveTargeting.acquire(
       { x: clientX, y: clientY },
-      this.anchorCandidates(options),
-      { minRadius: 6, maxRadius: 30, competitionScale: 0.5 },
+      this.anchorCandidates(candidateOptions),
+      {
+        minRadius: Number(targeting?.minRadius ?? 6),
+        maxRadius: Number(targeting?.maxRadius ?? 30),
+        competitionScale: Number(targeting?.competitionScale ?? 0.5),
+      },
     );
   }
 
@@ -338,6 +343,35 @@ export class SsvgEditor {
     this.hoverAnchorId = null;
     this.render();
     this.setStatus(`added ${childType}`);
+  }
+
+  createChildAt(parent, childType, x, y, linkType = 'relation') {
+    const projection = this.projectionForItem(parent);
+    const grammar = this.grammarForItem(parent);
+    const definition = grammar?.item_types?.[childType];
+    if (!projection || !definition) return null;
+
+    const child = SsvgModel.addItem(this.document, {
+      projection_ref: projection.id,
+      parent_ref: parent.id,
+      item_type: childType,
+      label: childType,
+      anchors: definition.anchors,
+      x,
+      y,
+    });
+
+    SsvgModel.addLink(this.document, {
+      projection_ref: projection.id,
+      source_ref: parent.id,
+      target_ref: child.id,
+      link_type: linkType,
+    });
+
+    this.selected = new Set([child.id]);
+    this.hoverAnchorId = null;
+    this.setStatus(`added ${childType}`);
+    return child;
   }
 
   addFromAnchor(item, side, clientX, clientY) {
@@ -418,7 +452,13 @@ export class SsvgEditor {
     }
 
     drag.pointer = this.clientToWorld(event.clientX, event.clientY);
-    const acquired = this.acquireAnchor(event.clientX, event.clientY, { forLink: true, sourceRef: drag.source_ref });
+    const source = SsvgModel.index(this.document).get(drag.source_ref)?.record;
+    const rule = source ? this.anchorRule(source, drag.source_side) : null;
+    const acquired = this.acquireAnchor(event.clientX, event.clientY, {
+      forLink: true,
+      sourceRef: drag.source_ref,
+      targeting: rule?.targeting,
+    });
     drag.target = acquired?.candidate ?? null;
     this.hoverAnchorId = drag.target?.id ?? null;
     this.render();
@@ -434,10 +474,11 @@ export class SsvgEditor {
       return;
     }
 
+    const source = SsvgModel.index(this.document).get(drag.source_ref)?.record;
+    const rule = source ? this.anchorRule(source, drag.source_side) : null;
+
     if (drag.target) {
-      const source = SsvgModel.index(this.document).get(drag.source_ref)?.record;
       const target = SsvgModel.index(this.document).get(drag.target.item_ref)?.record;
-      const rule = source ? this.anchorRule(source, drag.source_side) : null;
       if (source && target && rule?.link === true) {
         SsvgModel.addLink(this.document, {
           projection_ref: source.projection_ref,
@@ -447,6 +488,14 @@ export class SsvgEditor {
         });
         this.setStatus('link created');
       }
+    } else if (source && rule?.drag_empty_create) {
+      this.createChildAt(
+        source,
+        rule.drag_empty_create,
+        drag.pointer.x,
+        drag.pointer.y,
+        rule.link_type ?? 'relation',
+      );
     }
     this.anchorDrag = null;
     this.hoverAnchorId = null;
