@@ -2164,6 +2164,15 @@ export class SsvgEditor {
       event.currentTarget.setPointerCapture?.(event.pointerId);
     });
 
+    label.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!root) return;
+      this.selectedLinkRef = null;
+      this.selected = new Set([root.id]);
+      this.refreshSelectionVisual();
+    });
+
     label.addEventListener('dblclick', event => {
       event.preventDefault();
       event.stopPropagation();
