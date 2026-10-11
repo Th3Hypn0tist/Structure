@@ -77,7 +77,16 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("if (event.target !== this.canvas) return;", editor)
         self.assertIn("if (!drag.started)", editor)
         self.assertIn("Math.hypot(dx, dy) < 4", editor)
-        self.assertIn("this.addFromAnchor(item, side", editor)
+
+    def test_mindmap_anchor_drag_links_or_creates_on_empty_drop(self):
+        editor = source("ssvg/editor.js")
+        mindmap = source("ssvg/projections/mindmap.js")
+        self.assertIn("drag_empty_create: 'node'", mindmap)
+        self.assertIn("maxRadius: 14", mindmap)
+        self.assertIn("competitionScale: 0.4", mindmap)
+        self.assertIn("targeting: rule?.targeting", editor)
+        self.assertIn("else if (source && rule?.drag_empty_create)", editor)
+        self.assertIn("this.createChildAt(", editor)
 
     def test_links_render_above_items(self):
         editor = source("ssvg/editor.js")
