@@ -1,51 +1,94 @@
 import { SsvgModel } from '../core/model.js';
 
-const flowRules = {
-  top: {
+const NODE_TYPES = Object.freeze([
+  'general',
+  'process',
+  'decision',
+  'join',
+  'terminal',
+  'delay',
+  'input',
+  'output',
+  'subprocess',
+]);
+
+const flowRules = Object.fromEntries(
+  ['top', 'right', 'bottom', 'left'].map(side => [side, {
     link: true,
     link_type: 'flow',
-    drag_empty_create: ['process', 'decision', 'terminal'],
+    drag_empty_create: [...NODE_TYPES],
     drag_empty_title: 'Flowchart node',
     targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
-  },
-  right: {
-    link: true,
-    link_type: 'flow',
-    drag_empty_create: ['process', 'decision', 'terminal'],
-    drag_empty_title: 'Flowchart node',
-    targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
-  },
-  bottom: {
-    link: true,
-    link_type: 'flow',
-    drag_empty_create: ['process', 'decision', 'terminal'],
-    drag_empty_title: 'Flowchart node',
-    targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
-  },
-  left: {
-    link: true,
-    link_type: 'flow',
-    drag_empty_create: ['process', 'decision', 'terminal'],
-    drag_empty_title: 'Flowchart node',
-    targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
-  },
-};
+  }]),
+);
+
+const anchors = ['top', 'right', 'bottom', 'left'];
+const manyMany = Object.freeze({
+  min_inputs: 0,
+  max_inputs: 'many',
+  min_outputs: 0,
+  max_outputs: 'many',
+});
+
+function profile(behavior, flow = manyMany, defaults = {}) {
+  return {
+    anchors,
+    anchor_rules: flowRules,
+    allowed_children: [...NODE_TYPES],
+    behavior,
+    flow: { ...flow },
+    defaults,
+  };
+}
 
 export const FlowchartProjection = Object.freeze({
   id: 'flowchart',
   label: 'Flowchart',
   layout_class: 'float',
   auto_align: { default: true },
-  graph: { topology_link_type: 'flow', create_types: ['process', 'decision', 'terminal'], create_policy: 'choose' },
+  graph: {
+    topology_link_type: 'flow',
+    create_types: [...NODE_TYPES],
+    create_policy: 'choose',
+  },
   item_types: {
-    terminal: { anchors: ['top', 'right', 'bottom', 'left'], anchor_rules: flowRules, allowed_children: ['process','decision','terminal'] },
-    process: { anchors: ['top', 'right', 'bottom', 'left'], anchor_rules: flowRules, allowed_children: ['process','decision','terminal'] },
-    decision: { anchors: ['top', 'right', 'bottom', 'left'], anchor_rules: flowRules, allowed_children: ['process','decision','terminal'] },
+    // General is the FloatingNode base profile: many -> many by default.
+    // 1 -> many branching is expressed by cardinality data, not a fork type.
+    general: profile('general'),
+    process: profile('general'),
+    decision: profile('select', {
+      min_inputs: 1,
+      max_inputs: 1,
+      min_outputs: 2,
+      max_outputs: 'many',
+    }),
+    join: profile('join', {
+      min_inputs: 2,
+      max_inputs: 2,
+      min_outputs: 1,
+      max_outputs: 'many',
+    }),
+    terminal: profile('terminal'),
+    delay: profile('delay'),
+    input: profile('input'),
+    output: profile('output'),
+    subprocess: profile('subprocess'),
   },
   seed(document, projection) {
     return SsvgModel.addItem(document, {
-      projection_ref: projection.id, parent_ref: projection.group_ref,
-      item_type: 'terminal', label: 'Start', output_anchor: 'center', x: projection.origin[0], y: projection.origin[1], w: 140, h: 46,
+      projection_ref: projection.id,
+      parent_ref: projection.group_ref,
+      item_type: 'terminal',
+      label: 'Start',
+      output_anchor: 'center',
+      x: projection.origin[0],
+      y: projection.origin[1],
+      w: 140,
+      h: 46,
+      data: {
+        behavior: 'terminal',
+        terminal_role: 'start',
+      },
     }).id;
   },
 });
