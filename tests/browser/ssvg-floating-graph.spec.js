@@ -1,0 +1,140 @@
+import { test, expect } from '@playwright/test';
+import { SsvgModel } from '../../static/ssvg/core/model.js';
+import { SemanticCommands } from '../../static/ssvg/core/semantic_commands.js';
+import { AutoAlignGraph } from '../../static/ssvg/core/auto_align_graph.js';
+import { MindmapProjection } from '../../static/ssvg/projections/mindmap.js';
+import { FlowchartProjection } from '../../static/ssvg/projections/flowchart.js';
+
+function setup(grammar, type = grammar.id) {
+  const document = SsvgModel.createDocument();
+  const frame = SsvgModel.addFrame(document, { id: 'frame' });
+  const group = SsvgModel.addGroup(document, {
+    id: 'group',
+    parent_ref: frame.id,
+    label: grammar.label,
+  });
+  const projection = {
+    id: 'projection',
+    type,
+    frame_ref: frame.id,
+    group_ref: group.id,
+    origin: [100, 100],
+    auto_align_enabled: true,
+  };
+  document.projections.push(projection);
+  projection.root_ref = grammar.seed(document, projection);
+  return { document, projection, root: SsvgModel.index(document).get(projection.root_ref).record };
+}
+
+test('Mindmap topology is an explicit parent Link, not parent_ref containment', () => {
+  const { document, projection, root } = setup(MindmapProjection);
+  const child = SemanticCommands.addGraphChild(
+    document,
+    MindmapProjection,
+    root,
+    'node',
+    'right',
+  );
+
+  expect(child.parent_ref).toBe(projection.group_ref);
+  expect(document.links).toHaveLength(1);
+  expect(document.links[0]).toMatchObject({
+    projection_ref: projection.id,
+    source_ref: root.id,
+    target_ref: child.id,
+    link_type: 'parent',
+  });
+
+  const parentByChild = AutoAlignGraph.parentMap(document, projection, MindmapProjection);
+  expect(parentByChild.get(child.id)).toBe(root.id);
+});
+
+test('Flowchart and Mindmap share the same explicit graph command path', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const child = SemanticCommands.addGraphChild(
+    document,
+    FlowchartProjection,
+    root,
+    'process',
+    'bottom',
+  );
+
+  expect(child.parent_ref).toBe(projection.group_ref);
+  expect(document.links).toHaveLength(1);
+  expect(document.links[0].link_type).toBe('flow');
+
+  const parentByChild = AutoAlignGraph.parentMap(document, projection, FlowchartProjection);
+  expect(parentByChild.get(child.id)).toBe(root.id);
+});
+
+test('exact FloatingGraph duplicate does not create a second Link', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const child = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'process', 'right');
+
+  const first = SemanticCommands.connectGraphNodes(document, FlowchartProjection, root, child, 'right');
+  const second = SemanticCommands.connectGraphNodes(document, FlowchartProjection, root, child, 'right');
+
+  expect(first.id).toBe(second.id);
+  expect(document.links.filter(link =>
+    link.source_ref === root.id
+    && link.target_ref === child.id
+    && link.link_type === 'flow'
+  )).toHaveLength(1);
+});
+
+test('rewiring AB to AC preserves unrelated BC', () => {
+  const { document, projection, root: a } = setup(FlowchartProjection);
+  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, a, 'process', 'right');
+  const c = SemanticCommands.addGraphChild(document, FlowchartProjection, b, 'process', 'right');
+
+  const ab = document.links.find(link => link.source_ref === a.id && link.target_ref === b.id);
+  const bc = document.links.find(link => link.source_ref === b.id && link.target_ref === c.id);
+  expect(ab).toBeTruthy();
+  expect(bc).toBeTruthy();
+
+  SemanticCommands.rewireGraphLink(document, FlowchartProjection, ab.id, {
+    target_ref: c.id,
+    output_anchor: 'bottom',
+  });
+
+  expect(document.links).toHaveLength(2);
+  expect(document.links.find(link => link.id === ab.id)).toMatchObject({
+    source_ref: a.id,
+    target_ref: c.id,
+    link_type: 'flow',
+  });
+  expect(document.links.find(link => link.id === bc.id)).toMatchObject({
+    source_ref: b.id,
+    target_ref: c.id,
+    link_type: 'flow',
+  });
+  expect(c.output_anchor).toBe('bottom');
+  expect(document.links.every(link => link.projection_ref === projection.id)).toBe(true);
+});
+
+test('Mindmap parent graph rejects cycles without using containment descendants', () => {
+  const { document, root: a } = setup(MindmapProjection);
+  const b = SemanticCommands.addGraphChild(document, MindmapProjection, a, 'node', 'right');
+  const c = SemanticCommands.addGraphChild(document, MindmapProjection, b, 'node', 'right');
+
+  expect(SemanticCommands.canConnectGraphNodes(document, MindmapProjection, c, a)).toBe(false);
+  expect(SemanticCommands.connectGraphNodes(document, MindmapProjection, c, a, 'left')).toBeNull();
+});
+
+test('Flowchart permits converging flow while cross-Parent parent is forbidden', () => {
+  const { document, root: a } = setup(FlowchartProjection);
+  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, a, 'process', 'right');
+  const c = SemanticCommands.addGraphChild(document, FlowchartProjection, a, 'process', 'bottom');
+
+  SemanticCommands.connectGraphNodes(document, FlowchartProjection, b, c, 'right');
+
+  const incoming = document.links.filter(link => link.target_ref === c.id && link.link_type === 'flow');
+  expect(incoming).toHaveLength(2);
+  expect(SsvgModel.CROSS_PARENT_LINK_TYPES).toEqual([
+    'dependency',
+    'relation',
+    'reference',
+    'flow',
+  ]);
+  expect(SsvgModel.CROSS_PARENT_LINK_TYPES).not.toContain('parent');
+});
