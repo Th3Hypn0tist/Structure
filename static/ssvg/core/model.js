@@ -381,8 +381,8 @@ function reindexLinearBoxes(document, parentRef, { role, prefix = 'r' } = {}) {
 function reindexMatrix(document, matrixRef) {
   const rows = directBoxes(document, matrixRef, 'row');
   const columns = directBoxes(document, matrixRef, 'column');
-  const mapBefore = index(document);
   const refMap = new Map();
+  const matrixDescendants = new Set(descendants(document, matrixRef));
 
   rows.forEach((row, position) => {
     const nextRef = rowRef(matrixRef, position);
@@ -395,7 +395,7 @@ function reindexMatrix(document, matrixRef) {
 
   const rowPosition = new Map(rows.map((row, position) => [row.id, position]));
   const colPosition = new Map(columns.map((column, position) => [column.id, position]));
-  for (const cell of document.boxes.filter(box => box.role === 'cell' && box.projection_ref === mapBefore.get(matrixRef)?.record?.projection_ref)) {
+  for (const cell of document.boxes.filter(box => box.role === 'cell' && matrixDescendants.has(box.id))) {
     const r = rowPosition.get(cell.row_ref);
     const c = colPosition.get(cell.col_ref);
     if (r == null || c == null) continue;
