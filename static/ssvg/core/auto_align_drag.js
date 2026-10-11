@@ -1,13 +1,15 @@
-// Shared drag semantics for side-aware auto-aligned projections.
+// Shared drag semantics for side-aware auto-aligned FloatingGraphs.
 //
-// Used by both Mindmap (parent_ref topology) and Flowchart (flow-link topology).
+// Mindmap and Flowchart use the same explicit-LINK graph mechanics.
 // Dragging a child changes projection state only:
 //   - inside the current output_anchor group => reorder
 //   - across the parent => change output_anchor and insert into that group
-// Ctrl/Meta+drag of the whole projection is handled by the editor.
+// Dragging a child-group handle changes only that parent-local group offset.
+// Projection-origin dragging is handled exclusively by the projection label.
 //
-// Geometry participates only in this explicit projection-edit gesture. It never
-// changes semantic containment or Link topology.
+// Geometry participates only in explicit projection-edit gestures. It never
+// changes semantic containment or Link topology, and child/group movement never
+// moves the parent or projection origin.
 
 import { AutoAlignGraph } from './auto_align_graph.js';
 
@@ -46,6 +48,35 @@ function dragContext(document, projection, grammar, childRef) {
     parent_ref: parentRef,
     parent_by_child: parentByChild,
     children_by_parent: AutoAlignGraph.childrenByParent(items, parentByChild),
+  };
+}
+
+function childGroupDragContext(projection, parentRef, side) {
+  if (!SIDES.includes(side)) return null;
+  const start = AutoAlignGraph.childGroupPosition(projection, parentRef, side);
+  return {
+    parent_ref: parentRef,
+    side,
+    start_position: [...start],
+  };
+}
+
+function updateChildGroup(projection, context, delta) {
+  if (!context || !SIDES.includes(context.side)) return null;
+  const next = [
+    Number(context.start_position?.[0] ?? 0) + Number(delta?.x ?? 0),
+    Number(context.start_position?.[1] ?? 0) + Number(delta?.y ?? 0),
+  ];
+  AutoAlignGraph.setChildGroupPosition(
+    projection,
+    context.parent_ref,
+    context.side,
+    next,
+  );
+  return {
+    parent_ref: context.parent_ref,
+    side: context.side,
+    position: next,
   };
 }
 
@@ -97,5 +128,7 @@ export const AutoAlignDrag = Object.freeze({
   sideForPoint,
   insertionIndex,
   dragContext,
+  childGroupDragContext,
+  updateChildGroup,
   update,
 });
