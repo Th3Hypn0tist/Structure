@@ -23,6 +23,14 @@ function addHierarchyChild(document, grammar, parent, childType = 'node') {
   });
 }
 
+function setHierarchyLinkType(document, childRef, linkType) {
+  SsvgModel.assertLinkType(linkType);
+  const found = SsvgModel.index(document).get(childRef);
+  if (found?.kind !== 'item') throw new Error('hierarchy link type target must be ITEM');
+  found.record.parent_link_type = linkType;
+  return found.record;
+}
+
 function reparentHierarchyTarget(document, source, target) {
   if (source.id === target.id) return source;
   if (source.parent_ref === target.id) return source;
@@ -162,6 +170,7 @@ function setBoxStrokeAll(document, boxRef, value) {
 export const SemanticCommands = Object.freeze({
   addHierarchyChild,
   reparentHierarchyTarget,
+  setHierarchyLinkType,
   addMatrixRow,
   addMatrixColumn,
   toggleMatrixCell,
