@@ -18,3 +18,8 @@
 .ssvg-palette{position:fixed;z-index:30;display:grid;gap:4px;min-width:150px;padding:7px;background:#0d1420;border:1px solid #33425c;border-radius:7px;box-shadow:0 10px 30px #0009;transform:translate(8px,8px)}
 .ssvg-palette-title{padding:3px 5px;color:#71839b;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
 .ssvg-palette-entry{width:100%;text-align:left}
+
+.ssvg-reorder-handle{cursor:grab}
+.ssvg-reorder-handle:active{cursor:grabbing}
+.ssvg-reorder-handle rect{fill:#0a0d12;stroke:#40516a;stroke-width:1;vector-effect:non-scaling-stroke}
+.ssvg-reorder-handle circle{fill:#7f91aa;stroke:none}
