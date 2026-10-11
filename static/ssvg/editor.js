@@ -430,6 +430,8 @@ export class SsvgEditor {
       source_side: side,
       start_client_x: event.clientX,
       start_client_y: event.clientY,
+      client_x: event.clientX,
+      client_y: event.clientY,
       started: false,
       pointer: this.clientToWorld(event.clientX, event.clientY),
       target: null,
@@ -451,6 +453,8 @@ export class SsvgEditor {
       this.selected = new Set([drag.source_ref]);
     }
 
+    drag.client_x = event.clientX;
+    drag.client_y = event.clientY;
     drag.pointer = this.clientToWorld(event.clientX, event.clientY);
     const source = SsvgModel.index(this.document).get(drag.source_ref)?.record;
     const rule = source ? this.anchorRule(source, drag.source_side) : null;
@@ -489,13 +493,32 @@ export class SsvgEditor {
         this.setStatus('link created');
       }
     } else if (source && rule?.drag_empty_create) {
-      this.createChildAt(
-        source,
-        rule.drag_empty_create,
-        drag.pointer.x,
-        drag.pointer.y,
-        rule.link_type ?? 'relation',
-      );
+      const types = Array.isArray(rule.drag_empty_create)
+        ? rule.drag_empty_create
+        : [rule.drag_empty_create];
+      const drop = { x: drag.pointer.x, y: drag.pointer.y };
+      const create = childType => {
+        this.createChildAt(
+          source,
+          childType,
+          drop.x,
+          drop.y,
+          rule.link_type ?? 'relation',
+        );
+        this.render();
+      };
+
+      if (types.length === 1) {
+        create(types[0]);
+      } else {
+        this.showPalette(
+          drag.client_x,
+          drag.client_y,
+          rule.drag_empty_title ?? 'Add',
+          types.map(type => ({ id: type, label: type })),
+          choice => create(choice.id),
+        );
+      }
     }
     this.anchorDrag = null;
     this.hoverAnchorId = null;
