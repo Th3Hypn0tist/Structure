@@ -2,6 +2,7 @@ import { SsvgModel } from './core/model.js';
 import { SsvgAnchors } from './core/anchors.js';
 import { BoxLayout } from './core/box_layout.js';
 import { AutoAlignLayout } from './core/auto_align_layout.js';
+import { AutoAlignGraph } from './core/auto_align_graph.js';
 import { AutoAlignDrag } from './core/auto_align_drag.js';
 import { FloatingGraph } from './core/floating_graph.js';
 import { SemanticCommands } from './core/semantic_commands.js';
