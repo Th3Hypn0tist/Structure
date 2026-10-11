@@ -203,6 +203,76 @@ export class SsvgEditor {
     return this.itemDefinition(item)?.add_control ?? null;
   }
 
+  itemOperations(item) {
+    return this.itemDefinition(item)?.operations ?? {};
+  }
+
+  createTypedChild(parent, childType) {
+    const projection = this.projectionForItem(parent);
+    const grammar = this.grammarForItem(parent);
+    const definition = grammar?.item_types?.[childType];
+    if (!projection || !definition) return null;
+
+    return SsvgModel.addItem(this.document, {
+      ...(definition.defaults ?? {}),
+      projection_ref: projection.id,
+      parent_ref: parent.id,
+      item_type: childType,
+      label: definition.defaults?.label ?? childType,
+      anchors: definition.anchors,
+      x: parent.x,
+      y: parent.y,
+    });
+  }
+
+  executeItemOperation(item, operationId) {
+    const operation = this.itemOperations(item)?.[operationId];
+    if (!operation) return;
+
+    if (operationId === 'add_row') {
+      const row = this.createTypedChild(item, operation.row_type);
+      if (!row) return;
+
+      const columnCount = Number(item.data?.columns ?? 0);
+      if (operation.fill_from_columns && operation.cell_type) {
+        for (let index = 0; index < columnCount; index += 1) {
+          this.createTypedChild(row, operation.cell_type);
+        }
+      }
+
+      this.layoutAllOrderedChildren();
+      this.selected = new Set([row.id]);
+      this.render();
+      this.setStatus('row added');
+      return;
+    }
+
+    if (operationId === 'add_col') {
+      if (operation.row_type) {
+        item.data = item.data && typeof item.data === 'object' ? item.data : {};
+        item.data.columns = Number(item.data.columns ?? 0) + 1;
+
+        const map = SsvgModel.index(this.document);
+        const rows = SsvgModel.childrenOf(this.document, item.id)
+          .map(ref => map.get(ref))
+          .filter(found => found?.kind === 'item' && found.record.item_type === operation.row_type)
+          .map(found => found.record);
+
+        for (const row of rows) this.createTypedChild(row, operation.cell_type);
+      } else {
+        this.createTypedChild(item, operation.cell_type);
+      }
+
+      this.layoutAllOrderedChildren();
+      this.render();
+      this.setStatus('column added');
+      return;
+    }
+
+    throw new Error(`unsupported SSVG item operation: ${operationId}`);
+  }
+
+
   createChildFromControl(parent, control, clientX, clientY) {
     const types = Array.isArray(control?.add) ? control.add : [];
     if (!types.length) return;
@@ -270,22 +340,42 @@ export class SsvgEditor {
     const padding = Number(layout.padding ?? 16);
     const axis = layout.axis === 'x' ? 'x' : 'y';
 
+    if (layout.auto_size) {
+      if (axis === 'y') {
+        const contentH = children.reduce((sum, child) => sum + child.h, 0)
+          + gap * Math.max(0, children.length - 1);
+        parent.h = Math.max(parent.h, contentH + padding * 2);
+      } else {
+        const contentW = children.reduce((sum, child) => sum + child.w, 0)
+          + gap * Math.max(0, children.length - 1);
+        parent.w = Math.max(parent.w, contentW + padding * 2);
+      }
+    }
+
+    if (layout.cross_auto_size) {
+      if (axis === 'y') {
+        parent.w = Math.max(parent.w, Math.max(...children.map(child => child.w)) + padding * 2);
+      } else {
+        parent.h = Math.max(parent.h, Math.max(...children.map(child => child.h)) + padding * 2);
+      }
+    }
+
     if (axis === 'y') {
-      const total = children.reduce((sum, child) => sum + child.h, 0) + gap * Math.max(0, children.length - 1);
+      const total = children.reduce((sum, child) => sum + child.h, 0)
+        + gap * Math.max(0, children.length - 1);
       let cursor = parent.y - total / 2;
       for (const child of children) {
         child.x = parent.x;
         child.y = cursor + child.h / 2;
-        child.w = Math.min(child.w, Math.max(24, parent.w - padding * 2));
         cursor += child.h + gap;
       }
     } else {
-      const total = children.reduce((sum, child) => sum + child.w, 0) + gap * Math.max(0, children.length - 1);
+      const total = children.reduce((sum, child) => sum + child.w, 0)
+        + gap * Math.max(0, children.length - 1);
       let cursor = parent.x - total / 2;
       for (const child of children) {
         child.x = cursor + child.w / 2;
         child.y = parent.y;
-        child.h = Math.min(child.h, Math.max(20, parent.h - padding * 2));
         cursor += child.w + gap;
       }
     }
@@ -759,6 +849,46 @@ export class SsvgEditor {
     group.append(anchor);
   }
 
+  renderOperationControls(group, item) {
+    const operations = this.itemOperations(item);
+    for (const [operationId, operation] of Object.entries(operations)) {
+      const control = operation?.control;
+      if (!control) continue;
+
+      let cx = item.w / 2 - 15;
+      let cy = item.h / 2 - 12;
+      if (control.position === 'top-right') cy = -item.h / 2 + 12;
+      if (control.position === 'bottom-left') cx = -item.w / 2 + 15;
+      if (control.position === 'top-left') {
+        cx = -item.w / 2 + 15;
+        cy = -item.h / 2 + 12;
+      }
+
+      const op = svg('g', {
+        class: 'ssvg-operation-control',
+        'data-operation': operationId,
+        'data-item-ref': item.id,
+        transform: `translate(${cx} ${cy})`,
+      });
+      op.append(
+        svg('rect', { class: 'ssvg-operation-control-bg', x: -12, y: -9, width: 24, height: 18, rx: 7, ry: 7 }),
+      );
+      const label = svg('text', { class: 'ssvg-operation-control-label', x: 0, y: 1 });
+      label.textContent = control.label ?? operationId;
+      op.append(label);
+      op.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        event.stopPropagation();
+      });
+      op.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        this.executeItemOperation(item, operationId);
+      });
+      group.append(op);
+    }
+  }
+
   renderItem(item) {
     const group = svg('g', {
       class: `ssvg-item${this.selected.has(item.id) ? ' selected' : ''}`,
@@ -815,6 +945,8 @@ export class SsvgEditor {
       group.append(plus);
     }
 
+    this.renderOperationControls(group, item);
+
     for (const side of item.anchors ?? []) this.renderAnchor(group, item, side);
 
     if (this.reorderOnlyParent(item)) {
@@ -853,7 +985,7 @@ export class SsvgEditor {
     });
 
     group.addEventListener('dblclick', event => {
-      if (event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-add-control')) return;
+      if (event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-add-control') || event.target.closest?.('.ssvg-operation-control')) return;
       event.preventDefault();
       event.stopPropagation();
 
@@ -868,7 +1000,7 @@ export class SsvgEditor {
     });
 
     group.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-reorder-handle') || event.target.closest?.('.ssvg-add-control')) return;
+      if (event.button !== 0 || event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-reorder-handle') || event.target.closest?.('.ssvg-add-control') || event.target.closest?.('.ssvg-operation-control')) return;
       event.stopPropagation();
 
       if (this.reorderOnlyParent(item)) {
