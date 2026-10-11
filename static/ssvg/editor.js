@@ -193,8 +193,30 @@ export class SsvgEditor {
     return null;
   }
 
+  isTopLevelSemanticParent(record) {
+    const projection = this.projectionFor(record);
+    return Boolean(projection && record?.parent_ref === projection.group_ref);
+  }
+
+  isBindable(record) {
+    if (!record || record.role === 'cell') return false;
+    return this.isTopLevelSemanticParent(record) || this.definitionFor(record)?.bindable === true;
+  }
+
+  anchorSides(record) {
+    const sides = new Set(record.anchors ?? []);
+    if (this.isBindable(record)) {
+      for (const side of this.definitionFor(record)?.bind_sides ?? SsvgAnchors.SIDES) sides.add(side);
+    }
+    return [...sides];
+  }
+
   anchorRule(record, side) {
-    return this.definitionFor(record)?.anchor_rules?.[side] ?? null;
+    const semantic = this.definitionFor(record)?.anchor_rules?.[side] ?? null;
+    const bind = this.isBindable(record)
+      ? { bind: true, link_type: 'bind', targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 } }
+      : null;
+    return semantic || bind ? { ...(bind ?? {}), ...(semantic ?? {}) } : null;
   }
 
   operationsFor(record) {
@@ -382,9 +404,36 @@ export class SsvgEditor {
     return null;
   }
 
-  isValidCandidate(source, target, sourceRule) {
+  bindingRoot(record) {
+    const projection = this.projectionFor(record);
+    if (!projection) return null;
+    let current = record;
+    const map = this.index();
+    while (current?.parent_ref && current.parent_ref !== projection.group_ref) {
+      current = map.get(current.parent_ref)?.record ?? null;
+    }
+    return current?.parent_ref === projection.group_ref ? current : null;
+  }
+
+  bindingMode(source, target, sourceRule, targetRule) {
+    const sameProjection = source.projection_ref === target.projection_ref;
+
+    if (sameProjection && sourceRule?.hierarchy === true && targetRule?.hierarchy === true) return 'hierarchy';
+    if (sameProjection && sourceRule?.link === true && targetRule?.link === true) return 'link';
+
+    if (sourceRule?.bind === true && targetRule?.bind === true && this.isBindable(source) && this.isBindable(target)) {
+      const sourceRoot = this.bindingRoot(source);
+      const targetRoot = this.bindingRoot(target);
+      if (sourceRoot && targetRoot && sourceRoot.id !== targetRoot.id) return 'bind';
+    }
+
+    return null;
+  }
+
+  isValidCandidate(source, target, sourceRule, targetRule) {
     if (!source || !target || source.id === target.id) return false;
-    if (source.projection_ref !== target.projection_ref) return false;
+    const mode = this.bindingMode(source, target, sourceRule, targetRule);
+    if (!mode) return false;
 
     if (sourceRule?.disallow_same_parent === true && source.parent_ref && source.parent_ref === target.parent_ref) {
       return false;
@@ -396,7 +445,7 @@ export class SsvgEditor {
       if (sourceAncestor && targetAncestor && sourceAncestor.id === targetAncestor.id) return false;
     }
 
-    if (sourceRule?.hierarchy === true) {
+    if (mode === 'hierarchy') {
       if (source.kind !== 'item' || target.kind !== 'item') return false;
       if (source.parent_ref === target.id) return false;
       if (SsvgModel.descendants(this.document, source.id).includes(target.id)) return false;
@@ -412,14 +461,13 @@ export class SsvgEditor {
     for (const record of [...this.document.items, ...this.document.boxes]) {
       const visual = this.visualRecord(record);
       if (!visual || !this.geometry.has(record.id)) continue;
-      if (source && !this.isValidCandidate(source, record, sourceRule)) continue;
 
-      for (const side of record.anchors ?? []) {
+      for (const side of this.anchorSides(record)) {
         const targetRule = this.anchorRule(record, side);
         if (!targetRule) continue;
-        if (sourceRule?.hierarchy === true && targetRule.hierarchy !== true) continue;
-        if (sourceRule?.link === true && targetRule.link !== true) continue;
-        if (!sourceRule && !(targetRule.link === true || targetRule.hierarchy === true || (Array.isArray(targetRule.add) && targetRule.add.length))) continue;
+        const mode = source ? this.bindingMode(source, record, sourceRule, targetRule) : null;
+        if (source && (!mode || !this.isValidCandidate(source, record, sourceRule, targetRule))) continue;
+        if (!sourceRule && !(targetRule.link === true || targetRule.hierarchy === true || targetRule.bind === true || (Array.isArray(targetRule.add) && targetRule.add.length))) continue;
 
         const [x, y] = SsvgAnchors.anchorPoint(visual, side);
         const client = this.worldToClient(x, y);
@@ -427,6 +475,7 @@ export class SsvgEditor {
           id: `${record.id}:${side}`,
           record_ref: record.id,
           side,
+          mode,
           world_x: x,
           world_y: y,
           x: client.x,
@@ -572,11 +621,11 @@ export class SsvgEditor {
 
     if (drag.target && source && rule) {
       const target = this.index().get(drag.target.record_ref)?.record;
-      if (target && rule.hierarchy === true) {
+      if (target && drag.target.mode === 'hierarchy') {
         const moved = SemanticCommands.reparentHierarchyTarget(this.document, source, target);
         this.selected = new Set([moved.id]);
         this.setStatus('hierarchy updated');
-      } else if (target && rule.link === true) {
+      } else if (target && drag.target.mode === 'link') {
         SsvgModel.addLink(this.document, {
           projection_ref: source.projection_ref,
           source_ref: source.id,
@@ -584,6 +633,14 @@ export class SsvgEditor {
           link_type: rule.link_type ?? 'relation',
         });
         this.setStatus('link created');
+      } else if (target && drag.target.mode === 'bind') {
+        SsvgModel.addLink(this.document, {
+          projection_ref: null,
+          source_ref: source.id,
+          target_ref: target.id,
+          link_type: 'bind',
+        });
+        this.setStatus('binding created');
       }
     } else if (source && rule?.drag_empty_create) {
       const types = Array.isArray(rule.drag_empty_create) ? rule.drag_empty_create : [rule.drag_empty_create];
@@ -947,9 +1004,30 @@ export class SsvgEditor {
     group.append(handle);
   }
 
+  matrixCellBindingColumn(record) {
+    if (record?.kind !== 'box' || record.role !== 'cell' || !record.col_ref) return null;
+    return this.index().get(record.col_ref)?.record ?? null;
+  }
+
+  matrixCellIsSelectable(record) {
+    const column = this.matrixCellBindingColumn(record);
+    if (!column) return false;
+    return this.document.links.some(link =>
+      link.link_type === 'bind' && (link.source_ref === column.id || link.target_ref === column.id)
+    );
+  }
+
   bindRecordInteraction(group, record, rect) {
     group.addEventListener('click', event => {
       event.stopPropagation();
+
+      if (record.kind === 'box' && record.role === 'cell' && this.matrixCellIsSelectable(record)) {
+        const toggled = SemanticCommands.toggleMatrixCell(this.document, record.id);
+        this.selected = new Set([toggled.id]);
+        this.render();
+        this.setStatus(toggled.data?.value === true ? 'matrix row enabled for bound column' : 'matrix row disabled for bound column');
+        return;
+      }
       if (event.ctrlKey || event.shiftKey) {
         if (this.selected.has(record.id)) this.selected.delete(record.id);
         else this.selected.add(record.id);
@@ -1024,6 +1102,7 @@ export class SsvgEditor {
       class: `ssvg-box${this.selected.has(record.id) ? ' selected' : ''}${reference ? ' ssvg-reference-box' : ''}`,
       'data-box-ref': record.id,
       'data-role': record.role,
+      'data-value': record.role === 'cell' ? String(record.data?.value === true) : '',
       transform: `translate(${rect.x} ${rect.y})`,
     });
 
@@ -1086,7 +1165,7 @@ export class SsvgEditor {
 
     this.renderOperationControls(group, record, rect);
     this.renderAddControl(group, record, rect);
-    for (const side of record.anchors ?? []) this.renderAnchor(group, record, side, rect);
+    for (const side of this.anchorSides(record)) this.renderAnchor(group, record, side, rect);
     this.renderReorderHandle(group, record, rect);
     this.bindRecordInteraction(group, record, rect);
     return group;
@@ -1151,7 +1230,7 @@ export class SsvgEditor {
       group.append(itemShape('ssvg-selection-outline'));
     }
 
-    for (const side of record.anchors ?? []) this.renderAnchor(group, record, side, rect);
+    for (const side of this.anchorSides(record)) this.renderAnchor(group, record, side, rect);
     this.renderReorderHandle(group, record, rect);
     this.bindRecordInteraction(group, record, rect);
     return group;
