@@ -99,6 +99,84 @@ function exactGraphLink(document, projectionRef, sourceRef, targetRef, linkType,
   ) ?? null;
 }
 
+function graphProfile(grammar, record) {
+  const definition = grammar?.item_types?.[record?.item_type] ?? {};
+  const dataFlow = record?.data?.flow && typeof record.data.flow === 'object'
+    ? record.data.flow
+    : {};
+  return {
+    behavior: record?.data?.behavior ?? definition.behavior ?? 'general',
+    flow: {
+      ...(definition.flow ?? {}),
+      ...dataFlow,
+    },
+  };
+}
+
+function maxCardinality(value) {
+  if (value == null || value === 'many') return Infinity;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : Infinity;
+}
+
+function topologyIncidentLinks(document, grammar, record, direction) {
+  const linkType = graphLinkType(grammar);
+  return graphLinks(document, record.projection_ref, linkType).filter(link =>
+    direction === 'input'
+      ? link.target_ref === record.id
+      : link.source_ref === record.id
+  );
+}
+
+function saturatedReplacementCandidate(links, anchor, endpointKey) {
+  if (!links.length) return null;
+  if (anchor != null) {
+    const exact = links.filter(link => link[endpointKey] === anchor);
+    if (exact.length === 1) return exact[0];
+    if (exact.length > 1) return null;
+  }
+  return links.length === 1 ? links[0] : null;
+}
+
+function graphCapacityPlan(
+  document,
+  grammar,
+  source,
+  target,
+  { source_anchor = null, target_anchor = null } = {},
+) {
+  const sourceLinks = topologyIncidentLinks(document, grammar, source, 'output');
+  const targetLinks = topologyIncidentLinks(document, grammar, target, 'input');
+
+  const sourceMax = maxCardinality(graphProfile(grammar, source).flow.max_outputs);
+  const targetMax = maxCardinality(graphProfile(grammar, target).flow.max_inputs);
+
+  const sourceFull = sourceLinks.length >= sourceMax;
+  const targetFull = targetLinks.length >= targetMax;
+
+  if (!sourceFull && !targetFull) return { mode: 'add', link: null };
+
+  const sourceCandidate = sourceFull
+    ? saturatedReplacementCandidate(sourceLinks, source_anchor, 'source_anchor')
+    : null;
+  const targetCandidate = targetFull
+    ? saturatedReplacementCandidate(targetLinks, target_anchor, 'target_anchor')
+    : null;
+
+  if (sourceFull && targetFull) {
+    if (sourceCandidate && targetCandidate && sourceCandidate.id === targetCandidate.id) {
+      return { mode: 'replace', link: sourceCandidate };
+    }
+    throw new Error('FloatingGraph cardinality conflict requires explicit replacement selection');
+  }
+
+  const candidate = sourceFull ? sourceCandidate : targetCandidate;
+  if (!candidate) {
+    throw new Error('FloatingGraph cardinality conflict requires explicit replacement selection');
+  }
+  return { mode: 'replace', link: candidate };
+}
+
 function addGraphLink(document, grammar, source, target, {
   source_anchor = null,
   target_anchor = null,
@@ -151,10 +229,14 @@ function addGraphChild(document, grammar, source, childType, outputAnchor = 'rig
     y: Number(position.y ?? 0),
   });
 
-  addGraphLink(document, grammar, source, child, {
-    source_anchor: outputAnchor,
-    target_anchor: oppositeSide(outputAnchor),
-  });
+  connectGraphNodes(
+    document,
+    grammar,
+    source,
+    child,
+    outputAnchor,
+    oppositeSide(outputAnchor),
+  );
   return child;
 }
 
@@ -167,10 +249,46 @@ function connectGraphNodes(
   targetAnchor = null,
 ) {
   if (!canConnectGraphNodes(document, grammar, source, target)) return null;
+
+  const sourceAnchor = outputAnchor;
+  const resolvedTargetAnchor = targetAnchor ?? oppositeSide(outputAnchor);
+  const linkType = graphLinkType(grammar);
+
+  const duplicate = exactGraphLink(
+    document,
+    source.projection_ref,
+    source.id,
+    target.id,
+    linkType,
+  );
+  if (duplicate) {
+    duplicate.source_anchor = sourceAnchor;
+    duplicate.target_anchor = resolvedTargetAnchor;
+    target.output_anchor = outputAnchor;
+    return duplicate;
+  }
+
+  const plan = graphCapacityPlan(
+    document,
+    grammar,
+    source,
+    target,
+    { source_anchor: sourceAnchor, target_anchor: resolvedTargetAnchor },
+  );
+
   target.output_anchor = outputAnchor;
+
+  if (plan.mode === 'replace' && plan.link) {
+    plan.link.source_ref = source.id;
+    plan.link.target_ref = target.id;
+    plan.link.source_anchor = sourceAnchor;
+    plan.link.target_anchor = resolvedTargetAnchor;
+    return plan.link;
+  }
+
   return addGraphLink(document, grammar, source, target, {
-    source_anchor: outputAnchor,
-    target_anchor: targetAnchor ?? oppositeSide(outputAnchor),
+    source_anchor: sourceAnchor,
+    target_anchor: resolvedTargetAnchor,
   });
 }
 
@@ -349,6 +467,8 @@ export const SemanticCommands = Object.freeze({
   graphLinks,
   graphHasPath,
   canConnectGraphNodes,
+  graphProfile,
+  graphCapacityPlan,
   addGraphChild,
   connectGraphNodes,
   rewireGraphLink,
