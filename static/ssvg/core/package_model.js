@@ -1,11 +1,12 @@
 // Experimental SSVG package model for CW-backed Semantic SVG dogfooding.
 // NOT canonical yet.
 //
-// Parent = reusable CW subgraph encoded in one Semantic SVG.
-// Frame  = composition/view context containing parent instances and cross-parent links.
-// Viewer = resolves one Frame and the Parents referenced by that Frame.
+// Parent = reusable CW subgraph encoded in one Semantic SVG + outgoing Link sidecar.
+// Frame  = clarity/projection context over selected Parents. It owns no semantic Links.
+// All    = built-in full compilation over every Parent and every matching canonical Link.
+//          It is always available and stores only its own Parent placement state.
 //
-// Parent layout class is derived from its projection grammar. Frame never overrides it.
+// Parent layout class is derived from its projection grammar. Frame/All never override it.
 
 import { ProjectionRegistry } from '../projections/index.js';
 
@@ -25,12 +26,17 @@ function layoutClassForProjection(projectionType) {
 function createPackage(values = {}) {
   return {
     format: 'SSVG',
-    version: 'experimental-cw-frame-0.2',
+    version: 'experimental-cw-frame-0.3',
     status: 'experimental',
     semantic_model: 'CW',
     default_frame_ref: values.default_frame_ref ?? null,
     parents: [],
     frames: [],
+    all_view: {
+      id: 'all',
+      label: 'All',
+      file: 'views/all.json',
+    },
   };
 }
 
@@ -45,6 +51,7 @@ function addParent(pkg, values = {}) {
     projection_type: values.projection_type,
     layout_class: layoutClassForProjection(values.projection_type),
     svg: values.svg ?? `parents/${values.id}.svg`,
+    links: values.links ?? `parents/${values.id}.json`,
   };
   pkg.parents.push(parent);
   return parent;
@@ -68,14 +75,31 @@ function createFrameDocument(values = {}) {
   if (!values.id) throw new Error('frame document requires id');
   return {
     format: 'SSVG_FRAME',
-    version: '0.2',
+    version: '0.3',
     id: values.id,
     label: values.label ?? values.id,
     instances: [],
-    links: [],
+    visibility: {
+      link_types: values.visibility?.link_types ? [...values.visibility.link_types] : null,
+      hidden_link_refs: values.visibility?.hidden_link_refs ? [...values.visibility.hidden_link_refs] : [],
+    },
     interactions: values.interactions && typeof values.interactions === 'object'
       ? clone(values.interactions)
       : {},
+  };
+}
+
+function createAllView(values = {}) {
+  return {
+    format: 'SSVG_ALL_VIEW',
+    version: '0.1',
+    id: 'all',
+    label: 'All',
+    placements: clone(values.placements ?? {}),
+    visibility: {
+      link_types: values.visibility?.link_types ? [...values.visibility.link_types] : null,
+      hidden_link_refs: values.visibility?.hidden_link_refs ? [...values.visibility.hidden_link_refs] : [],
+    },
   };
 }
 
@@ -99,24 +123,39 @@ function addParentInstance(frame, values = {}) {
   return instance;
 }
 
-function endpoint(values, key) {
-  const value = values?.[key];
-  if (!value || typeof value !== 'object') throw new Error(`frame link requires ${key}`);
-  if (!value.instance_ref) throw new Error(`frame link ${key} requires instance_ref`);
-  if (!value.ref) throw new Error(`frame link ${key} requires ref`);
-  return { instance_ref: value.instance_ref, ref: value.ref };
+function setAllPlacement(allView, parentRef, placement = {}) {
+  if (!parentRef) throw new Error('All placement requires parent_ref');
+  allView.placements[parentRef] = {
+    x: Number(placement.x ?? 0),
+    y: Number(placement.y ?? 0),
+    scale: Number(placement.scale ?? 1),
+  };
+  return allView.placements[parentRef];
 }
 
-function addFrameLink(frame, values = {}) {
+function createParentLinks(values = {}) {
+  if (!values.parent_ref) throw new Error('parent link sidecar requires parent_ref');
+  return {
+    format: 'SSVG_CW_LINKS',
+    version: '0.1',
+    parent_ref: values.parent_ref,
+    links: [],
+  };
+}
+
+function addOutgoingLink(sidecar, values = {}) {
+  if (!values.id) throw new Error('canonical Link requires id');
+  if (!values.source_ref || !values.target_ref) throw new Error('canonical Link requires source_ref and target_ref');
+  if (sidecar.links.some(link => link.id === values.id)) throw new Error(`duplicate canonical Link id: ${values.id}`);
+
   const link = {
-    id: values.id ?? `link_${String(frame.links.length + 1).padStart(4, '0')}`,
-    source: endpoint(values, 'source'),
-    target: endpoint(values, 'target'),
-    link_type: values.link_type ?? 'relation',
+    id: values.id,
+    source_ref: values.source_ref,
+    target_ref: values.target_ref,
+    link_type_ref: values.link_type_ref ?? 'relation',
     label: values.label ?? '',
   };
-  if (frame.links.some(existing => existing.id === link.id)) throw new Error(`duplicate frame link id: ${link.id}`);
-  frame.links.push(link);
+  sidecar.links.push(link);
   return link;
 }
 
@@ -132,9 +171,10 @@ function validatePackageIndex(pkg) {
   if (!pkg || pkg.format !== 'SSVG') throw new Error('invalid SSVG package index');
   if (!Array.isArray(pkg.parents)) throw new Error('SSVG package parents must be an array');
   if (!Array.isArray(pkg.frames)) throw new Error('SSVG package frames must be an array');
+  if (!pkg.all_view?.file) throw new Error('SSVG package requires built-in All view');
 
   const parentIds = new Set();
-  const paths = new Set(['ssvg.json']);
+  const paths = new Set(['ssvg.json', pkg.all_view.file]);
   for (const parent of pkg.parents) {
     if (!parent.id || parentIds.has(parent.id)) throw new Error(`invalid or duplicate parent id: ${parent.id}`);
     parentIds.add(parent.id);
@@ -142,8 +182,10 @@ function validatePackageIndex(pkg) {
     if (parent.layout_class !== derived) {
       throw new Error(`parent ${parent.id} layout_class mismatch: expected ${derived}`);
     }
-    if (!parent.svg || paths.has(parent.svg)) throw new Error(`invalid or duplicate parent SVG path: ${parent.svg}`);
-    paths.add(parent.svg);
+    for (const path of [parent.svg, parent.links]) {
+      if (!path || paths.has(path)) throw new Error(`invalid or duplicate parent package path: ${path}`);
+      paths.add(path);
+    }
   }
 
   const frameIds = new Set();
@@ -163,7 +205,7 @@ function validatePackageIndex(pkg) {
 function validateFrameDocument(frame, pkg) {
   if (!frame || frame.format !== 'SSVG_FRAME') throw new Error('invalid SSVG frame document');
   if (!Array.isArray(frame.instances)) throw new Error(`frame ${frame.id} instances must be an array`);
-  if (!Array.isArray(frame.links)) throw new Error(`frame ${frame.id} links must be an array`);
+  if ('links' in frame) throw new Error(`frame ${frame.id} MUST NOT own semantic links`);
 
   const parents = parentMap(pkg);
   const instances = new Map();
@@ -176,20 +218,31 @@ function validateFrameDocument(frame, pkg) {
     }
     instances.set(instance.instance_ref, instance);
   }
-
-  const linkIds = new Set();
-  for (const link of frame.links) {
-    if (!link.id || linkIds.has(link.id)) throw new Error(`frame ${frame.id} duplicate link id: ${link.id}`);
-    linkIds.add(link.id);
-    for (const endpointName of ['source', 'target']) {
-      const ep = link[endpointName];
-      if (!ep?.instance_ref || !ep?.ref) throw new Error(`frame ${frame.id} link ${link.id} invalid ${endpointName}`);
-      if (!instances.has(ep.instance_ref)) {
-        throw new Error(`frame ${frame.id} link ${link.id} unresolved instance_ref: ${ep.instance_ref}`);
-      }
-    }
-  }
   return frame;
+}
+
+function validateAllView(allView, pkg) {
+  if (!allView || allView.format !== 'SSVG_ALL_VIEW' || allView.id !== 'all') {
+    throw new Error('invalid built-in All view');
+  }
+  const parents = parentMap(pkg);
+  for (const parentRef of Object.keys(allView.placements ?? {})) {
+    if (!parents.has(parentRef)) throw new Error(`All view unresolved parent_ref: ${parentRef}`);
+  }
+  return allView;
+}
+
+function validateParentLinks(sidecar, descriptor) {
+  if (!sidecar || sidecar.format !== 'SSVG_CW_LINKS') throw new Error(`invalid Link sidecar for ${descriptor.id}`);
+  if (sidecar.parent_ref !== descriptor.id) throw new Error(`Link sidecar parent_ref mismatch for ${descriptor.id}`);
+  if (!Array.isArray(sidecar.links)) throw new Error(`Link sidecar ${descriptor.id} links must be an array`);
+  const ids = new Set();
+  for (const link of sidecar.links) {
+    if (!link.id || ids.has(link.id)) throw new Error(`invalid or duplicate canonical Link id: ${link.id}`);
+    if (!link.source_ref || !link.target_ref || !link.link_type_ref) throw new Error(`invalid canonical Link ${link.id}`);
+    ids.add(link.id);
+  }
+  return sidecar;
 }
 
 function resolveFrame(pkg, frameDocuments, frameRef) {
@@ -216,9 +269,14 @@ export const SsvgPackageModel = Object.freeze({
   addParent,
   addFrame,
   createFrameDocument,
+  createAllView,
   addParentInstance,
-  addFrameLink,
+  setAllPlacement,
+  createParentLinks,
+  addOutgoingLink,
   validatePackageIndex,
   validateFrameDocument,
+  validateAllView,
+  validateParentLinks,
   resolveFrame,
 });
