@@ -424,7 +424,7 @@ export class SsvgEditor {
     if (sourceRule?.bind === true && targetRule?.bind === true && this.isBindable(source) && this.isBindable(target)) {
       const sourceRoot = this.bindingRoot(source);
       const targetRoot = this.bindingRoot(target);
-      if (sourceRoot && targetRoot && sourceRoot.id !== targetRoot.id) return 'bind';
+      if (sourceRoot && targetRoot && sourceRoot.id !== targetRoot.id) return 'cross_parent';
     }
 
     return null;
@@ -533,7 +533,7 @@ export class SsvgEditor {
 
   beginAnchorDrag(record, side, event) {
     const rule = this.anchorRule(record, side);
-    if (!(rule?.link === true || rule?.hierarchy === true)) return;
+    if (!(rule?.link === true || rule?.hierarchy === true || rule?.bind === true)) return;
     event.stopPropagation();
 
     this.anchorDrag = {
@@ -607,6 +607,38 @@ export class SsvgEditor {
     return child;
   }
 
+  createCrossParentLink(source, target, linkType) {
+    if (!SsvgModel.CROSS_PARENT_LINK_TYPES.includes(linkType)) {
+      throw new Error(`unsupported cross-parent link type: ${linkType}`);
+    }
+    const link = SsvgModel.addLink(this.document, {
+      projection_ref: null,
+      source_ref: source.id,
+      target_ref: target.id,
+      link_type: linkType,
+    });
+    this.setStatus(`cross-parent ${linkType} link created`);
+    this.render();
+    return link;
+  }
+
+  chooseCrossParentLinkType(source, target, clientX, clientY) {
+    const labels = {
+      parent: 'Parent',
+      dependency: 'Dependency',
+      relation: 'Relation',
+      reference: 'Reference',
+      bind: 'Bind',
+    };
+    this.showPalette(
+      clientX,
+      clientY,
+      'Link type',
+      SsvgModel.CROSS_PARENT_LINK_TYPES.map(id => ({ id, label: labels[id] ?? id })),
+      choice => this.createCrossParentLink(source, target, choice.id),
+    );
+  }
+
   finishAnchorDrag() {
     const drag = this.anchorDrag;
     if (!drag) return;
@@ -633,14 +665,8 @@ export class SsvgEditor {
           link_type: rule.link_type ?? 'relation',
         });
         this.setStatus('link created');
-      } else if (target && drag.target.mode === 'bind') {
-        SsvgModel.addLink(this.document, {
-          projection_ref: null,
-          source_ref: source.id,
-          target_ref: target.id,
-          link_type: 'bind',
-        });
-        this.setStatus('binding created');
+      } else if (target && drag.target.mode === 'cross_parent') {
+        this.chooseCrossParentLinkType(source, target, drag.client_x, drag.client_y);
       }
     } else if (source && rule?.drag_empty_create) {
       const types = Array.isArray(rule.drag_empty_create) ? rule.drag_empty_create : [rule.drag_empty_create];
