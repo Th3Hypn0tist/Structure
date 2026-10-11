@@ -1103,15 +1103,37 @@ export class SsvgEditor {
       transform: `translate(${rect.x} ${rect.y})`,
     });
 
-    let shape;
-    if (record.item_type === 'decision' || record.item_type === 'milestone') {
-      shape = svg('polygon', { points: `0,${-rect.h/2} ${rect.w/2},0 0,${rect.h/2} ${-rect.w/2},0` });
-    } else if (record.item_type === 'terminal') {
-      shape = svg('rect', { x: -rect.w/2, y: -rect.h/2, width: rect.w, height: rect.h, rx: rect.h/2, ry: rect.h/2 });
-    } else {
-      shape = svg('rect', { x: -rect.w/2, y: -rect.h/2, width: rect.w, height: rect.h, rx: 7, ry: 7 });
-    }
-    group.append(shape);
+    const itemShape = className => {
+      const common = className ? { class: className } : {};
+      if (record.item_type === 'decision' || record.item_type === 'milestone') {
+        return svg('polygon', {
+          ...common,
+          points: `0,${-rect.h/2} ${rect.w/2},0 0,${rect.h/2} ${-rect.w/2},0`,
+        });
+      }
+      if (record.item_type === 'terminal') {
+        return svg('rect', {
+          ...common,
+          x: -rect.w/2,
+          y: -rect.h/2,
+          width: rect.w,
+          height: rect.h,
+          rx: rect.h/2,
+          ry: rect.h/2,
+        });
+      }
+      return svg('rect', {
+        ...common,
+        x: -rect.w/2,
+        y: -rect.h/2,
+        width: rect.w,
+        height: rect.h,
+        rx: 7,
+        ry: 7,
+      });
+    };
+
+    group.append(itemShape());
 
     const label = svg('text', {
       class: 'ssvg-label',
@@ -1123,15 +1145,10 @@ export class SsvgEditor {
     group.append(label);
 
     if (this.selected.has(record.id)) {
-      group.append(svg('rect', {
-        class: 'ssvg-selection-outline',
-        x: -rect.w / 2,
-        y: -rect.h / 2,
-        width: rect.w,
-        height: rect.h,
-        rx: 8,
-        ry: 8,
-      }));
+      // Selection must preserve the semantic item's rendered shape. A rectangular
+      // outline made freshly created decision/terminal nodes look like generic nodes
+      // until selection changed.
+      group.append(itemShape('ssvg-selection-outline'));
     }
 
     for (const side of record.anchors ?? []) this.renderAnchor(group, record, side, rect);
