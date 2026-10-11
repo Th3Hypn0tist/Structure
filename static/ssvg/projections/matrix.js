@@ -34,6 +34,7 @@ const offStroke = {
 export const MatrixProjection = Object.freeze({
   id: 'matrix',
   label: 'Matrix',
+  layout_class: 'box',
   item_types: {},
   box_types: {
     matrix: {
