@@ -10,14 +10,29 @@ export const RelationalSchemaProjection = Object.freeze({
     table: {
       defaults: TABLE_DEFAULTS,
       label_position: 'header',
-      add_control: { position: 'bottom-right', add: ['field'], title: 'Add field' },
+      operations: {
+        add_col: {
+          cell_type: 'field',
+          control: { position: 'bottom-right', label: '+C', title: 'Add column' },
+        },
+      },
       anchors: ['left', 'right', 'bottom'],
       anchor_rules: {
         left: { link: true, link_type: 'relation' },
         right: { link: true, link_type: 'relation' },
         bottom: { add: ['field'], link: false, placement: 'bottom' },
       },
-      allowed_children: ['field'], child_layout: { mode: 'ordered', family: 'table', movement: 'reorder_only', axis: 'y', padding: 18, gap: 10 },
+      allowed_children: ['field'],
+      child_layout: {
+        mode: 'ordered',
+        family: 'table',
+        movement: 'reorder_only',
+        axis: 'y',
+        padding: 18,
+        gap: 10,
+        auto_size: true,
+        cross_auto_size: true,
+      },
     },
     field: {
       defaults: FIELD_DEFAULTS,
