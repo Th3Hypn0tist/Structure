@@ -115,7 +115,7 @@ class ThreeDLibraryTests(unittest.TestCase):
                 self.assertNotIn("renderBase = render", source)
 
     def test_bootstrap_loads_only_active_structure_render_modules(self):
-        bootstrap = (STATIC / "bootstrap.js").read_text(encoding="utf-8")
+        bootstrap = (STATIC / "bootstrap3d.js").read_text(encoding="utf-8")
         self.assertIn("import './structure_render_batch.js';", bootstrap)
         self.assertIn("import './cw_causal_runtime.js';", bootstrap)
         self.assertIn("import './cw_causal_renderer.js';", bootstrap)
