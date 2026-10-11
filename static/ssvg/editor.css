@@ -12,6 +12,7 @@
 .ssvg-box-fill{fill:#0d1420;stroke:none}
 .ssvg-box[data-role="row"]>.ssvg-box-fill{fill:#121b28}
 .ssvg-box[data-role="cell"]>.ssvg-box-fill,.ssvg-box[data-role="field"]>.ssvg-box-fill{fill:#172233}
+.ssvg-box[data-role="cell"][data-value="true"]>.ssvg-box-fill{fill:#2a4768}
 .ssvg-box[data-role="lane"]>.ssvg-box-fill{fill:#101925}
 .ssvg-reference-box>.ssvg-box-fill{fill:none;pointer-events:none}
 .ssvg-box-stroke{stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none}
