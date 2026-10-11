@@ -1,10 +1,30 @@
 import { SsvgModel } from '../core/model.js';
 
 const nodeRules = {
-  top: { add: ['node'], link: true, link_type: 'branch', placement: 'top' },
-  right: { add: ['node'], link: true, link_type: 'branch', placement: 'right' },
-  bottom: { add: ['node'], link: true, link_type: 'branch', placement: 'bottom' },
-  left: { add: ['node'], link: true, link_type: 'branch', placement: 'left' },
+  top: {
+    link: true,
+    link_type: 'branch',
+    drag_empty_create: 'node',
+    targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
+  },
+  right: {
+    link: true,
+    link_type: 'branch',
+    drag_empty_create: 'node',
+    targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
+  },
+  bottom: {
+    link: true,
+    link_type: 'branch',
+    drag_empty_create: 'node',
+    targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
+  },
+  left: {
+    link: true,
+    link_type: 'branch',
+    drag_empty_create: 'node',
+    targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
+  },
 };
 
 export const MindmapProjection = Object.freeze({
