@@ -101,6 +101,19 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("AutoAlignGraph.parentMap", layout)
         self.assertIn("AutoAlignGraph.parentMap", drag)
 
+    def test_floating_graph_links_persist_anchor_navigation_state(self):
+        model = source("ssvg/core/model.js")
+        graph = source("ssvg/core/floating_graph.js")
+        editor = source("ssvg/editor.js")
+        self.assertIn("source_anchor:", model)
+        self.assertIn("target_anchor:", model)
+        self.assertIn("directionalNeighbors", graph)
+        self.assertIn("ArrowLeft", editor)
+        self.assertIn("ArrowRight", editor)
+        self.assertIn("ArrowUp", editor)
+        self.assertIn("ArrowDown", editor)
+        self.assertIn("visual proximity", graph)
+
     def test_output_anchor_is_projection_state_not_cw_semantics(self):
         model = source("ssvg/core/model.js")
         codec = source("ssvg/core/cw_svg_codec.js")
