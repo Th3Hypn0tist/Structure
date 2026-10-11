@@ -198,3 +198,87 @@ test('reconnecting exact same graph pair changes anchor attachment, not semantic
   expect(original.source_anchor).toBe('bottom');
   expect(original.target_anchor).toBe('top');
 });
+
+
+test('Mindmap second parent rewires the single allowed parent input', () => {
+  const { document, root: a } = setup(MindmapProjection);
+  const b = SemanticCommands.addGraphChild(document, MindmapProjection, a, 'node', 'right');
+  const c = SemanticCommands.addGraphChild(document, MindmapProjection, a, 'node', 'bottom');
+
+  const oldParentLink = document.links.find(link => link.source_ref === a.id && link.target_ref === c.id);
+  expect(oldParentLink).toBeTruthy();
+
+  const replaced = SemanticCommands.connectGraphNodes(
+    document,
+    MindmapProjection,
+    b,
+    c,
+    'right',
+    'left',
+  );
+
+  expect(replaced.id).toBe(oldParentLink.id);
+  expect(document.links.filter(link => link.target_ref === c.id && link.link_type === 'parent')).toHaveLength(1);
+  expect(replaced.source_ref).toBe(b.id);
+  expect(replaced.target_ref).toBe(c.id);
+});
+
+test('general Flowchart nodes are many-to-many by default', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const target = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'general', 'right');
+  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'general', 'bottom');
+  const c = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'general', 'top');
+
+  SemanticCommands.connectGraphNodes(document, FlowchartProjection, b, target, 'right', 'left');
+  SemanticCommands.connectGraphNodes(document, FlowchartProjection, c, target, 'right', 'left');
+
+  expect(document.links.filter(link => link.target_ref === target.id && link.link_type === 'flow')).toHaveLength(3);
+});
+
+test('JOIN max_inputs=2 accepts only two inputs without guessing a replacement', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const join = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'join', 'right');
+  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'general', 'bottom');
+  const c = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'general', 'top');
+
+  SemanticCommands.connectGraphNodes(document, FlowchartProjection, b, join, 'right', 'left');
+
+  expect(() => SemanticCommands.connectGraphNodes(
+    document,
+    FlowchartProjection,
+    c,
+    join,
+    'right',
+    'left',
+  )).toThrow(/explicit replacement selection/);
+
+  expect(document.links.filter(link => link.target_ref === join.id && link.link_type === 'flow')).toHaveLength(2);
+});
+
+test('record data can override FloatingNode cardinality', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const target = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'general', 'right');
+  target.data = {
+    ...(target.data ?? {}),
+    flow: {
+      max_inputs: 1,
+      max_outputs: 'many',
+    },
+  };
+
+  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'general', 'bottom');
+  const oldInput = document.links.find(link => link.source_ref === root.id && link.target_ref === target.id);
+
+  const replaced = SemanticCommands.connectGraphNodes(
+    document,
+    FlowchartProjection,
+    b,
+    target,
+    'right',
+    'left',
+  );
+
+  expect(replaced.id).toBe(oldInput.id);
+  expect(replaced.source_ref).toBe(b.id);
+  expect(document.links.filter(link => link.target_ref === target.id && link.link_type === 'flow')).toHaveLength(1);
+});
