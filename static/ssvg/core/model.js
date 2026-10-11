@@ -435,6 +435,38 @@ function reindexMatrix(document, matrixRef) {
   return refMap;
 }
 
+function reindexSingleColumnTable(document, tableRef) {
+  const rows = directBoxes(document, tableRef, 'row');
+  const refMap = new Map();
+
+  rows.forEach((row, position) => {
+    const nextRowRef = rowRef(tableRef, position);
+    if (row.id !== nextRowRef) refMap.set(row.id, nextRowRef);
+
+    const field = directBoxes(document, row.id, 'field')[0];
+    if (field) {
+      const nextFieldRef = cellRef(tableRef, position, 0);
+      if (field.id !== nextFieldRef) refMap.set(field.id, nextFieldRef);
+    }
+  });
+
+  remapReferences(document, refMap);
+
+  const nextRows = directBoxes(document, tableRef, 'row');
+  nextRows.forEach((row, position) => {
+    row.order = position;
+    const field = directBoxes(document, row.id, 'field')[0];
+    if (field) {
+      field.order = 0;
+      field.row_ref = row.id;
+      field.col_ref = colRef(tableRef, 0);
+    }
+  });
+
+  index(document);
+  return refMap;
+}
+
 export const SsvgModel = Object.freeze({
   KINDS,
   createDocument,
@@ -462,4 +494,5 @@ export const SsvgModel = Object.freeze({
   directBoxes,
   reindexLinearBoxes,
   reindexMatrix,
+  reindexSingleColumnTable,
 });
