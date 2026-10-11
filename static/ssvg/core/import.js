@@ -53,22 +53,42 @@ function validateSemantic(document, id) {
   return document;
 }
 
-function validateFrameEndpointRefs(frame, parentUnits) {
-  const instances = new Map(frame.instances.map(instance => [instance.instance_ref, instance]));
-  for (const link of frame.links) {
-    for (const endpointName of ['source', 'target']) {
-      const endpoint = link[endpointName];
-      const instance = instances.get(endpoint.instance_ref);
-      const parentUnit = parentUnits.get(instance.parent_ref);
-      if (!parentUnit) throw new Error(`frame ${frame.id} unresolved parent unit: ${instance.parent_ref}`);
-      const semanticIndex = SsvgModel.index(parentUnit.document);
-      if (!semanticIndex.has(endpoint.ref)) {
-        throw new Error(
-          `frame ${frame.id} link ${link.id} unresolved ${endpointName} ref ${endpoint.ref} in parent ${instance.parent_ref}`,
-        );
-      }
+function semanticRefOwners(parentUnits) {
+  const owners = new Map();
+  for (const [parentRef, unit] of parentUnits) {
+    const index = SsvgModel.index(unit.document);
+    for (const ref of index.keys()) {
+      if (owners.has(ref)) throw new Error(`duplicate CW semantic ref across Parents: ${ref}`);
+      owners.set(ref, parentRef);
     }
   }
+  return owners;
+}
+
+function collectCanonicalLinks(parentUnits) {
+  const links = new Map();
+  const owners = semanticRefOwners(parentUnits);
+
+  for (const [parentRef, unit] of parentUnits) {
+    for (const link of unit.links.links) {
+      if (owners.get(link.source_ref) !== parentRef) {
+        throw new Error(`canonical Link ${link.id} MUST be stored with its source Parent ${owners.get(link.source_ref) ?? 'unknown'}`);
+      }
+      if (!owners.has(link.target_ref)) {
+        throw new Error(`canonical Link ${link.id} unresolved target_ref: ${link.target_ref}`);
+      }
+      if (links.has(link.id)) throw new Error(`duplicate canonical Link id across Parent sidecars: ${link.id}`);
+      links.set(link.id, structuredClone(link));
+    }
+  }
+  return { links, owners };
+}
+
+function linkVisibleInContext(link, visibleRefs, visibility = {}) {
+  if (!visibleRefs.has(link.source_ref) || !visibleRefs.has(link.target_ref)) return false;
+  if (Array.isArray(visibility.link_types) && !visibility.link_types.includes(link.link_type_ref)) return false;
+  if (Array.isArray(visibility.hidden_link_refs) && visibility.hidden_link_refs.includes(link.id)) return false;
+  return true;
 }
 
 function emptyDocument() {
@@ -108,40 +128,55 @@ function mergeParentDocument(target, source, instance) {
   target.projections.push(projection);
 }
 
-function materializeFrame(packageData, frameRef) {
-  const frame = packageData.frames.get(frameRef);
-  if (!frame) throw new Error(`frame does not resolve: ${frameRef}`);
-
+function materializeInstances(packageData, instances, visibility = {}) {
   const document = emptyDocument();
-  const instanceByRef = new Map(frame.instances.map(instance => [instance.instance_ref, instance]));
+  const visibleRefs = new Set();
 
-  for (const instance of frame.instances) {
+  for (const instance of instances) {
     if (instance.visible === false) continue;
     const unit = packageData.parents.get(instance.parent_ref);
-    if (!unit) throw new Error(`frame ${frame.id} unresolved parent: ${instance.parent_ref}`);
+    if (!unit) throw new Error(`unresolved Parent: ${instance.parent_ref}`);
     mergeParentDocument(document, unit.document, instance);
+    for (const ref of SsvgModel.index(unit.document).keys()) visibleRefs.add(ref);
   }
 
-  // Cross-parent relations are frame composition. Internal parent Links are already
-  // carried inside the Semantic SVG CW payload.
-  for (const link of frame.links) {
-    const sourceInstance = instanceByRef.get(link.source.instance_ref);
-    const targetInstance = instanceByRef.get(link.target.instance_ref);
-    if (!sourceInstance || !targetInstance) continue;
-    if (sourceInstance.visible === false || targetInstance.visible === false) continue;
-
+  for (const link of packageData.canonicalLinks.values()) {
+    if (!linkVisibleInContext(link, visibleRefs, visibility)) continue;
     document.links.push({
       id: link.id,
       kind: 'link',
       projection_ref: null,
-      source_ref: link.source.ref,
-      target_ref: link.target.ref,
-      link_type: link.link_type ?? 'relation',
+      source_ref: link.source_ref,
+      target_ref: link.target_ref,
+      link_type: link.link_type_ref,
       label: link.label ?? '',
     });
   }
 
+  return document;
+}
+
+function materializeFrame(packageData, frameRef) {
+  const frame = packageData.frames.get(frameRef);
+  if (!frame) throw new Error(`frame does not resolve: ${frameRef}`);
+  const document = materializeInstances(packageData, frame.instances, frame.visibility);
   validateSemantic(document, frame.id);
+  return document;
+}
+
+function materializeAll(packageData) {
+  const instances = packageData.manifest.parents.map((parent, index) => ({
+    instance_ref: `all:${parent.id}`,
+    parent_ref: parent.id,
+    placement: packageData.allView.placements?.[parent.id] ?? {
+      x: (index % 4) * 360,
+      y: Math.floor(index / 4) * 260,
+      scale: 1,
+    },
+    visible: true,
+  }));
+  const document = materializeInstances(packageData, instances, packageData.allView.visibility);
+  validateSemantic(document, 'all');
   return document;
 }
 
@@ -151,8 +186,11 @@ async function readParentFramePackage(entries, manifest) {
   const parents = new Map();
   for (const descriptor of manifest.parents) {
     if (!entries.has(descriptor.svg)) throw new Error(`SSVG parent SVG member missing: ${descriptor.svg}`);
+    if (!entries.has(descriptor.links)) throw new Error(`SSVG parent Link sidecar missing: ${descriptor.links}`);
+
     const svg = text(entries, descriptor.svg);
     const parsed = SsvgCwSvgCodec.parseParentSvg(svg);
+    const links = parseJson(entries, descriptor.links);
 
     if (parsed.payload.parent_ref !== descriptor.id) {
       throw new Error(`parent id mismatch: descriptor ${descriptor.id}, SVG ${parsed.payload.parent_ref}`);
@@ -164,13 +202,17 @@ async function readParentFramePackage(entries, manifest) {
     }
 
     validateSemantic(parsed.document, descriptor.id);
+    SsvgPackageModel.validateParentLinks(links, descriptor);
     parents.set(descriptor.id, {
       descriptor: structuredClone(descriptor),
       payload: structuredClone(parsed.payload),
       document: parsed.document,
+      links,
       svg,
     });
   }
+
+  const { links: canonicalLinks } = collectCanonicalLinks(parents);
 
   const frames = new Map();
   for (const descriptor of manifest.frames) {
@@ -180,21 +222,27 @@ async function readParentFramePackage(entries, manifest) {
       throw new Error(`frame id mismatch: descriptor ${descriptor.id}, document ${frame.id}`);
     }
     SsvgPackageModel.validateFrameDocument(frame, manifest);
-    validateFrameEndpointRefs(frame, parents);
     frames.set(frame.id, frame);
   }
+
+  if (!entries.has(manifest.all_view.file)) throw new Error(`SSVG All view member missing: ${manifest.all_view.file}`);
+  const allView = parseJson(entries, manifest.all_view.file);
+  SsvgPackageModel.validateAllView(allView, manifest);
 
   const packageData = {
     mode: 'cw_parent_frame',
     manifest: structuredClone(manifest),
     defaultFrameId: manifest.default_frame_ref ?? manifest.frames[0]?.id ?? null,
-    activeFrameId: manifest.default_frame_ref ?? manifest.frames[0]?.id ?? null,
+    activeFrameId: manifest.default_frame_ref ?? manifest.frames[0]?.id ?? 'all',
     parents,
     frames,
+    allView,
+    canonicalLinks,
   };
 
   packageData.resolveFrame = frameRef => SsvgPackageModel.resolveFrame(packageData.manifest, frames, frameRef);
   packageData.materializeFrame = frameRef => materializeFrame(packageData, frameRef);
+  packageData.materializeAll = () => materializeAll(packageData);
   return packageData;
 }
 
@@ -256,4 +304,6 @@ export const SsvgImport = Object.freeze({
   readSsvgPackage,
   validateSemantic,
   materializeFrame,
+  materializeAll,
+  collectCanonicalLinks,
 });
