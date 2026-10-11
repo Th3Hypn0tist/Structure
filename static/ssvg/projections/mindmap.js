@@ -4,25 +4,21 @@ const hierarchyRules = {
   top: {
     hierarchy: true,
     add: ['node'],
-    drag_empty_create: 'node',
     targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
   },
   right: {
     hierarchy: true,
     add: ['node'],
-    drag_empty_create: 'node',
     targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
   },
   bottom: {
     hierarchy: true,
     add: ['node'],
-    drag_empty_create: 'node',
     targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
   },
   left: {
     hierarchy: true,
     add: ['node'],
-    drag_empty_create: 'node',
     targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
   },
 };
