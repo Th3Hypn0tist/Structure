@@ -140,9 +140,6 @@ export function encodeParent(document, projection) {
     projection_type: projection.type,
     root_entity_ref: projection.group_ref,
     projection_state: {
-      origin: Array.isArray(projection.origin)
-        ? [Number(projection.origin[0] ?? 0), Number(projection.origin[1] ?? 0)]
-        : [0, 0],
       root_ref: projection.root_ref ?? null,
       child_group_positions: clone(projection.child_group_positions ?? {}),
       items: Object.fromEntries(
@@ -261,12 +258,9 @@ export function decodeParent(payload) {
     frame_ref: document.frames[0]?.id ?? null,
     group_ref: payload.root_entity_ref,
     root_ref: payload.projection_state?.root_ref ?? null,
-    origin: Array.isArray(payload.projection_state?.origin)
-      ? [
-          Number(payload.projection_state.origin[0] ?? 0),
-          Number(payload.projection_state.origin[1] ?? 0),
-        ]
-      : [0, 0],
+    // World placement is owned by All/Frame instance state and is applied by
+    // the package materializer. Parent-local SSVG metadata never duplicates it.
+    origin: [0, 0],
     child_group_positions: clone(payload.projection_state?.child_group_positions ?? {}),
     auto_align_enabled: true,
   });
