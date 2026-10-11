@@ -9,7 +9,13 @@ export const TimelineProjection = Object.freeze({
   id: 'timeline',
   label: 'Timeline',
   item_types: {
-    lane: { anchors: ['left', 'right'], anchor_rules: sequenceRules, allowed_children: ['event','milestone'] },
+    lane: {
+      label_position: 'header',
+      add_control: { position: 'bottom-right', add: ['event', 'milestone'], title: 'Add timeline item' },
+      anchors: ['left', 'right'],
+      anchor_rules: sequenceRules,
+      allowed_children: ['event','milestone'],
+    },
     event: { anchors: ['left', 'right'], anchor_rules: sequenceRules, allowed_children: ['event','milestone'] },
     milestone: { anchors: ['left', 'right'], anchor_rules: sequenceRules, allowed_children: ['event','milestone'] },
   },
