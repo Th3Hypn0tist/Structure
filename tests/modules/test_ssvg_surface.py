@@ -112,7 +112,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("ArrowRight", editor)
         self.assertIn("ArrowUp", editor)
         self.assertIn("ArrowDown", editor)
-        self.assertIn("visual proximity", graph)
+        self.assertIn("Geometry/proximity is deliberately not consulted", graph)
 
     def test_output_anchor_is_projection_state_not_cw_semantics(self):
         model = source("ssvg/core/model.js")
@@ -133,7 +133,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         editor = source("ssvg/editor.js")
         self.assertIn("topology_link_type: 'parent'", mindmap)
         self.assertIn("parent_ref: projection.group_ref", commands)
-        self.assertIn("addGraphLink(document, grammar, source, child, {", commands)
+        self.assertIn("connectGraphNodes(", commands)
         self.assertNotIn("renderHierarchyEdges", editor)
         self.assertNotIn("semantic_model: 'label_text_parent_child_hierarchy'", mindmap)
 
