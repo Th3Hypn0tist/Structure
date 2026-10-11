@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { SsvgModel } from '../../static/ssvg/core/model.js';
 import { SemanticCommands } from '../../static/ssvg/core/semantic_commands.js';
 import { AutoAlignGraph } from '../../static/ssvg/core/auto_align_graph.js';
+import { FloatingGraph } from '../../static/ssvg/core/floating_graph.js';
 import { MindmapProjection } from '../../static/ssvg/projections/mindmap.js';
 import { FlowchartProjection } from '../../static/ssvg/projections/flowchart.js';
 
@@ -137,4 +138,63 @@ test('Flowchart permits converging flow while cross-Parent parent is forbidden',
     'flow',
   ]);
   expect(SsvgModel.CROSS_PARENT_LINK_TYPES).not.toContain('parent');
+});
+
+
+test('graph Links persist anchor attachment and directional traversal follows it', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const child = SemanticCommands.addGraphChild(
+    document,
+    FlowchartProjection,
+    root,
+    'process',
+    'right',
+  );
+  const link = document.links[0];
+
+  expect(link.source_anchor).toBe('right');
+  expect(link.target_anchor).toBe('left');
+
+  expect(FloatingGraph.directionalNeighbors(
+    document,
+    projection,
+    FlowchartProjection,
+    root.id,
+    'right',
+  )).toEqual([
+    {
+      node_ref: child.id,
+      link_ref: link.id,
+      traversal: 'outgoing',
+      direction: 'right',
+    },
+  ]);
+
+  expect(FloatingGraph.directionalNeighbors(
+    document,
+    projection,
+    FlowchartProjection,
+    child.id,
+    'left',
+  )[0]?.node_ref).toBe(root.id);
+});
+
+test('reconnecting exact same graph pair changes anchor attachment, not semantic Link count', () => {
+  const { document, root } = setup(MindmapProjection);
+  const child = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+  const original = document.links[0];
+
+  const same = SemanticCommands.connectGraphNodes(
+    document,
+    MindmapProjection,
+    root,
+    child,
+    'bottom',
+    'top',
+  );
+
+  expect(same.id).toBe(original.id);
+  expect(document.links).toHaveLength(1);
+  expect(original.source_anchor).toBe('bottom');
+  expect(original.target_anchor).toBe('top');
 });
