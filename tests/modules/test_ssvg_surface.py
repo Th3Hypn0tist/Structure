@@ -175,6 +175,14 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("this.createChildFromControl(item, addControl", editor)
         self.assertIn("definition?.label_position === 'header'", editor)
 
+    def test_relational_created_fields_use_same_geometry_defaults_as_seed_field(self):
+        editor = source("ssvg/editor.js")
+        relations = source("ssvg/projections/relational_schema.js")
+        self.assertIn("const FIELD_DEFAULTS = Object.freeze({ w: 176, h: 34 })", relations)
+        self.assertIn("defaults: FIELD_DEFAULTS", relations)
+        self.assertIn("...(definition.defaults ?? {})", editor)
+        self.assertIn("label: definition.defaults?.label ?? childType", editor)
+
     def test_projection_six_requires_registry_only(self):
         registry = source("ssvg/core/projection_registry.js")
         editor = source("ssvg/editor.js")
