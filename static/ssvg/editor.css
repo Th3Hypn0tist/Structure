@@ -65,3 +65,10 @@
   user-select:none;
 }
 .ssvg-projection-label:active{cursor:grabbing}
+
+
+.ssvg-child-group-handle{cursor:grab}
+.ssvg-child-group-handle:active{cursor:grabbing}
+.ssvg-child-group-handle-hit{fill:transparent;stroke:none;pointer-events:all}
+.ssvg-child-group-handle-dot{fill:#0d1420;stroke:#8190a4;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none;opacity:.55}
+.ssvg-child-group-handle:hover>.ssvg-child-group-handle-dot{fill:#67adff;stroke:#fff;opacity:1}
