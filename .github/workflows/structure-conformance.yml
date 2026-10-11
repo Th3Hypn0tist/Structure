@@ -43,3 +43,9 @@ jobs:
 
       - name: Run Structure module suite
         run: python -m unittest discover -s tests/modules -p 'test_*.py' -v
+
+      - name: Check SSVG JavaScript syntax
+        run: find static/ssvg -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Run FloatingGraph Node suite
+        run: node --test tests/node/*.test.mjs
