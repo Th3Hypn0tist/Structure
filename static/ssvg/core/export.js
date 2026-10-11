@@ -41,7 +41,7 @@ function contentBoundsForRefs(document, geometry = {}, refs = null, padding = 48
 
 function cleanWorldClone(world) {
   const clone = world.cloneNode(true);
-  for (const node of clone.querySelectorAll('.ssvg-anchor,.ssvg-reorder-handle,.ssvg-add-control,.ssvg-operation-control,.ssvg-link-preview,.ssvg-selection-outline')) node.remove();
+  for (const node of clone.querySelectorAll('.ssvg-anchor,.ssvg-reorder-handle,.ssvg-add-control,.ssvg-operation-control,.ssvg-link-preview,.ssvg-selection-outline,.ssvg-child-group-handles,.ssvg-link-endpoint,.ssvg-link-hit')) node.remove();
   for (const node of clone.querySelectorAll('.selected,.hovered')) {
     node.classList.remove('selected');
     node.classList.remove('hovered');
