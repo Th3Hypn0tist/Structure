@@ -1,4 +1,6 @@
 import { createStoreZip } from './zip_store.js';
+import { SsvgPackageModel } from './package_model.js';
+import { SsvgCwSvgCodec } from './cw_svg_codec.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -17,12 +19,18 @@ const EXPORT_STYLE = `
   .ssvg-box-label-outside{fill:#8190a4;font:800 10px system-ui,sans-serif;letter-spacing:.08em;text-anchor:start}
 `;
 
-function contentBounds(document, geometry = {}, padding = 48) {
-  const refs = [
-    ...document.items.map(record => record.id),
-    ...document.boxes.map(record => record.id),
-  ];
-  const rects = refs.map(ref => geometry?.[ref]).filter(Boolean);
+function documentNode(tag) {
+  return globalThis.document.createElementNS(SVG_NS, tag);
+}
+
+function contentBoundsForRefs(document, geometry = {}, refs = null, padding = 48) {
+  const candidates = refs
+    ? [...refs]
+    : [
+        ...document.items.map(record => record.id),
+        ...document.boxes.map(record => record.id),
+      ];
+  const rects = candidates.map(ref => geometry?.[ref]).filter(Boolean);
   if (!rects.length) return { x: -320, y: -180, w: 640, h: 360 };
   const left = Math.min(...rects.map(rect => rect.x - rect.w / 2)) - padding;
   const right = Math.max(...rects.map(rect => rect.x + rect.w / 2)) + padding;
@@ -42,8 +50,28 @@ function cleanWorldClone(world) {
   return clone;
 }
 
+function filterCloneToProjection(clone, refs, internalLinkRefs) {
+  for (const node of [...clone.children]) {
+    if (node.classList?.contains('ssvg-frame')) {
+      node.remove();
+      continue;
+    }
+
+    const itemRef = node.getAttribute?.('data-item-ref');
+    const boxRef = node.getAttribute?.('data-box-ref');
+    const linkRef = node.getAttribute?.('data-link-ref');
+    const childRef = node.getAttribute?.('data-child-ref');
+
+    if (itemRef && !refs.has(itemRef)) node.remove();
+    else if (boxRef && !refs.has(boxRef)) node.remove();
+    else if (linkRef && !internalLinkRefs.has(linkRef)) node.remove();
+    else if (childRef && !refs.has(childRef)) node.remove();
+  }
+  return clone;
+}
+
 export function serializeDualSvg(world, document, geometry = {}) {
-  const bounds = contentBounds(document, geometry);
+  const bounds = contentBoundsForRefs(document, geometry);
   const root = documentNode('svg');
   root.setAttribute('xmlns', SVG_NS);
   root.setAttribute('viewBox', `${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`);
@@ -60,46 +88,151 @@ export function serializeDualSvg(world, document, geometry = {}) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(root)}\n`;
 }
 
-function documentNode(tag) {
-  return globalThis.document.createElementNS(SVG_NS, tag);
-}
+export function serializeParentSvg(world, document, geometry, projection) {
+  const refs = SsvgCwSvgCodec.projectionRecordRefs(document, projection);
+  const internalLinkRefs = new Set(
+    (document.links ?? [])
+      .filter(link => link.projection_ref === projection.id)
+      .map(link => link.id),
+  );
 
-export function buildSsvgPackage({ world, semantic, geometry = {}, dualId = 'main' }) {
-  const semanticSnapshot = structuredClone(semantic);
-  const manifest = {
-    format: 'SSVG',
-    version: '1.0',
-    default_dual_ref: dualId,
-    duals: [
-      {
-        id: dualId,
-        svg: `${dualId}.svg`,
-        semantic: `${dualId}.json`,
-      },
-    ],
-  };
+  const bounds = contentBoundsForRefs(document, geometry, refs);
+  const root = documentNode('svg');
+  root.setAttribute('xmlns', SVG_NS);
+  root.setAttribute('viewBox', `${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`);
+  root.setAttribute('width', String(bounds.w));
+  root.setAttribute('height', String(bounds.h));
+  root.setAttribute('data-ssvg-format', 'SSVG');
+  root.setAttribute('data-ssvg-version', 'experimental-cw-frame-0.2');
 
-  const svgText = serializeDualSvg(world, semanticSnapshot, geometry);
-  const semanticText = JSON.stringify(semanticSnapshot, null, 2) + '\n';
-  const manifestText = JSON.stringify(manifest, null, 2) + '\n';
+  const style = documentNode('style');
+  style.textContent = EXPORT_STYLE;
+  root.append(style);
 
-  const zip = createStoreZip([
-    { name: 'ssvg.json', data: manifestText },
-    { name: `${dualId}.svg`, data: svgText },
-    { name: `${dualId}.json`, data: semanticText },
-  ]);
+  const clone = filterCloneToProjection(cleanWorldClone(world), refs, internalLinkRefs);
+  root.append(clone);
+
+  const payload = SsvgCwSvgCodec.encodeParent(document, projection);
+  SsvgCwSvgCodec.appendParentMetadata(root, payload);
 
   return {
-    manifest,
-    semantic: semanticSnapshot,
-    svg: svgText,
-    bytes: zip,
+    payload,
+    svg: `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(root)}\n`,
   };
 }
 
-export function downloadSsvgPackage({ world, semantic, geometry = {}, filename = 'structure.ssvg', dualId = 'main' }) {
-  const built = buildSsvgPackage({ world, semantic, geometry, dualId });
-  const blob = new Blob([built.bytes], { type: 'application/zip' });
+function owningProjectionRef(document, ref) {
+  const record = [
+    ...(document.items ?? []),
+    ...(document.boxes ?? []),
+    ...(document.groups ?? []),
+    ...(document.frames ?? []),
+  ].find(candidate => candidate.id === ref);
+  if (record?.projection_ref) return record.projection_ref;
+
+  for (const projection of document.projections ?? []) {
+    const refs = SsvgCwSvgCodec.projectionRecordRefs(document, projection);
+    if (refs.has(ref)) return projection.id;
+  }
+  return null;
+}
+
+function defaultFrameFromDocument(document, frameId = 'frame:main') {
+  const frame = SsvgPackageModel.createFrameDocument({ id: frameId, label: 'Main' });
+
+  for (const projection of document.projections ?? []) {
+    SsvgPackageModel.addParentInstance(frame, {
+      instance_ref: `${frameId}:${projection.id}`,
+      parent_ref: projection.id,
+      placement: {
+        x: Number(projection.origin?.[0] ?? 0),
+        y: Number(projection.origin?.[1] ?? 0),
+        scale: 1,
+      },
+    });
+  }
+
+  const instanceByParent = new Map(frame.instances.map(instance => [instance.parent_ref, instance.instance_ref]));
+  for (const link of document.links ?? []) {
+    if (link.projection_ref != null) continue;
+    const sourceParent = owningProjectionRef(document, link.source_ref);
+    const targetParent = owningProjectionRef(document, link.target_ref);
+    if (!sourceParent || !targetParent) continue;
+    const sourceInstance = instanceByParent.get(sourceParent);
+    const targetInstance = instanceByParent.get(targetParent);
+    if (!sourceInstance || !targetInstance) continue;
+
+    SsvgPackageModel.addFrameLink(frame, {
+      id: link.id,
+      source: { instance_ref: sourceInstance, ref: link.source_ref },
+      target: { instance_ref: targetInstance, ref: link.target_ref },
+      link_type: link.link_type ?? 'relation',
+      label: link.label ?? '',
+    });
+  }
+  return frame;
+}
+
+export function buildCwSsvgPackage({
+  world,
+  semantic,
+  geometry = {},
+  frameId = 'frame:main',
+  frameLabel = 'Main',
+}) {
+  const document = structuredClone(semantic);
+  const pkg = SsvgPackageModel.createPackage({ default_frame_ref: frameId });
+  const entries = [];
+  const parents = new Map();
+
+  for (const projection of document.projections ?? []) {
+    const descriptor = SsvgPackageModel.addParent(pkg, {
+      id: projection.id,
+      label: projection.label ?? projection.id,
+      projection_type: projection.type,
+    });
+    const built = serializeParentSvg(world, document, geometry, projection);
+    entries.push({ name: descriptor.svg, data: built.svg });
+    parents.set(projection.id, built);
+  }
+
+  const frameDescriptor = SsvgPackageModel.addFrame(pkg, { id: frameId, label: frameLabel });
+  const frame = defaultFrameFromDocument(document, frameId);
+  frame.label = frameLabel;
+
+  entries.push({ name: frameDescriptor.file, data: JSON.stringify(frame, null, 2) + '\n' });
+  entries.unshift({ name: 'ssvg.json', data: JSON.stringify(pkg, null, 2) + '\n' });
+
+  return {
+    manifest: pkg,
+    frame,
+    parents,
+    bytes: createStoreZip(entries),
+  };
+}
+
+export function buildWorkspacePackage({ manifest, parents, frames }) {
+  SsvgPackageModel.validatePackageIndex(manifest);
+  const entries = [{ name: 'ssvg.json', data: JSON.stringify(manifest, null, 2) + '\n' }];
+
+  for (const descriptor of manifest.parents) {
+    const unit = parents.get(descriptor.id);
+    if (!unit?.svg) throw new Error(`parent ${descriptor.id} has no serialized SVG`);
+    entries.push({ name: descriptor.svg, data: unit.svg });
+  }
+
+  for (const descriptor of manifest.frames) {
+    const frame = frames.get(descriptor.id);
+    if (!frame) throw new Error(`frame ${descriptor.id} is not loaded`);
+    SsvgPackageModel.validateFrameDocument(frame, manifest);
+    entries.push({ name: descriptor.file, data: JSON.stringify(frame, null, 2) + '\n' });
+  }
+
+  return { bytes: createStoreZip(entries), manifest };
+}
+
+function downloadBytes(bytes, filename) {
+  const blob = new Blob([bytes], { type: 'application/zip' });
   const url = URL.createObjectURL(blob);
   try {
     const anchor = globalThis.document.createElement('a');
@@ -112,11 +245,26 @@ export function downloadSsvgPackage({ world, semantic, geometry = {}, filename =
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
+}
+
+export function downloadSsvgPackage({ world, semantic, geometry = {}, filename = 'structure.ssvg' }) {
+  const built = buildCwSsvgPackage({ world, semantic, geometry });
+  downloadBytes(built.bytes, filename);
+  return built;
+}
+
+export function downloadWorkspacePackage({ manifest, parents, frames, filename = 'structure.ssvg' }) {
+  const built = buildWorkspacePackage({ manifest, parents, frames });
+  downloadBytes(built.bytes, filename);
   return built;
 }
 
 export const SsvgExport = Object.freeze({
   serializeDualSvg,
-  buildSsvgPackage,
+  serializeParentSvg,
+  buildCwSsvgPackage,
+  buildWorkspacePackage,
   downloadSsvgPackage,
+  downloadWorkspacePackage,
+  defaultFrameFromDocument,
 });
