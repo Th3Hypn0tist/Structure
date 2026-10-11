@@ -1,10 +1,10 @@
 {
   "document_type": "structure_contract_index",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "status": "locked",
   "canonical_authority": {
-    "application_architecture": "Structure_Application_CW_v1.4.0.json",
-    "interaction": "Structure_Interaction_CW_v1.6.0.json",
+    "application_architecture": "Structure_Application_CW_v1.5.0.json",
+    "interaction": "Structure_Interaction_CW_v1.7.0.json",
     "projection": "Structure_Projection_CW_v1.7.0.json",
     "runtime_view": "Structure_Runtime_View_CW_v1.6.0.json",
     "reader": "Structure_Reader_CW_v1.7.0.json",
@@ -15,7 +15,9 @@
     "implementation_correspondence": "Structure_Implementation_Correspondence_CW_v1.3.0.json",
     "structuretree_comparison": "Structure_StructureTree_Comparison_CW_v1.0.0.json",
     "specification_set": "Structure_CW_Specification_Set_v1.3.0.json",
-    "pipeline": "Structure_Canonicalization_Pipeline_CW_v1.0.0.json"
+    "pipeline": "Structure_Canonicalization_Pipeline_CW_v1.0.0.json",
+    "ssvg_editor": "Structure_SSVG_Editor_CW_v1.0.0.json",
+    "ui_primitives": "Structure_UI_Primitives_CW_v1.0.0.json"
   },
   "baseline": {
     "ccf": "CANONICAL_CONTRACT_FORMAT@2.4.3",
@@ -49,25 +51,46 @@
   },
   "migration": {
     "contract_set": {
-      "from_index_version": "1.12.0",
-      "to_index_version": "1.13.0",
-      "mode": "manual_projection_composition",
-      "updated_scopes": ["interaction", "projection", "runtime_view", "specification_set"],
-      "added_scopes": [],
-      "unchanged_scopes": ["application_architecture", "reader", "code_import", "cw_sharding", "solver", "hierarchy", "implementation_correspondence", "structuretree_comparison", "pipeline"],
+      "from_index_version": "1.13.0",
+      "to_index_version": "1.14.0",
+      "mode": "surface_host_ssvg_interaction",
+      "updated_scopes": [
+        "application_architecture",
+        "interaction"
+      ],
+      "added_scopes": [
+        "ssvg_editor",
+        "ui_primitives"
+      ],
+      "unchanged_scopes": [
+        "projection",
+        "runtime_view",
+        "reader",
+        "code_import",
+        "cw_sharding",
+        "solver",
+        "hierarchy",
+        "implementation_correspondence",
+        "structuretree_comparison",
+        "specification_set",
+        "pipeline"
+      ],
       "historical_rewrite": false,
-      "reason": "Adopt CW Core 1.1, make Projection controls instance-local, replace View-driven layout with explicit vertical-sort topology, define exact-canonical-identity == render collapse, and persist contextual LocRotSca through the generic Transform Property model."
+      "reason": "Add generic SurfaceHost, SSVG structural editor contracts and host-neutral Density-Adaptive Targeting while keeping the existing CW3D contracts frozen behind their surface boundary."
     },
     "specification_set": {
-      "from": "STRUCTURE_CW_SPECSET_2026_09_04_LOCK_3",
+      "from": "STRUCTURE_CW_SPECSET_2026_09_11_LOCK_4",
       "to": "STRUCTURE_CW_SPECSET_2026_09_11_LOCK_4",
-      "changed": true,
-      "reason": "Structure now pins CanonicalWireframe NodeTypes 1.18.0 and Dependency Rules 3.14.0 while retaining CCF 2.4.3."
+      "changed": false,
+      "reason": "No change to the immutable CW interpretation closure is required for the non-CW SSVG surface or host-neutral UI primitives."
     }
   },
   "invariants": [
     "No dual semantic truth: current canonical semantic authority is the indexed contract set plus its pinned immutable specification closure.",
-    "Structure accepts only CW as semantic model input.",
+    "CW remains Structure's only canonical semantic-model input; SSVG is a separate explicit structural specification surface.",
+    "SurfaceHost is generic and open-ended; surface identity is not equivalent to dimensionality.",
+    "SSVG containment is explicit through parent_ref and visual geometry never creates missing structure.",
+    "Density-Adaptive Targeting is a host-neutral UI primitive and only valid candidates participate in local density competition.",
     "StructureTree is a thin derived rebuildable projection of validated CW and MUST NOT become a second canonical semantic authority.",
     "StructureTree is one hierarchy; #FILE, #ABS, #DOC and #CTRCT are branches over canonical Nodes.",
     "Canonical Links provide open-ended relational topologies over the same canonical Nodes.",
