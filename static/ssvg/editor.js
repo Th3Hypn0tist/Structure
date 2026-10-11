@@ -817,7 +817,7 @@ export class SsvgEditor {
     this.render();
   }
 
-  createFlowchartNodeAt(source, childType, x, y, linkType, layoutSide = 'right') {
+  createFlowchartNodeAt(source, childType, x, y, linkType, outputAnchor = 'right') {
     const projection = this.projectionFor(source);
     const grammar = this.grammarFor(source);
     const definition = grammar?.item_types?.[childType];
@@ -830,7 +830,7 @@ export class SsvgEditor {
       item_type: childType,
       label: definition.defaults?.label ?? childType,
       anchors: definition.anchors,
-      layout_side: layoutSide,
+      output_anchor: outputAnchor,
       x,
       y,
     });
