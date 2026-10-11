@@ -5,6 +5,8 @@ export const RelationalSchemaProjection = Object.freeze({
   label: 'Relations',
   item_types: {
     table: {
+      label_position: 'header',
+      add_control: { position: 'bottom-right', add: ['field'], title: 'Add field' },
       anchors: ['left', 'right', 'bottom'],
       anchor_rules: {
         left: { link: true, link_type: 'relation' },
