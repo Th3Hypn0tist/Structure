@@ -44,7 +44,8 @@
 .ssvg-operation-control:hover .ssvg-operation-control-bg{stroke:#67adff}
 .ssvg-operation-control:hover .ssvg-operation-control-label{fill:#67adff}
 
-.ssvg-view-tabs{display:flex;gap:4px;align-items:center;padding-left:4px;border-left:1px solid #263044}
-.ssvg-toolbar .ssvg-view-tab{background:#101722;border-color:#263044;color:#93a4ba}
-.ssvg-toolbar .ssvg-view-tab.active{background:#26354d;border-color:#67adff;color:#eef2f7}
+.ssvg-view-tabs{position:absolute;left:12px;right:12px;top:66px;z-index:5;display:flex;gap:4px;align-items:center;overflow-x:auto;padding:6px 8px;background:#090d13;border:1px solid #263044;border-radius:8px;white-space:nowrap}
+.ssvg-view-tab{flex:0 0 auto;font:inherit;color:#93a4ba;background:#101722;border:1px solid #263044;border-radius:5px;padding:5px 9px;cursor:pointer}
+.ssvg-view-tab:hover{background:#1a2536}
+.ssvg-view-tab.active{background:#26354d;border-color:#67adff;color:#eef2f7}
 .ssvg-frame.ssvg-parent-selected{stroke:#ffd166;stroke-width:3;stroke-dasharray:none}
