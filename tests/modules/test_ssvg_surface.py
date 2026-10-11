@@ -130,6 +130,40 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn(".ssvg-link-hit", css)
         self.assertIn(".ssvg-link-endpoint", css)
 
+    def test_child_group_drag_is_projection_only_and_persisted(self):
+        editor = source("ssvg/editor.js")
+        drag = source("ssvg/core/auto_align_drag.js")
+        graph = source("ssvg/core/auto_align_graph.js")
+        codec = source("ssvg/core/cw_svg_codec.js")
+        self.assertIn("beginChildGroupDrag", editor)
+        self.assertIn("updateChildGroupDrag", editor)
+        self.assertIn("finishChildGroupDrag", editor)
+        self.assertIn("childGroupDragContext", drag)
+        self.assertIn("updateChildGroup", drag)
+        self.assertIn("setChildGroupPosition", graph)
+        self.assertIn("child_group_positions:", codec)
+        self.assertIn("root_ref:", codec)
+        self.assertIn("projection_state?.links", codec)
+
+    def test_floating_node_double_click_opens_data_editor(self):
+        editor = source("ssvg/editor.js")
+        self.assertIn("openNodeEditor(record)", editor)
+        self.assertIn("Node data", editor)
+        self.assertIn("min_inputs", editor)
+        self.assertIn("max_inputs", editor)
+        self.assertIn("min_outputs", editor)
+        self.assertIn("max_outputs", editor)
+        self.assertIn("behavior", editor)
+
+    def test_floating_graph_runtime_uses_same_topology_and_behaviors(self):
+        runtime = source("ssvg/core/floating_graph_runtime.js")
+        self.assertIn("SemanticCommands.graphLinkType", runtime)
+        self.assertIn("waiting_join", runtime)
+        self.assertIn("waiting_select", runtime)
+        self.assertIn("waiting_delay", runtime)
+        self.assertIn("behavior === 'terminal'", runtime)
+        self.assertIn("via_link_ref", runtime)
+
     def test_output_anchor_is_projection_state_not_cw_semantics(self):
         model = source("ssvg/core/model.js")
         codec = source("ssvg/core/cw_svg_codec.js")
