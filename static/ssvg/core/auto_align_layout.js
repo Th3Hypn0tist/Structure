@@ -71,8 +71,13 @@ function layoutProjection(document, projection, grammar, options = {}) {
     }
 
     for (const side of SIDES) {
+      const [groupDx, groupDy] = AutoAlignGraph.childGroupPosition(projection, parent.id, side);
       for (const slot of sideSlots(groups[side], side, options)) {
-        const rect = itemRect(slot.item, parentRect.x + slot.dx, parentRect.y + slot.dy);
+        const rect = itemRect(
+          slot.item,
+          parentRect.x + slot.dx + groupDx,
+          parentRect.y + slot.dy + groupDy,
+        );
         geometry.set(slot.item.id, rect);
         placeChildren(slot.item, rect);
       }
