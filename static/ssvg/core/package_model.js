@@ -2,9 +2,11 @@
 // NOT canonical yet.
 //
 // Parent = reusable CW subgraph encoded in one Semantic SVG + outgoing Link sidecar.
-// Frame  = clarity/projection context over selected Parents. It owns no semantic Links.
+// Frame  = clarity/projection context over selected existing Parents and the primary
+//          authoring context for canonical cross-Parent Links. It owns no semantic Links.
 // All    = built-in full compilation over every Parent and every matching canonical Link.
-//          It is always available and stores only its own Parent placement state.
+//          Parents are created/removed here. It is always available and stores only
+//          its own Parent placement state.
 //
 // Parent layout class is derived from its projection grammar. Frame/All never override it.
 
@@ -159,6 +161,65 @@ function addOutgoingLink(sidecar, values = {}) {
   return link;
 }
 
+function normalizedParentSet(parentRefs) {
+  return [...new Set(parentRefs)].sort();
+}
+
+function frameParentSet(frame) {
+  return normalizedParentSet(frame.instances.map(instance => instance.parent_ref));
+}
+
+function sameParentSet(frame, parentRefs) {
+  const left = frameParentSet(frame);
+  const right = normalizedParentSet(parentRefs);
+  return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+
+function findFrameByParentSet(pkg, frameDocuments, parentRefs) {
+  const wanted = normalizedParentSet(parentRefs);
+  if (wanted.length < 2) throw new Error('frame lookup requires at least two Parents');
+
+  for (const descriptor of pkg.frames) {
+    const frame = frameDocuments.get(descriptor.id);
+    if (frame && sameParentSet(frame, wanted)) return frame;
+  }
+  return null;
+}
+
+function createFrameForParentSet(pkg, frameDocuments, parentRefs, values = {}) {
+  const refs = normalizedParentSet(parentRefs);
+  if (refs.length < 2) throw new Error('frame creation requires at least two Parents');
+
+  const existing = findFrameByParentSet(pkg, frameDocuments, refs);
+  if (existing) return { frame: existing, created: false };
+
+  const knownParents = parentMap(pkg);
+  for (const parentRef of refs) {
+    if (!knownParents.has(parentRef)) throw new Error(`frame parent_ref does not resolve: ${parentRef}`);
+  }
+
+  const sequence = pkg.frames.length + 1;
+  const id = values.id ?? `frame:${String(sequence).padStart(3, '0')}`;
+  const label = values.label ?? refs.map(ref => knownParents.get(ref).label ?? ref).join(' + ');
+  const descriptor = addFrame(pkg, { id, label });
+  const frame = createFrameDocument({ id: descriptor.id, label });
+
+  refs.forEach((parentRef, index) => {
+    addParentInstance(frame, {
+      instance_ref: `${frame.id}:${parentRef}`,
+      parent_ref: parentRef,
+      placement: {
+        x: index * 360,
+        y: 0,
+        scale: 1,
+      },
+    });
+  });
+
+  frameDocuments.set(frame.id, frame);
+  return { frame, created: true };
+}
+
 function parentMap(pkg) {
   return new Map(pkg.parents.map(parent => [parent.id, parent]));
 }
@@ -272,6 +333,11 @@ export const SsvgPackageModel = Object.freeze({
   createAllView,
   addParentInstance,
   setAllPlacement,
+  normalizedParentSet,
+  frameParentSet,
+  sameParentSet,
+  findFrameByParentSet,
+  createFrameForParentSet,
   createParentLinks,
   addOutgoingLink,
   validatePackageIndex,
