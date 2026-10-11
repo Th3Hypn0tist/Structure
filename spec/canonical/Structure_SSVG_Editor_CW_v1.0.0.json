@@ -171,7 +171,8 @@
               "toolbar_projection_selector": false,
               "toolbar_add_projection": false,
               "toolbar_add_child": false,
-              "mindmap_anchor_drag": "Drag from mindmap anchor: acquire a valid existing anchor with a deliberately tight density-adaptive targeting profile; if acquired, create LINK; if no target is acquired, create a new child node at the drop world position and link it to the source."
+              "mindmap_anchor_drag": "Drag from mindmap anchor: acquire a valid existing anchor with a deliberately tight density-adaptive targeting profile; if acquired, create LINK; if no target is acquired, create a new child node at the drop world position and link it to the source.",
+              "flowchart_anchor_drag": "Drag from flowchart anchor: acquire a valid existing anchor with the same deliberately tight density-adaptive targeting profile used for drag-create interaction; if acquired, create a flow LINK; if no target is acquired, open a context palette at the drop point containing only valid flowchart node types and create the selected child at that drop position."
             },
             "properties": {}
           }
@@ -212,6 +213,10 @@
       {
         "id": "SSVG_MINDMAP_DRAG_CREATE_OR_LINK",
         "rule": "For mindmap node anchors, drag to an acquired valid anchor MUST link to that target; drag ending without an acquired target MUST create a new child node at the drop position and link it to the source. Mindmap target acquisition MUST use a tighter profile than the generic maximum so empty-space creation remains practical."
+      },
+      {
+        "id": "SSVG_FLOWCHART_DRAG_CREATE_OR_LINK",
+        "rule": "For flowchart anchors, drag to an acquired valid anchor MUST link to that target; drag ending without an acquired target MUST open a context palette containing only grammar-valid flowchart node types, then create the selected child at the drop position and link it to the source."
       }
     ]
   },
