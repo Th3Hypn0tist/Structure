@@ -6,7 +6,14 @@
 const KINDS = Object.freeze(['frame', 'group', 'box', 'item', 'link']);
 const CONTAINMENT_KINDS = Object.freeze(['frame', 'group', 'box', 'item']);
 const ENDPOINT_KINDS = Object.freeze(['box', 'item']);
-const CROSS_PARENT_LINK_TYPES = Object.freeze(['parent', 'dependency', 'relation', 'reference', 'bind']);
+const LINK_TYPES = Object.freeze({
+  parent: Object.freeze({ id: 'parent', label: 'Parent', color: '#6f86a5' }),
+  dependency: Object.freeze({ id: 'dependency', label: 'Dependency', color: '#e0a458' }),
+  relation: Object.freeze({ id: 'relation', label: 'Relation', color: '#55b6b2' }),
+  reference: Object.freeze({ id: 'reference', label: 'Reference', color: '#9b8afb' }),
+  bind: Object.freeze({ id: 'bind', label: 'Bind', color: '#6fbe73' }),
+});
+const CROSS_PARENT_LINK_TYPES = Object.freeze(Object.keys(LINK_TYPES));
 const SIDES = Object.freeze(['top', 'right', 'bottom', 'left']);
 let sequence = 0;
 
@@ -138,6 +145,7 @@ function addBox(document, values = {}) {
     row_ref: values.row_ref ?? null,
     col_ref: values.col_ref ?? null,
     data: values.data && typeof values.data === 'object' ? clone(values.data) : {},
+    parent_link_type: values.parent_link_type ?? 'parent',
   };
   document.boxes.push(box);
   return box;
@@ -318,6 +326,15 @@ function reparentItem(document, ref, parentRef) {
   return found.record;
 }
 
+function linkType(linkTypeRef) {
+  return LINK_TYPES[linkTypeRef] ?? null;
+}
+
+function assertLinkType(linkTypeRef) {
+  if (!linkType(linkTypeRef)) throw new Error(`unsupported SSVG link type: ${linkTypeRef}`);
+  return linkTypeRef;
+}
+
 function rowRef(parentRef, rowIndex) {
   return `${parentRef}:r${Number(rowIndex)}`;
 }
@@ -483,6 +500,7 @@ function reindexSingleColumnTable(document, tableRef) {
 
 export const SsvgModel = Object.freeze({
   KINDS,
+  LINK_TYPES,
   CROSS_PARENT_LINK_TYPES,
   collectionName,
   createDocument,
@@ -503,6 +521,8 @@ export const SsvgModel = Object.freeze({
   reorderBox,
   reparentItem,
   normalizeStroke,
+  linkType,
+  assertLinkType,
   rowRef,
   colRef,
   cellRef,
