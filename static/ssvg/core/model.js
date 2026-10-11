@@ -57,7 +57,12 @@ function containmentIndex(document) {
 }
 
 function childrenOf(document, parentRef) {
-  return containmentIndex(document).get(parentRef) ?? [];
+  const map = index(document);
+  return [...(containmentIndex(document).get(parentRef) ?? [])].sort((a, b) => {
+    const ao = Number(map.get(a)?.record?.order ?? 0);
+    const bo = Number(map.get(b)?.record?.order ?? 0);
+    return ao - bo || String(a).localeCompare(String(b));
+  });
 }
 
 function assertParent(document, parentRef) {
@@ -111,6 +116,7 @@ function addItem(document, values = {}) {
     item_type: values.item_type ?? 'node',
     label: values.label ?? 'Item',
     anchors: Array.isArray(values.anchors) ? [...values.anchors] : ['top', 'right', 'bottom', 'left'],
+    order: Number(values.order ?? childrenOf(document, values.parent_ref ?? null).length),
     x: Number(values.x ?? 0),
     y: Number(values.y ?? 0),
     w: Number(values.w ?? 150),
@@ -225,6 +231,23 @@ function moveItem(document, ref, x, y) {
   return translateTree(document, ref, nextX - found.record.x, nextY - found.record.y);
 }
 
+function reorderItem(document, ref, targetIndex) {
+  const map = index(document);
+  const found = map.get(ref);
+  if (found?.kind !== 'item') throw new Error('reorder target must be ITEM');
+  if (!found.record.parent_ref) throw new Error('reorder target must have parent_ref');
+
+  const siblings = childrenOf(document, found.record.parent_ref)
+    .filter(siblingRef => map.get(siblingRef)?.kind === 'item' && siblingRef !== ref);
+  const indexValue = Math.max(0, Math.min(Number(targetIndex), siblings.length));
+  siblings.splice(indexValue, 0, ref);
+
+  siblings.forEach((siblingRef, order) => {
+    map.get(siblingRef).record.order = order;
+  });
+  return found.record;
+}
+
 export const SsvgModel = Object.freeze({
   createDocument,
   index,
@@ -239,4 +262,5 @@ export const SsvgModel = Object.freeze({
   duplicateItemTree,
   translateTree,
   moveItem,
+  reorderItem,
 });
