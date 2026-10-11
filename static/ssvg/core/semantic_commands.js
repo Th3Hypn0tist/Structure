@@ -81,6 +81,14 @@ function canConnectGraphNodes(document, grammar, source, target) {
   return true;
 }
 
+function oppositeSide(side) {
+  if (side === 'left') return 'right';
+  if (side === 'right') return 'left';
+  if (side === 'top') return 'bottom';
+  if (side === 'bottom') return 'top';
+  return null;
+}
+
 function exactGraphLink(document, projectionRef, sourceRef, targetRef, linkType, excludeRef = null) {
   return document.links.find(link =>
     link.id !== excludeRef
@@ -91,7 +99,10 @@ function exactGraphLink(document, projectionRef, sourceRef, targetRef, linkType,
   ) ?? null;
 }
 
-function addGraphLink(document, grammar, source, target) {
+function addGraphLink(document, grammar, source, target, {
+  source_anchor = null,
+  target_anchor = null,
+} = {}) {
   if (!canConnectGraphNodes(document, grammar, source, target)) {
     throw new Error('invalid FloatingGraph connection');
   }
@@ -103,13 +114,19 @@ function addGraphLink(document, grammar, source, target) {
     target.id,
     linkType,
   );
-  if (duplicate) return duplicate;
+  if (duplicate) {
+    if (source_anchor != null) duplicate.source_anchor = source_anchor;
+    if (target_anchor != null) duplicate.target_anchor = target_anchor;
+    return duplicate;
+  }
 
   return SsvgModel.addLink(document, {
     projection_ref: source.projection_ref,
     source_ref: source.id,
     target_ref: target.id,
     link_type: linkType,
+    source_anchor,
+    target_anchor,
   });
 }
 
@@ -134,19 +151,34 @@ function addGraphChild(document, grammar, source, childType, outputAnchor = 'rig
     y: Number(position.y ?? 0),
   });
 
-  addGraphLink(document, grammar, source, child);
+  addGraphLink(document, grammar, source, child, {
+    source_anchor: outputAnchor,
+    target_anchor: oppositeSide(outputAnchor),
+  });
   return child;
 }
 
-function connectGraphNodes(document, grammar, source, target, outputAnchor = 'right') {
+function connectGraphNodes(
+  document,
+  grammar,
+  source,
+  target,
+  outputAnchor = 'right',
+  targetAnchor = null,
+) {
   if (!canConnectGraphNodes(document, grammar, source, target)) return null;
   target.output_anchor = outputAnchor;
-  return addGraphLink(document, grammar, source, target);
+  return addGraphLink(document, grammar, source, target, {
+    source_anchor: outputAnchor,
+    target_anchor: targetAnchor ?? oppositeSide(outputAnchor),
+  });
 }
 
 function rewireGraphLink(document, grammar, linkRef, {
   source_ref = null,
   target_ref = null,
+  source_anchor = null,
+  target_anchor = null,
   output_anchor = null,
 } = {}) {
   const link = document.links.find(candidate => candidate.id === linkRef);
@@ -174,6 +206,8 @@ function rewireGraphLink(document, grammar, linkRef, {
 
   link.source_ref = source.id;
   link.target_ref = target.id;
+  if (source_anchor != null) link.source_anchor = source_anchor;
+  if (target_anchor != null) link.target_anchor = target_anchor;
   if (output_anchor != null) target.output_anchor = output_anchor;
   return link;
 }
