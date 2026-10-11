@@ -77,7 +77,7 @@
               "link_membership": false,
               "move_semantics": "moving FRAME, GROUP or ITEM moves its complete derived containment subtree by the same delta",
               "geometry_implies_structure": false,
-              "ordered_child_rule": "When projection grammar declares ordered child_layout, child ITEM geometry is parent-controlled and user movement is REORDER only.",
+              "ordered_child_rule": "When projection grammar declares a table-like child_layout with movement=reorder_only, child ITEM geometry is parent-controlled and user movement is REORDER only.",
               "link_render_layer": "LINK geometry renders above ITEM geometry."
             },
             "properties": {}
@@ -202,7 +202,7 @@
       },
       {
         "id": "SSVG_ORDERED_CHILD_CONTAINMENT",
-        "rule": "An ITEM inside an ordered parent layout MUST remain inside the parent-controlled layout; its positional edit is sibling REORDER, not free geometric MOVE."
+        "rule": "An ITEM inside a grammar-declared table-like child layout with movement=reorder_only MUST remain inside the parent-controlled layout; its positional edit is sibling REORDER, not free geometric MOVE."
       },
       {
         "id": "SSVG_LINK_TOP_LAYER",
