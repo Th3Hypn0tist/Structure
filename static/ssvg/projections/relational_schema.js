@@ -55,6 +55,17 @@ export const RelationalSchemaProjection = Object.freeze({
         },
       },
     },
+    column: {
+      defaults: {
+        label: '',
+        layout: {
+          reference: true,
+          min_width: 1,
+          min_height: 1,
+        },
+        stroke: offStroke,
+      },
+    },
     row: {
       defaults: {
         label: '',
@@ -91,6 +102,13 @@ export const RelationalSchemaProjection = Object.freeze({
       role: 'table',
       ...this.box_types.table.defaults,
     });
+    const column = SsvgModel.addBox(document, {
+      id: `${table.id}:c0`,
+      projection_ref: projection.id,
+      parent_ref: table.id,
+      role: 'column',
+      ...this.box_types.column.defaults,
+    });
     const row = SsvgModel.addBox(document, {
       id: `${table.id}:r0`,
       projection_ref: projection.id,
@@ -104,10 +122,11 @@ export const RelationalSchemaProjection = Object.freeze({
       parent_ref: row.id,
       role: 'field',
       row_ref: row.id,
-      col_ref: `${table.id}:c0`,
+      col_ref: column.id,
       ...this.box_types.field.defaults,
       label: 'id PK',
     });
+    column.member_refs = [`${table.id}:r0:c0`];
     return table.id;
   },
 });
