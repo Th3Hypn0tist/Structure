@@ -144,6 +144,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("child_group_positions:", codec)
         self.assertIn("root_ref:", codec)
         self.assertIn("projection_state?.links", codec)
+        self.assertNotIn("origin: Array.isArray(projection.origin)", codec)
 
     def test_floating_node_double_click_opens_data_editor(self):
         editor = source("ssvg/editor.js")
