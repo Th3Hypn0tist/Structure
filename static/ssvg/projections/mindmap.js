@@ -47,7 +47,7 @@ export const MindmapProjection = Object.freeze({
       item_type: 'node',
       label: 'Mindmap',
       anchors: ['top', 'right', 'bottom', 'left'],
-      layout_side: 'center',
+      output_anchor: 'center',
       w: 170,
       h: 54,
     }).id;
