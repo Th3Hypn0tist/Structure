@@ -133,7 +133,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         editor = source("ssvg/editor.js")
         self.assertIn("topology_link_type: 'parent'", mindmap)
         self.assertIn("parent_ref: projection.group_ref", commands)
-        self.assertIn("addGraphLink(document, grammar, source, child)", commands)
+        self.assertIn("addGraphLink(document, grammar, source, child, {", commands)
         self.assertNotIn("renderHierarchyEdges", editor)
         self.assertNotIn("semantic_model: 'label_text_parent_child_hierarchy'", mindmap)
 
