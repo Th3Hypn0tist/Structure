@@ -14,10 +14,12 @@ export const MatrixProjection = Object.freeze({
       operations: {
         add_row: {
           row_type: 'row',
+          cell_type: 'cell',
           fill_from_columns: true,
           control: { position: 'bottom-right', label: '+R', title: 'Add row' },
         },
         add_col: {
+          row_type: 'row',
           cell_type: 'cell',
           control: { position: 'top-right', label: '+C', title: 'Add column' },
         },
