@@ -1,10 +1,15 @@
 // SSVG package importer.
-// Supports the experimental parent/frame package model plus the previous dual package
-// during prototyping. JSON is authoritative; SVG is never parsed for semantics.
+// Current dogfood model:
+// - Parent semantic truth is encoded inside Semantic SVG as CW-shaped Entity/Property/Link metadata.
+// - Frame JSON composes parent instances and cross-parent links.
+// - SVG geometry is never interpreted as semantics.
+//
+// Legacy dual packages remain readable during migration.
 
 import { readZipEntries } from './zip_reader.js';
 import { SsvgModel } from './model.js';
 import { SsvgPackageModel } from './package_model.js';
+import { SsvgCwSvgCodec } from './cw_svg_codec.js';
 
 const decoder = new TextDecoder('utf-8');
 
@@ -55,7 +60,8 @@ function validateFrameEndpointRefs(frame, parentUnits) {
       const endpoint = link[endpointName];
       const instance = instances.get(endpoint.instance_ref);
       const parentUnit = parentUnits.get(instance.parent_ref);
-      const semanticIndex = SsvgModel.index(parentUnit.semantic);
+      if (!parentUnit) throw new Error(`frame ${frame.id} unresolved parent unit: ${instance.parent_ref}`);
+      const semanticIndex = SsvgModel.index(parentUnit.document);
       if (!semanticIndex.has(endpoint.ref)) {
         throw new Error(
           `frame ${frame.id} link ${link.id} unresolved ${endpointName} ref ${endpoint.ref} in parent ${instance.parent_ref}`,
@@ -65,18 +71,104 @@ function validateFrameEndpointRefs(frame, parentUnits) {
   }
 }
 
+function emptyDocument() {
+  return {
+    format: 'SSVG',
+    version: '0.2',
+    frames: [],
+    groups: [],
+    boxes: [],
+    items: [],
+    links: [],
+    projections: [],
+  };
+}
+
+function mergeParentDocument(target, source, instance) {
+  if (target.projections.some(existing => existing.id === instance.parent_ref)) {
+    throw new Error(
+      `frame ${instance.instance_ref} uses parent ${instance.parent_ref} more than once; duplicate-instance rendering is not implemented yet`,
+    );
+  }
+
+  for (const key of ['frames', 'groups', 'boxes', 'items', 'links']) {
+    for (const record of source[key]) target[key].push(structuredClone(record));
+  }
+
+  const projection = structuredClone(source.projections[0]);
+  if (!projection) throw new Error(`parent ${instance.parent_ref} has no projection`);
+  if (projection.id !== instance.parent_ref) {
+    throw new Error(`parent projection id mismatch: expected ${instance.parent_ref}, got ${projection.id}`);
+  }
+
+  projection.origin = [
+    Number(instance.placement?.x ?? projection.origin?.[0] ?? 0),
+    Number(instance.placement?.y ?? projection.origin?.[1] ?? 0),
+  ];
+  target.projections.push(projection);
+}
+
+function materializeFrame(packageData, frameRef) {
+  const frame = packageData.frames.get(frameRef);
+  if (!frame) throw new Error(`frame does not resolve: ${frameRef}`);
+
+  const document = emptyDocument();
+  const instanceByRef = new Map(frame.instances.map(instance => [instance.instance_ref, instance]));
+
+  for (const instance of frame.instances) {
+    if (instance.visible === false) continue;
+    const unit = packageData.parents.get(instance.parent_ref);
+    if (!unit) throw new Error(`frame ${frame.id} unresolved parent: ${instance.parent_ref}`);
+    mergeParentDocument(document, unit.document, instance);
+  }
+
+  // Cross-parent relations are frame composition. Internal parent Links are already
+  // carried inside the Semantic SVG CW payload.
+  for (const link of frame.links) {
+    const sourceInstance = instanceByRef.get(link.source.instance_ref);
+    const targetInstance = instanceByRef.get(link.target.instance_ref);
+    if (!sourceInstance || !targetInstance) continue;
+    if (sourceInstance.visible === false || targetInstance.visible === false) continue;
+
+    document.links.push({
+      id: link.id,
+      kind: 'link',
+      projection_ref: null,
+      source_ref: link.source.ref,
+      target_ref: link.target.ref,
+      link_type: link.link_type ?? 'relation',
+      label: link.label ?? '',
+    });
+  }
+
+  validateSemantic(document, frame.id);
+  return document;
+}
+
 async function readParentFramePackage(entries, manifest) {
   SsvgPackageModel.validatePackageIndex(manifest);
 
   const parents = new Map();
   for (const descriptor of manifest.parents) {
-    if (!entries.has(descriptor.semantic)) throw new Error(`SSVG parent semantic member missing: ${descriptor.semantic}`);
     if (!entries.has(descriptor.svg)) throw new Error(`SSVG parent SVG member missing: ${descriptor.svg}`);
+    const svg = text(entries, descriptor.svg);
+    const parsed = SsvgCwSvgCodec.parseParentSvg(svg);
+
+    if (parsed.payload.parent_ref !== descriptor.id) {
+      throw new Error(`parent id mismatch: descriptor ${descriptor.id}, SVG ${parsed.payload.parent_ref}`);
+    }
+    if (parsed.payload.projection_type !== descriptor.projection_type) {
+      throw new Error(
+        `parent ${descriptor.id} projection type mismatch: descriptor ${descriptor.projection_type}, SVG ${parsed.payload.projection_type}`,
+      );
+    }
+
+    validateSemantic(parsed.document, descriptor.id);
     parents.set(descriptor.id, {
       descriptor: structuredClone(descriptor),
-      semantic: validateSemantic(parseJson(entries, descriptor.semantic), descriptor.id),
-      // Generated/cached render artifact only. Never semantic input.
-      svg: text(entries, descriptor.svg),
+      payload: structuredClone(parsed.payload),
+      document: parsed.document,
+      svg,
     });
   }
 
@@ -92,21 +184,22 @@ async function readParentFramePackage(entries, manifest) {
     frames.set(frame.id, frame);
   }
 
-  return {
-    mode: 'parent_frame',
+  const packageData = {
+    mode: 'cw_parent_frame',
     manifest: structuredClone(manifest),
     defaultFrameId: manifest.default_frame_ref ?? manifest.frames[0]?.id ?? null,
     activeFrameId: manifest.default_frame_ref ?? manifest.frames[0]?.id ?? null,
     parents,
     frames,
-    resolveFrame(frameRef) {
-      return SsvgPackageModel.resolveFrame(manifest, frames, frameRef);
-    },
   };
+
+  packageData.resolveFrame = frameRef => SsvgPackageModel.resolveFrame(packageData.manifest, frames, frameRef);
+  packageData.materializeFrame = frameRef => materializeFrame(packageData, frameRef);
+  return packageData;
 }
 
-// Previous experimental package reader retained until parent/frame roundtrip has
-// been exercised enough to remove compatibility deliberately.
+// Previous experimental package reader retained until the CW parent/frame format
+// has completed roundtrip dogfooding.
 function validateLegacyManifest(manifest) {
   if (!Array.isArray(manifest.duals) || manifest.duals.length === 0) throw new Error('SSVG manifest requires parents/frames or legacy duals');
   const ids = new Set();
@@ -162,4 +255,5 @@ export async function readSsvgPackage(input) {
 export const SsvgImport = Object.freeze({
   readSsvgPackage,
   validateSemantic,
+  materializeFrame,
 });
