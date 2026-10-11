@@ -214,10 +214,11 @@ export class SsvgEditor {
       if (!projection || !definition) return;
 
       const child = SsvgModel.addItem(this.document, {
+        ...(definition.defaults ?? {}),
         projection_ref: projection.id,
         parent_ref: parent.id,
         item_type: childType,
-        label: childType,
+        label: definition.defaults?.label ?? childType,
         anchors: definition.anchors,
         x: parent.x,
         y: parent.y,
@@ -389,10 +390,11 @@ export class SsvgEditor {
     const layout = this.childLayout(parent);
     const [dx, dy] = layout?.mode === 'ordered' ? [0, 0] : sideOffset(parent, side);
     const child = SsvgModel.addItem(this.document, {
+      ...(definition.defaults ?? {}),
       projection_ref: projection.id,
       parent_ref: parent.id,
       item_type: childType,
-      label: childType,
+      label: definition.defaults?.label ?? childType,
       anchors: definition.anchors,
       x: parent.x + dx,
       y: parent.y + dy,
@@ -421,10 +423,11 @@ export class SsvgEditor {
     if (!projection || !definition) return null;
 
     const child = SsvgModel.addItem(this.document, {
+      ...(definition.defaults ?? {}),
       projection_ref: projection.id,
       parent_ref: parent.id,
       item_type: childType,
-      label: childType,
+      label: definition.defaults?.label ?? childType,
       anchors: definition.anchors,
       x,
       y,
