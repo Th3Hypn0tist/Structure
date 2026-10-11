@@ -13,7 +13,7 @@ def source(path: str) -> str:
 
 class JsModuleCoreTests(unittest.TestCase):
     def test_bootstrap_imports_explicit_core_modules(self):
-        bootstrap = source("bootstrap.js")
+        bootstrap = source("bootstrap3d.js")
         runtime = source("structure_runtime.js")
         self.assertIn("import { WorkspaceRead } from './core/workspace.js';", runtime)
         self.assertIn("import { AppState } from './core/app_state.js';", runtime)
