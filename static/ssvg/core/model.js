@@ -6,6 +6,7 @@
 const KINDS = Object.freeze(['frame', 'group', 'box', 'item', 'link']);
 const CONTAINMENT_KINDS = Object.freeze(['frame', 'group', 'box', 'item']);
 const ENDPOINT_KINDS = Object.freeze(['box', 'item']);
+const CROSS_PARENT_LINK_TYPES = Object.freeze(['parent', 'dependency', 'relation', 'reference', 'bind']);
 const SIDES = Object.freeze(['top', 'right', 'bottom', 'left']);
 let sequence = 0;
 
@@ -482,6 +483,7 @@ function reindexSingleColumnTable(document, tableRef) {
 
 export const SsvgModel = Object.freeze({
   KINDS,
+  CROSS_PARENT_LINK_TYPES,
   collectionName,
   createDocument,
   index,
