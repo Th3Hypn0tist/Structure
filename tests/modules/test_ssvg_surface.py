@@ -135,6 +135,12 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("nextLineNumber", commands)
         self.assertIn("add: ['event', 'milestone']", timeline)
 
+    def test_selected_flowchart_nodes_keep_their_semantic_shape(self):
+        editor = source("ssvg/editor.js")
+        self.assertIn("group.append(itemShape('ssvg-selection-outline'))", editor)
+        self.assertIn("record.item_type === 'decision'", editor)
+        self.assertIn("record.item_type === 'terminal'", editor)
+
     def test_selection_outline_never_inherits_item_fill(self):
         css = source("ssvg/editor.css")
         self.assertIn(".ssvg-item>.ssvg-selection-outline,.ssvg-box>.ssvg-selection-outline{fill:none", css)
