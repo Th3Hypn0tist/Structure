@@ -2,6 +2,7 @@ import { SsvgModel } from './core/model.js';
 import { SsvgAnchors } from './core/anchors.js';
 import { BoxLayout } from './core/box_layout.js';
 import { HierarchyLayout } from './core/hierarchy_layout.js';
+import { AutoAlignLayout } from './core/auto_align_layout.js';
 import { SemanticCommands } from './core/semantic_commands.js';
 import { ProjectionRegistry } from './projections/index.js';
 import { DensityAdaptiveTargeting } from '../webgui/density_adaptive_targeting.js';
@@ -47,6 +48,7 @@ export class SsvgEditor {
     this.view = { x: 0, y: 0, zoom: 1 };
     this.projectionSequence = 0;
     this.palette = null;
+    this.autoAlignEnabled = true;
     this.buildUi();
     this.render();
   }
@@ -61,7 +63,9 @@ export class SsvgEditor {
     const spacer = document.createElement('span');
     spacer.className = 'spacer';
     this.toolbar.append(spacer);
+    this.autoAlignButton = button('Auto align: ON', () => this.toggleAutoAlign());
     this.toolbar.append(
+      this.autoAlignButton,
       button('Export', () => this.exportSsvg()),
       button('Duplicate', () => this.duplicateSelected()),
       button('Delete', () => this.deleteSelected()),
@@ -82,6 +86,46 @@ export class SsvgEditor {
     this.root.replaceChildren(this.canvas, this.toolbar, this.status);
     this.bindCanvas();
     this.setStatus('Double-click empty canvas to create a projection');
+  }
+
+  projectionAutoAlignEnabled(projection) {
+    const grammar = ProjectionRegistry.get(projection.type);
+    if (!grammar.auto_align) return false;
+    return projection.auto_align_enabled !== false;
+  }
+
+  updateAutoAlignButton() {
+    if (!this.autoAlignButton) return;
+    this.autoAlignButton.textContent = `Auto align: ${this.autoAlignEnabled ? 'ON' : 'OFF'}`;
+    this.autoAlignButton.setAttribute('aria-pressed', String(this.autoAlignEnabled));
+  }
+
+  snapshotAutoAlignedGeometry() {
+    for (const projection of this.document.projections) {
+      const grammar = ProjectionRegistry.get(projection.type);
+      if (!grammar.auto_align) continue;
+      for (const item of this.document.items.filter(candidate => candidate.projection_ref === projection.id)) {
+        const rect = this.geometry.get(item.id);
+        if (!rect) continue;
+        item.x = rect.x;
+        item.y = rect.y;
+      }
+    }
+  }
+
+  toggleAutoAlign() {
+    if (this.autoAlignEnabled) {
+      this.computeGeometry();
+      this.snapshotAutoAlignedGeometry();
+    }
+    this.autoAlignEnabled = !this.autoAlignEnabled;
+    for (const projection of this.document.projections) {
+      const grammar = ProjectionRegistry.get(projection.type);
+      if (grammar.auto_align) projection.auto_align_enabled = this.autoAlignEnabled;
+    }
+    this.updateAutoAlignButton();
+    this.render();
+    this.setStatus(`auto align ${this.autoAlignEnabled ? 'enabled' : 'disabled'}`);
   }
 
   setStatus(text) {
@@ -129,6 +173,7 @@ export class SsvgEditor {
       frame_ref: frame.id,
       group_ref: group.id,
       origin: [origin?.x ?? 0, origin?.y ?? 0],
+      auto_align_enabled: descriptor.auto_align ? this.autoAlignEnabled : false,
     };
     this.document.projections.push(projection);
     const rootRef = descriptor.seed(this.document, projection);
@@ -243,7 +288,9 @@ export class SsvgEditor {
         for (const [ref, rect] of BoxLayout.layoutProjection(this.document, projection)) geometry.set(ref, rect);
       }
 
-      if (grammar.semantic_model === 'label_text_parent_child_hierarchy') {
+      if (grammar.auto_align && this.projectionAutoAlignEnabled(projection)) {
+        for (const [ref, rect] of AutoAlignLayout.layoutProjection(this.document, projection, grammar)) geometry.set(ref, rect);
+      } else if (grammar.semantic_model === 'label_text_parent_child_hierarchy' && !grammar.auto_align) {
         for (const [ref, rect] of HierarchyLayout.layoutProjection(this.document, projection)) geometry.set(ref, rect);
       }
 
@@ -579,7 +626,7 @@ export class SsvgEditor {
     this.render();
   }
 
-  createFlowchartNodeAt(source, childType, x, y, linkType) {
+  createFlowchartNodeAt(source, childType, x, y, linkType, layoutSide = 'right') {
     const projection = this.projectionFor(source);
     const grammar = this.grammarFor(source);
     const definition = grammar?.item_types?.[childType];
@@ -592,6 +639,7 @@ export class SsvgEditor {
       item_type: childType,
       label: definition.defaults?.label ?? childType,
       anchors: definition.anchors,
+      layout_side: layoutSide,
       x,
       y,
     });
@@ -673,7 +721,7 @@ export class SsvgEditor {
 
       const create = childType => {
         if (rule.hierarchy === true) {
-          const child = SemanticCommands.addHierarchyChild(this.document, this.grammarFor(source), source, childType);
+          const child = SemanticCommands.addHierarchyChild(this.document, this.grammarFor(source), source, childType, drag.source_side);
           this.selected = new Set([child.id]);
           this.setStatus('child added');
         } else {
@@ -683,6 +731,7 @@ export class SsvgEditor {
             drag.pointer.x,
             drag.pointer.y,
             rule.link_type ?? 'relation',
+            drag.source_side,
           );
           this.setStatus(`added ${childType}`);
         }
@@ -1081,9 +1130,27 @@ export class SsvgEditor {
       event.stopPropagation();
 
       if (this.reorderOnlyParent(record)) return;
-      if (this.isHierarchyItem(record)) return;
 
       const point = this.clientToWorld(event.clientX, event.clientY);
+      const projection = this.projectionFor(record);
+      const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
+      if (record.kind === 'item' && projection && grammar?.auto_align && this.projectionAutoAlignEnabled(projection)) {
+        this.drag = {
+          mode: 'projection',
+          ref: record.id,
+          projection_ref: projection.id,
+          dx: point.x - rect.x,
+          dy: point.y - rect.y,
+          start_client_x: event.clientX,
+          start_client_y: event.clientY,
+          started: false,
+        };
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        return;
+      }
+
+      if (this.isHierarchyItem(record)) return;
+
       if (record.kind === 'box') {
         const projection = this.projectionFor(record);
         if (!projection || record.parent_ref !== projection.group_ref) return;
