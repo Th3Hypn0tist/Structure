@@ -76,7 +76,9 @@
               ],
               "link_membership": false,
               "move_semantics": "moving FRAME, GROUP or ITEM moves its complete derived containment subtree by the same delta",
-              "geometry_implies_structure": false
+              "geometry_implies_structure": false,
+              "ordered_child_rule": "When projection grammar declares ordered child_layout, child ITEM geometry is parent-controlled and user movement is REORDER only.",
+              "link_render_layer": "LINK geometry renders above ITEM geometry."
             },
             "properties": {}
           }
@@ -197,6 +199,14 @@
       {
         "id": "SSVG_DENSITY_TARGETING",
         "rule": "Anchor drag hover/snap MUST acquire targets using the generic Density-Adaptive Targeting primitive after grammar-valid candidates have been filtered."
+      },
+      {
+        "id": "SSVG_ORDERED_CHILD_CONTAINMENT",
+        "rule": "An ITEM inside an ordered parent layout MUST remain inside the parent-controlled layout; its positional edit is sibling REORDER, not free geometric MOVE."
+      },
+      {
+        "id": "SSVG_LINK_TOP_LAYER",
+        "rule": "LINK geometry MUST render above ITEM geometry so relation paths are not visually occluded by elements."
       }
     ]
   },
