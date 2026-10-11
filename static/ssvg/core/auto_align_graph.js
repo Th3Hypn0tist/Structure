@@ -1,8 +1,9 @@
-// Shared side-aware auto-align topology helpers.
+// Shared side-aware FloatingGraph topology helpers.
 //
-// Mindmap and Flowchart intentionally use the same projection mechanics.
-// output_anchor is projection-only state: it selects the auto-align side group.
-// It MUST NOT change CW semantics, containment, or Link topology.
+// Mindmap and Flowchart intentionally use the same graph mechanics.
+// Semantic topology is always explicit LINK data selected by
+// grammar.graph.topology_link_type. parent_ref remains SSVG containment only.
+// output_anchor is projection-only state and never changes semantic topology.
 
 const SIDES = Object.freeze(['left', 'right', 'top', 'bottom']);
 
@@ -14,28 +15,29 @@ function projectionItems(document, projection) {
   return document.items.filter(item => item.projection_ref === projection.id);
 }
 
+function topologyLinkType(grammar) {
+  return grammar?.graph?.topology_link_type ?? grammar?.graph?.link_type ?? null;
+}
+
+function topologyLinks(document, projection, grammar) {
+  const linkType = topologyLinkType(grammar);
+  if (!linkType) return [];
+  return document.links
+    .filter(link => link.projection_ref === projection.id && link.link_type === linkType)
+    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+}
+
 function parentMap(document, projection, grammar, items = projectionItems(document, projection)) {
   const byId = new Map(items.map(item => [item.id, item]));
   const result = new Map();
 
-  if (grammar.auto_align?.parent_source === 'parent_ref') {
-    for (const item of items) {
-      if (byId.has(item.parent_ref)) result.set(item.id, item.parent_ref);
-    }
-    return result;
+  // Auto-align needs one visual parent for placement. For graph nodes with
+  // several incoming topology Links, the first stable Link id is the layout
+  // parent only; all Links remain semantic and are still rendered/traversable.
+  for (const link of topologyLinks(document, projection, grammar)) {
+    if (!byId.has(link.source_ref) || !byId.has(link.target_ref)) continue;
+    if (!result.has(link.target_ref)) result.set(link.target_ref, link.source_ref);
   }
-
-  if (grammar.auto_align?.parent_source === 'flow_link') {
-    const links = document.links
-      .filter(link => link.projection_ref === projection.id && link.link_type === 'flow')
-      .sort((a, b) => String(a.id).localeCompare(String(b.id)));
-
-    for (const link of links) {
-      if (!byId.has(link.source_ref) || !byId.has(link.target_ref)) continue;
-      if (!result.has(link.target_ref)) result.set(link.target_ref, link.source_ref);
-    }
-  }
-
   return result;
 }
 
@@ -57,6 +59,8 @@ export const AutoAlignGraph = Object.freeze({
   SIDES,
   normalizeOutputAnchor,
   projectionItems,
+  topologyLinkType,
+  topologyLinks,
   parentMap,
   childrenByParent,
 });
