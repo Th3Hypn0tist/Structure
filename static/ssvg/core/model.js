@@ -453,15 +453,23 @@ function reindexSingleColumnTable(document, tableRef) {
   remapReferences(document, refMap);
 
   const nextRows = directBoxes(document, tableRef, 'row');
+  const column = directBoxes(document, tableRef, 'column')[0] ?? null;
   nextRows.forEach((row, position) => {
     row.order = position;
     const field = directBoxes(document, row.id, 'field')[0];
     if (field) {
       field.order = 0;
       field.row_ref = row.id;
-      field.col_ref = colRef(tableRef, 0);
+      field.col_ref = column?.id ?? colRef(tableRef, 0);
     }
   });
+
+  if (column) {
+    column.order = 0;
+    column.member_refs = nextRows
+      .map(row => directBoxes(document, row.id, 'field')[0]?.id)
+      .filter(Boolean);
+  }
 
   index(document);
   return refMap;
