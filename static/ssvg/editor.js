@@ -1561,6 +1561,54 @@ export class SsvgEditor {
     return svg('path', { class: 'ssvg-link ssvg-link-preview', d: this.linkPath(source, target) });
   }
 
+  renderProjectionLabel(projection, bounds) {
+    const root = projection.root_ref ? this.index().get(projection.root_ref)?.record ?? null : null;
+    const grammar = ProjectionRegistry.get(projection.type);
+    const label = svg('text', {
+      class: 'ssvg-projection-label',
+      x: bounds.x + 8,
+      y: bounds.y - 8,
+      'data-projection-label': projection.id,
+      'data-node-ref': root?.id ?? '',
+      tabindex: '0',
+    });
+    label.textContent = root?.label || grammar.label || projection.type;
+
+    label.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const point = this.clientToWorld(event.clientX, event.clientY);
+      this.drag = {
+        mode: 'projection',
+        ref: root?.id ?? projection.id,
+        projection_ref: projection.id,
+        start_origin_x: projection.origin?.[0] ?? 0,
+        start_origin_y: projection.origin?.[1] ?? 0,
+        start_world_x: point.x,
+        start_world_y: point.y,
+        start_client_x: event.clientX,
+        start_client_y: event.clientY,
+        started: false,
+      };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    });
+
+    label.addEventListener('dblclick', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!root) {
+        this.setStatus('projection label has no explicit root node');
+        return;
+      }
+      this.selected = new Set([root.id]);
+      this.refreshSelectionVisual();
+      this.editSelected();
+    });
+
+    return label;
+  }
+
   render() {
     this.computeGeometry();
     this.world.setAttribute('transform', `translate(${this.view.x} ${this.view.y}) scale(${this.view.zoom})`);
@@ -1570,16 +1618,19 @@ export class SsvgEditor {
     for (const projection of this.document.projections) {
       if (!visibleProjectionRefs.has(projection.id)) continue;
       const bounds = this.projectionBounds(projection.id);
-      if (bounds.w) this.world.append(svg('rect', {
-        class: `ssvg-frame${this.parentSelection.has(projection.id) ? ' ssvg-parent-selected' : ''}`,
-        x: bounds.x,
-        y: bounds.y,
-        width: bounds.w,
-        height: bounds.h,
-        rx: 12,
-        ry: 12,
-        'data-projection-ref': projection.id,
-      }));
+      if (bounds.w) {
+        this.world.append(svg('rect', {
+          class: `ssvg-frame${this.parentSelection.has(projection.id) ? ' ssvg-parent-selected' : ''}`,
+          x: bounds.x,
+          y: bounds.y,
+          width: bounds.w,
+          height: bounds.h,
+          rx: 12,
+          ry: 12,
+          'data-projection-ref': projection.id,
+        }));
+        this.world.append(this.renderProjectionLabel(projection, bounds));
+      }
     }
 
     const recordMap = new Map([
