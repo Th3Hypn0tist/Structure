@@ -38,58 +38,71 @@ function reparentHierarchyTarget(document, source, target) {
   return SsvgModel.reparentItem(document, source.id, target.id);
 }
 
-function addGraphChild(document, grammar, source, childType, linkType, outputAnchor = 'right', position = {}) {
-  const definition = grammar?.item_types?.[childType];
-  if (!definition) throw new Error(`item type not defined by grammar: ${childType}`);
-
-  const projection = document.projections.find(candidate => candidate.id === source.projection_ref);
-  if (!projection) throw new Error(`projection not found for graph source: ${source.id}`);
-
-  const structuralParentRef = linkType === 'parent' ? source.id : projection.group_ref;
-  const child = SsvgModel.addItem(document, {
-    ...(definition.defaults ?? {}),
-    projection_ref: source.projection_ref,
-    parent_ref: structuralParentRef,
-    item_type: childType,
-    label: definition.defaults?.label ?? childType,
-    anchors: definition.anchors,
-    output_anchor: outputAnchor,
-    x: Number(position.x ?? 0),
-    y: Number(position.y ?? 0),
-  });
-
-  if (linkType !== 'parent') {
-    SsvgModel.addLink(document, {
-      projection_ref: source.projection_ref,
-      source_ref: source.id,
-      target_ref: child.id,
-      link_type: linkType,
-    });
-  }
-
-  return child;
+function graphLinkType(grammar) {
+  const linkType = grammar?.graph?.topology_link_type ?? grammar?.graph?.link_type ?? null;
+  if (!linkType) throw new Error('FloatingGraph grammar requires graph.topology_link_type');
+  return linkType;
 }
 
-function connectGraphNodes(document, source, target, linkType, outputAnchor = 'right') {
-  if (source.id === target.id) return null;
-
-  if (linkType === 'parent') {
-    if (target.parent_ref === source.id) {
-      target.output_anchor = outputAnchor;
-      return target;
-    }
-    const moved = SsvgModel.reparentItem(document, target.id, source.id);
-    moved.output_anchor = outputAnchor;
-    return moved;
-  }
-
-  const duplicate = document.links.find(link =>
-    link.projection_ref === source.projection_ref
-    && link.source_ref === source.id
-    && link.target_ref === target.id
+function graphLinks(document, projectionRef, linkType) {
+  return document.links.filter(link =>
+    link.projection_ref === projectionRef
     && link.link_type === linkType
   );
-  target.output_anchor = outputAnchor;
+}
+
+function graphHasPath(document, projectionRef, linkType, sourceRef, targetRef) {
+  if (sourceRef === targetRef) return true;
+  const outgoing = new Map();
+  for (const link of graphLinks(document, projectionRef, linkType)) {
+    if (!outgoing.has(link.source_ref)) outgoing.set(link.source_ref, []);
+    outgoing.get(link.source_ref).push(link.target_ref);
+  }
+
+  const seen = new Set([sourceRef]);
+  const queue = [...(outgoing.get(sourceRef) ?? [])];
+  while (queue.length) {
+    const ref = queue.shift();
+    if (ref === targetRef) return true;
+    if (seen.has(ref)) continue;
+    seen.add(ref);
+    queue.push(...(outgoing.get(ref) ?? []));
+  }
+  return false;
+}
+
+function canConnectGraphNodes(document, grammar, source, target) {
+  if (!source || !target || source.id === target.id) return false;
+  if (source.projection_ref !== target.projection_ref) return false;
+  const linkType = graphLinkType(grammar);
+  if (grammar?.graph?.acyclic === true && graphHasPath(document, source.projection_ref, linkType, target.id, source.id)) {
+    return false;
+  }
+  return true;
+}
+
+function exactGraphLink(document, projectionRef, sourceRef, targetRef, linkType, excludeRef = null) {
+  return document.links.find(link =>
+    link.id !== excludeRef
+    && link.projection_ref === projectionRef
+    && link.source_ref === sourceRef
+    && link.target_ref === targetRef
+    && link.link_type === linkType
+  ) ?? null;
+}
+
+function addGraphLink(document, grammar, source, target) {
+  if (!canConnectGraphNodes(document, grammar, source, target)) {
+    throw new Error('invalid FloatingGraph connection');
+  }
+  const linkType = graphLinkType(grammar);
+  const duplicate = exactGraphLink(
+    document,
+    source.projection_ref,
+    source.id,
+    target.id,
+    linkType,
+  );
   if (duplicate) return duplicate;
 
   return SsvgModel.addLink(document, {
@@ -98,6 +111,71 @@ function connectGraphNodes(document, source, target, linkType, outputAnchor = 'r
     target_ref: target.id,
     link_type: linkType,
   });
+}
+
+function addGraphChild(document, grammar, source, childType, outputAnchor = 'right', position = {}) {
+  const definition = grammar?.item_types?.[childType];
+  if (!definition) throw new Error(`item type not defined by grammar: ${childType}`);
+
+  const projection = document.projections.find(candidate => candidate.id === source.projection_ref);
+  if (!projection) throw new Error(`projection not found for graph source: ${source.id}`);
+
+  // FloatingGraph semantic topology is always an explicit LINK. parent_ref is
+  // only SSVG primitive containment, so every graph node remains under GROUP.
+  const child = SsvgModel.addItem(document, {
+    ...(definition.defaults ?? {}),
+    projection_ref: source.projection_ref,
+    parent_ref: projection.group_ref,
+    item_type: childType,
+    label: definition.defaults?.label ?? childType,
+    anchors: definition.anchors,
+    output_anchor: outputAnchor,
+    x: Number(position.x ?? 0),
+    y: Number(position.y ?? 0),
+  });
+
+  addGraphLink(document, grammar, source, child);
+  return child;
+}
+
+function connectGraphNodes(document, grammar, source, target, outputAnchor = 'right') {
+  if (!canConnectGraphNodes(document, grammar, source, target)) return null;
+  target.output_anchor = outputAnchor;
+  return addGraphLink(document, grammar, source, target);
+}
+
+function rewireGraphLink(document, grammar, linkRef, {
+  source_ref = null,
+  target_ref = null,
+  output_anchor = null,
+} = {}) {
+  const link = document.links.find(candidate => candidate.id === linkRef);
+  if (!link) throw new Error(`FloatingGraph LINK not found: ${linkRef}`);
+
+  const linkType = graphLinkType(grammar);
+  if (link.link_type !== linkType) throw new Error('rewire target is not the active FloatingGraph topology LINK');
+
+  const map = SsvgModel.index(document);
+  const source = map.get(source_ref ?? link.source_ref)?.record ?? null;
+  const target = map.get(target_ref ?? link.target_ref)?.record ?? null;
+  if (!canConnectGraphNodes(document, grammar, source, target)) {
+    throw new Error('invalid FloatingGraph rewire');
+  }
+
+  const duplicate = exactGraphLink(
+    document,
+    link.projection_ref,
+    source.id,
+    target.id,
+    linkType,
+    link.id,
+  );
+  if (duplicate) return duplicate;
+
+  link.source_ref = source.id;
+  link.target_ref = target.id;
+  if (output_anchor != null) target.output_anchor = output_anchor;
+  return link;
 }
 
 function addMatrixCell(document, grammar, matrix, row, column) {
@@ -233,8 +311,13 @@ function setBoxStrokeAll(document, boxRef, value) {
 export const SemanticCommands = Object.freeze({
   addHierarchyChild,
   reparentHierarchyTarget,
+  graphLinkType,
+  graphLinks,
+  graphHasPath,
+  canConnectGraphNodes,
   addGraphChild,
   connectGraphNodes,
+  rewireGraphLink,
   setHierarchyLinkType,
   addMatrixRow,
   addMatrixColumn,
