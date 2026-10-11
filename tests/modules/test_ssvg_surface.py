@@ -27,6 +27,12 @@ class SsvgSurfaceTests(unittest.TestCase):
             self.assertIn(f"function {name}", model)
         self.assertIn("Containment has one source of truth: parent_ref", model)
 
+    def test_box_collection_uses_correct_plural_name(self):
+        model = source("ssvg/core/model.js")
+        self.assertIn("kind === 'box' ? 'boxes'", model)
+        self.assertIn("document[collectionName(kind)]", model)
+        self.assertNotIn("document[`${kind}s`]", model)
+
     def test_box_stroke_has_enabled_and_color_per_side(self):
         model = source("ssvg/core/model.js")
         self.assertIn("enabled: value?.enabled === true", model)
