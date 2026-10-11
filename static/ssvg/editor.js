@@ -104,7 +104,6 @@ export class SsvgEditor {
     const origin = projectionOffset(this.document.projections.length);
     const frame = SsvgModel.addFrame(this.document, { id: `${id}_frame`, split: null, gap: 12, padding: 20 });
     const group = SsvgModel.addGroup(this.document, { id: `${id}_group`, parent_ref: frame.id, label: descriptor.label });
-    frame.children.push(group.id);
     const projection = { id, type, frame_ref: frame.id, group_ref: group.id, origin };
     this.document.projections.push(projection);
     const rootRef = descriptor.seed(this.document, projection);
