@@ -10,7 +10,6 @@ const EXPORT_STYLE = `
   .ssvg-item[data-type="row"] rect{fill:#121b28}
   .ssvg-item[data-type="cell"] rect,.ssvg-item[data-type="field"] rect{fill:#172233}
   .ssvg-label{fill:#eaf0f7;font:13px system-ui,sans-serif;text-anchor:middle;dominant-baseline:middle}
-  .ssvg-type{fill:#71839b;font:9px system-ui,sans-serif;text-anchor:middle;text-transform:uppercase}
 `;
 
 function contentBounds(document, padding = 48) {
