@@ -38,6 +38,68 @@ function reparentHierarchyTarget(document, source, target) {
   return SsvgModel.reparentItem(document, source.id, target.id);
 }
 
+function addGraphChild(document, grammar, source, childType, linkType, outputAnchor = 'right', position = {}) {
+  const definition = grammar?.item_types?.[childType];
+  if (!definition) throw new Error(`item type not defined by grammar: ${childType}`);
+
+  const projection = document.projections.find(candidate => candidate.id === source.projection_ref);
+  if (!projection) throw new Error(`projection not found for graph source: ${source.id}`);
+
+  const structuralParentRef = linkType === 'parent' ? source.id : projection.group_ref;
+  const child = SsvgModel.addItem(document, {
+    ...(definition.defaults ?? {}),
+    projection_ref: source.projection_ref,
+    parent_ref: structuralParentRef,
+    item_type: childType,
+    label: definition.defaults?.label ?? childType,
+    anchors: definition.anchors,
+    output_anchor: outputAnchor,
+    x: Number(position.x ?? 0),
+    y: Number(position.y ?? 0),
+  });
+
+  if (linkType !== 'parent') {
+    SsvgModel.addLink(document, {
+      projection_ref: source.projection_ref,
+      source_ref: source.id,
+      target_ref: child.id,
+      link_type: linkType,
+    });
+  }
+
+  return child;
+}
+
+function connectGraphNodes(document, source, target, linkType, outputAnchor = 'right') {
+  if (source.id === target.id) return null;
+
+  if (linkType === 'parent') {
+    if (target.parent_ref === source.id) {
+      target.output_anchor = outputAnchor;
+      return target;
+    }
+    const moved = SsvgModel.reparentItem(document, target.id, source.id);
+    moved.output_anchor = outputAnchor;
+    return moved;
+  }
+
+  const duplicate = document.links.find(link =>
+    link.projection_ref === source.projection_ref
+    && link.source_ref === source.id
+    && link.target_ref === target.id
+    && link.link_type === linkType
+  );
+  target.output_anchor = outputAnchor;
+  if (duplicate) return duplicate;
+
+  return SsvgModel.addLink(document, {
+    projection_ref: source.projection_ref,
+    source_ref: source.id,
+    target_ref: target.id,
+    link_type: linkType,
+  });
+}
+
 function addMatrixCell(document, grammar, matrix, row, column) {
   return SsvgModel.addBox(document, {
     ...boxDefaults(grammar, 'cell'),
@@ -171,6 +233,8 @@ function setBoxStrokeAll(document, boxRef, value) {
 export const SemanticCommands = Object.freeze({
   addHierarchyChild,
   reparentHierarchyTarget,
+  addGraphChild,
+  connectGraphNodes,
   setHierarchyLinkType,
   addMatrixRow,
   addMatrixColumn,
