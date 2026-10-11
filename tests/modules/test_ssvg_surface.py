@@ -162,6 +162,19 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom: { add: ['field']", relations)
         self.assertIn("add: ['event', 'milestone']", timeline)
 
+    def test_container_headers_edit_and_plus_controls_add_children(self):
+        editor = source("ssvg/editor.js")
+        matrix = source("ssvg/projections/matrix.js")
+        relations = source("ssvg/projections/relational_schema.js")
+        timeline = source("ssvg/projections/timeline.js")
+        self.assertIn("label_position: 'header'", matrix)
+        self.assertIn("add_control: { position: 'bottom-right', add: ['row']", matrix)
+        self.assertIn("add_control: { position: 'bottom-right', add: ['field']", relations)
+        self.assertIn("add_control: { position: 'bottom-right', add: ['event', 'milestone']", timeline)
+        self.assertIn("class: 'ssvg-add-control'", editor)
+        self.assertIn("this.createChildFromControl(item, addControl", editor)
+        self.assertIn("definition?.label_position === 'header'", editor)
+
     def test_projection_six_requires_registry_only(self):
         registry = source("ssvg/core/projection_registry.js")
         editor = source("ssvg/editor.js")
