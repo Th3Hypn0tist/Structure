@@ -151,26 +151,43 @@ function defaultFrameFromDocument(document, frameId = 'frame:main') {
       },
     });
   }
+  return frame;
+}
 
-  const instanceByParent = new Map(frame.instances.map(instance => [instance.parent_ref, instance.instance_ref]));
+function defaultAllViewFromDocument(document) {
+  const allView = SsvgPackageModel.createAllView();
+  for (const projection of document.projections ?? []) {
+    SsvgPackageModel.setAllPlacement(allView, projection.id, {
+      x: Number(projection.origin?.[0] ?? 0),
+      y: Number(projection.origin?.[1] ?? 0),
+      scale: 1,
+    });
+  }
+  return allView;
+}
+
+function buildOutgoingLinkSidecars(document) {
+  const sidecars = new Map();
+  for (const projection of document.projections ?? []) {
+    sidecars.set(projection.id, SsvgPackageModel.createParentLinks({ parent_ref: projection.id }));
+  }
+
   for (const link of document.links ?? []) {
-    if (link.projection_ref != null) continue;
+    if (link.projection_ref != null) continue; // internal Parent links live in Semantic SVG
     const sourceParent = owningProjectionRef(document, link.source_ref);
     const targetParent = owningProjectionRef(document, link.target_ref);
-    if (!sourceParent || !targetParent) continue;
-    const sourceInstance = instanceByParent.get(sourceParent);
-    const targetInstance = instanceByParent.get(targetParent);
-    if (!sourceInstance || !targetInstance) continue;
+    if (!sourceParent || !targetParent || sourceParent === targetParent) continue;
 
-    SsvgPackageModel.addFrameLink(frame, {
+    const sidecar = sidecars.get(sourceParent);
+    SsvgPackageModel.addOutgoingLink(sidecar, {
       id: link.id,
-      source: { instance_ref: sourceInstance, ref: link.source_ref },
-      target: { instance_ref: targetInstance, ref: link.target_ref },
-      link_type: link.link_type ?? 'relation',
+      source_ref: link.source_ref,
+      target_ref: link.target_ref,
+      link_type_ref: link.link_type ?? 'relation',
       label: link.label ?? '',
     });
   }
-  return frame;
+  return sidecars;
 }
 
 export function buildCwSsvgPackage({
@@ -184,6 +201,7 @@ export function buildCwSsvgPackage({
   const pkg = SsvgPackageModel.createPackage({ default_frame_ref: frameId });
   const entries = [];
   const parents = new Map();
+  const linkSidecars = buildOutgoingLinkSidecars(document);
 
   for (const projection of document.projections ?? []) {
     const descriptor = SsvgPackageModel.addParent(pkg, {
@@ -192,33 +210,44 @@ export function buildCwSsvgPackage({
       projection_type: projection.type,
     });
     const built = serializeParentSvg(world, document, geometry, projection);
+    const sidecar = linkSidecars.get(projection.id);
+
     entries.push({ name: descriptor.svg, data: built.svg });
-    parents.set(projection.id, built);
+    entries.push({ name: descriptor.links, data: JSON.stringify(sidecar, null, 2) + '\n' });
+    parents.set(projection.id, { ...built, links: sidecar });
   }
 
   const frameDescriptor = SsvgPackageModel.addFrame(pkg, { id: frameId, label: frameLabel });
   const frame = defaultFrameFromDocument(document, frameId);
   frame.label = frameLabel;
 
+  const allView = defaultAllViewFromDocument(document);
+
   entries.push({ name: frameDescriptor.file, data: JSON.stringify(frame, null, 2) + '\n' });
+  entries.push({ name: pkg.all_view.file, data: JSON.stringify(allView, null, 2) + '\n' });
   entries.unshift({ name: 'ssvg.json', data: JSON.stringify(pkg, null, 2) + '\n' });
 
   return {
     manifest: pkg,
     frame,
+    allView,
     parents,
     bytes: createStoreZip(entries),
   };
 }
 
-export function buildWorkspacePackage({ manifest, parents, frames }) {
+export function buildWorkspacePackage({ manifest, parents, frames, allView }) {
   SsvgPackageModel.validatePackageIndex(manifest);
+  SsvgPackageModel.validateAllView(allView, manifest);
   const entries = [{ name: 'ssvg.json', data: JSON.stringify(manifest, null, 2) + '\n' }];
 
   for (const descriptor of manifest.parents) {
     const unit = parents.get(descriptor.id);
     if (!unit?.svg) throw new Error(`parent ${descriptor.id} has no serialized SVG`);
+    if (!unit?.links) throw new Error(`parent ${descriptor.id} has no outgoing Link sidecar`);
+    SsvgPackageModel.validateParentLinks(unit.links, descriptor);
     entries.push({ name: descriptor.svg, data: unit.svg });
+    entries.push({ name: descriptor.links, data: JSON.stringify(unit.links, null, 2) + '\n' });
   }
 
   for (const descriptor of manifest.frames) {
@@ -228,6 +257,7 @@ export function buildWorkspacePackage({ manifest, parents, frames }) {
     entries.push({ name: descriptor.file, data: JSON.stringify(frame, null, 2) + '\n' });
   }
 
+  entries.push({ name: manifest.all_view.file, data: JSON.stringify(allView, null, 2) + '\n' });
   return { bytes: createStoreZip(entries), manifest };
 }
 
@@ -253,8 +283,8 @@ export function downloadSsvgPackage({ world, semantic, geometry = {}, filename =
   return built;
 }
 
-export function downloadWorkspacePackage({ manifest, parents, frames, filename = 'structure.ssvg' }) {
-  const built = buildWorkspacePackage({ manifest, parents, frames });
+export function downloadWorkspacePackage({ manifest, parents, frames, allView, filename = 'structure.ssvg' }) {
+  const built = buildWorkspacePackage({ manifest, parents, frames, allView });
   downloadBytes(built.bytes, filename);
   return built;
 }
@@ -267,4 +297,5 @@ export const SsvgExport = Object.freeze({
   downloadSsvgPackage,
   downloadWorkspacePackage,
   defaultFrameFromDocument,
+  defaultAllViewFromDocument,
 });
