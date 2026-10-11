@@ -58,12 +58,18 @@ class SsvgSurfaceTests(unittest.TestCase):
         model = source("ssvg/core/model.js")
         self.assertIn("return translateTree(document, ref, nextX - found.record.x, nextY - found.record.y)", model)
 
-    def test_ordered_children_cannot_free_move_outside_parent(self):
+    def test_table_children_cannot_free_move_outside_parent(self):
         model = source("ssvg/core/model.js")
         editor = source("ssvg/editor.js")
+        matrix = source("ssvg/projections/matrix.js")
+        relations = source("ssvg/projections/relational_schema.js")
+        timeline = source("ssvg/projections/timeline.js")
         self.assertIn("function reorderItem(document, ref, targetIndex)", model)
-        self.assertIn("if (this.orderedParent(item))", editor)
-        self.assertIn("Their only positional edit is REORDER", editor)
+        self.assertIn("layout?.movement === 'reorder_only'", editor)
+        self.assertIn("movement: 'reorder_only'", matrix)
+        self.assertIn("family: 'table'", matrix)
+        self.assertIn("movement: 'reorder_only'", relations)
+        self.assertNotIn("movement: 'reorder_only'", timeline)
         self.assertIn("this.updateReorderDrag(event)", editor)
 
     def test_links_render_above_items(self):
