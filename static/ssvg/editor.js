@@ -7,6 +7,7 @@ import { SemanticCommands } from './core/semantic_commands.js';
 import { ProjectionRegistry } from './projections/index.js';
 import { DensityAdaptiveTargeting } from '../webgui/density_adaptive_targeting.js';
 import { downloadSsvgPackage } from './core/export.js';
+import { SsvgPackageModel } from './core/package_model.js';
 import '../structure_brand.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -49,6 +50,15 @@ export class SsvgEditor {
     this.projectionSequence = 0;
     this.palette = null;
     this.autoAlignEnabled = true;
+
+    // Workspace projection state. Canonical semantics remain in this.document.
+    // All is always available; user Frames are clarity/link-authoring views over
+    // selected existing Parents.
+    this.workspaceManifest = SsvgPackageModel.createPackage();
+    this.workspaceFrames = new Map();
+    this.allView = SsvgPackageModel.createAllView();
+    this.activeViewRef = 'all';
+    this.parentSelection = new Set();
     this.buildUi();
     this.render();
   }
@@ -59,6 +69,11 @@ export class SsvgEditor {
     this.toolbar = document.createElement('div');
     this.toolbar.className = 'ssvg-toolbar';
     this.toolbar.append(document.createElement('structure-brand'));
+
+    this.viewTabs = document.createElement('div');
+    this.viewTabs.className = 'ssvg-view-tabs';
+    this.toolbar.append(this.viewTabs);
+    this.renderViewTabs();
 
     const spacer = document.createElement('span');
     spacer.className = 'spacer';
@@ -74,7 +89,7 @@ export class SsvgEditor {
 
     const hint = document.createElement('span');
     hint.className = 'muted';
-    hint.textContent = 'dblclick canvas: new projection · edit structure, not SVG · drag anchors: structural relation';
+    hint.textContent = 'All: dblclick empty = new Parent · Shift-select 2+ Parents = open/create Frame · Frames: author links';
     this.toolbar.append(hint);
 
     this.canvas = svg('svg', { class: 'ssvg-canvas', tabindex: '0' });
@@ -86,6 +101,157 @@ export class SsvgEditor {
     this.root.replaceChildren(this.canvas, this.toolbar, this.status);
     this.bindCanvas();
     this.setStatus('Double-click empty canvas to create a projection');
+  }
+
+  renderViewTabs() {
+    if (!this.viewTabs) return;
+    this.viewTabs.replaceChildren();
+
+    const appendTab = (ref, label) => {
+      const tab = button(label, () => this.switchView(ref), {
+        'data-view-ref': ref,
+        'aria-pressed': String(this.activeViewRef === ref),
+      });
+      tab.className = `ssvg-view-tab${this.activeViewRef === ref ? ' active' : ''}`;
+      this.viewTabs.append(tab);
+    };
+
+    for (const descriptor of this.workspaceManifest.frames) appendTab(descriptor.id, descriptor.label);
+    appendTab('all', this.workspaceManifest.all_view?.label ?? 'All');
+  }
+
+  activeFrame() {
+    return this.activeViewRef === 'all'
+      ? null
+      : this.workspaceFrames.get(this.activeViewRef) ?? null;
+  }
+
+  visibleProjectionRefs() {
+    if (this.activeViewRef === 'all') {
+      return new Set(this.document.projections.map(projection => projection.id));
+    }
+    const frame = this.activeFrame();
+    return new Set(
+      (frame?.instances ?? [])
+        .filter(instance => instance.visible !== false)
+        .map(instance => instance.parent_ref),
+    );
+  }
+
+  isProjectionVisible(projectionRef) {
+    return this.visibleProjectionRefs().has(projectionRef);
+  }
+
+  persistActiveViewPlacements() {
+    if (this.activeViewRef === 'all') {
+      for (const projection of this.document.projections) {
+        SsvgPackageModel.setAllPlacement(this.allView, projection.id, {
+          x: Number(projection.origin?.[0] ?? 0),
+          y: Number(projection.origin?.[1] ?? 0),
+          scale: 1,
+        });
+      }
+      return;
+    }
+
+    const frame = this.activeFrame();
+    if (!frame) return;
+    const projectionMap = new Map(this.document.projections.map(projection => [projection.id, projection]));
+    for (const instance of frame.instances) {
+      const projection = projectionMap.get(instance.parent_ref);
+      if (!projection) continue;
+      instance.placement = {
+        x: Number(projection.origin?.[0] ?? 0),
+        y: Number(projection.origin?.[1] ?? 0),
+        scale: Number(instance.placement?.scale ?? 1),
+      };
+    }
+  }
+
+  applyViewPlacements(viewRef) {
+    const projectionMap = new Map(this.document.projections.map(projection => [projection.id, projection]));
+
+    if (viewRef === 'all') {
+      for (const [parentRef, projection] of projectionMap) {
+        const placement = this.allView.placements?.[parentRef];
+        if (!placement) continue;
+        projection.origin = [Number(placement.x ?? 0), Number(placement.y ?? 0)];
+      }
+      return;
+    }
+
+    const frame = this.workspaceFrames.get(viewRef);
+    for (const instance of frame?.instances ?? []) {
+      const projection = projectionMap.get(instance.parent_ref);
+      if (!projection) continue;
+      projection.origin = [
+        Number(instance.placement?.x ?? 0),
+        Number(instance.placement?.y ?? 0),
+      ];
+    }
+  }
+
+  switchView(viewRef) {
+    if (viewRef !== 'all' && !this.workspaceFrames.has(viewRef)) return;
+    if (this.activeViewRef === viewRef) return;
+
+    this.persistActiveViewPlacements();
+    this.activeViewRef = viewRef;
+    this.parentSelection.clear();
+    this.selected.clear();
+    this.applyViewPlacements(viewRef);
+    this.renderViewTabs();
+    this.render();
+
+    const label = viewRef === 'all'
+      ? (this.workspaceManifest.all_view?.label ?? 'All')
+      : (this.workspaceManifest.frames.find(frame => frame.id === viewRef)?.label ?? viewRef);
+    this.setStatus(`view: ${label}`);
+  }
+
+  parentProjectionForRecord(record) {
+    return this.projectionFor(record);
+  }
+
+  toggleAllParentSelection(record) {
+    if (this.activeViewRef !== 'all') return false;
+    const projection = this.parentProjectionForRecord(record);
+    if (!projection) return false;
+
+    if (this.parentSelection.has(projection.id)) this.parentSelection.delete(projection.id);
+    else this.parentSelection.add(projection.id);
+
+    this.selected.clear();
+    this.render();
+    this.setStatus(
+      this.parentSelection.size
+        ? `${this.parentSelection.size} Parent${this.parentSelection.size === 1 ? '' : 's'} selected · release Shift`
+        : 'Parent selection cleared',
+    );
+    return true;
+  }
+
+  finishAllParentSelection() {
+    if (this.activeViewRef !== 'all' || this.parentSelection.size < 2) {
+      if (this.parentSelection.size) {
+        this.parentSelection.clear();
+        this.render();
+      }
+      return;
+    }
+
+    this.persistActiveViewPlacements();
+    const refs = [...this.parentSelection];
+    const result = SsvgPackageModel.createFrameForParentSet(
+      this.workspaceManifest,
+      this.workspaceFrames,
+      refs,
+    );
+
+    this.parentSelection.clear();
+    this.renderViewTabs();
+    this.switchView(result.frame.id);
+    this.setStatus(result.created ? `created Frame: ${result.frame.label}` : `opened Frame: ${result.frame.label}`);
   }
 
   projectionAutoAlignEnabled(projection) {
@@ -102,6 +268,7 @@ export class SsvgEditor {
 
   snapshotAutoAlignedGeometry() {
     for (const projection of this.document.projections) {
+      if (!this.isProjectionVisible(projection.id)) continue;
       const grammar = ProjectionRegistry.get(projection.type);
       if (!grammar.auto_align) continue;
       for (const item of this.document.items.filter(candidate => candidate.projection_ref === projection.id)) {
@@ -163,6 +330,10 @@ export class SsvgEditor {
   }
 
   addProjection(type, origin) {
+    if (this.activeViewRef !== 'all') {
+      this.setStatus('Parents can be created only in All');
+      return null;
+    }
     const descriptor = ProjectionRegistry.get(type);
     const id = `projection_${String(++this.projectionSequence).padStart(3, '0')}`;
     const frame = SsvgModel.addFrame(this.document, { id: `${id}_frame`, split: null, gap: 12, padding: 20 });
@@ -176,15 +347,27 @@ export class SsvgEditor {
       auto_align_enabled: descriptor.auto_align ? this.autoAlignEnabled : false,
     };
     this.document.projections.push(projection);
+    SsvgPackageModel.addParent(this.workspaceManifest, {
+      id: projection.id,
+      label: descriptor.label,
+      projection_type: projection.type,
+    });
+    SsvgPackageModel.setAllPlacement(this.allView, projection.id, {
+      x: projection.origin[0],
+      y: projection.origin[1],
+      scale: 1,
+    });
     const rootRef = descriptor.seed(this.document, projection);
     this.selected = new Set(rootRef ? [rootRef] : []);
     this.hoverAnchorId = null;
     this.render();
+    this.renderViewTabs();
     this.setStatus(`added ${descriptor.label}`);
     return projection;
   }
 
   exportSsvg() {
+    this.persistActiveViewPlacements();
     this.render();
     downloadSsvgPackage({
       world: this.world,
@@ -206,6 +389,12 @@ export class SsvgEditor {
     this.hoverAnchorId = null;
     this.projectionSequence = 0;
     this.view = { x: 0, y: 0, zoom: 1 };
+    this.workspaceManifest = SsvgPackageModel.createPackage();
+    this.workspaceFrames = new Map();
+    this.allView = SsvgPackageModel.createAllView();
+    this.activeViewRef = 'all';
+    this.parentSelection.clear();
+    this.renderViewTabs();
     this.closePalette();
     this.render();
     this.setStatus('Double-click empty canvas to create a projection');
@@ -825,11 +1014,15 @@ export class SsvgEditor {
     this.canvas.addEventListener('dblclick', event => {
       if (event.target !== this.canvas) return;
       event.preventDefault();
+      if (this.activeViewRef !== 'all') {
+        this.setStatus('New Parents are created in All');
+        return;
+      }
       const origin = this.clientToWorld(event.clientX, event.clientY);
       this.showPalette(
         event.clientX,
         event.clientY,
-        'Projection',
+        'New Parent',
         ProjectionRegistry.list().map(projection => ({ id: projection.id, label: projection.label })),
         choice => this.addProjection(choice.id, origin),
       );
@@ -897,6 +1090,7 @@ export class SsvgEditor {
 
     const end = () => {
       if (this.anchorDrag) this.finishAnchorDrag();
+      if (this.drag?.mode === 'projection') this.persistActiveViewPlacements();
       this.drag = null;
       this.reorderDrag = null;
       this.panDrag = null;
@@ -916,6 +1110,9 @@ export class SsvgEditor {
         event.preventDefault();
         this.duplicateSelected();
       }
+    });
+    window.addEventListener('keyup', event => {
+      if (event.key === 'Shift') this.finishAllParentSelection();
     });
   }
 
@@ -1101,6 +1298,11 @@ export class SsvgEditor {
     group.addEventListener('click', event => {
       event.stopPropagation();
 
+      if (event.shiftKey && this.activeViewRef === 'all') {
+        this.toggleAllParentSelection(record);
+        return;
+      }
+
       if (record.kind === 'box' && record.role === 'cell' && this.matrixCellIsSelectable(record)) {
         const toggled = SemanticCommands.toggleMatrixCell(this.document, record.id);
         this.selected = new Set([toggled.id]);
@@ -1131,6 +1333,10 @@ export class SsvgEditor {
     });
 
     group.addEventListener('pointerdown', event => {
+      if (event.shiftKey && this.activeViewRef === 'all') {
+        event.stopPropagation();
+        return;
+      }
       if (event.button !== 0 || event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-reorder-handle') || event.target.closest?.('.ssvg-add-control') || event.target.closest?.('.ssvg-operation-control')) return;
       event.stopPropagation();
 
@@ -1354,33 +1560,45 @@ export class SsvgEditor {
     this.world.setAttribute('transform', `translate(${this.view.x} ${this.view.y}) scale(${this.view.zoom})`);
     this.world.replaceChildren();
 
+    const visibleProjectionRefs = this.visibleProjectionRefs();
     for (const projection of this.document.projections) {
+      if (!visibleProjectionRefs.has(projection.id)) continue;
       const bounds = this.projectionBounds(projection.id);
-      if (bounds.w) this.world.append(svg('rect', { class: 'ssvg-frame', ...bounds, rx: 12, ry: 12 }));
+      if (bounds.w) this.world.append(svg('rect', {
+        class: `ssvg-frame${this.parentSelection.has(projection.id) ? ' ssvg-parent-selected' : ''}`,
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.w,
+        height: bounds.h,
+        rx: 12,
+        ry: 12,
+        'data-projection-ref': projection.id,
+      }));
     }
 
     const recordMap = new Map([
-      ...this.document.items.map(record => [record.id, record]),
-      ...this.document.boxes.map(record => [record.id, record]),
+      ...this.document.items.filter(record => visibleProjectionRefs.has(record.projection_ref)).map(record => [record.id, record]),
+      ...this.document.boxes.filter(record => visibleProjectionRefs.has(record.projection_ref)).map(record => [record.id, record]),
     ]);
 
-    for (const box of this.document.boxes.filter(record => record.layout?.reference !== true)) {
+    for (const box of this.document.boxes.filter(record => visibleProjectionRefs.has(record.projection_ref) && record.layout?.reference !== true)) {
       const rendered = this.renderBox(box);
       if (rendered) this.world.append(rendered);
     }
-    for (const item of this.document.items) {
+    for (const item of this.document.items.filter(record => visibleProjectionRefs.has(record.projection_ref))) {
       const rendered = this.renderItem(item);
       if (rendered) this.world.append(rendered);
     }
 
     // Reference BOXes (for example MATRIX:c1) render after contents so an enabled
     // per-side stroke can deliberately highlight a whole semantic row/column.
-    for (const box of this.document.boxes.filter(record => record.layout?.reference === true)) {
+    for (const box of this.document.boxes.filter(record => visibleProjectionRefs.has(record.projection_ref) && record.layout?.reference === true)) {
       const rendered = this.renderBox(box);
       if (rendered) this.world.append(rendered);
     }
 
     for (const projection of this.document.projections) {
+      if (!visibleProjectionRefs.has(projection.id)) continue;
       if (ProjectionRegistry.get(projection.type).semantic_model === 'label_text_parent_child_hierarchy') {
         for (const edge of this.renderHierarchyEdges(projection, recordMap)) this.world.append(edge);
       }
