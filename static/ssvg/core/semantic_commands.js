@@ -16,17 +16,18 @@ function graphLinkType(grammar) {
   return linkType;
 }
 
-function graphLinks(document, projectionRef, linkType) {
+function graphLinks(document, projectionRef, linkType, excludeLinkRef = null) {
   return document.links.filter(link =>
-    link.projection_ref === projectionRef
+    link.id !== excludeLinkRef
+    && link.projection_ref === projectionRef
     && link.link_type === linkType
   );
 }
 
-function graphHasPath(document, projectionRef, linkType, sourceRef, targetRef) {
+function graphHasPath(document, projectionRef, linkType, sourceRef, targetRef, excludeLinkRef = null) {
   if (sourceRef === targetRef) return true;
   const outgoing = new Map();
-  for (const link of graphLinks(document, projectionRef, linkType)) {
+  for (const link of graphLinks(document, projectionRef, linkType, excludeLinkRef)) {
     if (!outgoing.has(link.source_ref)) outgoing.set(link.source_ref, []);
     outgoing.get(link.source_ref).push(link.target_ref);
   }
@@ -43,11 +44,21 @@ function graphHasPath(document, projectionRef, linkType, sourceRef, targetRef) {
   return false;
 }
 
-function canConnectGraphNodes(document, grammar, source, target) {
+function canConnectGraphNodes(document, grammar, source, target, { excludeLinkRef = null } = {}) {
   if (!source || !target || source.id === target.id) return false;
   if (source.projection_ref !== target.projection_ref) return false;
   const linkType = graphLinkType(grammar);
-  if (grammar?.graph?.acyclic === true && graphHasPath(document, source.projection_ref, linkType, target.id, source.id)) {
+  if (
+    grammar?.graph?.acyclic === true
+    && graphHasPath(
+      document,
+      source.projection_ref,
+      linkType,
+      target.id,
+      source.id,
+      excludeLinkRef,
+    )
+  ) {
     return false;
   }
   return true;
@@ -91,9 +102,9 @@ function maxCardinality(value) {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : Infinity;
 }
 
-function topologyIncidentLinks(document, grammar, record, direction) {
+function topologyIncidentLinks(document, grammar, record, direction, excludeLinkRef = null) {
   const linkType = graphLinkType(grammar);
-  return graphLinks(document, record.projection_ref, linkType).filter(link =>
+  return graphLinks(document, record.projection_ref, linkType, excludeLinkRef).filter(link =>
     direction === 'input'
       ? link.target_ref === record.id
       : link.source_ref === record.id
@@ -115,10 +126,14 @@ function graphCapacityPlan(
   grammar,
   source,
   target,
-  { source_anchor = null, target_anchor = null } = {},
+  {
+    source_anchor = null,
+    target_anchor = null,
+    exclude_link_ref = null,
+  } = {},
 ) {
-  const sourceLinks = topologyIncidentLinks(document, grammar, source, 'output');
-  const targetLinks = topologyIncidentLinks(document, grammar, target, 'input');
+  const sourceLinks = topologyIncidentLinks(document, grammar, source, 'output', exclude_link_ref);
+  const targetLinks = topologyIncidentLinks(document, grammar, target, 'input', exclude_link_ref);
 
   const sourceMax = maxCardinality(graphProfile(grammar, source).flow.max_outputs);
   const targetMax = maxCardinality(graphProfile(grammar, target).flow.max_inputs);
@@ -264,7 +279,7 @@ function connectGraphNodes(
   });
 }
 
-function rewireGraphLink(document, grammar, linkRef, {
+function graphRewirePlan(document, grammar, linkRef, {
   source_ref = null,
   target_ref = null,
   source_anchor = null,
@@ -275,15 +290,19 @@ function rewireGraphLink(document, grammar, linkRef, {
   if (!link) throw new Error(`FloatingGraph LINK not found: ${linkRef}`);
 
   const linkType = graphLinkType(grammar);
-  if (link.link_type !== linkType) throw new Error('rewire target is not the active FloatingGraph topology LINK');
+  if (link.link_type !== linkType) {
+    throw new Error('rewire target is not the active FloatingGraph topology LINK');
+  }
 
   const map = SsvgModel.index(document);
   const source = map.get(source_ref ?? link.source_ref)?.record ?? null;
   const target = map.get(target_ref ?? link.target_ref)?.record ?? null;
-  if (!canConnectGraphNodes(document, grammar, source, target)) {
+  if (!canConnectGraphNodes(document, grammar, source, target, { excludeLinkRef: link.id })) {
     throw new Error('invalid FloatingGraph rewire');
   }
 
+  const nextSourceAnchor = source_anchor ?? link.source_anchor ?? null;
+  const nextTargetAnchor = target_anchor ?? link.target_anchor ?? null;
   const duplicate = exactGraphLink(
     document,
     link.projection_ref,
@@ -292,14 +311,54 @@ function rewireGraphLink(document, grammar, linkRef, {
     linkType,
     link.id,
   );
-  if (duplicate) return duplicate;
+  if (duplicate) {
+    throw new Error('FloatingGraph rewire would create an exact duplicate LINK');
+  }
 
-  link.source_ref = source.id;
-  link.target_ref = target.id;
-  if (source_anchor != null) link.source_anchor = source_anchor;
-  if (target_anchor != null) link.target_anchor = target_anchor;
-  if (output_anchor != null) target.output_anchor = output_anchor;
-  return link;
+  const capacity = graphCapacityPlan(
+    document,
+    grammar,
+    source,
+    target,
+    {
+      source_anchor: nextSourceAnchor,
+      target_anchor: nextTargetAnchor,
+      exclude_link_ref: link.id,
+    },
+  );
+
+  return {
+    link,
+    source,
+    target,
+    source_anchor: nextSourceAnchor,
+    target_anchor: nextTargetAnchor,
+    output_anchor,
+    replace_link_ref: capacity.mode === 'replace' ? capacity.link?.id ?? null : null,
+  };
+}
+
+function canRewireGraphLink(document, grammar, linkRef, patch = {}) {
+  try {
+    return graphRewirePlan(document, grammar, linkRef, patch);
+  } catch {
+    return null;
+  }
+}
+
+function rewireGraphLink(document, grammar, linkRef, patch = {}) {
+  const plan = graphRewirePlan(document, grammar, linkRef, patch);
+
+  if (plan.replace_link_ref && plan.replace_link_ref !== plan.link.id) {
+    document.links = document.links.filter(link => link.id !== plan.replace_link_ref);
+  }
+
+  plan.link.source_ref = plan.source.id;
+  plan.link.target_ref = plan.target.id;
+  plan.link.source_anchor = plan.source_anchor;
+  plan.link.target_anchor = plan.target_anchor;
+  if (plan.output_anchor != null) plan.target.output_anchor = plan.output_anchor;
+  return plan.link;
 }
 
 function addMatrixCell(document, grammar, matrix, row, column) {
@@ -439,6 +498,8 @@ export const SemanticCommands = Object.freeze({
   canConnectGraphNodes,
   graphProfile,
   graphCapacityPlan,
+  graphRewirePlan,
+  canRewireGraphLink,
   addGraphChild,
   connectGraphNodes,
   rewireGraphLink,
