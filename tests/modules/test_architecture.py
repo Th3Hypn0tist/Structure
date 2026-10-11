@@ -16,12 +16,18 @@ class ArchitectureTests(unittest.TestCase):
     def test_browser_has_one_native_module_entry(self):
         html = source("structure.html")
         bootstrap = source("bootstrap.js")
+        legacy_html = source("structure3d.html")
+        legacy_bootstrap = source("bootstrap3d.js")
         self.assertEqual(html.count("<script"), 1)
         self.assertIn('type="module"', html)
         self.assertIn('/static/bootstrap.js', html)
-        self.assertIn("import './cw_sources.js';", bootstrap)
-        self.assertIn("import './cw_ingress_ui.js';", bootstrap)
-        self.assertIn("import './cw_entity_editor.js';", bootstrap)
+        self.assertIn("SurfaceHost", bootstrap)
+        self.assertIn("SsvgSurface", bootstrap)
+        self.assertIn("Cw3dSurface", bootstrap)
+        self.assertIn('/static/bootstrap3d.js', legacy_html)
+        self.assertIn("import './cw_sources.js';", legacy_bootstrap)
+        self.assertIn("import './cw_ingress_ui.js';", legacy_bootstrap)
+        self.assertIn("import './cw_entity_editor.js';", legacy_bootstrap)
 
     def test_legacy_workspace_semantic_modules_are_physically_absent(self):
         for module in (
