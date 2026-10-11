@@ -29,6 +29,16 @@ class ArchitectureTests(unittest.TestCase):
         self.assertIn("import './cw_ingress_ui.js';", legacy_bootstrap)
         self.assertIn("import './cw_entity_editor.js';", legacy_bootstrap)
 
+    def test_shared_brand_element_is_reused_by_surfaces(self):
+        brand = source("structure_brand.js")
+        shell = source("ui_shell.js")
+        ssvg = source("ssvg/editor.js")
+        self.assertIn("customElements.define(TAG, StructureBrandElement)", brand)
+        self.assertIn("AIGM-LOGO-tight.png", brand)
+        self.assertIn("<strong>Structure</strong>", brand)
+        self.assertIn("h('structure-brand')", shell)
+        self.assertIn("document.createElement('structure-brand')", ssvg)
+
     def test_legacy_workspace_semantic_modules_are_physically_absent(self):
         for module in (
             "entity_create_dialog.js",
