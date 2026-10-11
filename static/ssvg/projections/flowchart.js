@@ -1,10 +1,34 @@
 import { SsvgModel } from '../core/model.js';
 
 const flowRules = {
-  top: { add: ['process', 'decision', 'terminal'], link: true, link_type: 'flow', placement: 'top' },
-  right: { add: ['process', 'decision', 'terminal'], link: true, link_type: 'flow', placement: 'right' },
-  bottom: { add: ['process', 'decision', 'terminal'], link: true, link_type: 'flow', placement: 'bottom' },
-  left: { add: ['process', 'decision', 'terminal'], link: true, link_type: 'flow', placement: 'left' },
+  top: {
+    link: true,
+    link_type: 'flow',
+    drag_empty_create: ['process', 'decision', 'terminal'],
+    drag_empty_title: 'Flowchart node',
+    targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
+  },
+  right: {
+    link: true,
+    link_type: 'flow',
+    drag_empty_create: ['process', 'decision', 'terminal'],
+    drag_empty_title: 'Flowchart node',
+    targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
+  },
+  bottom: {
+    link: true,
+    link_type: 'flow',
+    drag_empty_create: ['process', 'decision', 'terminal'],
+    drag_empty_title: 'Flowchart node',
+    targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
+  },
+  left: {
+    link: true,
+    link_type: 'flow',
+    drag_empty_create: ['process', 'decision', 'terminal'],
+    drag_empty_title: 'Flowchart node',
+    targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
+  },
 };
 
 export const FlowchartProjection = Object.freeze({
