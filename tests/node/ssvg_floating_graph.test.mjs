@@ -170,3 +170,40 @@ test('decision runtime requires explicit selection when several outputs exist', 
     node_ref: outgoing[0].target_ref,
   }]);
 });
+
+
+test('Flowchart Start advances while End forbids outgoing flow', () => {
+  const { document, projection, root: start } = setup(FlowchartProjection);
+  const process = SemanticCommands.addGraphChild(document, FlowchartProjection, start, 'general', 'right');
+  const end = SemanticCommands.addGraphChild(document, FlowchartProjection, process, 'terminal', 'right');
+
+  const state = FloatingGraphRuntime.createState();
+  const startStep = FloatingGraphRuntime.arrive(
+    document,
+    projection,
+    FlowchartProjection,
+    state,
+    start.id,
+  );
+  assert.equal(startStep.status, 'advanced');
+  assert.deepEqual(startStep.next.map(next => next.node_ref), [process.id]);
+
+  const endStep = FloatingGraphRuntime.arrive(
+    document,
+    projection,
+    FlowchartProjection,
+    state,
+    end.id,
+  );
+  assert.equal(endStep.status, 'terminal');
+  assert.deepEqual(endStep.next, []);
+
+  assert.throws(() => SemanticCommands.connectGraphNodes(
+    document,
+    FlowchartProjection,
+    end,
+    start,
+    'right',
+    'left',
+  ));
+});
