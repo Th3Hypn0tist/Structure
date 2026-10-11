@@ -94,6 +94,13 @@ export class SsvgEditor {
     this.status.textContent = text;
   }
 
+  refreshSelectionVisual() {
+    for (const group of this.world.querySelectorAll('.ssvg-item')) {
+      const ref = group.getAttribute('data-item-ref');
+      group.classList.toggle('selected', this.selected.has(ref));
+    }
+  }
+
   closePalette() {
     this.palette?.remove();
     this.palette = null;
@@ -593,6 +600,14 @@ export class SsvgEditor {
       } else if (this.reorderDrag) {
         this.updateReorderDrag(event);
       } else if (this.drag) {
+        if (!this.drag.started) {
+          const dx = event.clientX - this.drag.start_client_x;
+          const dy = event.clientY - this.drag.start_client_y;
+          if (Math.hypot(dx, dy) < 4) return;
+          this.drag.started = true;
+          this.closePalette();
+          this.selected = new Set([this.drag.ref]);
+        }
         const point = this.clientToWorld(event.clientX, event.clientY);
         SsvgModel.moveItem(this.document, this.drag.ref, point.x - this.drag.dx, point.y - this.drag.dy);
         this.render();
@@ -667,9 +682,7 @@ export class SsvgEditor {
 
   renderAnchor(group, item, side) {
     const id = `${item.id}:${side}`;
-    const selected = this.selected.has(item.id);
     const hovered = this.hoverAnchorId === id;
-    if (!selected && !hovered) return;
 
     const [x, y] = SsvgAnchors.anchorPoint({ ...item, x: 0, y: 0 }, side);
     const anchor = svg('circle', {
@@ -747,32 +760,39 @@ export class SsvgEditor {
       } else {
         this.selected = new Set([item.id]);
       }
-      this.render();
+      // Do not rebuild SVG between click #1 and click #2: the same ITEM DOM
+      // node must survive so the browser can deliver dblclick to ITEM edit.
+      this.refreshSelectionVisual();
     });
 
     group.addEventListener('dblclick', event => {
       if (event.target.closest?.('.ssvg-anchor')) return;
+      event.preventDefault();
       event.stopPropagation();
       this.selected = new Set([item.id]);
+      this.refreshSelectionVisual();
       this.editSelected();
     });
 
     group.addEventListener('pointerdown', event => {
       if (event.button !== 0 || event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-reorder-handle')) return;
       event.stopPropagation();
-      this.closePalette();
-      if (!this.selected.has(item.id)) this.selected = new Set([item.id]);
 
       if (this.reorderOnlyParent(item)) {
         // Table/list-contained children with movement=reorder_only may only REORDER within their parent.
-        this.render();
         return;
       }
 
       const point = this.clientToWorld(event.clientX, event.clientY);
-      this.drag = { ref: item.id, dx: point.x - item.x, dy: point.y - item.y };
-      this.canvas.setPointerCapture(event.pointerId);
-      this.render();
+      this.drag = {
+        ref: item.id,
+        dx: point.x - item.x,
+        dy: point.y - item.y,
+        start_client_x: event.clientX,
+        start_client_y: event.clientY,
+        started: false,
+      };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
     });
 
     return group;
