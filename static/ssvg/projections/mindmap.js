@@ -30,6 +30,7 @@ const hierarchyRules = {
 export const MindmapProjection = Object.freeze({
   id: 'mindmap',
   label: 'Mindmap',
+  layout_class: 'float',
   semantic_model: 'label_text_parent_child_hierarchy',
   auto_align: { default: true, parent_source: 'parent_ref' },
   item_types: {
