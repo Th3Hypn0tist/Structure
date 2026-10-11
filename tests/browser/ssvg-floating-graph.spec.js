@@ -282,3 +282,89 @@ test('record data can override FloatingNode cardinality', () => {
   expect(replaced.source_ref).toBe(b.id);
   expect(document.links.filter(link => link.target_ref === target.id && link.link_type === 'flow')).toHaveLength(1);
 });
+
+
+test('endpoint rewire plan rejects a Mindmap cycle without mutating the Link', () => {
+  const { document, root: a } = setup(MindmapProjection);
+  const b = SemanticCommands.addGraphChild(document, MindmapProjection, a, 'node', 'right');
+  const c = SemanticCommands.addGraphChild(document, MindmapProjection, b, 'node', 'right');
+
+  const ab = document.links.find(link => link.source_ref === a.id && link.target_ref === b.id);
+  expect(ab).toBeTruthy();
+
+  const before = { ...ab };
+  const plan = SemanticCommands.canRewireGraphLink(
+    document,
+    MindmapProjection,
+    ab.id,
+    {
+      source_ref: c.id,
+      source_anchor: 'left',
+      output_anchor: 'left',
+    },
+  );
+
+  expect(plan).toBeNull();
+  expect(document.links.find(link => link.id === ab.id)).toMatchObject(before);
+});
+
+test('endpoint rewire rejects an exact duplicate and preserves both existing Links', () => {
+  const { document, root: a } = setup(FlowchartProjection);
+  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, a, 'general', 'right');
+  const c = SemanticCommands.addGraphChild(document, FlowchartProjection, a, 'general', 'bottom');
+
+  const ab = document.links.find(link => link.source_ref === a.id && link.target_ref === b.id);
+  const ac = document.links.find(link => link.source_ref === a.id && link.target_ref === c.id);
+  expect(ab).toBeTruthy();
+  expect(ac).toBeTruthy();
+
+  const before = document.links.map(link => ({ ...link }));
+  const plan = SemanticCommands.canRewireGraphLink(
+    document,
+    FlowchartProjection,
+    ab.id,
+    {
+      target_ref: c.id,
+      target_anchor: ac.target_anchor,
+      output_anchor: ac.source_anchor,
+    },
+  );
+
+  expect(plan).toBeNull();
+  expect(document.links).toEqual(before);
+});
+
+test('rewiring only one endpoint keeps unrelated topology intact', () => {
+  const { document, root: a } = setup(FlowchartProjection);
+  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, a, 'general', 'right');
+  const c = SemanticCommands.addGraphChild(document, FlowchartProjection, b, 'general', 'right');
+  const d = SemanticCommands.addGraphChild(document, FlowchartProjection, a, 'general', 'bottom');
+
+  const ab = document.links.find(link => link.source_ref === a.id && link.target_ref === b.id);
+  const bc = document.links.find(link => link.source_ref === b.id && link.target_ref === c.id);
+  const ad = document.links.find(link => link.source_ref === a.id && link.target_ref === d.id);
+
+  SemanticCommands.rewireGraphLink(
+    document,
+    FlowchartProjection,
+    ab.id,
+    {
+      target_ref: c.id,
+      target_anchor: 'left',
+      output_anchor: 'right',
+    },
+  );
+
+  expect(document.links.find(link => link.id === ab.id)).toMatchObject({
+    source_ref: a.id,
+    target_ref: c.id,
+  });
+  expect(document.links.find(link => link.id === bc.id)).toMatchObject({
+    source_ref: b.id,
+    target_ref: c.id,
+  });
+  expect(document.links.find(link => link.id === ad.id)).toMatchObject({
+    source_ref: a.id,
+    target_ref: d.id,
+  });
+});
