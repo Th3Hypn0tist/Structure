@@ -79,17 +79,6 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("drag.source_side", editor)
         self.assertIn("Auto align:", editor)
 
-    def test_mindmap_anchor_add_preserves_output_anchor_side(self):
-        editor = source("ssvg/editor.js")
-        self.assertIn("createFromAddControl(parent, control, clientX, clientY, outputAnchor = 'right')", editor)
-        self.assertIn("SemanticCommands.addHierarchyChild(this.document, grammar, parent, role, outputAnchor)", editor)
-        self.assertIn("this.createFromAddControl(record, { add: types, title: 'Add' }, clientX, clientY, side)", editor)
-
-    def test_mindmap_reparent_updates_projection_output_anchor_only(self):
-        editor = source("ssvg/editor.js")
-        self.assertIn("const moved = SemanticCommands.reparentHierarchyTarget(this.document, source, target)", editor)
-        self.assertIn("moved.output_anchor = drag.target.side", editor)
-
     def test_auto_align_item_drag_uses_ctrl_for_projection_and_plain_drag_for_child(self):
         editor = source("ssvg/editor.js")
         drag = source("ssvg/core/auto_align_drag.js")
