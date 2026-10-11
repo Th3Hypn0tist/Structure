@@ -133,7 +133,12 @@
                 "anchors",
                 "allowed_add_types",
                 "link_behavior",
-                "placement_behavior"
+                "placement_behavior",
+                "operations"
+              ],
+              "tabular_operations": [
+                "add_row",
+                "add_col"
               ]
             },
             "properties": {}
@@ -182,7 +187,8 @@
               "mindmap_anchor_drag": "Drag from mindmap anchor: acquire a valid existing anchor with a deliberately tight density-adaptive targeting profile; if acquired, create LINK; if no target is acquired, create a new child node at the drop world position and link it to the source.",
               "flowchart_anchor_drag": "Drag from flowchart anchor: acquire a valid existing anchor with the same deliberately tight density-adaptive targeting profile used for drag-create interaction; if acquired, create a flow LINK; if no target is acquired, open a context palette at the drop point containing only valid flowchart node types and create the selected child at that drop position.",
               "container_header_edit": "For grammar-declared container items with label_position=header, double-clicking the visible header label edits the container label; double-clicking the rest of the frame does not invoke label edit.",
-              "container_add_control": "Grammar-declared table/timeline-style containers may expose a small bottom-right '+' control on the frame. Activating it creates a valid child directly when exactly one child type is allowed, otherwise opens a context palette containing only grammar-valid child types."
+              "container_add_control": "Non-tabular containers may expose generic add_control. Tabular containers MUST expose named operation controls such as add_row/add_col instead of generic add.",
+              "tabular_operations": "Row/column structures use explicit add_row and add_col operations instead of one generic add operation. add_row creates one structural row and, when columns already exist, creates one cell per existing column. add_col creates one column across existing rows; schema-style tables may map add_col directly to a field/column ITEM."
             },
             "properties": {}
           }
@@ -233,8 +239,12 @@
         "rule": "SSVG export MUST package semantic JSON and SVG together as one dual, referenced explicitly by ssvg.json; export MUST NOT infer missing semantics from rendered geometry."
       },
       {
-        "id": "SSVG_CONTAINER_ADD_CONTROL",
-        "rule": "A grammar-declared container add_control MUST create only grammar-valid child ITEM types and MUST preserve explicit parent_ref containment."
+        "id": "SSVG_TABULAR_OPERATIONS",
+        "rule": "A structure with explicit row/column topology MUST model row and column mutation as distinct operations (at minimum add_row and add_col). A single generic add operation MUST NOT stand in for both axes."
+      },
+      {
+        "id": "SSVG_OPERATION_CONTROLS_NOT_EXPORT",
+        "rule": "Editor operation controls are interaction chrome and MUST NOT be serialized into the exported SVG dual."
       }
     ]
   },
