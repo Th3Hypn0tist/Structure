@@ -31,17 +31,13 @@ const offStroke = {
   left: { enabled: false, color: EDGE },
 };
 
-const relationRules = {
-  left: { link: true, link_type: 'relation', disallow_same_parent: true },
-  right: { link: true, link_type: 'relation', disallow_same_parent: true },
-};
-
 export const MatrixProjection = Object.freeze({
   id: 'matrix',
   label: 'Matrix',
   item_types: {},
   box_types: {
     matrix: {
+      bindable: true,
       defaults: {
         label: 'Matrix',
         layout: {
@@ -69,6 +65,7 @@ export const MatrixProjection = Object.freeze({
       },
     },
     row: {
+      bindable: true,
       defaults: {
         label: '',
         layout: {
@@ -82,6 +79,7 @@ export const MatrixProjection = Object.freeze({
       },
     },
     column: {
+      bindable: true,
       defaults: {
         label: '',
         layout: {
@@ -93,6 +91,9 @@ export const MatrixProjection = Object.freeze({
       },
     },
     cell: {
+      creation: 'derived_intersection_only',
+      semantic_payload: 'boolean',
+      bindable: false,
       defaults: {
         label: '',
         layout: {
@@ -100,9 +101,9 @@ export const MatrixProjection = Object.freeze({
           min_height: 34,
         },
         stroke: cellStroke,
-        anchors: ['left', 'right'],
+        anchors: [],
+        data: { value: false },
       },
-      anchor_rules: relationRules,
     },
   },
   seed(document, projection) {
