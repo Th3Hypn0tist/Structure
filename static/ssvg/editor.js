@@ -386,23 +386,37 @@ export class SsvgEditor {
   beginAnchorDrag(item, side, event) {
     const rule = this.anchorRule(item, side);
     if (rule?.link !== true) return;
-    event.preventDefault();
     event.stopPropagation();
-    this.closePalette();
-    this.selected = new Set([item.id]);
+
+    // Pointer-down alone is still a click candidate. Do not mutate/render here:
+    // replacing the anchor DOM between the two clicks would turn an anchor
+    // double-click into a canvas double-click.
     this.anchorDrag = {
       source_ref: item.id,
       source_side: side,
+      start_client_x: event.clientX,
+      start_client_y: event.clientY,
+      started: false,
       pointer: this.clientToWorld(event.clientX, event.clientY),
       target: null,
     };
-    this.canvas.setPointerCapture(event.pointerId);
-    this.render();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
   }
 
   updateAnchorDrag(event) {
     const drag = this.anchorDrag;
     if (!drag) return;
+
+    if (!drag.started) {
+      const dx = event.clientX - drag.start_client_x;
+      const dy = event.clientY - drag.start_client_y;
+      if (Math.hypot(dx, dy) < 4) return;
+
+      drag.started = true;
+      this.closePalette();
+      this.selected = new Set([drag.source_ref]);
+    }
+
     drag.pointer = this.clientToWorld(event.clientX, event.clientY);
     const acquired = this.acquireAnchor(event.clientX, event.clientY, { forLink: true, sourceRef: drag.source_ref });
     drag.target = acquired?.candidate ?? null;
@@ -413,6 +427,13 @@ export class SsvgEditor {
   finishAnchorDrag() {
     const drag = this.anchorDrag;
     if (!drag) return;
+
+    // A click (or either half of a double-click) is not a drag.
+    if (!drag.started) {
+      this.anchorDrag = null;
+      return;
+    }
+
     if (drag.target) {
       const source = SsvgModel.index(this.document).get(drag.source_ref)?.record;
       const target = SsvgModel.index(this.document).get(drag.target.item_ref)?.record;
@@ -443,7 +464,9 @@ export class SsvgEditor {
 
   bindCanvas() {
     this.canvas.addEventListener('dblclick', event => {
-      if (event.target.closest?.('.ssvg-item') || event.target.closest?.('.ssvg-anchor')) return;
+      // Projection creation belongs only to empty canvas. ITEM and anchor
+      // double-clicks own their own context and must never fall through here.
+      if (event.target !== this.canvas) return;
       event.preventDefault();
       const origin = this.clientToWorld(event.clientX, event.clientY);
       this.showPalette(
