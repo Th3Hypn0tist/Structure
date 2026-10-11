@@ -6,6 +6,16 @@ on:
       - 'server/**'
       - 'static/**'
       - 'tests/modules/**'
+      - 'tests/node/**'
+      - 'tests/browser/ssvg-*.spec.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - 'tests/node/**'
+      - 'tests/browser/ssvg-*.spec.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
       - 'StartTemplate/**'
       - 'CIC/**'
       - 'app.py'
@@ -49,3 +59,33 @@ jobs:
 
       - name: Run FloatingGraph Node suite
         run: node --test tests/node/*.test.mjs
+
+
+  ssvg-browser:
+    name: SSVG live browser interaction gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install browser test dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run live SSVG browser tests
+        run: npx playwright test tests/browser/ssvg-editor-e2e.spec.js --project=chromium
