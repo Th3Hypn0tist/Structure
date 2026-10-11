@@ -155,6 +155,8 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("min_outputs", editor)
         self.assertIn("max_outputs", editor)
         self.assertIn("behavior", editor)
+        self.assertIn("label.addEventListener('click'", editor)
+        self.assertIn("label.addEventListener('dblclick'", editor)
 
     def test_floating_graph_runtime_uses_same_topology_and_behaviors(self):
         runtime = source("ssvg/core/floating_graph_runtime.js")
