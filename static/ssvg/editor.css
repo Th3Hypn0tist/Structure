@@ -43,3 +43,8 @@
 .ssvg-operation-control-label{fill:#9bb7d8;font:700 9px system-ui,sans-serif;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 .ssvg-operation-control:hover .ssvg-operation-control-bg{stroke:#67adff}
 .ssvg-operation-control:hover .ssvg-operation-control-label{fill:#67adff}
+
+.ssvg-view-tabs{display:flex;gap:4px;align-items:center;padding-left:4px;border-left:1px solid #263044}
+.ssvg-toolbar .ssvg-view-tab{background:#101722;border-color:#263044;color:#93a4ba}
+.ssvg-toolbar .ssvg-view-tab.active{background:#26354d;border-color:#67adff;color:#eef2f7}
+.ssvg-frame.ssvg-parent-selected{stroke:#ffd166;stroke-width:3;stroke-dasharray:none}
