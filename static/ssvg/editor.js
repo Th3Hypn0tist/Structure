@@ -685,15 +685,19 @@ export class SsvgEditor {
     const hovered = this.hoverAnchorId === id;
 
     const [x, y] = SsvgAnchors.anchorPoint({ ...item, x: 0, y: 0 }, side);
-    const anchor = svg('circle', {
+    const anchor = svg('g', {
       class: `ssvg-anchor${hovered ? ' hovered' : ''}`,
-      cx: x,
-      cy: y,
-      r: 4,
       'data-anchor-id': id,
       'data-item-ref': item.id,
       'data-side': side,
     });
+
+    // Keep the visual node small, but give it a larger stable interaction target.
+    // This makes double-click ADD reliable without changing drag snap sensitivity.
+    anchor.append(
+      svg('circle', { class: 'ssvg-anchor-hit', cx: x, cy: y, r: 10 }),
+      svg('circle', { class: 'ssvg-anchor-dot', cx: x, cy: y, r: 4 }),
+    );
 
     anchor.addEventListener('dblclick', event => {
       event.preventDefault();
@@ -722,11 +726,9 @@ export class SsvgEditor {
     }
     group.append(shape);
 
-    const type = svg('text', { class: 'ssvg-type', x: 0, y: -Math.max(10, item.h/2 - 12) });
-    type.textContent = item.item_type;
     const label = svg('text', { class: 'ssvg-label', x: 0, y: 3 });
     label.textContent = item.label;
-    group.append(type, label);
+    group.append(label);
 
     for (const side of item.anchors ?? []) this.renderAnchor(group, item, side);
 
