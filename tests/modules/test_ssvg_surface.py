@@ -88,6 +88,16 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("else if (source && rule?.drag_empty_create)", editor)
         self.assertIn("this.createChildAt(", editor)
 
+    def test_flowchart_anchor_drag_links_or_opens_type_palette(self):
+        editor = source("ssvg/editor.js")
+        flowchart = source("ssvg/projections/flowchart.js")
+        self.assertIn("drag_empty_create: ['process', 'decision', 'terminal']", flowchart)
+        self.assertIn("drag_empty_title: 'Flowchart node'", flowchart)
+        self.assertIn("maxRadius: 14", flowchart)
+        self.assertIn("const types = Array.isArray(rule.drag_empty_create)", editor)
+        self.assertIn("this.showPalette(", editor)
+        self.assertIn("rule.drag_empty_title ?? 'Add'", editor)
+
     def test_links_render_above_items(self):
         editor = source("ssvg/editor.js")
         items_pos = editor.index("for (const item of this.document.items.filter(item => containers.has(item.item_type)))")
