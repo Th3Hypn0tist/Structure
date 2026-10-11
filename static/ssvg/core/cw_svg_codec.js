@@ -10,7 +10,7 @@
 
 const META_ID = 'ssvg-cw-parent';
 const FORMAT = 'SSVG_CW_PARENT';
-const VERSION = '0.1';
+const VERSION = '0.2';
 
 function clone(value) {
   return structuredClone(value);
@@ -24,6 +24,7 @@ function dataProperty(record) {
   delete value.projection_ref;
   delete value.output_anchor;
   delete value.layout_side;
+  delete value.order;
   return {
     id: `DATA:${record.id}`,
     property_type_ref: 'data',
@@ -65,9 +66,6 @@ function linkProperty(link) {
       child_ref: link.target_ref,
       properties: {
         label: link.label ?? '',
-        source_anchor: link.source_anchor ?? null,
-        target_anchor: link.target_anchor ?? null,
-        order: Number(link.order ?? 0),
       },
     },
   };
@@ -145,12 +143,23 @@ export function encodeParent(document, projection) {
       origin: Array.isArray(projection.origin)
         ? [Number(projection.origin[0] ?? 0), Number(projection.origin[1] ?? 0)]
         : [0, 0],
+      root_ref: projection.root_ref ?? null,
       child_group_positions: clone(projection.child_group_positions ?? {}),
       items: Object.fromEntries(
         (document.items ?? [])
           .filter(item => refs.has(item.id))
           .map(item => [item.id, {
             output_anchor: item.output_anchor ?? item.layout_side ?? 'right',
+            order: Number(item.order ?? 0),
+          }]),
+      ),
+      links: Object.fromEntries(
+        (document.links ?? [])
+          .filter(link => link.projection_ref === projection.id)
+          .map(link => [link.id, {
+            source_anchor: link.source_anchor ?? null,
+            target_anchor: link.target_anchor ?? null,
+            order: Number(link.order ?? 0),
           }]),
       ),
     },
@@ -214,6 +223,7 @@ export function decodeParent(payload) {
     } else {
       const projectionState = payload.projection_state?.items?.[entity.id] ?? {};
       record.output_anchor = projectionState.output_anchor ?? record.output_anchor ?? record.layout_side ?? 'right';
+      record.order = Number(projectionState.order ?? record.order ?? 0);
       delete record.layout_side;
       document.items.push(record);
     }
@@ -229,6 +239,7 @@ export function decodeParent(payload) {
       if (!known.has(sourceRef) || !known.has(targetRef)) {
         throw new Error(`internal CW Link does not resolve: ${property.id}`);
       }
+      const linkState = payload.projection_state?.links?.[property.id] ?? {};
       document.links.push({
         id: property.id,
         kind: 'link',
@@ -237,9 +248,9 @@ export function decodeParent(payload) {
         target_ref: targetRef,
         link_type: property.value?.link_type_ref ?? 'relation',
         label: property.value?.properties?.label ?? '',
-        source_anchor: property.value?.properties?.source_anchor ?? null,
-        target_anchor: property.value?.properties?.target_anchor ?? null,
-        order: Number(property.value?.properties?.order ?? 0),
+        source_anchor: linkState.source_anchor ?? property.value?.properties?.source_anchor ?? null,
+        target_anchor: linkState.target_anchor ?? property.value?.properties?.target_anchor ?? null,
+        order: Number(linkState.order ?? property.value?.properties?.order ?? 0),
       });
     }
   }
@@ -249,6 +260,7 @@ export function decodeParent(payload) {
     type: payload.projection_type,
     frame_ref: document.frames[0]?.id ?? null,
     group_ref: payload.root_entity_ref,
+    root_ref: payload.projection_state?.root_ref ?? null,
     origin: Array.isArray(payload.projection_state?.origin)
       ? [
           Number(payload.projection_state.origin[0] ?? 0),
