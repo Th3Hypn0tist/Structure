@@ -1,6 +1,6 @@
 {
   "document_type": "structure_contract_index",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "status": "locked",
   "canonical_authority": {
     "application_architecture": "Structure_Application_CW_v1.5.0.json",
@@ -16,7 +16,7 @@
     "structuretree_comparison": "Structure_StructureTree_Comparison_CW_v1.0.0.json",
     "specification_set": "Structure_CW_Specification_Set_v1.3.0.json",
     "pipeline": "Structure_Canonicalization_Pipeline_CW_v1.0.0.json",
-    "ssvg_editor": "Structure_SSVG_Editor_CW_v1.0.0.json",
+    "ssvg_editor": "Structure_SSVG_Editor_CW_v1.1.0.json",
     "ui_primitives": "Structure_UI_Primitives_CW_v1.0.0.json"
   },
   "baseline": {
@@ -51,18 +51,15 @@
   },
   "migration": {
     "contract_set": {
-      "from_index_version": "1.13.0",
-      "to_index_version": "1.14.0",
-      "mode": "surface_host_ssvg_interaction",
+      "from_index_version": "1.14.0",
+      "to_index_version": "1.15.0",
+      "mode": "ssvg_semantic_structure_box",
       "updated_scopes": [
-        "application_architecture",
-        "interaction"
-      ],
-      "added_scopes": [
-        "ssvg_editor",
-        "ui_primitives"
+        "ssvg_editor"
       ],
       "unchanged_scopes": [
+        "application_architecture",
+        "interaction",
         "projection",
         "runtime_view",
         "reader",
@@ -73,10 +70,11 @@
         "implementation_correspondence",
         "structuretree_comparison",
         "specification_set",
-        "pipeline"
+        "pipeline",
+        "ui_primitives"
       ],
       "historical_rewrite": false,
-      "reason": "Add generic SurfaceHost, SSVG structural editor contracts and host-neutral Density-Adaptive Targeting while keeping the existing CW3D contracts frozen behind their surface boundary."
+      "reason": "Promote BOX to a first-class SSVG semantic primitive and lock one-way structure -> layout -> SVG semantics, positional ':' refs, hierarchy editing, tabular reindexing and timeline lane structure."
     },
     "specification_set": {
       "from": "STRUCTURE_CW_SPECSET_2026_09_11_LOCK_4",
@@ -89,7 +87,9 @@
     "No dual semantic truth: current canonical semantic authority is the indexed contract set plus its pinned immutable specification closure.",
     "CW remains Structure's only canonical semantic-model input; SSVG is a separate explicit structural specification surface.",
     "SurfaceHost is generic and open-ended; surface identity is not equivalent to dimensionality.",
-    "SSVG containment is explicit through parent_ref and visual geometry never creates missing structure.",
+    "SSVG meaning is explicit structure; layout geometry and rendered SVG never create semantic structure.",
+    "SSVG BOX is a first-class identified primitive with explicit per-side stroke state.",
+    "SSVG positional refs use ':' namespaces such as parent:r0, parent:c1 and parent:r0:c1; structural reorder atomically reindexes and remaps refs.",
     "Density-Adaptive Targeting is a host-neutral UI primitive and only valid candidates participate in local density competition.",
     "StructureTree is a thin derived rebuildable projection of validated CW and MUST NOT become a second canonical semantic authority.",
     "StructureTree is one hierarchy; #FILE, #ABS, #DOC and #CTRCT are branches over canonical Nodes.",
