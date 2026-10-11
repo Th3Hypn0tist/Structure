@@ -58,6 +58,20 @@ class SsvgSurfaceTests(unittest.TestCase):
         model = source("ssvg/core/model.js")
         self.assertIn("return translateTree(document, ref, nextX - found.record.x, nextY - found.record.y)", model)
 
+    def test_ordered_children_cannot_free_move_outside_parent(self):
+        model = source("ssvg/core/model.js")
+        editor = source("ssvg/editor.js")
+        self.assertIn("function reorderItem(document, ref, targetIndex)", model)
+        self.assertIn("if (this.orderedParent(item))", editor)
+        self.assertIn("Their only positional edit is REORDER", editor)
+        self.assertIn("this.updateReorderDrag(event)", editor)
+
+    def test_links_render_above_items(self):
+        editor = source("ssvg/editor.js")
+        items_pos = editor.index("for (const item of this.document.items.filter(item => containers.has(item.item_type)))")
+        links_pos = editor.index("// Links are the top render layer")
+        self.assertLess(items_pos, links_pos)
+
     def test_first_five_projection_modules_exist(self):
         index = source("ssvg/projections/index.js")
         for projection in ("mindmap", "matrix", "relational_schema", "flowchart", "timeline"):
