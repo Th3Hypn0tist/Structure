@@ -449,7 +449,7 @@ export class SsvgEditor {
   anchorRule(record, side) {
     const semantic = this.definitionFor(record)?.anchor_rules?.[side] ?? null;
     const bind = this.isBindable(record)
-      ? { bind: true, link_type: 'bind', targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 } }
+      ? { bind: true, targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 } }
       : null;
     return semantic || bind ? { ...(bind ?? {}), ...(semantic ?? {}) } : null;
   }
@@ -866,7 +866,6 @@ export class SsvgEditor {
       dependency: 'Dependency',
       relation: 'Relation',
       reference: 'Reference',
-      bind: 'Bind',
     };
     this.showPalette(
       clientX,
@@ -1291,7 +1290,7 @@ export class SsvgEditor {
     const column = this.matrixCellBindingColumn(record);
     if (!column) return false;
     return this.document.links.some(link =>
-      link.link_type === 'bind' && (link.source_ref === column.id || link.target_ref === column.id)
+      link.projection_ref == null && (link.source_ref === column.id || link.target_ref === column.id)
     );
   }
 
