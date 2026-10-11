@@ -3,6 +3,7 @@ import { SsvgAnchors } from './core/anchors.js';
 import { BoxLayout } from './core/box_layout.js';
 import { AutoAlignLayout } from './core/auto_align_layout.js';
 import { AutoAlignDrag } from './core/auto_align_drag.js';
+import { FloatingGraph } from './core/floating_graph.js';
 import { SemanticCommands } from './core/semantic_commands.js';
 import { ProjectionRegistry } from './projections/index.js';
 import { DensityAdaptiveTargeting } from '../webgui/density_adaptive_targeting.js';
@@ -909,6 +910,7 @@ export class SsvgEditor {
             source,
             target,
             drag.source_side,
+            drag.target.side,
           );
           if (link) {
             this.selected = new Set([target.id]);
@@ -1024,6 +1026,38 @@ export class SsvgEditor {
     this.render();
   }
 
+  navigateSelected(direction) {
+    const record = this.selectedElement();
+    if (record?.kind !== 'item') return false;
+
+    const projection = this.projectionFor(record);
+    const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
+    if (!projection || !grammar?.graph) return false;
+
+    const candidates = FloatingGraph.directionalNeighbors(
+      this.document,
+      projection,
+      grammar,
+      record.id,
+      direction,
+    ).filter(candidate => this.index().get(candidate.node_ref)?.kind === 'item');
+
+    if (candidates.length === 0) {
+      this.setStatus(`no graph link ${direction}`);
+      return true;
+    }
+
+    if (candidates.length > 1) {
+      this.setStatus(`${candidates.length} graph links ${direction}; choose a branch explicitly`);
+      return true;
+    }
+
+    this.selected = new Set([candidates[0].node_ref]);
+    this.refreshSelectionVisual();
+    this.setStatus(`graph ${direction}`);
+    return true;
+  }
+
   bindCanvas() {
     this.canvas.addEventListener('dblclick', event => {
       if (event.target !== this.canvas) return;
@@ -1132,6 +1166,18 @@ export class SsvgEditor {
     });
 
     this.canvas.addEventListener('keydown', event => {
+      const directionByKey = {
+        ArrowLeft: 'left',
+        ArrowRight: 'right',
+        ArrowUp: 'top',
+        ArrowDown: 'bottom',
+      };
+      const direction = directionByKey[event.key];
+      if (direction && this.navigateSelected(direction)) {
+        event.preventDefault();
+        return;
+      }
+
       if (event.key === 'Delete' || event.key === 'Backspace') this.deleteSelected();
       if ((event.key === 'd' || event.key === 'D') && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
@@ -1171,11 +1217,22 @@ export class SsvgEditor {
     const source = recordMap.get(link.source_ref);
     const target = recordMap.get(link.target_ref);
     if (!source || !target) return null;
-    const pair = SsvgAnchors.closestAnchorPair(this.visualRecord(source), this.visualRecord(target));
+
+    const sourceVisual = this.visualRecord(source);
+    const targetVisual = this.visualRecord(target);
+    const pair = link.source_anchor && link.target_anchor
+      ? {
+          source: SsvgAnchors.anchorPoint(sourceVisual, link.source_anchor),
+          target: SsvgAnchors.anchorPoint(targetVisual, link.target_anchor),
+        }
+      : SsvgAnchors.closestAnchorPair(sourceVisual, targetVisual);
+
     return svg('path', {
       class: 'ssvg-link',
       d: this.linkPath(pair.source, pair.target),
       'data-link-ref': link.id,
+      'data-source-anchor': link.source_anchor ?? '',
+      'data-target-anchor': link.target_anchor ?? '',
     });
   }
 
