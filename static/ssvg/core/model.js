@@ -1,7 +1,10 @@
 // SSVG structural model.
 // Geometry is projection state. Explicit structure lives in FRAME/GROUP/ITEM/LINK records.
+// Containment has one source of truth: parent_ref on FRAME/GROUP/ITEM.
+// Child/member sets are always derived from structure, never stored separately.
 
 const KINDS = Object.freeze(['frame', 'group', 'item', 'link']);
+const CONTAINMENT_KINDS = Object.freeze(['frame', 'group', 'item']);
 let sequence = 0;
 
 function nextId(prefix) {
@@ -41,7 +44,32 @@ function index(document) {
   return map;
 }
 
+function containmentIndex(document) {
+  const childrenByParent = new Map();
+  for (const kind of CONTAINMENT_KINDS) {
+    for (const record of recordArray(document, kind)) {
+      if (!record.parent_ref) continue;
+      if (!childrenByParent.has(record.parent_ref)) childrenByParent.set(record.parent_ref, []);
+      childrenByParent.get(record.parent_ref).push(record.id);
+    }
+  }
+  return childrenByParent;
+}
+
+function childrenOf(document, parentRef) {
+  return containmentIndex(document).get(parentRef) ?? [];
+}
+
+function assertParent(document, parentRef) {
+  if (!parentRef) return;
+  const parent = index(document).get(parentRef);
+  if (!parent || parent.kind === 'link') {
+    throw new Error(`parent_ref must resolve to FRAME, GROUP or ITEM: ${parentRef}`);
+  }
+}
+
 function addFrame(document, values = {}) {
+  assertParent(document, values.parent_ref ?? null);
   const frame = {
     id: values.id ?? nextId('frame'),
     kind: 'frame',
@@ -50,33 +78,31 @@ function addFrame(document, values = {}) {
     ratio: Array.isArray(values.ratio) ? [...values.ratio] : null,
     gap: Number(values.gap ?? 12),
     padding: Number(values.padding ?? 12),
-    children: Array.isArray(values.children) ? [...values.children] : [],
   };
   if (![null, 'h', 'v'].includes(frame.split)) throw new Error('frame.split must be null, h or v');
   document.frames.push(frame);
-  attachChild(document, frame.parent_ref, frame.id);
   return frame;
 }
 
 function addGroup(document, values = {}) {
+  assertParent(document, values.parent_ref ?? null);
   const group = {
     id: values.id ?? nextId('group'),
     kind: 'group',
     projection_ref: values.projection_ref ?? null,
     parent_ref: values.parent_ref ?? null,
     label: values.label ?? '',
-    children: Array.isArray(values.children) ? [...values.children] : [],
     x: Number(values.x ?? 0),
     y: Number(values.y ?? 0),
     w: Number(values.w ?? 0),
     h: Number(values.h ?? 0),
   };
   document.groups.push(group);
-  attachChild(document, group.parent_ref, group.id);
   return group;
 }
 
 function addItem(document, values = {}) {
+  assertParent(document, values.parent_ref ?? null);
   const item = {
     id: values.id ?? nextId('item'),
     kind: 'item',
@@ -85,7 +111,6 @@ function addItem(document, values = {}) {
     item_type: values.item_type ?? 'node',
     label: values.label ?? 'Item',
     anchors: Array.isArray(values.anchors) ? [...values.anchors] : ['top', 'right', 'bottom', 'left'],
-    children: Array.isArray(values.children) ? [...values.children] : [],
     x: Number(values.x ?? 0),
     y: Number(values.y ?? 0),
     w: Number(values.w ?? 150),
@@ -93,7 +118,6 @@ function addItem(document, values = {}) {
     data: values.data && typeof values.data === 'object' ? clone(values.data) : {},
   };
   document.items.push(item);
-  attachChild(document, item.parent_ref, item.id);
   return item;
 }
 
@@ -116,39 +140,29 @@ function addLink(document, values = {}) {
   return link;
 }
 
-function attachChild(document, parentRef, childRef) {
-  if (!parentRef) return;
-  const parent = index(document).get(parentRef)?.record;
-  if (!parent || !Array.isArray(parent.children)) return;
-  if (!parent.children.includes(childRef)) parent.children.push(childRef);
-}
-
 function descendants(document, rootRef) {
-  const map = index(document);
+  const childrenByParent = containmentIndex(document);
   const result = [];
-  const visit = ref => {
-    const record = map.get(ref)?.record;
-    if (!record || !Array.isArray(record.children)) return;
-    for (const childRef of record.children) {
-      result.push(childRef);
-      visit(childRef);
-    }
-  };
-  visit(rootRef);
+  const seen = new Set([rootRef]);
+  const queue = [...(childrenByParent.get(rootRef) ?? [])];
+
+  while (queue.length) {
+    const ref = queue.shift();
+    if (seen.has(ref)) throw new Error(`containment cycle detected at ${ref}`);
+    seen.add(ref);
+    result.push(ref);
+    queue.push(...(childrenByParent.get(ref) ?? []));
+  }
   return result;
 }
 
 function remove(document, ref) {
-  const map = index(document);
-  const found = map.get(ref);
+  const found = index(document).get(ref);
   if (!found) return false;
   const refs = new Set([ref, ...descendants(document, ref)]);
 
-  for (const kind of ['frame', 'group', 'item']) {
+  for (const kind of CONTAINMENT_KINDS) {
     document[`${kind}s`] = document[`${kind}s`].filter(record => !refs.has(record.id));
-    for (const record of document[`${kind}s`]) {
-      if (Array.isArray(record.children)) record.children = record.children.filter(childRef => !refs.has(childRef));
-    }
   }
   document.links = document.links.filter(link => !refs.has(link.source_ref) && !refs.has(link.target_ref) && !refs.has(link.id));
   return true;
@@ -159,7 +173,9 @@ function duplicateItemTree(document, rootRef, offset = [28, 28]) {
   const root = map.get(rootRef);
   if (root?.kind !== 'item') throw new Error('duplicate root must be ITEM');
 
+  const childrenByParent = containmentIndex(document);
   const refMap = new Map();
+
   const copyOne = (ref, newParentRef = null) => {
     const source = index(document).get(ref);
     if (source?.kind !== 'item') return null;
@@ -168,14 +184,17 @@ function duplicateItemTree(document, rootRef, offset = [28, 28]) {
       ...clone(item),
       id: undefined,
       parent_ref: newParentRef,
-      children: [],
       x: item.x + offset[0],
       y: item.y + offset[1],
     });
     refMap.set(ref, copyItem.id);
-    for (const childRef of item.children ?? []) copyOne(childRef, copyItem.id);
+
+    for (const childRef of childrenByParent.get(ref) ?? []) {
+      if (map.get(childRef)?.kind === 'item') copyOne(childRef, copyItem.id);
+    }
     return copyItem;
   };
+
   return { root: copyOne(rootRef, null), refMap };
 }
 
@@ -209,6 +228,8 @@ function moveItem(document, ref, x, y) {
 export const SsvgModel = Object.freeze({
   createDocument,
   index,
+  containmentIndex,
+  childrenOf,
   addFrame,
   addGroup,
   addItem,
