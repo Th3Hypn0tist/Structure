@@ -37,15 +37,22 @@ class SsvgSurfaceTests(unittest.TestCase):
         model = source("ssvg/core/model.js")
         self.assertIn("[null, 'h', 'v']", model)
 
-    def test_move_follows_explicit_containment_tree(self):
+    def test_move_follows_structurally_derived_containment_tree(self):
         model = source("ssvg/core/model.js")
-        self.assertIn("attachChild(document, frame.parent_ref, frame.id)", model)
-        self.assertIn("attachChild(document, group.parent_ref, group.id)", model)
-        self.assertIn("attachChild(document, item.parent_ref, item.id)", model)
+        self.assertIn("function containmentIndex(document)", model)
+        self.assertIn("if (!record.parent_ref) continue;", model)
+        self.assertIn("childrenByParent.get(record.parent_ref).push(record.id)", model)
+        self.assertIn("function childrenOf(document, parentRef)", model)
         self.assertIn("function translateTree(document, ref, dx, dy)", model)
         self.assertIn("const refs = [ref, ...descendants(document, ref)]", model)
         self.assertIn("if (typeof record.x === 'number') record.x += deltaX", model)
         self.assertIn("if (typeof record.y === 'number') record.y += deltaY", model)
+
+    def test_parent_ref_is_single_containment_truth(self):
+        model = source("ssvg/core/model.js")
+        self.assertIn("Containment has one source of truth: parent_ref", model)
+        self.assertNotIn("children: Array.isArray(values.children)", model)
+        self.assertNotIn("attachChild(", model)
 
     def test_item_move_uses_same_recursive_containment_move(self):
         model = source("ssvg/core/model.js")
