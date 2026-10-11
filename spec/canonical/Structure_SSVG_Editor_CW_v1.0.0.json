@@ -1,0 +1,215 @@
+{
+  "format": {
+    "contract_format": "CANONICAL_CONTRACT",
+    "format_version": "2.1"
+  },
+  "identity": {
+    "id": "STRUCTURE_SSVG_EDITOR_CONTRACT",
+    "name": "Structure SSVG Editor",
+    "type": "ssvg_editor_contract",
+    "version": "1.0.0"
+  },
+  "specification_ref": "github:Th3Hypn0tist/Structure@57c2c57b3743baf89ab17cd28715ac0b6888e57d:spec/canonical/Structure_CW_Specification_Set_v1.3.0.json",
+  "status": "locked",
+  "purpose": "Define Structure's Semantic SVG scratch/specification surface as an explicit structural editor whose semantics are carried by FRAME, GROUP, ITEM and LINK rather than inferred from geometry.",
+  "scope": {
+    "owns": [
+      "SSVG editor surface",
+      "FRAME GROUP ITEM LINK structural model",
+      "SSVG projection grammars",
+      "explicit containment",
+      "contextual anchors",
+      "SSVG editing interaction"
+    ],
+    "does_not_own": [
+      "canonical CW semantics",
+      "CW validation authority",
+      "3D runtime causality",
+      "semantics inferred from visual geometry"
+    ]
+  },
+  "entities": [
+    {
+      "id": "STRUCTURE_SSVG_EDITOR",
+      "name": "SSVG Editor",
+      "entity_type_ref": "system",
+      "status": "locked",
+      "properties": []
+    },
+    {
+      "id": "STRUCTURE_SSVG_MODEL",
+      "name": "SSVG Structural Model",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_SSVG_MODEL",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SSVG_EDITOR",
+            "child_ref": "STRUCTURE_SSVG_MODEL",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_SSVG_MODEL",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "ssvg_editor_contract",
+            "value": {
+              "primitives": [
+                "FRAME",
+                "GROUP",
+                "ITEM",
+                "LINK"
+              ],
+              "containment_ssot": "parent_ref",
+              "containment_kinds": [
+                "FRAME",
+                "GROUP",
+                "ITEM"
+              ],
+              "link_membership": false,
+              "move_semantics": "moving FRAME, GROUP or ITEM moves its complete derived containment subtree by the same delta",
+              "geometry_implies_structure": false
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_SSVG_GRAMMAR",
+      "name": "SSVG Projection Grammar",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_SSVG_GRAMMAR",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SSVG_EDITOR",
+            "child_ref": "STRUCTURE_SSVG_GRAMMAR",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_SSVG_GRAMMAR",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "ssvg_editor_contract",
+            "value": {
+              "initial_projection_types": [
+                "mindmap",
+                "matrix",
+                "relational_schema",
+                "flowchart",
+                "timeline"
+              ],
+              "registry_open_ended": true,
+              "projection_six_requires_core_change": false,
+              "grammar_defines": [
+                "item_types",
+                "anchors",
+                "allowed_add_types",
+                "link_behavior",
+                "placement_behavior"
+              ]
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_SSVG_INTERACTION",
+      "name": "SSVG Interaction",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_SSVG_INTERACTION",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SSVG_EDITOR",
+            "child_ref": "STRUCTURE_SSVG_INTERACTION",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_SSVG_INTERACTION",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "ssvg_editor_contract",
+            "value": {
+              "double_click_canvas": "open projection palette at pointer world position",
+              "double_click_item_body": "edit ITEM",
+              "double_click_anchor": "add child/next ITEM according to projection grammar",
+              "drag_item_body": "move ITEM plus complete containment subtree",
+              "drag_anchor": "create LINK to acquired valid target",
+              "inactive_anchor_visibility": "hidden except locally hovered valid anchor",
+              "active_item_anchor_visibility": "all valid anchors visible",
+              "anchor_hover": "hovered anchor changes visual state",
+              "drag_targeting": "Density-Adaptive Targeting primitive over valid target anchors",
+              "toolbar_projection_selector": false,
+              "toolbar_add_projection": false,
+              "toolbar_add_child": false
+            },
+            "properties": {}
+          }
+        }
+      ]
+    }
+  ],
+  "constraints": {
+    "invariants": [
+      {
+        "id": "SSVG_EXPLICIT_STRUCTURE",
+        "rule": "SSVG structure MUST be read from explicit records and references; visual position MUST NOT be used to infer missing containment or link semantics."
+      },
+      {
+        "id": "SSVG_PARENT_REF_SSOT",
+        "rule": "FRAME, GROUP and ITEM containment has exactly one source of truth: parent_ref."
+      },
+      {
+        "id": "SSVG_MOVE_SUBTREE",
+        "rule": "Moving a FRAME, GROUP or ITEM MUST move every descendant derived from parent_ref by the same delta."
+      },
+      {
+        "id": "SSVG_CONTEXTUAL_ANCHORS",
+        "rule": "Anchor operations are defined by the active projection grammar; anchors are not globally equivalent to add buttons."
+      },
+      {
+        "id": "SSVG_DENSITY_TARGETING",
+        "rule": "Anchor drag hover/snap MUST acquire targets using the generic Density-Adaptive Targeting primitive after grammar-valid candidates have been filtered."
+      }
+    ]
+  },
+  "references": [
+    "STRUCTURE_UI_PRIMITIVES_CONTRACT@1.0.0"
+  ],
+  "gaps": [
+    "Reorder-handle behavior is specified separately from geometric MOVE and may be extended without changing containment semantics."
+  ],
+  "prose": {
+    "summary": "SSVG is Structure's fast structural specification surface. It edits explicit FRAME/GROUP/ITEM/LINK structure and uses contextual anchors rather than toolbar-driven creation."
+  },
+  "architecture": {
+    "root_ref": "STRUCTURE_SSVG_EDITOR"
+  }
+}
