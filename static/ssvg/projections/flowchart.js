@@ -36,6 +36,7 @@ export const FlowchartProjection = Object.freeze({
   label: 'Flowchart',
   layout_class: 'float',
   auto_align: { default: true, parent_source: 'flow_link' },
+  graph: { link_type: 'flow', create_types: ['process', 'decision', 'terminal'] },
   item_types: {
     terminal: { anchors: ['top', 'right', 'bottom', 'left'], anchor_rules: flowRules, allowed_children: ['process','decision','terminal'] },
     process: { anchors: ['top', 'right', 'bottom', 'left'], anchor_rules: flowRules, allowed_children: ['process','decision','terminal'] },
