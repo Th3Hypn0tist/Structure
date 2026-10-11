@@ -49,3 +49,14 @@
 .ssvg-view-tab:hover{background:#1a2536}
 .ssvg-view-tab.active{background:#26354d;border-color:#67adff;color:#eef2f7}
 .ssvg-frame.ssvg-parent-selected{stroke:#ffd166;stroke-width:3;stroke-dasharray:none}
+
+
+.ssvg-projection-label{
+  fill:var(--text,#dbe7ff);
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.02em;
+  cursor:grab;
+  user-select:none;
+}
+.ssvg-projection-label:active{cursor:grabbing}
