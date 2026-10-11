@@ -68,10 +68,28 @@ export const FlowchartProjection = Object.freeze({
       min_outputs: 1,
       max_outputs: 'many',
     }),
-    terminal: profile('terminal'),
+    terminal: profile('terminal', {
+      min_inputs: 0,
+      max_inputs: 'many',
+      min_outputs: 0,
+      max_outputs: 0,
+    }, {
+      label: 'End',
+      data: { behavior: 'terminal', terminal_role: 'end' },
+    }),
     delay: profile('delay'),
-    input: profile('input'),
-    output: profile('output'),
+    input: profile('input', {
+      min_inputs: 0,
+      max_inputs: 0,
+      min_outputs: 0,
+      max_outputs: 'many',
+    }),
+    output: profile('output', {
+      min_inputs: 0,
+      max_inputs: 'many',
+      min_outputs: 0,
+      max_outputs: 0,
+    }),
     subprocess: profile('subprocess'),
   },
   seed(document, projection) {
@@ -86,8 +104,14 @@ export const FlowchartProjection = Object.freeze({
       w: 140,
       h: 46,
       data: {
-        behavior: 'terminal',
+        behavior: 'start',
         terminal_role: 'start',
+        flow: {
+          min_inputs: 0,
+          max_inputs: 0,
+          min_outputs: 0,
+          max_outputs: 'many',
+        },
       },
     }).id;
   },
