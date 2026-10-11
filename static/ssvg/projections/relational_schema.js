@@ -4,35 +4,34 @@ export const RelationalSchemaProjection = Object.freeze({
   id: 'relational_schema',
   label: 'Relations',
   item_types: {
-    table: { anchors: ['left', 'right'], allowed_children: ['field'] },
-    field: { anchors: ['left', 'right'], allowed_children: [] },
+    table: {
+      anchors: ['left', 'right', 'bottom'],
+      anchor_rules: {
+        left: { link: true, link_type: 'relation' },
+        right: { link: true, link_type: 'relation' },
+        bottom: { add: ['field'], link: false, placement: 'bottom' },
+      },
+      allowed_children: ['field'],
+    },
+    field: {
+      anchors: ['left', 'right'],
+      anchor_rules: {
+        left: { link: true, link_type: 'foreign_key' },
+        right: { link: true, link_type: 'foreign_key' },
+      },
+      allowed_children: [],
+    },
   },
   seed(document, projection) {
     const [ox, oy] = projection.origin;
-    const customer = SsvgModel.addItem(document, {
+    const table = SsvgModel.addItem(document, {
       projection_ref: projection.id, parent_ref: projection.group_ref,
-      item_type: 'table', label: 'customer', anchors: ['left', 'right'], x: ox - 190, y: oy, w: 210, h: 210,
+      item_type: 'table', label: 'table', anchors: ['left', 'right', 'bottom'], x: ox, y: oy, w: 210, h: 210,
     });
-    const order = SsvgModel.addItem(document, {
-      projection_ref: projection.id, parent_ref: projection.group_ref,
-      item_type: 'table', label: 'order', anchors: ['left', 'right'], x: ox + 190, y: oy, w: 210, h: 210,
+    SsvgModel.addItem(document, {
+      projection_ref: projection.id, parent_ref: table.id,
+      item_type: 'field', label: 'id PK', anchors: ['left', 'right'], x: ox, y: oy - 45, w: 176, h: 34,
     });
-    const customerFields = ['id PK', 'name', 'email'].map((label, i) => SsvgModel.addItem(document, {
-      projection_ref: projection.id, parent_ref: customer.id,
-      item_type: 'field', label, anchors: ['left', 'right'], x: ox - 190, y: oy - 45 + i * 48, w: 176, h: 34,
-    }));
-    const orderFields = ['id PK', 'customer_id FK', 'status'].map((label, i) => SsvgModel.addItem(document, {
-      projection_ref: projection.id, parent_ref: order.id,
-      item_type: 'field', label, anchors: ['left', 'right'], x: ox + 190, y: oy - 45 + i * 48, w: 176, h: 34,
-    }));
-    SsvgModel.addLink(document, {
-      projection_ref: projection.id,
-      source_ref: orderFields[1].id,
-      target_ref: customerFields[0].id,
-      link_type: 'foreign_key',
-      label: 'FK',
-    });
-    return customer.id;
+    return table.id;
   },
-  defaultChildType(parentType) { return parentType === 'table' ? 'field' : null; },
 });
