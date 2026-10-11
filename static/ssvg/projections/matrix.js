@@ -31,6 +31,11 @@ const offStroke = {
   left: { enabled: false, color: EDGE },
 };
 
+const relationRules = {
+  left: { link: true, link_type: 'relation', disallow_same_parent: true },
+  right: { link: true, link_type: 'relation', disallow_same_parent: true },
+};
+
 export const MatrixProjection = Object.freeze({
   id: 'matrix',
   label: 'Matrix',
@@ -97,10 +102,7 @@ export const MatrixProjection = Object.freeze({
         stroke: cellStroke,
         anchors: ['left', 'right'],
       },
-      anchor_rules: {
-        left: { link: true, link_type: 'relation' },
-        right: { link: true, link_type: 'relation' },
-      },
+      anchor_rules: relationRules,
     },
   },
   seed(document, projection) {

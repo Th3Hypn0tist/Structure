@@ -3,6 +3,11 @@ import { SsvgModel } from '../core/model.js';
 const EDGE = '#3f5068';
 const FIELD_EDGE = '#51627a';
 
+const fieldRules = {
+  left: { link: true, link_type: 'foreign_key', disallow_same_parent: true },
+  right: { link: true, link_type: 'foreign_key', disallow_same_parent: true },
+};
+
 export const RelationalSchemaProjection = Object.freeze({
   id: 'relational_schema',
   label: 'Relations',
@@ -46,10 +51,7 @@ export const RelationalSchemaProjection = Object.freeze({
         },
         anchors: ['left', 'right'],
       },
-      anchor_rules: {
-        left: { link: true, link_type: 'foreign_key' },
-        right: { link: true, link_type: 'foreign_key' },
-      },
+      anchor_rules: fieldRules,
     },
   },
   seed(document, projection) {

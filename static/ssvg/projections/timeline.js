@@ -42,6 +42,7 @@ export const TimelineProjection = Object.freeze({
           padding: 10,
           min_width: 540,
           min_height: 72,
+          label_position: 'outside',
           movement: 'reorder_only',
         },
         stroke: {
