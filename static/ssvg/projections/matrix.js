@@ -10,7 +10,7 @@ export const MatrixProjection = Object.freeze({
         top: { add: ['row'], link: false, placement: 'top' },
         bottom: { add: ['row'], link: false, placement: 'bottom' },
       },
-      allowed_children: ['row'],
+      allowed_children: ['row'], child_layout: { mode: 'ordered', axis: 'y', padding: 18, gap: 12 },
     },
     row: {
       anchors: ['left', 'right'],
@@ -18,7 +18,7 @@ export const MatrixProjection = Object.freeze({
         left: { add: ['cell'], link: false, placement: 'left' },
         right: { add: ['cell'], link: false, placement: 'right' },
       },
-      allowed_children: ['cell'],
+      allowed_children: ['cell'], child_layout: { mode: 'ordered', axis: 'x', padding: 18, gap: 12 },
     },
     cell: {
       anchors: ['left', 'right'],
