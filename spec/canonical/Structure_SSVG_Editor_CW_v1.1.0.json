@@ -1,0 +1,340 @@
+{
+  "format": {
+    "contract_format": "CANONICAL_CONTRACT",
+    "format_version": "2.1"
+  },
+  "identity": {
+    "id": "STRUCTURE_SSVG_EDITOR_CONTRACT",
+    "name": "Structure SSVG Editor",
+    "type": "ssvg_editor_contract",
+    "version": "1.1.0"
+  },
+  "specification_ref": "github:Th3Hypn0tist/Structure@57c2c57b3743baf89ab17cd28715ac0b6888e57d:spec/canonical/Structure_CW_Specification_Set_v1.3.0.json",
+  "status": "locked",
+  "purpose": "Define Structure's Semantic SVG structural editor where users edit explicit semantic structure; layout derives geometry and SVG is rendered from that structure.",
+  "scope": {
+    "owns": [
+      "SSVG editor surface",
+      "FRAME GROUP ITEM LINK structural model",
+      "SSVG projection grammars",
+      "explicit containment",
+      "contextual anchors",
+      "SSVG editing interaction"
+    ],
+    "does_not_own": [
+      "canonical CW semantics",
+      "CW validation authority",
+      "3D runtime causality",
+      "semantics inferred from visual geometry"
+    ]
+  },
+  "entities": [
+    {
+      "id": "STRUCTURE_SSVG_EDITOR",
+      "name": "SSVG Editor",
+      "entity_type_ref": "system",
+      "status": "locked",
+      "properties": []
+    },
+    {
+      "id": "STRUCTURE_SSVG_MODEL",
+      "name": "SSVG Structural Model",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_SSVG_MODEL",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SSVG_EDITOR",
+            "child_ref": "STRUCTURE_SSVG_MODEL",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_SSVG_MODEL",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "ssvg_editor_contract",
+            "value": {
+              "primitives": [
+                "FRAME",
+                "GROUP",
+                "BOX",
+                "ITEM",
+                "LINK"
+              ],
+              "containment_ssot": "parent_ref",
+              "containment_kinds": [
+                "FRAME",
+                "GROUP",
+                "BOX",
+                "ITEM"
+              ],
+              "link_membership": false,
+              "move_semantics": "Free/spatial ITEM movement changes projection geometry only; structural BOX/list topology changes through explicit structural commands.",
+              "geometry_implies_structure": false,
+              "ordered_child_rule": "When a BOX declares movement=reorder_only, child position is structural order; direct free geometric MOVE is forbidden.",
+              "link_render_layer": "LINK geometry renders above ITEM geometry.",
+              "export_package": {
+                "container_extension": ".ssvg",
+                "physical_format": "ZIP",
+                "manifest": "ssvg.json",
+                "dual_shape": "<dual>.svg + <dual>.json",
+                "manifest_explicit_refs": true,
+                "geometry_semantics_inference": false
+              },
+              "semantic_pipeline": "STRUCTURE -> NORMALIZE/VALIDATE -> LAYOUT -> SVG",
+              "responsibility_split": {
+                "structure": "meaning",
+                "layout": "geometry",
+                "svg": "rendering",
+                "editor": "interaction"
+              },
+              "box": {
+                "identity": "first_class",
+                "anonymous": false,
+                "role_separate_from_primitive": true,
+                "positional_refs": "<parent_ref>:rN | <parent_ref>:cN | <parent_ref>:rN:cN",
+                "reorder_ref_rule": "rN/cN describe current structural position and MUST be atomically reindexed/remapped after structural reorder",
+                "stroke": {
+                  "per_side": true,
+                  "sides": [
+                    "top",
+                    "right",
+                    "bottom",
+                    "left"
+                  ],
+                  "state": [
+                    "enabled",
+                    "color"
+                  ]
+                },
+                "label": "container/parent labels render outside upper-left in uppercase and do not consume content layout"
+              },
+              "mindmap": {
+                "semantic_model": "label/text + parent_ref + order hierarchy",
+                "parent_child_edge": "derived render geometry from parent_ref; not a stored LINK",
+                "geometry_semantics": false
+              },
+              "tabular": {
+                "box_composition": true,
+                "explicit_axes": true,
+                "operations": [
+                  "add_row",
+                  "add_col",
+                  "move_row",
+                  "move_col"
+                ],
+                "geometry_semantics": false
+              },
+              "timeline": {
+                "root_operation": "add_lane",
+                "lane_contains": [
+                  "event",
+                  "milestone"
+                ],
+                "x_is_time": false,
+                "time_to_geometry": "semantic time -> scale -> x"
+              }
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_SSVG_GRAMMAR",
+      "name": "SSVG Projection Grammar",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_SSVG_GRAMMAR",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SSVG_EDITOR",
+            "child_ref": "STRUCTURE_SSVG_GRAMMAR",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_SSVG_GRAMMAR",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "ssvg_editor_contract",
+            "value": {
+              "initial_projection_types": [
+                "mindmap",
+                "matrix",
+                "relational_schema",
+                "flowchart",
+                "timeline"
+              ],
+              "registry_open_ended": true,
+              "projection_six_requires_core_change": false,
+              "grammar_defines": [
+                "item_types",
+                "anchors",
+                "allowed_add_types",
+                "link_behavior",
+                "placement_behavior",
+                "operations"
+              ],
+              "tabular_operations": [
+                "add_row",
+                "add_col"
+              ]
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_SSVG_INTERACTION",
+      "name": "SSVG Interaction",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_SSVG_INTERACTION",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SSVG_EDITOR",
+            "child_ref": "STRUCTURE_SSVG_INTERACTION",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_SSVG_INTERACTION",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "ssvg_editor_contract",
+            "value": {
+              "double_click_canvas": "open projection palette at pointer world position",
+              "double_click_item_body": "edit ITEM",
+              "double_click_anchor": "No universal creation meaning; only projection grammars that explicitly declare add[] may use anchor double-click.",
+              "drag_item_body": "free/spatial ITEM move changes projection geometry only; hierarchy/tabular structure uses structural commands",
+              "drag_anchor": "projection grammar maps anchor drag to a structural command or explicit LINK creation",
+              "inactive_anchor_visibility": "hidden except locally hovered valid anchor",
+              "active_item_anchor_visibility": "all valid anchors visible",
+              "anchor_hover": "hovered anchor changes visual state",
+              "drag_targeting": "Density-Adaptive Targeting primitive over valid target anchors",
+              "toolbar_projection_selector": false,
+              "toolbar_add_projection": false,
+              "toolbar_add_child": false,
+              "mindmap_anchor_drag": "Dragging a mindmap node to a valid existing node reparents the source node under the target; empty drop creates a new child under the source. No semantic LINK is created for hierarchy edges.",
+              "flowchart_anchor_drag": "Drag from flowchart anchor: acquire a valid existing anchor with the same deliberately tight density-adaptive targeting profile used for drag-create interaction; if acquired, create a flow LINK; if no target is acquired, open a context palette at the drop point containing only valid flowchart node types and create the selected child at that drop position.",
+              "container_header_edit": "For BOX containers, the uppercase label outside the upper-left boundary owns label-edit intent.",
+              "container_add_control": "Non-tabular containers may expose generic add_control. Tabular containers MUST expose named operation controls such as add_row/add_col instead of generic add.",
+              "tabular_operations": "Row/column structures use explicit axis operations. Reorder atomically reindexes positional refs and remaps every semantic reference before layout/render.",
+              "timeline_root_add": "Timeline root add control performs add_lane; event/milestone creation belongs to a lane.",
+              "same_parent_relation_targeting": "Where grammar declares disallow_same_parent, same-parent endpoints are removed before density-adaptive targeting and do not hover, snap or compete."
+            },
+            "properties": {}
+          }
+        }
+      ]
+    }
+  ],
+  "constraints": {
+    "invariants": [
+      {
+        "id": "SSVG_EXPLICIT_STRUCTURE",
+        "rule": "SSVG structure MUST be read only from explicit semantic records and references. x/y/w/h, proximity, overlap and SVG path geometry MUST NOT create or alter semantic structure."
+      },
+      {
+        "id": "SSVG_PARENT_REF_SSOT",
+        "rule": "FRAME, GROUP, BOX and ITEM containment has exactly one source of truth: parent_ref."
+      },
+      {
+        "id": "SSVG_MOVE_SUBTREE",
+        "rule": "Free/spatial projection geometry MUST NOT define semantic containment. Structural hierarchy/list changes MUST use explicit structural commands such as REPARENT or REORDER."
+      },
+      {
+        "id": "SSVG_CONTEXTUAL_ANCHORS",
+        "rule": "Anchor operations are defined by the active projection grammar; anchors are not globally equivalent to add buttons, and a grammar may define empty-drop creation on anchor drag."
+      },
+      {
+        "id": "SSVG_DENSITY_TARGETING",
+        "rule": "Anchor drag hover/snap MUST acquire targets using the generic Density-Adaptive Targeting primitive after grammar-valid candidates have been filtered."
+      },
+      {
+        "id": "SSVG_ORDERED_CHILD_CONTAINMENT",
+        "rule": "A child inside a BOX with movement=reorder_only MUST remain parent-layout controlled; its positional edit is structural REORDER, never free geometric MOVE."
+      },
+      {
+        "id": "SSVG_LINK_TOP_LAYER",
+        "rule": "LINK geometry MUST render above ITEM geometry so relation paths are not visually occluded by elements."
+      },
+      {
+        "id": "SSVG_MINDMAP_DRAG_CREATE_OR_LINK",
+        "rule": "Mindmap is a parent_ref hierarchy. Drag to a valid node MUST REPARENT the source under the target; drag to empty space MUST ADD_CHILD under the source. Parent-child render edges MUST NOT be stored as semantic LINK records."
+      },
+      {
+        "id": "SSVG_FLOWCHART_DRAG_CREATE_OR_LINK",
+        "rule": "For flowchart anchors, drag to an acquired valid anchor MUST link to that target; drag ending without an acquired target MUST open a context palette containing only grammar-valid flowchart node types, then create the selected child at the drop position and link it to the source."
+      },
+      {
+        "id": "SSVG_EXPORT_DUAL_AUTHORITY",
+        "rule": "SSVG export MUST package semantic JSON and SVG together as one dual. SVG MUST be generated from semantic structure plus projection geometry; export MUST NOT infer semantics from SVG."
+      },
+      {
+        "id": "SSVG_TABULAR_OPERATIONS",
+        "rule": "Row/column topology MUST expose distinct axis operations. Position refs use ':' namespaces (r0, c1, r0:c1) and MUST be atomically reindexed/remapped after reorder."
+      },
+      {
+        "id": "SSVG_OPERATION_CONTROLS_NOT_EXPORT",
+        "rule": "Editor operation controls are interaction chrome and MUST NOT be serialized into the exported SVG dual."
+      },
+      {
+        "id": "SSVG_BOX_FIRST_CLASS",
+        "rule": "BOX is a first-class semantic primitive. Every BOX has identity and role; no semantically meaningful anonymous layout wrapper is permitted."
+      },
+      {
+        "id": "SSVG_BOX_STROKE",
+        "rule": "Every BOX side has explicit stroke state with independent enabled and color fields for top/right/bottom/left."
+      },
+      {
+        "id": "SSVG_STRUCTURE_RENDER_DIRECTION",
+        "rule": "The authoritative direction is semantic structure -> normalize/validate -> layout -> SVG. Geometry or rendered SVG MUST NOT be used as semantic input."
+      },
+      {
+        "id": "SSVG_TIMELINE_LANE_ROOT",
+        "rule": "Timeline root add operation MUST create a timeline lane/line; events and milestones are added inside a lane."
+      },
+      {
+        "id": "SSVG_RELATION_TARGET_FILTER",
+        "rule": "Grammar-invalid relation targets, including declared same-parent exclusions, MUST be removed before Density-Adaptive Targeting."
+      }
+    ]
+  },
+  "references": [
+    "STRUCTURE_UI_PRIMITIVES_CONTRACT@1.0.0"
+  ],
+  "gaps": [
+    "Reorder-handle behavior is specified separately from geometric MOVE and may be extended without changing containment semantics."
+  ],
+  "prose": {
+    "summary": "SSVG is Structure's semantic structural specification surface. Users edit explicit structure; deterministic layout derives geometry and SVG renders that structure."
+  },
+  "architecture": {
+    "root_ref": "STRUCTURE_SSVG_EDITOR"
+  }
+}
