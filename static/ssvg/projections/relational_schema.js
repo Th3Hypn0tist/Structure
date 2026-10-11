@@ -4,8 +4,23 @@ const EDGE = '#3f5068';
 const FIELD_EDGE = '#51627a';
 
 const fieldRules = {
-  left: { link: true, link_type: 'foreign_key', disallow_same_parent: true },
-  right: { link: true, link_type: 'foreign_key', disallow_same_parent: true },
+  left: {
+    link: true,
+    link_type: 'foreign_key',
+    disallow_same_ancestor_role: 'table',
+  },
+  right: {
+    link: true,
+    link_type: 'foreign_key',
+    disallow_same_ancestor_role: 'table',
+  },
+};
+
+const offStroke = {
+  top: { enabled: false, color: FIELD_EDGE },
+  right: { enabled: false, color: FIELD_EDGE },
+  bottom: { enabled: false, color: FIELD_EDGE },
+  left: { enabled: false, color: FIELD_EDGE },
 };
 
 export const RelationalSchemaProjection = Object.freeze({
@@ -34,8 +49,27 @@ export const RelationalSchemaProjection = Object.freeze({
       },
       operations: {
         add_col: {
+          row_type: 'row',
           cell_type: 'field',
           control: { position: 'bottom-right', label: '+C', title: 'Add column' },
+        },
+      },
+    },
+    row: {
+      defaults: {
+        label: '',
+        layout: {
+          direction: 'row',
+          gap: 0,
+          padding: 0,
+          min_width: 176,
+          min_height: 34,
+        },
+        stroke: {
+          top: { enabled: false, color: EDGE },
+          right: { enabled: true, color: EDGE },
+          bottom: { enabled: true, color: EDGE },
+          left: { enabled: true, color: EDGE },
         },
       },
     },
@@ -43,12 +77,7 @@ export const RelationalSchemaProjection = Object.freeze({
       defaults: {
         label: 'field',
         layout: { min_width: 176, min_height: 34 },
-        stroke: {
-          top: { enabled: false, color: FIELD_EDGE },
-          right: { enabled: true, color: FIELD_EDGE },
-          bottom: { enabled: true, color: FIELD_EDGE },
-          left: { enabled: true, color: FIELD_EDGE },
-        },
+        stroke: offStroke,
         anchors: ['left', 'right'],
       },
       anchor_rules: fieldRules,
@@ -62,11 +91,20 @@ export const RelationalSchemaProjection = Object.freeze({
       role: 'table',
       ...this.box_types.table.defaults,
     });
-    SsvgModel.addBox(document, {
+    const row = SsvgModel.addBox(document, {
       id: `${table.id}:r0`,
       projection_ref: projection.id,
       parent_ref: table.id,
+      role: 'row',
+      ...this.box_types.row.defaults,
+    });
+    SsvgModel.addBox(document, {
+      id: `${table.id}:r0:c0`,
+      projection_ref: projection.id,
+      parent_ref: row.id,
       role: 'field',
+      row_ref: row.id,
+      col_ref: `${table.id}:c0`,
       ...this.box_types.field.defaults,
       label: 'id PK',
     });
