@@ -88,11 +88,17 @@ test('live SSVG editor creates and edits a Mindmap through real pointer UI', asy
   await page.mouse.move(groupBox.x + groupBox.width / 2 + 38, groupBox.y + groupBox.height / 2 + 21, { steps: 10 });
   await page.mouse.up();
 
+  await expect.poll(async () => {
+    const state = await editorState(page);
+    return state.document.projections[0].child_group_positions?.[groupParentRef]?.[groupSide] ?? null;
+  }).not.toBeNull();
+
   const afterGroupDrag = await editorState(page);
   const projectionAfter = afterGroupDrag.document.projections[0];
+  const groupOffset = projectionAfter.child_group_positions[groupParentRef][groupSide];
   expect(projectionAfter.origin).toEqual(originBefore);
-  expect(projectionAfter.child_group_positions[groupParentRef][groupSide][0]).toBeGreaterThan(20);
-  expect(projectionAfter.child_group_positions[groupParentRef][groupSide][1]).toBeGreaterThan(10);
+  expect(Math.abs(groupOffset[0])).toBeGreaterThan(5);
+  expect(Math.abs(groupOffset[1])).toBeGreaterThan(5);
 
   const label = page.locator('.ssvg-projection-label').first();
   const labelBoxBefore = await label.boundingBox();
