@@ -1,10 +1,14 @@
 import { SsvgModel } from '../core/model.js';
 
+const TABLE_DEFAULTS = Object.freeze({ w: 210, h: 210 });
+const FIELD_DEFAULTS = Object.freeze({ w: 176, h: 34 });
+
 export const RelationalSchemaProjection = Object.freeze({
   id: 'relational_schema',
   label: 'Relations',
   item_types: {
     table: {
+      defaults: TABLE_DEFAULTS,
       label_position: 'header',
       add_control: { position: 'bottom-right', add: ['field'], title: 'Add field' },
       anchors: ['left', 'right', 'bottom'],
@@ -16,6 +20,7 @@ export const RelationalSchemaProjection = Object.freeze({
       allowed_children: ['field'], child_layout: { mode: 'ordered', family: 'table', movement: 'reorder_only', axis: 'y', padding: 18, gap: 10 },
     },
     field: {
+      defaults: FIELD_DEFAULTS,
       anchors: ['left', 'right'],
       anchor_rules: {
         left: { link: true, link_type: 'foreign_key' },
@@ -28,11 +33,13 @@ export const RelationalSchemaProjection = Object.freeze({
     const [ox, oy] = projection.origin;
     const table = SsvgModel.addItem(document, {
       projection_ref: projection.id, parent_ref: projection.group_ref,
-      item_type: 'table', label: 'table', anchors: ['left', 'right', 'bottom'], x: ox, y: oy, w: 210, h: 210,
+      ...TABLE_DEFAULTS,
+      item_type: 'table', label: 'table', anchors: ['left', 'right', 'bottom'], x: ox, y: oy,
     });
     SsvgModel.addItem(document, {
       projection_ref: projection.id, parent_ref: table.id,
-      item_type: 'field', label: 'id PK', anchors: ['left', 'right'], x: ox, y: oy - 45, w: 176, h: 34,
+      ...FIELD_DEFAULTS,
+      item_type: 'field', label: 'id PK', anchors: ['left', 'right'], x: ox, y: oy - 45,
     });
     return table.id;
   },
