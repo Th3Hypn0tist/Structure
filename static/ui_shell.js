@@ -1,5 +1,6 @@
 // Structure application chrome. Workspace owns projection/session state only.
 import { SDOM } from './webgui/sdom.js';
+import './structure_brand.js';
 
 const ui = SDOM;
 const { h, button, input, mount } = ui;
@@ -14,11 +15,7 @@ const gizmoLabels = h('div', { id: 'gizmoLabels', attrs: { 'aria-hidden': 'true'
   h('span', { id: 'gizmoZ', className: 'gizmo-label z', text: 'Z' }),
 ]);
 
-const brand = h('div', { className: 'structure-brand', attrs: { 'aria-label': 'AIGM - Structure' } }, [
-  h('a', { className: 'structure-brand-link', href: 'https://aigm.fi', attrs: { 'aria-label': 'AIGM' } }, [h('img', { className: 'structure-brand-logo', src: '/images/AIGM-LOGO-tight.png', alt: 'AIGM' })]),
-  h('span', { className: 'structure-brand-separator', text: '-', attrs: { 'aria-hidden': 'true' } }),
-  h('strong', { text: 'Structure' }),
-]);
+const brand = h('structure-brand');
 const errorButton = button('ERRORS 0', { id: 'errorReportButton', className: 'error-report-button', title: 'Copy captured errors to clipboard', attrs: { 'aria-live': 'polite' } });
 const toolbar = h('header', { id: 'toolbar' }, [
   brand,
