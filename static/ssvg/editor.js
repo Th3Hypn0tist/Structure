@@ -380,8 +380,8 @@ export class SsvgEditor {
 
     if (sourceRule?.hierarchy === true) {
       if (source.kind !== 'item' || target.kind !== 'item') return false;
-      if (target.parent_ref === source.id) return false;
-      if (SsvgModel.descendants(this.document, target.id).includes(source.id)) return false;
+      if (source.parent_ref === target.id) return false;
+      if (SsvgModel.descendants(this.document, source.id).includes(target.id)) return false;
     }
 
     return true;
@@ -555,8 +555,8 @@ export class SsvgEditor {
     if (drag.target && source && rule) {
       const target = this.index().get(drag.target.record_ref)?.record;
       if (target && rule.hierarchy === true) {
-        SemanticCommands.reparentHierarchyTarget(this.document, source, target);
-        this.selected = new Set([target.id]);
+        const moved = SemanticCommands.reparentHierarchyTarget(this.document, source, target);
+        this.selected = new Set([moved.id]);
         this.setStatus('hierarchy updated');
       } else if (target && rule.link === true) {
         SsvgModel.addLink(this.document, {
