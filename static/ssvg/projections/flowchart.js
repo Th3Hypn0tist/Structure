@@ -44,7 +44,7 @@ export const FlowchartProjection = Object.freeze({
   seed(document, projection) {
     return SsvgModel.addItem(document, {
       projection_ref: projection.id, parent_ref: projection.group_ref,
-      item_type: 'terminal', label: 'Start', layout_side: 'center', x: projection.origin[0], y: projection.origin[1], w: 140, h: 46,
+      item_type: 'terminal', label: 'Start', output_anchor: 'center', x: projection.origin[0], y: projection.origin[1], w: 140, h: 46,
     }).id;
   },
 });
