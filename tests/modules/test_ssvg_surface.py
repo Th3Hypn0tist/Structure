@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+STATIC = ROOT / "static"
+
+
+def source(path: str) -> str:
+    return (STATIC / path).read_text(encoding="utf-8")
+
+
+class SsvgSurfaceTests(unittest.TestCase):
+    def test_surface_host_is_generic_registry(self):
+        host = source("surfaces/surface_host.js")
+        self.assertIn("registerSurface", host)
+        self.assertIn("activateSurface", host)
+        self.assertIn("deactivate", host)
+        self.assertIn("unmountSurface", host)
+        self.assertNotIn("if (surfaceId === 'ssvg')", host)
+        self.assertNotIn("if (surfaceId === 'cw3d')", host)
+
+    def test_ssvg_core_has_four_primitives(self):
+        model = source("ssvg/core/model.js")
+        self.assertIn("['frame', 'group', 'item', 'link']", model)
+        self.assertIn("function addFrame", model)
+        self.assertIn("function addGroup", model)
+        self.assertIn("function addItem", model)
+        self.assertIn("function addLink", model)
+
+    def test_links_are_item_to_item(self):
+        model = source("ssvg/core/model.js")
+        self.assertIn("SSVG LINK endpoints must be ITEM records", model)
+
+    def test_frame_supports_horizontal_and_vertical_split(self):
+        model = source("ssvg/core/model.js")
+        self.assertIn("[null, 'h', 'v']", model)
+
+    def test_first_five_projection_modules_exist(self):
+        index = source("ssvg/projections/index.js")
+        for projection in ("mindmap", "matrix", "relational_schema", "flowchart", "timeline"):
+            self.assertTrue((STATIC / "ssvg" / "projections" / f"{projection}.js").exists(), projection)
+        for export_name in (
+            "MindmapProjection",
+            "MatrixProjection",
+            "RelationalSchemaProjection",
+            "FlowchartProjection",
+            "TimelineProjection",
+        ):
+            self.assertIn(export_name, index)
+
+    def test_matrix_row_is_item_with_left_right_anchors(self):
+        matrix = source("ssvg/projections/matrix.js")
+        self.assertIn("item_type: 'row'", matrix)
+        self.assertIn("anchors: ['left', 'right']", matrix)
+
+    def test_projection_six_requires_registry_only(self):
+        registry = source("ssvg/core/projection_registry.js")
+        editor = source("ssvg/editor.js")
+        self.assertIn("ProjectionRegistry.list()", editor)
+        self.assertIn("ProjectionRegistry.get(type)", editor)
+        self.assertNotIn("if (type === 'mindmap')", editor)
+        self.assertNotIn("if (type === 'matrix')", editor)
+        self.assertIn("function register(descriptor)", registry)
+
+    def test_3d_surface_is_frozen_and_hidden(self):
+        surface = source("surfaces/cw3d.js")
+        self.assertIn("src = '/3d'", surface)
+        self.assertIn("hidden: true", surface)
+        legacy = source("bootstrap3d.js")
+        self.assertIn("import './structure_render_batch.js';", legacy)
+
+
+if __name__ == "__main__":
+    unittest.main()
