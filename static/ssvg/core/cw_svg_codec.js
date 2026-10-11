@@ -65,6 +65,9 @@ function linkProperty(link) {
       child_ref: link.target_ref,
       properties: {
         label: link.label ?? '',
+        source_anchor: link.source_anchor ?? null,
+        target_anchor: link.target_anchor ?? null,
+        order: Number(link.order ?? 0),
       },
     },
   };
@@ -139,6 +142,10 @@ export function encodeParent(document, projection) {
     projection_type: projection.type,
     root_entity_ref: projection.group_ref,
     projection_state: {
+      origin: Array.isArray(projection.origin)
+        ? [Number(projection.origin[0] ?? 0), Number(projection.origin[1] ?? 0)]
+        : [0, 0],
+      child_group_positions: clone(projection.child_group_positions ?? {}),
       items: Object.fromEntries(
         (document.items ?? [])
           .filter(item => refs.has(item.id))
@@ -230,6 +237,9 @@ export function decodeParent(payload) {
         target_ref: targetRef,
         link_type: property.value?.link_type_ref ?? 'relation',
         label: property.value?.properties?.label ?? '',
+        source_anchor: property.value?.properties?.source_anchor ?? null,
+        target_anchor: property.value?.properties?.target_anchor ?? null,
+        order: Number(property.value?.properties?.order ?? 0),
       });
     }
   }
@@ -239,7 +249,13 @@ export function decodeParent(payload) {
     type: payload.projection_type,
     frame_ref: document.frames[0]?.id ?? null,
     group_ref: payload.root_entity_ref,
-    origin: [0, 0],
+    origin: Array.isArray(payload.projection_state?.origin)
+      ? [
+          Number(payload.projection_state.origin[0] ?? 0),
+          Number(payload.projection_state.origin[1] ?? 0),
+        ]
+      : [0, 0],
+    child_group_positions: clone(payload.projection_state?.child_group_positions ?? {}),
     auto_align_enabled: true,
   });
 
