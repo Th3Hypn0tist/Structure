@@ -10,34 +10,6 @@ function boxDefaults(grammar, role) {
   return definition.defaults ?? {};
 }
 
-function addHierarchyChild(document, grammar, parent, childType = 'node', outputAnchor = 'right') {
-  const definition = grammar?.item_types?.[childType];
-  if (!definition) throw new Error(`item type not defined by grammar: ${childType}`);
-  return SsvgModel.addItem(document, {
-    ...(definition.defaults ?? {}),
-    projection_ref: parent.projection_ref,
-    parent_ref: parent.id,
-    item_type: childType,
-    label: definition.defaults?.label ?? childType,
-    anchors: definition.anchors,
-    output_anchor: outputAnchor,
-  });
-}
-
-function setHierarchyLinkType(document, childRef, linkType) {
-  SsvgModel.assertLinkType(linkType);
-  const found = SsvgModel.index(document).get(childRef);
-  if (found?.kind !== 'item') throw new Error('hierarchy link type target must be ITEM');
-  found.record.parent_link_type = linkType;
-  return found.record;
-}
-
-function reparentHierarchyTarget(document, source, target) {
-  if (source.id === target.id) return source;
-  if (source.parent_ref === target.id) return source;
-  return SsvgModel.reparentItem(document, source.id, target.id);
-}
-
 function graphLinkType(grammar) {
   const linkType = grammar?.graph?.topology_link_type ?? grammar?.graph?.link_type ?? null;
   if (!linkType) throw new Error('FloatingGraph grammar requires graph.topology_link_type');
@@ -461,8 +433,6 @@ function setBoxStrokeAll(document, boxRef, value) {
 }
 
 export const SemanticCommands = Object.freeze({
-  addHierarchyChild,
-  reparentHierarchyTarget,
   graphLinkType,
   graphLinks,
   graphHasPath,
@@ -472,7 +442,6 @@ export const SemanticCommands = Object.freeze({
   addGraphChild,
   connectGraphNodes,
   rewireGraphLink,
-  setHierarchyLinkType,
   addMatrixRow,
   addMatrixColumn,
   toggleMatrixCell,
