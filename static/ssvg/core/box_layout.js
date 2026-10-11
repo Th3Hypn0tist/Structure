@@ -114,7 +114,7 @@ function arrangeRecord(document, record, rect, map, measurements, geometry) {
 
   if (direction === 'row') {
     const total = children.reduce((sum, child) => sum + measurements.get(child.id).w, 0) + gap * Math.max(0, children.length - 1);
-    let cursor = rect.x - inner.w / 2 + padding.left + Math.max(0, (inner.w - total) / 2);
+    let cursor = rect.x - rect.w / 2 + padding.left + Math.max(0, (inner.w - total) / 2);
     for (const child of children) {
       const size = measurements.get(child.id);
       const childRect = { x: cursor + size.w / 2, y: rect.y, w: size.w, h: size.h };
@@ -126,7 +126,7 @@ function arrangeRecord(document, record, rect, map, measurements, geometry) {
 
   if (direction === 'column') {
     const total = children.reduce((sum, child) => sum + measurements.get(child.id).h, 0) + gap * Math.max(0, children.length - 1);
-    let cursor = rect.y - inner.h / 2 + padding.top + Math.max(0, (inner.h - total) / 2);
+    let cursor = rect.y - rect.h / 2 + padding.top + Math.max(0, (inner.h - total) / 2);
     for (const child of children) {
       const size = measurements.get(child.id);
       const childRect = { x: rect.x, y: cursor + size.h / 2, w: size.w, h: size.h };
