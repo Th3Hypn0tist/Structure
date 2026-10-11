@@ -1,9 +1,11 @@
-// Experimental SSVG package model.
-// NOT canonical yet. This exists to test parent/frame composition before contract lock.
+// Experimental SSVG package model for CW-backed Semantic SVG dogfooding.
+// NOT canonical yet.
 //
-// Parent = reusable semantic structure + generated SVG dual.
-// Frame  = composition/view context containing parent instances and frame-local links.
-// Viewer = resolves one frame plus only the parents referenced by that frame.
+// Parent = reusable CW subgraph encoded in one Semantic SVG.
+// Frame  = composition/view context containing parent instances and cross-parent links.
+// Viewer = resolves one Frame and the Parents referenced by that Frame.
+//
+// Parent layout class is derived from its projection grammar. Frame never overrides it.
 
 import { ProjectionRegistry } from '../projections/index.js';
 
@@ -23,8 +25,9 @@ function layoutClassForProjection(projectionType) {
 function createPackage(values = {}) {
   return {
     format: 'SSVG',
-    version: 'experimental-parent-frame-0.1',
+    version: 'experimental-cw-frame-0.2',
     status: 'experimental',
+    semantic_model: 'CW',
     default_frame_ref: values.default_frame_ref ?? null,
     parents: [],
     frames: [],
@@ -41,7 +44,6 @@ function addParent(pkg, values = {}) {
     label: values.label ?? values.id,
     projection_type: values.projection_type,
     layout_class: layoutClassForProjection(values.projection_type),
-    semantic: values.semantic ?? `parents/${values.id}.json`,
     svg: values.svg ?? `parents/${values.id}.svg`,
   };
   pkg.parents.push(parent);
@@ -66,7 +68,7 @@ function createFrameDocument(values = {}) {
   if (!values.id) throw new Error('frame document requires id');
   return {
     format: 'SSVG_FRAME',
-    version: '0.1',
+    version: '0.2',
     id: values.id,
     label: values.label ?? values.id,
     instances: [],
@@ -86,9 +88,11 @@ function addParentInstance(frame, values = {}) {
   const instance = {
     instance_ref: values.instance_ref,
     parent_ref: values.parent_ref,
-    placement: values.placement && typeof values.placement === 'object'
-      ? clone(values.placement)
-      : {},
+    placement: {
+      x: Number(values.placement?.x ?? 0),
+      y: Number(values.placement?.y ?? 0),
+      scale: Number(values.placement?.scale ?? 1),
+    },
     visible: values.visible !== false,
   };
   frame.instances.push(instance);
@@ -100,10 +104,7 @@ function endpoint(values, key) {
   if (!value || typeof value !== 'object') throw new Error(`frame link requires ${key}`);
   if (!value.instance_ref) throw new Error(`frame link ${key} requires instance_ref`);
   if (!value.ref) throw new Error(`frame link ${key} requires ref`);
-  return {
-    instance_ref: value.instance_ref,
-    ref: value.ref,
-  };
+  return { instance_ref: value.instance_ref, ref: value.ref };
 }
 
 function addFrameLink(frame, values = {}) {
@@ -141,10 +142,8 @@ function validatePackageIndex(pkg) {
     if (parent.layout_class !== derived) {
       throw new Error(`parent ${parent.id} layout_class mismatch: expected ${derived}`);
     }
-    for (const path of [parent.semantic, parent.svg]) {
-      if (!path || paths.has(path)) throw new Error(`invalid or duplicate package member path: ${path}`);
-      paths.add(path);
-    }
+    if (!parent.svg || paths.has(parent.svg)) throw new Error(`invalid or duplicate parent SVG path: ${parent.svg}`);
+    paths.add(parent.svg);
   }
 
   const frameIds = new Set();
