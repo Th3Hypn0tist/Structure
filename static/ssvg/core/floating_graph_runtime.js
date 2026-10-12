@@ -38,6 +38,22 @@ function outgoingLinks(document, projection, grammar, nodeRef) {
     .filter(link => link.source_ref === nodeRef);
 }
 
+function stateLinks(document, projection, grammar) {
+  const linkType = SemanticCommands.stateLinkType(grammar);
+  return document.links
+    .filter(link => link.projection_ref === projection.id && link.link_type === linkType)
+    .sort((a, b) =>
+      Number(a.order ?? 0) - Number(b.order ?? 0)
+      || String(a.id).localeCompare(String(b.id))
+    );
+}
+
+function outgoingStateLinks(document, projection, grammar, nodeRef) {
+  return stateLinks(document, projection, grammar)
+    .filter(link => link.source_ref === nodeRef);
+}
+
+
 function nextFromLinks(links, token = null) {
   return links.map(link => ({
     link_ref: link.id,
@@ -121,14 +137,15 @@ function arrive(
   const outgoing = outgoingLinks(document, projection, grammar, nodeRef);
   let activeToken = token ? structuredClone(token) : null;
 
-  if (behavior === 'source') {
+  if (behavior === 'state_source') {
     activeToken = createToken(sourceValue(record));
+    const stateOutgoing = outgoingStateLinks(document, projection, grammar, nodeRef);
     return {
-      status: outgoing.length ? 'advanced' : 'terminal',
+      status: stateOutgoing.length ? 'advanced' : 'terminal',
       node_ref: nodeRef,
       behavior,
       token: activeToken,
-      next: nextFromLinks(outgoing, activeToken),
+      next: nextFromLinks(stateOutgoing, activeToken),
     };
   }
 
@@ -244,6 +261,8 @@ export const FloatingGraphRuntime = Object.freeze({
   sourceValue,
   evaluateCondition,
   topologyLinks,
+  stateLinks,
+  outgoingStateLinks,
   incomingLinks,
   outgoingLinks,
   arrive,
