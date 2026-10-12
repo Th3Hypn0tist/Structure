@@ -46,9 +46,14 @@ function canonicalEntitiesForRecords(document, records) {
   const entityRefs = new Set();
 
   for (const record of records) {
-    if (!['box', 'item'].includes(record.kind)) continue;
-    const entity = CanonicalLinkAdapter.ensureEndpointEntity(document, record);
-    entityRefs.add(entity.id);
+    // Floating ITEMs are authored semantic nodes. BOX is a projection primitive
+    // and becomes canonical only when explicitly bound (for example by a Link).
+    if (record.kind === 'item') {
+      const entity = CanonicalLinkAdapter.ensureEndpointEntity(document, record);
+      entityRefs.add(entity.id);
+    } else if (record.kind === 'box' && record.entity_ref) {
+      entityRefs.add(record.entity_ref);
+    }
   }
 
   // Include canonical owners that carry Link Properties touching this projection.
