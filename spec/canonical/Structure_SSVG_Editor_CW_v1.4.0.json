@@ -156,10 +156,14 @@
                 "time_to_geometry": "semantic time -> scale -> x"
               },
               "link_types": {
-                "locked": true,
+                "locked": false,
                 "values": [
                   "parent",
                   "dependency",
+                  "ownership",
+                  "authority",
+                  "containment",
+                  "architecture_parent",
                   "relation",
                   "reference",
                   "flow"
@@ -169,7 +173,11 @@
                   "dependency": "Source depends on target.",
                   "relation": "Generic semantic relationship without ownership or dependency semantics.",
                   "reference": "Source points to or references target without implying ownership or dependency.",
-                  "flow": "Directed semantic flow from source to target."
+                  "flow": "Directed semantic flow from source to target.",
+                  "ownership": "Directed owner-to-owned structural relation.",
+                  "authority": "Directed authority-to-governed relation.",
+                  "containment": "Directed container-to-contained relation.",
+                  "architecture_parent": "Directed architecture-parent-to-architecture-child relation."
                 },
                 "floating_graph_topology_defaults": {
                   "mindmap": "parent",
@@ -188,7 +196,9 @@
                   "rule": "parent is local hierarchical topology and MUST NOT cross Parent/projection structural boundaries."
                 },
                 "bind_is_general_link_type": false,
-                "bind_rule": "BIND is an interaction/domain mechanism and MUST NOT be part of the locked general relation type vocabulary."
+                "bind_rule": "BIND is an interaction/domain mechanism and is not itself a canonical Link type.",
+                "values_semantics": "Baseline known Link types used by Structure projections; this list is not exhaustive and MUST NOT close the canonical CW Link vocabulary.",
+                "canonical_vocabulary_open": true
               },
               "link_presentation": {
                 "distinct_color_per_type": true,
@@ -353,11 +363,15 @@
               "link_type_vocabulary": [
                 "parent",
                 "dependency",
+                "ownership",
+                "authority",
+                "containment",
+                "architecture_parent",
                 "relation",
                 "reference",
                 "flow"
               ],
-              "link_type_vocabulary_locked": true,
+              "link_type_vocabulary_locked": false,
               "link_visibility_filters": true,
               "link_type_color_mapping": true,
               "floating_graph_profiles": {
@@ -381,7 +395,9 @@
                   "purpose": "Legacy projection id compatibility only; new authoring and persisted projection type use schema.",
                   "semantic_change": false
                 }
-              }
+              },
+              "link_type_vocabulary_open": true,
+              "link_type_vocabulary_rule": "The listed types are Structure baseline projection types only. Any canonical CW Link type that resolves in the active immutable specification closure remains representable; a projection MUST NOT reject it merely because it is absent from this baseline list."
             },
             "properties": {}
           }
@@ -538,7 +554,7 @@
       },
       {
         "id": "SSVG_LINK_TYPE_VOCABULARY",
-        "rule": "The general SSVG relation type vocabulary is locked to exactly: parent, dependency, relation, reference, flow."
+        "rule": "The SSVG Link type vocabulary MUST remain open to canonical CW Link types. Structure may define baseline presentation/interaction manifests for known types, but absence from that baseline MUST NOT make a valid canonical Link unrepresentable."
       },
       {
         "id": "SSVG_CROSS_PARENT_PARENT_FORBIDDEN",
