@@ -12,6 +12,7 @@ const GROUP_LAYOUT_MODES = Object.freeze([
   'top_down_array',
   'left_right_array',
 ]);
+const CONNECTOR_TYPES = Object.freeze(['curved', 'angular']);
 
 function normalizeOutputAnchor(value) {
   return SIDES.includes(value) ? value : 'right';
@@ -54,9 +55,13 @@ function childGroupSettings(projection, parentRef, side) {
     ? raw.layout_mode
     : defaultChildGroupLayoutMode(side);
   const arrayWidth = Math.max(1, Math.floor(Number(raw.array_width ?? 4) || 4));
+  const connectorType = CONNECTOR_TYPES.includes(raw.connector_type)
+    ? raw.connector_type
+    : 'curved';
   return {
     layout_mode: layoutMode,
     array_width: arrayWidth,
+    connector_type: connectorType,
   };
 }
 
@@ -76,9 +81,14 @@ function setChildGroupSettings(projection, parentRef, side, values = {}) {
     1,
     Math.floor(Number(values.array_width ?? current.array_width) || current.array_width),
   );
+  const connectorType = values.connector_type ?? current.connector_type;
+  if (!CONNECTOR_TYPES.includes(connectorType)) {
+    throw new Error(`invalid child-group connector type: ${connectorType}`);
+  }
   projection.child_group_settings[parentRef][side] = {
     layout_mode: layoutMode,
     array_width: arrayWidth,
+    connector_type: connectorType,
   };
   return projection.child_group_settings[parentRef][side];
 }
@@ -126,6 +136,7 @@ function childrenByParent(items, parentByChild) {
 export const AutoAlignGraph = Object.freeze({
   SIDES,
   GROUP_LAYOUT_MODES,
+  CONNECTOR_TYPES,
   normalizeOutputAnchor,
   projectionItems,
   childGroupPosition,
