@@ -235,15 +235,27 @@ function addGraphChild(document, grammar, source, childType, outputAnchor = 'rig
     y: Number(position.y ?? 0),
   });
 
-  connectGraphNodes(
-    document,
-    grammar,
-    source,
-    child,
-    outputAnchor,
-    oppositeSide(outputAnchor),
-  );
-  return child;
+  // Child creation is transactional. A rejected topology connection must
+  // never leave a visible-but-unlinked editor ITEM behind; such an orphan is
+  // outside the FloatingGraph child-group topology and destabilizes layout.
+  const canonicalBefore = structuredClone(document.cw);
+  const projectionStateBefore = structuredClone(document.link_projection_state ?? {});
+  try {
+    connectGraphNodes(
+      document,
+      grammar,
+      source,
+      child,
+      outputAnchor,
+      oppositeSide(outputAnchor),
+    );
+    return child;
+  } catch (error) {
+    SsvgModel.remove(document, child.id);
+    document.cw = canonicalBefore;
+    document.link_projection_state = projectionStateBefore;
+    throw error;
+  }
 }
 
 function connectGraphNodes(
