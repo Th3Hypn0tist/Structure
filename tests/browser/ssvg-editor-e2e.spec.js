@@ -244,6 +244,7 @@ test('group handle double-click uses the shared context element and persists con
   await expect(contextMenu).toHaveAttribute('open', '');
   await contextMenu.locator('select[name="layout_mode"]').selectOption('left_right_array');
   await contextMenu.locator('input[name="array_width"]').fill('2');
+  await contextMenu.locator('select[name="connector_type"]').selectOption('angular');
   await contextMenu.getByRole('button', { name: 'Apply' }).click();
   await expect(contextMenu).not.toHaveAttribute('open', '');
 
@@ -251,6 +252,7 @@ test('group handle double-click uses the shared context element and persists con
   expect(state.document.projections[0].child_group_settings[refs.root].right).toEqual({
     layout_mode: 'left_right_array',
     array_width: 2,
+    connector_type: 'angular',
   });
   expect(errors).toEqual([]);
 });
