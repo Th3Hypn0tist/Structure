@@ -535,6 +535,18 @@ test('Flowchart source types create as standalone roots without an incoming flow
   assert.equal(document.links.some(link => link.target_ref === button.id), false);
 });
 
+test('Flowchart Start can connect directly to a Button source node', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const button = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'button', 'right');
+
+  const link = document.links.find(candidate =>
+    candidate.source_ref === root.id && candidate.target_ref === button.id
+  );
+  assert.ok(link);
+  assert.equal(button.item_type, 'button');
+  assert.equal(SemanticCommands.graphProfile(FlowchartProjection, button).flow.max_inputs, 1);
+});
+
 test('Flowchart source extensions expose deterministic source state', () => {
   const { document, projection, root } = setup(FlowchartProjection);
   const button = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'button', { x: 200, y: 0 });
