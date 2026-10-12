@@ -101,12 +101,33 @@ function nextFromLinks(links, token = null) {
   }));
 }
 
+function coerceStateSourceValue(value, valueType = null) {
+  const type = String(valueType ?? '').trim().toLowerCase();
+  if (!type || type === 'string') return value == null ? '' : String(value);
+  if (type === 'number') {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) throw new Error(`state source value must be numeric: ${value}`);
+    return parsed;
+  }
+  if (type === 'boolean') {
+    if (typeof value === 'boolean') return value;
+    const normalized = String(value ?? '').trim().toLowerCase();
+    if (['true', '1', 'yes', 'on'].includes(normalized)) return true;
+    if (['false', '0', 'no', 'off'].includes(normalized)) return false;
+    throw new Error(`state source value must be boolean: ${value}`);
+  }
+  return structuredClone(value);
+}
+
 function sourceValue(record) {
   const source = record?.data?.source ?? {};
   if (source.mode === 'constant') return structuredClone(source.values ?? []);
-  if (source.mode === 'toggle') return source.current === true ? source.on_value : source.off_value;
+  if (source.mode === 'toggle') {
+    const raw = source.current === true ? source.on_value : source.off_value;
+    return coerceStateSourceValue(raw, source.value_type);
+  }
   if (source.mode === 'slider') return Number(source.value ?? 0);
-  return structuredClone(source.value ?? null);
+  return coerceStateSourceValue(source.value ?? null, source.value_type);
 }
 
 function decisionOperandValue(document, operand) {
@@ -411,6 +432,7 @@ function arrive(
 export const FloatingGraphRuntime = Object.freeze({
   createState,
   createToken,
+  coerceStateSourceValue,
   sourceValue,
   stateBindTargetAddress,
   applyStateSource,

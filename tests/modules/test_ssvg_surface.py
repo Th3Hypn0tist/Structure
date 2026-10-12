@@ -381,6 +381,14 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("record.item_type === 'decision'", editor)
         self.assertIn("['start', 'end', 'terminal'].includes(record.item_type)", editor)
 
+    def test_state_source_detail_and_button_runtime_use_current_state_source_behavior(self):
+        editor = source("ssvg/editor.js")
+        runtime = source("ssvg/core/floating_graph_runtime.js")
+        self.assertIn("=== 'state_source'", editor)
+        self.assertIn("button emitted", editor)
+        self.assertIn("function coerceStateSourceValue", runtime)
+        self.assertIn("source.value_type", runtime)
+
     def test_flowchart_node_types_have_semantic_color_palette(self):
         css = source("ssvg/editor.css")
         exporter = source("ssvg/core/export.js")

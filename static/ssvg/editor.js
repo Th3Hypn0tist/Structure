@@ -1571,9 +1571,17 @@ export class SsvgEditor {
     if (steps >= 128) lastStatus = 'stopped_cycle_guard';
     this.flowTrace = trace;
     this.render();
-    this.setStatus(
-      `flow ${lastStatus} · ${trace.nodes.size} node(s) · ${trace.state_writes.length} VALUE write(s)`,
-    );
+    if (record.data?.source?.mode === 'button') {
+      this.setStatus(
+        trace.state_writes.length
+          ? `button emitted → ${trace.state_writes.length} VALUE write(s)`
+          : 'button emitted · no StateBind target',
+      );
+    } else {
+      this.setStatus(
+        `flow ${lastStatus} · ${trace.nodes.size} node(s) · ${trace.state_writes.length} VALUE write(s)`,
+      );
+    }
     return { status: lastStatus, trace };
   }
 
@@ -3531,7 +3539,10 @@ export class SsvgEditor {
     label.textContent = record.label;
     group.append(label);
 
-    if (this.projectionFor(record)?.type === 'flowchart' && record.data?.behavior === 'source') {
+    if (
+      this.projectionFor(record)?.type === 'flowchart'
+      && (this.definitionFor(record)?.behavior ?? record.data?.behavior) === 'state_source'
+    ) {
       const source = record.data?.source ?? {};
       let detail = '';
       if (source.mode === 'button') detail = `emit: ${String(source.value ?? '')}`;

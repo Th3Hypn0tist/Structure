@@ -1080,3 +1080,48 @@ test('Decision fixed port orientation is projection-only and survives without CW
   });
   assert.deepEqual(document.cw, canonicalBefore);
 });
+
+
+test('Button emits typed value through StateBind into Schema VALUE', () => {
+  const { document, projection } = setup(FlowchartProjection);
+  const schema = addSchemaProjection(document);
+  SemanticCommands.renameSchemaRecord(document, schema.field, 'enabled');
+  SemanticCommands.setSchemaPropertyType(document, schema.field, 'boolean');
+
+  const button = SemanticCommands.addGraphSource(
+    document,
+    FlowchartProjection,
+    projection,
+    'button',
+    { x: 220, y: 0 },
+  );
+  button.data.source.value_type = 'boolean';
+  button.data.source.value = 'true';
+
+  const binding = SemanticCommands.connectStateNode(
+    document,
+    FlowchartProjection,
+    button,
+    schema.field,
+  );
+  assert.ok(binding);
+
+  const result = FloatingGraphRuntime.arrive(
+    document,
+    projection,
+    FlowchartProjection,
+    FloatingGraphRuntime.createState(),
+    button.id,
+  );
+
+  assert.equal(result.status, 'state_written');
+  assert.equal(result.state_writes.length, 1);
+  assert.equal(
+    SemanticCommands.schemaRuntimeValue(document, schema.field),
+    true,
+  );
+  assert.equal(
+    FloatingGraphRuntime.sourceValue(button),
+    true,
+  );
+});
