@@ -1,12 +1,12 @@
 {
   "document_type": "structure_contract_index",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "status": "locked",
   "canonical_authority": {
-    "application_architecture": "Structure_Application_CW_v1.6.0.json",
-    "interaction": "Structure_Interaction_CW_v1.10.0.json",
+    "application_architecture": "Structure_Application_CW_v1.7.0.json",
+    "interaction": "Structure_Interaction_CW_v1.11.0.json",
     "projection": "Structure_Projection_CW_v1.10.0.json",
-    "runtime_view": "Structure_Runtime_View_CW_v1.7.0.json",
+    "runtime_view": "Structure_Runtime_View_CW_v1.8.0.json",
     "reader": "Structure_Reader_CW_v1.7.0.json",
     "code_import": "Structure_Code_Import_CW_v1.0.0.json",
     "cw_sharding": "Structure_CW_Sharding_CW_v1.1.0.json",
@@ -55,17 +55,17 @@
   },
   "migration": {
     "contract_set": {
-      "from_index_version": "1.19.0",
-      "to_index_version": "1.20.0",
-      "mode": "entity_property_semantic_zoom",
+      "from_index_version": "1.20.0",
+      "to_index_version": "1.21.0",
+      "mode": "reload_workspace_view_continuity",
       "updated_scopes": [
-        "2d_editor",
+        "application_architecture",
         "interaction",
-        "projection"
+        "runtime_view"
       ],
       "unchanged_scopes": [
-        "application_architecture",
-        "runtime_view",
+        "2d_editor",
+        "projection",
         "reader",
         "code_import",
         "cw_sharding",
@@ -78,13 +78,13 @@
         "ui_primitives"
       ],
       "historical_rewrite": false,
-      "reason": "Add two-level semantic zoom over the existing Entity/Property endpoint model. Property zoom renders exact endpoints; Entity zoom projects Property endpoints to owners, deduplicates by directed Entity pair plus link_type_ref, and permits first-match existence lookup without changing canonical CW."
+      "reason": "Define reload as read/restore rather than initialization: preserve persisted workspace/projection/view context and active view while resetting transient interaction UI such as context menus, hover and in-progress gestures."
     },
     "specification_set": {
       "from": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "to": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "changed": false,
-      "reason": "No CW-core change is required. Semantic zoom is projection/editor behavior over exact Entity/Property identities already supported by the pinned specification closure."
+      "reason": "Reload persistence and transient interaction reset are Structure application/runtime-view concerns and require no CW-core semantic change."
     }
   },
   "invariants": [
@@ -116,7 +116,13 @@
     "Semantic zoom has two presentation levels: Property level preserves exact Entity/Property endpoints; Entity level projects Property endpoints to their owning Entities without canonical mutation.",
     "At Entity semantic zoom, same-type canonical Links collapsing to the same directed Entity pair render as at most one edge keyed by source_entity_ref, target_entity_ref and link_type_ref.",
     "Entity-level existence rendering may stop canonical Link discovery at the first valid match; operations requiring count, provenance, complete membership or exact Link identity must resolve the required backing Links.",
-    "An Entity-level aggregate edge is projection state, not a canonical Link identity; ambiguous canonical mutation requires exact-Link drill-down or explicit disambiguation."
+    "An Entity-level aggregate edge is projection state, not a canonical Link identity; ambiguous canonical mutation requires exact-Link drill-down or explicit disambiguation.",
+    "Normal page reload is a read/restore operation, not a canonical or projection mutation and not an implicit Reset/New.",
+    "If persisted workspace state exists, reload restores it; initial/default workspace state is created only when no persisted state exists or after explicit New/Reset.",
+    "The persisted active view, camera/pan, zoom, semantic zoom level and persisted visibility/filter state are restored across reload when still valid.",
+    "Context menus, hover, active drag, temporary snap/anchor targeting and other transient gesture state reset on reload.",
+    "Selection persistence across reload is optional and must not affect canonical or projection truth.",
+    "Reload without persisted-state mutation does not advance the workspace revision."
   ],
   "superseded_contracts": {
     "Structure_SSVG_Editor_CW_v1.3.0.json": {

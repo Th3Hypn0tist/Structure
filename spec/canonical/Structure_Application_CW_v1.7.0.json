@@ -1,0 +1,252 @@
+{
+  "format": {
+    "contract_format": "CANONICAL_CONTRACT",
+    "format_version": "2.1"
+  },
+  "identity": {
+    "id": "STRUCTURE_APPLICATION_ARCHITECTURE",
+    "name": "Structure Application Architecture",
+    "type": "application_architecture",
+    "version": "1.7.0"
+  },
+  "specification_ref": "github:Th3Hypn0tist/Structure@35772fa922f810ec35c4ada140f7573705eb9ac2:spec/canonical/Structure_CW_Specification_Set_v1.4.0.json",
+  "status": "locked",
+  "purpose": "Define Structure as a multi-surface CW application in which one canonical CW model is authored and projected through 2D and 3D surfaces without parallel semantic truth, and normal page reload restores the current persisted workspace/view context instead of reinitializing it.",
+  "scope": {
+    "owns": [
+      "generic SurfaceHost",
+      "surface registry",
+      "CW ingress",
+      "CW authoring dispatch",
+      "2D authoring surface",
+      "3D spatial visualization surface",
+      "output adapters"
+    ],
+    "does_not_own": [
+      "source code acquisition",
+      "language parsing",
+      "CCF/CW semantics",
+      "Comp semantic authority",
+      "renderer implementation internals"
+    ]
+  },
+  "entities": [
+    {
+      "id": "STRUCTURE_SYSTEM",
+      "name": "Structure",
+      "entity_type_ref": "system",
+      "status": "locked",
+      "properties": []
+    },
+    {
+      "id": "STRUCTURE_SURFACE_HOST",
+      "name": "Surface Host",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_STRUCTURE_SURFACE_HOST",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SYSTEM",
+            "child_ref": "STRUCTURE_SURFACE_HOST",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_STRUCTURE_SURFACE_HOST",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "surface_host_contract",
+            "value": {
+              "registry_open_ended": true,
+              "active_surface_count_max": 1,
+              "lifecycle": [
+                "mount",
+                "activate",
+                "deactivate",
+                "unmount"
+              ],
+              "surface_identity_semantic_not_dimensional": true,
+              "semantic_authority": "CW",
+              "surface_mutation_target": "candidate canonical CW",
+              "adding_surface_requires_host_core_change": false,
+              "default_visible_surface": "2d",
+              "registered_hidden_surface": "3d",
+              "reload_lifecycle": {
+                "reload_is_mutation": false,
+                "reload_is_reset": false,
+                "behavior": "Load the current persisted workspace state and persisted view state, then activate the previously active surface/view when still valid.",
+                "initialization": "Create initial/default workspace state only when no persisted workspace exists or after an explicit New/Reset command.",
+                "forbidden_on_reload": [
+                  "regenerate default nodes",
+                  "assign replacement identities",
+                  "discard persisted projection state",
+                  "silently switch to default view when the persisted active view is valid"
+                ],
+                "explicit_state_replacement_commands": [
+                  "New",
+                  "Reset",
+                  "open/import another workspace"
+                ],
+                "revision_rule": "A reload without persisted-state mutation MUST NOT advance the workspace revision."
+              },
+              "persisted_state_classes": {
+                "workspace_state": "canonical CW plus persisted workspace metadata",
+                "projection_state": "persisted projection/layout state",
+                "view_state": "persisted user navigation/view context",
+                "interaction_state": "transient and reconstructed/reset on reload"
+              }
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_2D_SURFACE",
+      "name": "Structure 2D Editor",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_STRUCTURE_2D_SURFACE",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SURFACE_HOST",
+            "child_ref": "STRUCTURE_2D_SURFACE",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_STRUCTURE_2D_SURFACE",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "surface_contract",
+            "value": {
+              "primary_role": "authoring",
+              "semantic_input": "CW",
+              "semantic_output": "candidate CW mutations",
+              "projection_modes": [
+                "FloatType",
+                "BoxType"
+              ],
+              "implementation_legacy_namespace_may_remain": "static/ssvg",
+              "legacy_namespace_is_semantic_authority": false
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_3D_SURFACE",
+      "name": "Structure 3D Surface",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_STRUCTURE_3D_SURFACE",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_SURFACE_HOST",
+            "child_ref": "STRUCTURE_3D_SURFACE",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_STRUCTURE_3D_SURFACE",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "surface_contract",
+            "value": {
+              "primary_role": "spatial_visualization",
+              "semantic_input": "CW",
+              "selected_authoring_operations_allowed": true,
+              "authoring_uses_same_canonical_mutation_pipeline_as_2d": true,
+              "frozen_behavior": true,
+              "hidden_from_initial_ui": true
+            },
+            "properties": {}
+          }
+        }
+      ]
+    }
+  ],
+  "constraints": {
+    "invariants": [
+      {
+        "id": "STRUCTURE_ONE_CANONICAL_TRUTH",
+        "rule": "All Structure surfaces MUST read and author one canonical CW semantic model. No surface may own parallel semantic truth."
+      },
+      {
+        "id": "STRUCTURE_2D_PRIMARY_AUTHORING",
+        "rule": "The 2D surface is the primary CW authoring surface but this role MUST NOT prohibit selected canonical editing operations in other surfaces."
+      },
+      {
+        "id": "STRUCTURE_3D_PRIMARY_SPATIAL_VISUALIZATION",
+        "rule": "The 3D surface is the primary spatial visualization surface and MAY expose selected authoring operations only through the same canonical mutation/validation pipeline used by 2D."
+      },
+      {
+        "id": "STRUCTURE_SURFACE_HOST_GENERIC",
+        "rule": "SurfaceHost MUST dispatch registered surfaces through lifecycle and MUST NOT hardcode semantic rules by dimensionality."
+      },
+      {
+        "id": "STRUCTURE_SURFACE_STATE_PRESERVED",
+        "rule": "Normal surface switching uses deactivate/activate so mounted surface state may be preserved."
+      },
+      {
+        "id": "STRUCTURE_RENDERER_NOT_AUTHORITY",
+        "rule": "SVG, 3D meshes, editor graph indexes, layout state and renderer caches are representations or derived state and MUST NOT become canonical semantic authority."
+      },
+      {
+        "id": "STRUCTURE_NO_GEOMETRY_GUESSING",
+        "rule": "No surface may infer missing canonical domain semantics from visual geometry, proximity, direction, color or layout."
+      },
+      {
+        "id": "STRUCTURE_RELOAD_IS_READ_RESTORE",
+        "rule": "Normal page reload MUST be a read/restore lifecycle operation, not workspace initialization or mutation. If persisted workspace state exists, reload MUST restore that state rather than creating a blank/default workspace."
+      },
+      {
+        "id": "STRUCTURE_INITIAL_STATE_ONLY_WHEN_ABSENT_OR_EXPLICIT",
+        "rule": "Initial/default workspace creation is permitted only when no persisted workspace exists or after an explicit state-replacement intent such as New or Reset. Reload alone MUST NOT invoke the initial-state creation path."
+      },
+      {
+        "id": "STRUCTURE_RELOAD_PRESERVES_ACTIVE_VIEW",
+        "rule": "When the persisted active surface/projection/view remains valid, reload MUST restore it instead of silently selecting the application's default view."
+      },
+      {
+        "id": "STRUCTURE_RELOAD_REVISION_STABLE",
+        "rule": "A reload that performs no workspace, projection or persisted-view mutation MUST leave the persisted workspace revision unchanged."
+      }
+    ]
+  },
+  "references": [
+    "STRUCTURE_2D_EDITOR_CONTRACT@1.2.0",
+    "STRUCTURE_INTERACTION_CONTRACT@1.11.0",
+    "STRUCTURE_PROJECTION_CONTRACT@1.10.0",
+    "STRUCTURE_UI_PRIMITIVES_CONTRACT@1.0.0"
+  ],
+  "gaps": [],
+  "prose": {
+    "summary": "Structure uses one CW truth. Normal reload restores the current persisted workspace, projection state and active view context; only explicit New/Reset/open operations or real edits replace that state. Transient interaction state is not part of reload continuity."
+  },
+  "architecture": {
+    "root_ref": "STRUCTURE_SYSTEM"
+  }
+}
