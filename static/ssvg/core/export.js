@@ -18,6 +18,22 @@ const EXPORT_STYLE = `
   .ssvg-box-stroke{stroke-width:1.5;vector-effect:non-scaling-stroke}
   .ssvg-label,.ssvg-box-label{fill:#eaf0f7;font:13px system-ui,sans-serif;text-anchor:middle;dominant-baseline:middle}
   .ssvg-box-label-outside{fill:#8190a4;font:800 10px system-ui,sans-serif;letter-spacing:.08em;text-anchor:start}
+  .ssvg-item[data-projection-type="flowchart"][data-type="general"]>rect{fill:#2b323d;stroke:#75808e}
+  .ssvg-item[data-projection-type="flowchart"][data-type="process"]>rect{fill:#294d42;stroke:#73aa96}
+  .ssvg-item[data-projection-type="flowchart"][data-type="decision"]>polygon{fill:#6b5423;stroke:#d7b45a}
+  .ssvg-item[data-projection-type="flowchart"][data-type="fork"]>rect{fill:#5c3f78;stroke:#b695d7}
+  .ssvg-item[data-projection-type="flowchart"][data-type="merge"]>rect{fill:#4d4775;stroke:#9e99d1}
+  .ssvg-item[data-projection-type="flowchart"][data-type="join"]>rect{fill:#66506f;stroke:#ba9bc5}
+  .ssvg-item[data-projection-type="flowchart"][data-type="start"]>rect{fill:#255b42;stroke:#7bc49e}
+  .ssvg-item[data-projection-type="flowchart"][data-type="end"]>rect,.ssvg-item[data-projection-type="flowchart"][data-type="terminal"]>rect{fill:#6b3940;stroke:#d88b96}
+  .ssvg-item[data-projection-type="flowchart"][data-type="delay"]>rect{fill:#66512e;stroke:#d0ad68}
+  .ssvg-item[data-projection-type="flowchart"][data-type="input"]>rect{fill:#245460;stroke:#72b8c7}
+  .ssvg-item[data-projection-type="flowchart"][data-type="output"]>rect{fill:#2e556f;stroke:#7baed0}
+  .ssvg-item[data-projection-type="flowchart"][data-type="subprocess"]>rect{fill:#4c416b;stroke:#9f91cf}
+  .ssvg-item[data-projection-type="flowchart"][data-type="button"]>rect{fill:#225482;stroke:#7fc0f2}
+  .ssvg-item[data-projection-type="flowchart"][data-type="constant"]>rect{fill:#294b72;stroke:#82aedb}
+  .ssvg-item[data-projection-type="flowchart"][data-type="toggle"]>rect{fill:#315980;stroke:#8ebfe8}
+  .ssvg-item[data-projection-type="flowchart"][data-type="slider"]>rect{fill:#28506c;stroke:#82b7d4}
 `;
 
 function documentNode(tag) {

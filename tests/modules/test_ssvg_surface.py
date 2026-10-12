@@ -381,6 +381,19 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("record.item_type === 'decision'", editor)
         self.assertIn("['start', 'end', 'terminal'].includes(record.item_type)", editor)
 
+    def test_flowchart_node_types_have_semantic_color_palette(self):
+        css = source("ssvg/editor.css")
+        exporter = source("ssvg/core/export.js")
+        for node_type in (
+            "general", "process", "decision", "fork", "merge", "join",
+            "start", "end", "delay", "input", "output", "subprocess",
+            "button", "constant", "toggle", "slider",
+        ):
+            selector = f'[data-type="{node_type}"]'
+            self.assertIn(selector, css)
+            self.assertIn(selector, exporter)
+        self.assertIn("State sources share a blue family", css)
+
     def test_selection_outline_never_inherits_item_fill(self):
         css = source("ssvg/editor.css")
         self.assertIn(".ssvg-item>.ssvg-selection-outline,.ssvg-box>.ssvg-selection-outline{fill:none", css)

@@ -102,6 +102,29 @@
   font-size:13px;
   font-weight:500;
 }
+
+/* Flowchart semantic node palette.
+   Color is supplemental: node label/type/shape remain the semantic identity. */
+.ssvg-item[data-projection-type="flowchart"][data-type="general"]>rect{fill:#2b323d;stroke:#75808e}
+.ssvg-item[data-projection-type="flowchart"][data-type="process"]>rect{fill:#294d42;stroke:#73aa96}
+.ssvg-item[data-projection-type="flowchart"][data-type="decision"]>polygon{fill:#6b5423;stroke:#d7b45a}
+.ssvg-item[data-projection-type="flowchart"][data-type="fork"]>rect{fill:#5c3f78;stroke:#b695d7}
+.ssvg-item[data-projection-type="flowchart"][data-type="merge"]>rect{fill:#4d4775;stroke:#9e99d1}
+.ssvg-item[data-projection-type="flowchart"][data-type="join"]>rect{fill:#66506f;stroke:#ba9bc5}
+.ssvg-item[data-projection-type="flowchart"][data-type="start"]>rect{fill:#255b42;stroke:#7bc49e}
+.ssvg-item[data-projection-type="flowchart"][data-type="end"]>rect,
+.ssvg-item[data-projection-type="flowchart"][data-type="terminal"]>rect{fill:#6b3940;stroke:#d88b96}
+.ssvg-item[data-projection-type="flowchart"][data-type="delay"]>rect{fill:#66512e;stroke:#d0ad68}
+.ssvg-item[data-projection-type="flowchart"][data-type="input"]>rect{fill:#245460;stroke:#72b8c7}
+.ssvg-item[data-projection-type="flowchart"][data-type="output"]>rect{fill:#2e556f;stroke:#7baed0}
+.ssvg-item[data-projection-type="flowchart"][data-type="subprocess"]>rect{fill:#4c416b;stroke:#9f91cf}
+
+/* State sources share a blue family but keep distinct shades by source type. */
+.ssvg-item[data-projection-type="flowchart"][data-type="button"]>rect{fill:#225482;stroke:#7fc0f2}
+.ssvg-item[data-projection-type="flowchart"][data-type="constant"]>rect{fill:#294b72;stroke:#82aedb}
+.ssvg-item[data-projection-type="flowchart"][data-type="toggle"]>rect{fill:#315980;stroke:#8ebfe8}
+.ssvg-item[data-projection-type="flowchart"][data-type="slider"]>rect{fill:#28506c;stroke:#82b7d4}
+
 .ssvg-link-flowchart>.ssvg-link{
   stroke:#78a6d8;
   stroke-width:1.6;
