@@ -1185,6 +1185,21 @@ export class SsvgEditor {
     return rawValue;
   }
 
+  parseDecisionConditionValue(raw, type) {
+    if (type === 'number') {
+      const value = Number(raw);
+      if (!Number.isFinite(value)) throw new Error('Condition value must be numeric');
+      return value;
+    }
+    if (type === 'boolean') {
+      const normalized = String(raw).trim().toLowerCase();
+      if (['true', '1', 'yes', 'on'].includes(normalized)) return true;
+      if (['false', '0', 'no', 'off'].includes(normalized)) return false;
+      throw new Error('Boolean condition value must be true/false');
+    }
+    return String(raw ?? '');
+  }
+
   openNodeEditor(record) {
     const grammar = this.grammarFor(record);
     const definition = grammar?.item_types?.[record.item_type] ?? {};
@@ -1193,6 +1208,83 @@ export class SsvgEditor {
       ...field,
       value: this.editorFieldValue(record, field),
     }));
+
+    const decisionBranches = record.item_type === 'decision'
+      ? this.document.links
+          .filter(link =>
+            link.projection_ref === record.projection_ref
+            && link.link_type === 'flow'
+            && link.source_ref === record.id
+          )
+          .sort((a, b) =>
+            Number(a.order ?? 0) - Number(b.order ?? 0)
+            || String(a.id).localeCompare(String(b.id))
+          )
+          .map((link, index) => {
+            const canonical = CanonicalLinkAdapter.canonicalLink(this.document, link.id);
+            const condition = canonical?.property?.value?.properties?.condition ?? {};
+            const target = this.index().get(link.target_ref)?.record ?? null;
+            return {
+              index,
+              link,
+              condition,
+              target_label: target?.label ?? link.target_ref,
+            };
+          })
+      : [];
+
+    const decisionBranchFields = decisionBranches.flatMap(branch => {
+      const prefix = `branch_${branch.index}`;
+      return [
+        {
+          id: `${prefix}_target`,
+          label: `Branch ${branch.index + 1}`,
+          type: 'text',
+          value: branch.target_label,
+          disabled: true,
+        },
+        {
+          id: `${prefix}_operator`,
+          label: 'Operator',
+          type: 'select',
+          value: branch.condition.operator ?? 'eq',
+          options: [
+            { value: 'eq', label: '==' },
+            { value: 'neq', label: '!=' },
+            { value: 'gt', label: '>' },
+            { value: 'gte', label: '>=' },
+            { value: 'lt', label: '<' },
+            { value: 'lte', label: '<=' },
+          ],
+          enabledWhen: values => values[`${prefix}_default`] !== true,
+        },
+        {
+          id: `${prefix}_value_type`,
+          label: 'Value type',
+          type: 'select',
+          value: branch.condition.value_type ?? 'string',
+          options: [
+            { value: 'string', label: 'String' },
+            { value: 'number', label: 'Number' },
+            { value: 'boolean', label: 'Boolean' },
+          ],
+          enabledWhen: values => values[`${prefix}_default`] !== true,
+        },
+        {
+          id: `${prefix}_value`,
+          label: 'Compare value',
+          type: 'text',
+          value: branch.condition.value ?? '',
+          enabledWhen: values => values[`${prefix}_default`] !== true,
+        },
+        {
+          id: `${prefix}_default`,
+          label: 'Default / else',
+          type: 'checkbox',
+          value: branch.condition.default === true,
+        },
+      ];
+    });
 
     return this.openContextMenu({
       id: 'node-data',
@@ -1217,6 +1309,7 @@ export class SsvgEditor {
         { id: 'min_outputs', label: 'Min outputs', type: 'text', value: this.cardinalityFieldValue(profile.flow.min_outputs ?? 0) },
         { id: 'max_outputs', label: 'Max outputs', type: 'text', value: this.cardinalityFieldValue(profile.flow.max_outputs ?? 'many') },
         ...behaviorFields,
+        ...decisionBranchFields,
       ],
       submitLabel: 'Save',
       onSubmit: values => {
@@ -1253,6 +1346,33 @@ export class SsvgEditor {
           if (!typeChanged) {
             for (const field of definition.editor_fields ?? []) {
               this.setNodeDataValue(record, field.id, this.decodeEditorField(field, values[field.id]));
+            }
+
+            if (record.item_type === 'decision') {
+              const defaultCount = decisionBranches.filter(branch =>
+                values[`branch_${branch.index}_default`] === true
+              ).length;
+              if (defaultCount > 1) throw new Error('Decision may have only one default / else branch');
+
+              for (const branch of decisionBranches) {
+                const prefix = `branch_${branch.index}`;
+                const isDefault = values[`${prefix}_default`] === true;
+                const condition = isDefault
+                  ? { default: true }
+                  : {
+                      operator: values[`${prefix}_operator`],
+                      value_type: values[`${prefix}_value_type`],
+                      value: this.parseDecisionConditionValue(
+                        values[`${prefix}_value`],
+                        values[`${prefix}_value_type`],
+                      ),
+                    };
+                CanonicalLinkAdapter.updateCanonicalProperties(
+                  this.document,
+                  branch.link.id,
+                  { condition },
+                );
+              }
             }
           }
 
@@ -1687,14 +1807,23 @@ export class SsvgEditor {
     const grammar = this.grammarFor(source);
     if (!grammar?.graph) return null;
 
-    const child = SemanticCommands.addGraphChild(
-      this.document,
-      grammar,
-      source,
-      childType,
-      outputAnchor,
-      { x, y },
-    );
+    const definition = grammar.item_types?.[childType] ?? null;
+    const child = definition?.behavior === 'source'
+      ? SemanticCommands.addGraphSource(
+          this.document,
+          grammar,
+          this.projectionFor(source),
+          childType,
+          { x, y },
+        )
+      : SemanticCommands.addGraphChild(
+          this.document,
+          grammar,
+          source,
+          childType,
+          outputAnchor,
+          { x, y },
+        );
     this.selected = new Set([child.id]);
     return child;
   }
@@ -2502,21 +2631,6 @@ export class SsvgEditor {
     const condition = properties.condition ?? {};
     const decisionSource = source.item_type === 'decision';
 
-    const parseConditionValue = (raw, type) => {
-      if (type === 'number') {
-        const value = Number(raw);
-        if (!Number.isFinite(value)) throw new Error('Condition value must be numeric');
-        return value;
-      }
-      if (type === 'boolean') {
-        const normalized = String(raw).trim().toLowerCase();
-        if (['true', '1', 'yes', 'on'].includes(normalized)) return true;
-        if (['false', '0', 'no', 'off'].includes(normalized)) return false;
-        throw new Error('Boolean condition value must be true/false');
-      }
-      return String(raw ?? '');
-    };
-
     return this.openContextMenu({
       id: 'flow-link',
       kind: 'form',
@@ -2577,7 +2691,7 @@ export class SsvgEditor {
               nextCondition = {
                 operator: values.operator,
                 value_type: values.value_type,
-                value: parseConditionValue(values.value, values.value_type),
+                value: this.parseDecisionConditionValue(values.value, values.value_type),
               };
             }
           }
