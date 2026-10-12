@@ -350,6 +350,7 @@ export class SsvgEditor {
       group_ref: group.id,
       origin: [origin?.x ?? 0, origin?.y ?? 0],
       child_group_positions: {},
+      child_group_settings: {},
       auto_align_enabled: descriptor.auto_align ? this.autoAlignEnabled : false,
     };
     this.document.projections.push(projection);
@@ -1422,6 +1423,102 @@ export class SsvgEditor {
     return groups;
   }
 
+  openChildGroupSettings(projection, groupState) {
+    const current = AutoAlignGraph.childGroupSettings(
+      projection,
+      groupState.parent_ref,
+      groupState.side,
+    );
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'ssvg-group-settings';
+    dialog.setAttribute('data-parent-ref', groupState.parent_ref);
+    dialog.setAttribute('data-side', groupState.side);
+
+    const form = document.createElement('form');
+    form.method = 'dialog';
+    form.className = 'ssvg-group-settings-form';
+
+    const title = document.createElement('h3');
+    title.textContent = `Group settings · ${groupState.side}`;
+    form.append(title);
+
+    const layoutLabel = document.createElement('label');
+    layoutLabel.className = 'ssvg-group-settings-field';
+    const layoutCaption = document.createElement('span');
+    layoutCaption.textContent = 'Layout';
+    const layout = document.createElement('select');
+    layout.name = 'layout_mode';
+    const modes = [
+      ['top_down_horizontal', 'Top-down horizontal'],
+      ['left_right_vertical', 'Left-right vertical'],
+      ['top_down_array', 'Top-down array'],
+      ['left_right_array', 'Left-right array'],
+    ];
+    for (const [value, label] of modes) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      option.selected = value === current.layout_mode;
+      layout.append(option);
+    }
+    layoutLabel.append(layoutCaption, layout);
+    form.append(layoutLabel);
+
+    const widthLabel = document.createElement('label');
+    widthLabel.className = 'ssvg-group-settings-field';
+    const widthCaption = document.createElement('span');
+    widthCaption.textContent = 'Array width';
+    const width = document.createElement('input');
+    width.type = 'number';
+    width.name = 'array_width';
+    width.min = '1';
+    width.step = '1';
+    width.value = String(current.array_width);
+    widthLabel.append(widthCaption, width);
+    form.append(widthLabel);
+
+    const syncWidthEnabled = () => {
+      width.disabled = !layout.value.endsWith('_array');
+    };
+    layout.addEventListener('change', syncWidthEnabled);
+    syncWidthEnabled();
+
+    const actions = document.createElement('div');
+    actions.className = 'ssvg-group-settings-actions';
+    actions.append(
+      button('Cancel', () => dialog.close('cancel'), { type: 'button' }),
+      button('Apply', () => {}, { type: 'submit' }),
+    );
+    form.append(actions);
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      try {
+        AutoAlignGraph.setChildGroupSettings(
+          projection,
+          groupState.parent_ref,
+          groupState.side,
+          {
+            layout_mode: layout.value,
+            array_width: Number(width.value),
+          },
+        );
+        dialog.close('apply');
+        this.render();
+        this.setStatus(`group ${groupState.side}: ${layout.options[layout.selectedIndex]?.textContent ?? layout.value}`);
+      } catch (error) {
+        this.setStatus(error?.message ?? 'group settings rejected');
+      }
+    });
+
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    dialog.append(form);
+    this.root.append(dialog);
+    dialog.showModal();
+    return dialog;
+  }
+
   beginChildGroupDrag(projection, grammar, groupState, event) {
     if (event.button !== 0) return;
     const context = AutoAlignDrag.childGroupDragContext(
@@ -1530,6 +1627,11 @@ export class SsvgEditor {
       handle.addEventListener('pointerdown', event =>
         this.beginChildGroupDrag(projection, grammar, state, event)
       );
+      handle.addEventListener('dblclick', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        this.openChildGroupSettings(projection, state);
+      });
       group.append(handle);
     }
 
