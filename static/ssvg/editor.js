@@ -1577,17 +1577,21 @@ export class SsvgEditor {
   finishChildGroupDrag() {
     const drag = this.childGroupDrag;
     if (!drag) return;
-    if (drag.started) {
-      const position = AutoAlignGraph.childGroupPosition(
-        this.document.projections.find(candidate => candidate.id === drag.projection_ref),
-        drag.parent_ref,
-        drag.side,
-      );
-      this.setStatus(
-        `child group ${drag.side}: ${Math.round(position[0])}, ${Math.round(position[1])}`,
-      );
-    }
     this.childGroupDrag = null;
+
+    // A plain click is also the first half of a double-click. Do not replace
+    // the handle DOM unless an actual drag occurred, otherwise dblclick can
+    // never reach the same handle to open its settings.
+    if (!drag.started) return;
+
+    const position = AutoAlignGraph.childGroupPosition(
+      this.document.projections.find(candidate => candidate.id === drag.projection_ref),
+      drag.parent_ref,
+      drag.side,
+    );
+    this.setStatus(
+      `child group ${drag.side}: ${Math.round(position[0])}, ${Math.round(position[1])}`,
+    );
     this.render();
   }
 
