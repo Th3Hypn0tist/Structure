@@ -241,7 +241,7 @@ function addGraphChild(document, grammar, source, childType, outputAnchor = 'rig
   const canonicalBefore = structuredClone(document.cw);
   const projectionStateBefore = structuredClone(document.link_projection_state ?? {});
   try {
-    connectGraphNodes(
+    const link = connectGraphNodes(
       document,
       grammar,
       source,
@@ -249,6 +249,7 @@ function addGraphChild(document, grammar, source, childType, outputAnchor = 'rig
       outputAnchor,
       oppositeSide(outputAnchor),
     );
+    if (!link) throw new Error('FloatingGraph child creation requires a topology Link');
     return child;
   } catch (error) {
     SsvgModel.remove(document, child.id);
