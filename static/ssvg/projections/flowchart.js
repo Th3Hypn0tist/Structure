@@ -37,7 +37,7 @@ const manyMany = Object.freeze({
 });
 const sourceFlow = Object.freeze({
   min_inputs: 0,
-  max_inputs: 0,
+  max_inputs: 1,
   min_outputs: 1,
   max_outputs: 'many',
 });
