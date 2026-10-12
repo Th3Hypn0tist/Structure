@@ -526,6 +526,15 @@ test('decision runtime requires explicit selection when several outputs exist', 
 });
 
 
+test('Flowchart source types create as standalone roots without an incoming flow Link', () => {
+  const { document, projection } = setup(FlowchartProjection);
+  const button = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'button', { x: 10, y: 20 });
+
+  assert.equal(button.item_type, 'button');
+  assert.equal(button.parent_ref, projection.group_ref);
+  assert.equal(document.links.some(link => link.target_ref === button.id), false);
+});
+
 test('Flowchart source extensions expose deterministic source state', () => {
   const { document, projection, root } = setup(FlowchartProjection);
   const button = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'button', { x: 200, y: 0 });
