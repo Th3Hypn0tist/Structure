@@ -6,6 +6,7 @@ import { AutoAlignGraph } from './core/auto_align_graph.js';
 import { AutoAlignDrag } from './core/auto_align_drag.js';
 import { FloatingGraph } from './core/floating_graph.js';
 import { SemanticCommands } from './core/semantic_commands.js';
+import { CanonicalLinkAdapter } from './core/canonical_link_adapter.js';
 import { ProjectionRegistry } from './projections/index.js';
 import { DensityAdaptiveTargeting } from '../webgui/density_adaptive_targeting.js';
 import { downloadCurrentWorkspacePackage } from './core/export.js';
@@ -901,10 +902,14 @@ export class SsvgEditor {
 
   deleteSelected() {
     if (this.selectedLinkRef) {
-      SsvgModel.remove(this.document, this.selectedLinkRef);
+      CanonicalLinkAdapter.remove(this.document, this.selectedLinkRef);
       this.selectedLinkRef = null;
     }
-    for (const ref of [...this.selected]) SsvgModel.remove(this.document, ref);
+    for (const ref of [...this.selected]) {
+      const refs = [ref, ...SsvgModel.descendants(this.document, ref)];
+      CanonicalLinkAdapter.removeIncident(this.document, refs);
+      SsvgModel.remove(this.document, ref);
+    }
     this.selected.clear();
     this.hoverAnchorId = null;
     this.normalizePositionalRefs();
@@ -1127,8 +1132,9 @@ export class SsvgEditor {
   }
 
   createCrossParentLink(source, target, linkType) {
-    if (!SsvgModel.CROSS_PARENT_LINK_TYPES.includes(linkType)) {
-      throw new Error(`unsupported cross-parent link type: ${linkType}`);
+    SsvgModel.assertLinkType(linkType);
+    if (linkType === 'parent') {
+      throw new Error('parent topology is projection-local and cannot cross Parent boundaries');
     }
     const duplicate = this.document.links.find(link =>
       link.projection_ref == null
@@ -1142,10 +1148,10 @@ export class SsvgEditor {
       return duplicate;
     }
 
-    const link = SsvgModel.addLink(this.document, {
+    const link = CanonicalLinkAdapter.create(this.document, {
       projection_ref: null,
-      source_ref: source.id,
-      target_ref: target.id,
+      source_record: source,
+      target_record: target,
       link_type: linkType,
     });
     this.setStatus(`cross-parent ${linkType} link created`);
@@ -1199,10 +1205,10 @@ export class SsvgEditor {
             this.setStatus(`${grammar.graph.topology_link_type} link created`);
           }
         } else {
-          SsvgModel.addLink(this.document, {
+          CanonicalLinkAdapter.create(this.document, {
             projection_ref: source.projection_ref,
-            source_ref: source.id,
-            target_ref: target.id,
+            source_record: source,
+            target_record: target,
             link_type: rule.link_type ?? 'relation',
           });
           this.setStatus('link created');
