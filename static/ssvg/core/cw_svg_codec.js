@@ -6,6 +6,7 @@
 
 import { SsvgModel } from './model.js';
 import { CanonicalLinkAdapter } from './canonical_link_adapter.js';
+import { RuntimeState } from './runtime_state.js';
 
 const META_ID = 'ssvg-cw-parent';
 const FORMAT = 'SSVG_CW_PARENT';
@@ -110,6 +111,13 @@ export function encodeParent(document, projection) {
       entities,
     },
 
+    runtime_state: {
+      values: RuntimeState.subsetForEntities(
+        document,
+        new Set(entities.map(entity => entity.id)),
+      ),
+    },
+
     editor_state: {
       records: {
         frames: records.filter(record => record.kind === 'frame').map(editorRecord),
@@ -148,6 +156,7 @@ function decodeV03(payload) {
   document.boxes = clone(records.boxes);
   document.items = clone(records.items);
   document.link_projection_state = clone(payload.projection_state?.link_projection_state ?? {});
+  document.runtime_values = clone(payload.runtime_state?.values ?? {});
 
   document.projections.push({
     id: payload.parent_ref,

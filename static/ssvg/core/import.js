@@ -11,6 +11,7 @@ import { SsvgModel } from './model.js';
 import { SsvgPackageModel } from './package_model.js';
 import { SsvgCwSvgCodec } from './cw_svg_codec.js';
 import { CanonicalLinkAdapter } from './canonical_link_adapter.js';
+import { RuntimeState } from './runtime_state.js';
 
 const decoder = new TextDecoder('utf-8');
 
@@ -117,6 +118,8 @@ function mergeCanonicalWorkingSet(target, source) {
       throw new Error(`conflicting canonical Entity definition across Parents: ${incoming.id}`);
     }
   }
+
+  RuntimeState.merge(target, source);
 
   for (const [key, state] of Object.entries(source.link_projection_state ?? {})) {
     if (key in target.link_projection_state && !sameJson(target.link_projection_state[key], state)) {

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { SsvgModel } from '../../static/ssvg/core/model.js';
 import { SemanticCommands } from '../../static/ssvg/core/semantic_commands.js';
 import { CanonicalLinkAdapter } from '../../static/ssvg/core/canonical_link_adapter.js';
+import { RuntimeState } from '../../static/ssvg/core/runtime_state.js';
 import {
   ProjectionRegistry,
   SchemaProjection,
@@ -316,4 +317,45 @@ test('Schema TYPE edits canonical Property semantics without creating runtime VA
   assert.equal(SemanticCommands.schemaPropertyType(property), 'number');
   assert.equal(property.value.value, null);
   assert.equal(Object.prototype.hasOwnProperty.call(document, 'runtime_values'), false);
+});
+
+
+test('Schema VALUE lives outside canonical CW and is keyed by exact Property address', () => {
+  const { document, projection } = createSchemaDocument();
+  const table = SsvgModel.index(document).get(projection.root_ref).record;
+  const row = SsvgModel.directBoxes(document, table.id, 'row')[0];
+  const field = SsvgModel.directBoxes(document, row.id, 'field')[0];
+  const property = SemanticCommands.schemaProperty(document, field.entity_ref, field.property_ref);
+
+  SemanticCommands.setSchemaRuntimeValue(document, field, 21.5);
+
+  assert.equal(SemanticCommands.schemaRuntimeValue(document, field), 21.5);
+  assert.equal(RuntimeState.get(document, field.entity_ref, field.property_ref), 21.5);
+  assert.equal(property.value.value, null);
+  assert.deepEqual(Object.keys(document.runtime_values), [JSON.stringify([field.entity_ref, field.property_ref])]);
+});
+
+test('Schema rename migrates runtime VALUE key atomically with Property identity', () => {
+  const { document, projection } = createSchemaDocument();
+  const table = SsvgModel.index(document).get(projection.root_ref).record;
+  const row = SsvgModel.directBoxes(document, table.id, 'row')[0];
+  const field = SsvgModel.directBoxes(document, row.id, 'field')[0];
+
+  SemanticCommands.setSchemaRuntimeValue(document, field, true);
+  SemanticCommands.renameSchemaRecord(document, field, 'enabled');
+
+  assert.equal(RuntimeState.has(document, field.entity_ref, 'id'), false);
+  assert.equal(RuntimeState.get(document, field.entity_ref, 'enabled'), true);
+  assert.equal(field.property_ref, 'enabled');
+});
+
+test('multiple Schema representations of one Property observe one runtime VALUE slot', () => {
+  const { document, projection } = createSchemaDocument();
+  const table = SsvgModel.index(document).get(projection.root_ref).record;
+  const row = SsvgModel.directBoxes(document, table.id, 'row')[0];
+  const field = SsvgModel.directBoxes(document, row.id, 'field')[0];
+  const mirror = { ...field, id: 'mirror_field' };
+
+  SemanticCommands.setSchemaRuntimeValue(document, field, 42);
+  assert.equal(SemanticCommands.schemaRuntimeValue(document, mirror), 42);
 });

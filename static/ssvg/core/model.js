@@ -52,6 +52,9 @@ function createDocument() {
     },
     // Projection attachment state keyed by canonical Link Property address.
     link_projection_state: {},
+    // Noncanonical mutable Structure simulation VALUE slots keyed by
+    // JSON.stringify([entity_ref, property_ref]).
+    runtime_values: {},
     frames: [],
     groups: [],
     boxes: [],

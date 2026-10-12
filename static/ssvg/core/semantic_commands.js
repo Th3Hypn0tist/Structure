@@ -1,5 +1,6 @@
 import { SsvgModel } from './model.js';
 import { CanonicalLinkAdapter } from './canonical_link_adapter.js';
+import { RuntimeState } from './runtime_state.js';
 
 function tempRef(prefix) {
   return `${prefix}:tmp:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
@@ -659,6 +660,24 @@ function schemaPropertyType(property) {
   return String(property?.value?.data_type_ref ?? '').trim();
 }
 
+function schemaRuntimeValue(document, record) {
+  if (record?.role !== 'field' || !record.entity_ref || !record.property_ref) return undefined;
+  return RuntimeState.get(document, record.entity_ref, record.property_ref);
+}
+
+function setSchemaRuntimeValue(document, record, value) {
+  if (record?.role !== 'field' || !record.entity_ref || !record.property_ref) {
+    throw new Error('Schema VALUE edit requires an exact canonical Property representation');
+  }
+  RuntimeState.set(document, record.entity_ref, record.property_ref, value);
+  return value;
+}
+
+function clearSchemaRuntimeValue(document, record) {
+  if (record?.role !== 'field' || !record.entity_ref || !record.property_ref) return false;
+  return RuntimeState.remove(document, record.entity_ref, record.property_ref);
+}
+
 function setSchemaPropertyType(document, record, typeRef) {
   if (record?.role !== 'field' || !record.entity_ref || !record.property_ref) {
     throw new Error('Schema TYPE edit requires an exact canonical Property representation');
@@ -705,11 +724,18 @@ function migrateSchemaPropertyIdentity(document, entityRef, oldPropertyRef, newP
   if (entity.properties.some(candidate => candidate !== property && candidate.id === newPropertyRef)) {
     throw new Error(`Schema Property id already exists: ${entityRef}/${newPropertyRef}`);
   }
+  if (
+    RuntimeState.has(document, entityRef, oldPropertyRef)
+    && RuntimeState.has(document, entityRef, newPropertyRef)
+  ) {
+    throw new Error(`runtime VALUE target already exists: ${entityRef}/${newPropertyRef}`);
+  }
 
   // Preflight above is the only failure point. From here the identity migration
   // is one transaction over canonical exact-address references and projection
   // records. Step 3 extends this same transaction with runtime VALUE-key moves.
   property.id = newPropertyRef;
+  RuntimeState.migrate(document, entityRef, oldPropertyRef, newPropertyRef);
 
   for (const candidateEntity of document.cw?.entities ?? []) {
     for (const candidateProperty of candidateEntity.properties ?? []) {
@@ -1072,6 +1098,9 @@ export const SemanticCommands = Object.freeze({
   addTableField: addSchemaField,
   schemaProperty,
   schemaPropertyType,
+  schemaRuntimeValue,
+  setSchemaRuntimeValue,
+  clearSchemaRuntimeValue,
   setSchemaPropertyType,
   renameSchemaRecord,
   removeSchemaField,

@@ -1538,12 +1538,41 @@ export class SsvgEditor {
               SemanticCommands.schemaProperty(this.document, record.entity_ref, record.property_ref),
             ),
           },
+          {
+            id: 'runtime_value',
+            label: 'VALUE',
+            type: 'text',
+            value: (() => {
+              const current = SemanticCommands.schemaRuntimeValue(this.document, record);
+              if (current === undefined) return '';
+              return typeof current === 'string' ? current : JSON.stringify(current);
+            })(),
+          },
         ],
         submitLabel: 'Save',
         onSubmit: values => {
           try {
             SemanticCommands.renameSchemaRecord(this.document, record, values.label);
             SemanticCommands.setSchemaPropertyType(this.document, record, values.type_ref);
+            const rawValue = String(values.runtime_value ?? '');
+            if (!rawValue.trim()) {
+              SemanticCommands.clearSchemaRuntimeValue(this.document, record);
+            } else {
+              const typeRef = String(values.type_ref ?? '').trim().toLowerCase();
+              let decoded = rawValue;
+              if (['number', 'float', 'double', 'integer', 'int'].includes(typeRef)) {
+                decoded = Number(rawValue);
+                if (!Number.isFinite(decoded)) throw new Error('Schema VALUE must be numeric for this TYPE');
+              } else if (['boolean', 'bool'].includes(typeRef)) {
+                const normalized = rawValue.trim().toLowerCase();
+                if (['true', '1', 'yes', 'on'].includes(normalized)) decoded = true;
+                else if (['false', '0', 'no', 'off'].includes(normalized)) decoded = false;
+                else throw new Error('Schema VALUE must be true/false for this TYPE');
+              } else if (['json', 'object', 'array'].includes(typeRef)) {
+                decoded = JSON.parse(rawValue);
+              }
+              SemanticCommands.setSchemaRuntimeValue(this.document, record, decoded);
+            }
             this.render();
             this.setStatus('Schema Property updated');
             return true;
@@ -3249,7 +3278,12 @@ export class SsvgEditor {
         x: centers[2],
         y: 3,
       });
-      valueText.textContent = '—';
+      const runtimeValue = SemanticCommands.schemaRuntimeValue(this.document, record);
+      valueText.textContent = runtimeValue === undefined
+        ? '—'
+        : typeof runtimeValue === 'string'
+          ? runtimeValue
+          : JSON.stringify(runtimeValue);
       valueTarget.append(valueText);
       group.append(valueTarget);
     } else if (record.label) {
