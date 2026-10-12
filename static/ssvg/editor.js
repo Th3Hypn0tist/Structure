@@ -40,7 +40,7 @@ function sideOffset(record, side) {
 }
 
 export class SsvgEditor {
-  constructor(root) {
+  constructor(root, { persistedState = null, onPersist = null } = {}) {
     this.root = root;
     this.document = SsvgModel.createDocument();
     this.geometry = new Map();
@@ -58,6 +58,9 @@ export class SsvgEditor {
     this.palette = null;
     this.contextMenu = null;
     this.autoAlignEnabled = true;
+    this.onPersist = typeof onPersist === 'function' ? onPersist : null;
+    this.persistTimer = null;
+    this.lastPersistedJson = null;
 
     // Workspace projection state. Canonical semantics remain in this.document.
     // All is always available; user Frames are clarity/link-authoring views over
@@ -67,8 +70,74 @@ export class SsvgEditor {
     this.allView = SsvgPackageModel.createAllView();
     this.activeViewRef = 'all';
     this.parentSelection = new Set();
+
+    if (persistedState) this.restorePersistedState(persistedState);
     this.buildUi();
     this.render();
+    this.lastPersistedJson = JSON.stringify(this.persistedState());
+  }
+
+  persistedState() {
+    this.persistActiveViewPlacements();
+    return {
+      version: '1.0.0',
+      document: structuredClone(this.document),
+      workspace_manifest: structuredClone(this.workspaceManifest),
+      workspace_frames: [...this.workspaceFrames.values()].map(frame => structuredClone(frame)),
+      all_view: structuredClone(this.allView),
+      active_view_ref: this.activeViewRef,
+      view: { x: Number(this.view.x), y: Number(this.view.y), zoom: Number(this.view.zoom) },
+      projection_sequence: Number(this.projectionSequence),
+      auto_align_enabled: this.autoAlignEnabled === true,
+    };
+  }
+
+  restorePersistedState(state) {
+    if (!state || state.version !== '1.0.0') throw new Error('unsupported persisted SSVG state');
+    this.document = structuredClone(state.document);
+    this.workspaceManifest = structuredClone(state.workspace_manifest);
+    this.workspaceFrames = new Map((state.workspace_frames ?? []).map(frame => [frame.id, structuredClone(frame)]));
+    this.allView = structuredClone(state.all_view);
+    this.activeViewRef = typeof state.active_view_ref === 'string' ? state.active_view_ref : 'all';
+    this.view = {
+      x: Number(state.view?.x ?? 0),
+      y: Number(state.view?.y ?? 0),
+      zoom: Number(state.view?.zoom ?? 1),
+    };
+    this.projectionSequence = Number(state.projection_sequence ?? 0);
+    this.autoAlignEnabled = state.auto_align_enabled !== false;
+
+    if (this.activeViewRef !== 'all' && !this.workspaceFrames.has(this.activeViewRef)) {
+      this.activeViewRef = 'all';
+    }
+    CanonicalLinkAdapter.rebuildDerivedLinks(this.document);
+
+    // Explicitly transient: never restored from persisted state.
+    this.selected.clear();
+    this.selectedLinkRef = null;
+    this.hoverAnchorId = null;
+    this.drag = null;
+    this.reorderDrag = null;
+    this.panDrag = null;
+    this.anchorDrag = null;
+    this.linkEndpointDrag = null;
+    this.childGroupDrag = null;
+  }
+
+  schedulePersist() {
+    if (!this.onPersist) return;
+    const state = this.persistedState();
+    const serialized = JSON.stringify(state);
+    if (serialized === this.lastPersistedJson) return;
+    clearTimeout(this.persistTimer);
+    this.persistTimer = setTimeout(async () => {
+      try {
+        await this.onPersist(state);
+        this.lastPersistedJson = serialized;
+      } catch (error) {
+        this.setStatus(`persist failed: ${error?.message ?? error}`);
+      }
+    }, 120);
   }
 
   buildUi() {
@@ -2779,6 +2848,7 @@ export class SsvgEditor {
     if (preview) this.world.append(preview);
     const endpointPreview = this.renderLinkEndpointPreview(recordMap);
     if (endpointPreview) this.world.append(endpointPreview);
+    this.schedulePersist();
   }
 
   snapshot() {

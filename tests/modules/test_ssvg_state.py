@@ -1,0 +1,48 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from server.ssvg_state import SSVG_STATE_VERSION, SsvgStateStore
+
+
+def sample_state():
+    return {
+        "version": SSVG_STATE_VERSION,
+        "document": {"format": "SSVG", "cw": {"entities": []}, "projections": []},
+        "workspace_manifest": {"format": "SSVG", "parents": [], "frames": []},
+        "workspace_frames": [],
+        "all_view": {"id": "all", "placements": {}},
+        "active_view_ref": "all",
+        "view": {"x": 12.0, "y": -7.0, "zoom": 0.8},
+        "projection_sequence": 3,
+        "auto_align_enabled": True,
+    }
+
+
+class SsvgStateStoreTests(unittest.TestCase):
+    def test_missing_state_is_not_reinitialized(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            self.assertIsNone(store.load())
+
+    def test_round_trip_returns_same_persisted_state(self):
+        state = sample_state()
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            self.assertEqual(store.save(state), state)
+            self.assertEqual(store.load(), state)
+            self.assertEqual(store.load(), state)
+
+    def test_reset_is_explicit(self):
+        state = sample_state()
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            store.save(state)
+            store.reset()
+            self.assertIsNone(store.load())
+
+
+if __name__ == "__main__":
+    unittest.main()

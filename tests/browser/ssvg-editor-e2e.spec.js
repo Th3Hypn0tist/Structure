@@ -1,8 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-async function waitForSsvg(page) {
+async function resetPersistedSsvg(page) {
+  await page.request.post('/api/ssvg/state/reset');
+}
+
+async function waitForSsvg(page, { reset = true } = {}) {
   const errors = [];
   page.on('pageerror', error => errors.push(String(error?.stack ?? error)));
+  if (reset) await resetPersistedSsvg(page);
   await page.goto('/');
   await expect(page.locator('#surface-ssvg')).toBeVisible();
   await expect(page.locator('svg.ssvg-canvas')).toBeVisible();
@@ -351,5 +356,51 @@ test('Backspace deletes ordinary nodes but master node requires projection confi
   await expect(menu).not.toHaveAttribute('open', '');
   state = await editorState(page);
   expect(state.document.projections.some(projection => projection.id === refs.projection)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+
+test('reload restores the same persisted 2D workspace and view while transient context menu resets', async ({ page }) => {
+  const errors = await waitForSsvg(page);
+  const refs = await page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const editor = SsvgSurface.editor();
+    const projection = editor.addProjection('mindmap', { x: 360, y: 280 });
+    editor.view = { x: 77, y: -33, zoom: 0.72 };
+    editor.activeViewRef = 'all';
+    editor.render();
+    return { projection: projection.id, root: projection.root_ref };
+  });
+
+  await page.locator(`.ssvg-item[data-item-ref="${refs.root}"]`).dblclick();
+  const menu = page.locator('webgui-context-menu');
+  await expect(menu).toHaveAttribute('open', '');
+
+  await expect.poll(async () => {
+    const response = await page.request.get('/api/ssvg/state');
+    const payload = await response.json();
+    return payload.state?.document?.projections?.length ?? 0;
+  }).toBe(1);
+
+  const before = await page.request.get('/api/ssvg/state').then(response => response.json());
+  await page.reload();
+  await expect(page.locator('#surface-ssvg')).toBeVisible();
+  await expect(page.locator('webgui-context-menu')).not.toHaveAttribute('open', '');
+
+  const after = await page.request.get('/api/ssvg/state').then(response => response.json());
+  expect(after.state).toEqual(before.state);
+
+  const restored = await page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const editor = SsvgSurface.editor();
+    return {
+      projections: editor.document.projections.map(projection => projection.id),
+      activeViewRef: editor.activeViewRef,
+      view: structuredClone(editor.view),
+    };
+  });
+  expect(restored.projections).toEqual([refs.projection]);
+  expect(restored.activeViewRef).toBe('all');
+  expect(restored.view).toEqual({ x: 77, y: -33, zoom: 0.72 });
   expect(errors).toEqual([]);
 });

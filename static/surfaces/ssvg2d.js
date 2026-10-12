@@ -4,6 +4,24 @@ let root = null;
 let editor = null;
 let style = null;
 
+async function loadPersistedState() {
+  const response = await fetch('/api/ssvg/state', { cache: 'no-store' });
+  const payload = await response.json();
+  if (!payload.ok) throw new Error(payload.error ?? 'failed to load SSVG state');
+  return payload.state ?? null;
+}
+
+async function persistState(state) {
+  const response = await fetch('/api/ssvg/state', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(state),
+  });
+  const payload = await response.json();
+  if (!payload.ok) throw new Error(payload.error ?? 'failed to persist SSVG state');
+  return payload.state;
+}
+
 async function mount() {
   if (!style) {
     style = document.createElement('link');
@@ -16,7 +34,10 @@ async function mount() {
   root.id = 'surface-ssvg';
   root.hidden = true;
   document.body.append(root);
-  editor = new SsvgEditor(root);
+  editor = new SsvgEditor(root, {
+    persistedState: await loadPersistedState(),
+    onPersist: persistState,
+  });
 }
 
 async function activate(context) {
