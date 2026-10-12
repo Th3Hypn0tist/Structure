@@ -1,4 +1,5 @@
 import { SsvgModel } from './model.js';
+import { CanonicalLinkAdapter } from './canonical_link_adapter.js';
 
 function tempRef(prefix) {
   return `${prefix}:tmp:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
@@ -180,15 +181,17 @@ function addGraphLink(document, grammar, source, target, {
     linkType,
   );
   if (duplicate) {
-    if (source_anchor != null) duplicate.source_anchor = source_anchor;
-    if (target_anchor != null) duplicate.target_anchor = target_anchor;
+    CanonicalLinkAdapter.updateProjectionState(document, duplicate.id, {
+      source_anchor: source_anchor ?? duplicate.source_anchor ?? null,
+      target_anchor: target_anchor ?? duplicate.target_anchor ?? null,
+    });
     return duplicate;
   }
 
-  return SsvgModel.addLink(document, {
+  return CanonicalLinkAdapter.create(document, {
     projection_ref: source.projection_ref,
-    source_ref: source.id,
-    target_ref: target.id,
+    source_record: source,
+    target_record: target,
     link_type: linkType,
     source_anchor,
     target_anchor,
@@ -249,8 +252,10 @@ function connectGraphNodes(
     linkType,
   );
   if (duplicate) {
-    duplicate.source_anchor = sourceAnchor;
-    duplicate.target_anchor = resolvedTargetAnchor;
+    CanonicalLinkAdapter.updateProjectionState(document, duplicate.id, {
+      source_anchor: sourceAnchor,
+      target_anchor: resolvedTargetAnchor,
+    });
     target.output_anchor = outputAnchor;
     return duplicate;
   }
@@ -266,10 +271,14 @@ function connectGraphNodes(
   target.output_anchor = outputAnchor;
 
   if (plan.mode === 'replace' && plan.link) {
-    plan.link.source_ref = source.id;
-    plan.link.target_ref = target.id;
-    plan.link.source_anchor = sourceAnchor;
-    plan.link.target_anchor = resolvedTargetAnchor;
+    CanonicalLinkAdapter.rewire(document, plan.link.id, {
+      source_record: source,
+      target_record: target,
+    });
+    CanonicalLinkAdapter.updateProjectionState(document, plan.link.id, {
+      source_anchor: sourceAnchor,
+      target_anchor: resolvedTargetAnchor,
+    });
     return plan.link;
   }
 
@@ -350,13 +359,17 @@ function rewireGraphLink(document, grammar, linkRef, patch = {}) {
   const plan = graphRewirePlan(document, grammar, linkRef, patch);
 
   if (plan.replace_link_ref && plan.replace_link_ref !== plan.link.id) {
-    document.links = document.links.filter(link => link.id !== plan.replace_link_ref);
+    CanonicalLinkAdapter.remove(document, plan.replace_link_ref);
   }
 
-  plan.link.source_ref = plan.source.id;
-  plan.link.target_ref = plan.target.id;
-  plan.link.source_anchor = plan.source_anchor;
-  plan.link.target_anchor = plan.target_anchor;
+  CanonicalLinkAdapter.rewire(document, plan.link.id, {
+    source_record: plan.source,
+    target_record: plan.target,
+  });
+  CanonicalLinkAdapter.updateProjectionState(document, plan.link.id, {
+    source_anchor: plan.source_anchor,
+    target_anchor: plan.target_anchor,
+  });
   if (plan.output_anchor != null) plan.target.output_anchor = plan.output_anchor;
   return plan.link;
 }
