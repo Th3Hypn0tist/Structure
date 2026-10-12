@@ -749,6 +749,14 @@ export class SsvgEditor {
     const mode = this.bindingMode(source, target, sourceRule, targetRule);
     if (!mode) return false;
 
+    if (sourceRule?.target_role && target.role !== sourceRule.target_role) {
+      return false;
+    }
+
+    if (Array.isArray(sourceRule?.target_roles) && !sourceRule.target_roles.includes(target.role)) {
+      return false;
+    }
+
     if (sourceRule?.disallow_same_parent === true && source.parent_ref && source.parent_ref === target.parent_ref) {
       return false;
     }

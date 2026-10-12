@@ -7,11 +7,13 @@ const fieldRules = {
   left: {
     link: true,
     link_type: 'relation',
+    target_role: 'field',
     disallow_same_ancestor_role: 'table',
   },
   right: {
     link: true,
     link_type: 'relation',
+    target_role: 'field',
     disallow_same_ancestor_role: 'table',
   },
 };

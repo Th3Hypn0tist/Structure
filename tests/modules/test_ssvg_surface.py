@@ -279,6 +279,8 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("disallow_same_ancestor_role: 'table'", schema)
         self.assertIn("bindable: true", schema)
         self.assertIn("bind_sides: ['left', 'right']", schema)
+        self.assertIn("target_role: 'field'", schema)
+        self.assertIn("sourceRule?.target_role", editor)
         self.assertIn("source.parent_ref === target.parent_ref", editor)
         self.assertIn("ancestorByRole", editor)
 
