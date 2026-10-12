@@ -147,6 +147,25 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("CanonicalLinkAdapter.rebuildDerivedLinks", codec)
         self.assertNotIn("origin: Array.isArray(projection.origin)", codec)
 
+    def test_child_group_double_click_opens_shared_layout_settings(self):
+        editor = source("ssvg/editor.js")
+        graph = source("ssvg/core/auto_align_graph.js")
+        layout = source("ssvg/core/auto_align_layout.js")
+        codec = source("ssvg/core/cw_svg_codec.js")
+        self.assertIn("openChildGroupSettings", editor)
+        self.assertIn("handle.addEventListener('dblclick'", editor)
+        for mode in (
+            "top_down_horizontal",
+            "left_right_vertical",
+            "top_down_array",
+            "left_right_array",
+        ):
+            self.assertIn(mode, graph)
+            self.assertIn(mode, editor)
+        self.assertIn("array_width", graph)
+        self.assertIn("array_width", layout)
+        self.assertIn("child_group_settings:", codec)
+
     def test_floating_node_double_click_opens_data_editor(self):
         editor = source("ssvg/editor.js")
         self.assertIn("openNodeEditor(record)", editor)
