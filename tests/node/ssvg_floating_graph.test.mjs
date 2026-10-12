@@ -9,6 +9,7 @@ import { AutoAlignDrag } from '../../static/ssvg/core/auto_align_drag.js';
 import { AutoAlignLayout } from '../../static/ssvg/core/auto_align_layout.js';
 import { SsvgCwSvgCodec } from '../../static/ssvg/core/cw_svg_codec.js';
 import { FloatingGraphRuntime } from '../../static/ssvg/core/floating_graph_runtime.js';
+import { FlowReadiness } from '../../static/ssvg/core/flow_readiness.js';
 import { MindmapProjection } from '../../static/ssvg/projections/mindmap.js';
 import { FlowchartProjection } from '../../static/ssvg/projections/flowchart.js';
 import { SchemaProjection } from '../../static/ssvg/projections/schema.js';
@@ -990,4 +991,43 @@ test('Process does not branch implicitly and requires one declared operation', (
   assert.equal(result.status, 'not_ready');
   assert.deepEqual(result.next, []);
   void a;
+});
+
+
+test('Flow readiness is derived and does not mutate canonical CW', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const canonicalBefore = structuredClone(document.cw);
+  const readiness = FlowReadiness.evaluateNode(document, FlowchartProjection, root);
+
+  assert.equal(readiness.ready, false);
+  assert.ok(readiness.diagnostics.some(item => item.includes('Flow output')));
+  assert.deepEqual(document.cw, canonicalBefore);
+  assert.equal(Object.prototype.hasOwnProperty.call(root, 'readiness'), false);
+});
+
+test('Decision readiness reports missing VALUE and becomes ready when semantics resolve', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const schema = addSchemaProjection(document);
+  SemanticCommands.renameSchemaRecord(document, schema.field, 'enabled');
+
+  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'decision', 'right');
+  SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'end', 'right');
+  const [branch] = document.links.filter(link => link.link_type === 'flow' && link.source_ref === decision.id);
+  SemanticCommands.setDecisionBranch(document, decision, branch.id, {
+    name: 'enabled',
+    condition: {
+      op: 'eq',
+      left: { state_ref: { entity_ref: schema.field.entity_ref, property_ref: schema.field.property_ref } },
+      right: { literal: true },
+    },
+  });
+
+  let readiness = FlowReadiness.evaluateNode(document, FlowchartProjection, decision);
+  assert.equal(readiness.ready, false);
+  assert.ok(readiness.diagnostics.some(item => item.includes('VALUE unavailable')));
+
+  SemanticCommands.setSchemaRuntimeValue(document, schema.field, true);
+  readiness = FlowReadiness.evaluateNode(document, FlowchartProjection, decision);
+  assert.equal(readiness.ready, true);
+  assert.deepEqual(readiness.diagnostics, []);
 });

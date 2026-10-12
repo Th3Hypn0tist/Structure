@@ -151,3 +151,7 @@
 .ssvg-schema-value-label{fill:#8190a4}
 .ssvg-schema-target{pointer-events:all}
 .ssvg-schema-property-target,.ssvg-state-value-target{cursor:crosshair}
+
+.ssvg-readiness-indicator{stroke:#0a0d12;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+.ssvg-readiness-incomplete{fill:#7f8792}
+.ssvg-readiness-ready{fill:#55a96f}

@@ -6,6 +6,7 @@ import { AutoAlignGraph } from './core/auto_align_graph.js';
 import { AutoAlignDrag } from './core/auto_align_drag.js';
 import { FloatingGraph } from './core/floating_graph.js';
 import { FloatingGraphRuntime } from './core/floating_graph_runtime.js';
+import { FlowReadiness } from './core/flow_readiness.js';
 import { SemanticCommands } from './core/semantic_commands.js';
 import { CanonicalLinkAdapter } from './core/canonical_link_adapter.js';
 import { ProjectionRegistry } from './projections/index.js';
@@ -3412,9 +3413,18 @@ export class SsvgEditor {
     if (!rect) return null;
 
     const master = this.isMasterNode(record);
+    const projection = this.projectionFor(record);
+    const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
+    const readiness = grammar?.graph
+      ? FlowReadiness.evaluateNode(this.document, grammar, record)
+      : null;
     const group = svg('g', {
       class: `ssvg-item${this.selected.has(record.id) ? ' selected' : ''}${master ? ' ssvg-master-node' : ''}${this.flowTrace?.nodes?.has(record.id) ? ' ssvg-flow-active' : ''}`,
       'data-item-ref': record.id,
+      'data-readiness': readiness?.status ?? 'not-applicable',
+      'aria-label': readiness
+        ? `${record.label}: readiness ${readiness.status}. ${readiness.diagnostics.join('; ')}`
+        : record.label,
       'data-master-node': String(master),
       'data-type': record.item_type,
       'data-projection-type': this.projectionFor(record)?.type ?? '',
@@ -3452,6 +3462,23 @@ export class SsvgEditor {
     };
 
     group.append(itemShape());
+
+    if (readiness) {
+      const indicator = svg('circle', {
+        class: `ssvg-readiness-indicator ssvg-readiness-${readiness.status}`,
+        cx: rect.w / 2 - 8,
+        cy: -rect.h / 2 + 8,
+        r: 4,
+        'data-readiness': readiness.status,
+        'aria-label': readiness.ready ? 'Execution ready' : 'Execution incomplete',
+      });
+      const title = svg('title');
+      title.textContent = readiness.ready
+        ? 'Execution ready'
+        : `Execution incomplete: ${readiness.diagnostics.join('; ')}`;
+      indicator.append(title);
+      group.append(indicator);
+    }
 
     const label = svg('text', {
       class: 'ssvg-label',
