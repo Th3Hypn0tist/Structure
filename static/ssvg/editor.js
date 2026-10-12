@@ -1546,7 +1546,9 @@ export class SsvgEditor {
 
     this.canvas.addEventListener('pointermove', event => {
       if (this.childGroupDrag) {
-        this.updateChildGroupDrag(event);
+        // Child-group dragging is tracked at window scope because render()
+        // replaces the SVG handle subtree during the gesture.
+        return;
       } else if (this.linkEndpointDrag) {
         this.updateLinkEndpointDrag(event);
       } else if (this.anchorDrag) {
@@ -1599,7 +1601,6 @@ export class SsvgEditor {
     });
 
     const end = () => {
-      if (this.childGroupDrag) this.finishChildGroupDrag();
       if (this.linkEndpointDrag) this.finishLinkEndpointDrag();
       if (this.anchorDrag) this.finishAnchorDrag();
       if (this.drag?.mode === 'projection') this.persistActiveViewPlacements();
@@ -1609,6 +1610,18 @@ export class SsvgEditor {
     };
     this.canvas.addEventListener('pointerup', end);
     this.canvas.addEventListener('pointercancel', end);
+
+    // Child-group handles are re-rendered while they move. Track this gesture
+    // outside the replaceable SVG subtree so pointer capture/retargeting cannot
+    // silently terminate the drag.
+    window.addEventListener('pointermove', event => {
+      if (this.childGroupDrag) this.updateChildGroupDrag(event);
+    });
+    const finishWindowChildGroupDrag = () => {
+      if (this.childGroupDrag) this.finishChildGroupDrag();
+    };
+    window.addEventListener('pointerup', finishWindowChildGroupDrag);
+    window.addEventListener('pointercancel', finishWindowChildGroupDrag);
     this.canvas.addEventListener('pointerleave', () => {
       if (!this.anchorDrag && !this.linkEndpointDrag && !this.childGroupDrag) {
         this.hoverAnchorId = null;
