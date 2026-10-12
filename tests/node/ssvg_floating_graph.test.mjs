@@ -528,10 +528,10 @@ test('decision runtime requires explicit selection when several outputs exist', 
 
 test('Flowchart source extensions expose deterministic source state', () => {
   const { document, projection, root } = setup(FlowchartProjection);
-  const button = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'button', 'right');
-  const constant = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'constant', 'bottom');
-  const toggle = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'toggle', 'left');
-  const slider = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'slider', 'top');
+  const button = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'button', { x: 200, y: 0 });
+  const constant = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'constant', { x: 200, y: 80 });
+  const toggle = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'toggle', { x: 200, y: 160 });
+  const slider = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'slider', { x: 200, y: 240 });
 
   button.data.source.value = 'RUN';
   constant.data.source.values = [1, 2.5, 3];
@@ -548,7 +548,7 @@ test('Flowchart source extensions expose deterministic source state', () => {
 
 test('Decision evaluates canonical branch conditions against incoming state', () => {
   const { document, projection, root } = setup(FlowchartProjection);
-  const source = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'button', 'right');
+  const source = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'button', { x: 200, y: 0 });
   const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, source, 'decision', 'right');
   const high = SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'right');
   const low = SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'bottom');
