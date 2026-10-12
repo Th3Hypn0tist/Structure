@@ -173,6 +173,8 @@ test('live link endpoint drag rewires the existing Flowchart LINK identity', asy
   expect(linkDiag.stroke).not.toBe('none');
   expect(Number.parseFloat(linkDiag.strokeWidth)).toBeGreaterThan(0);
   expect(linkDiag.length).toBeGreaterThan(0);
+  // Flowchart uses the same shared FloatType connector default as Mindmap.
+  expect(linkDiag.d).toContain(' C ');
   await page.mouse.click(linkDiag.screen.x, linkDiag.screen.y);
   await expect(linkGroup).toHaveClass(/selected/);
 
@@ -247,6 +249,7 @@ test('group handle double-click uses the shared context element and persists con
   await contextMenu.locator('select[name="connector_type"]').selectOption('angular');
   await contextMenu.getByRole('button', { name: 'Apply' }).click();
   await expect(contextMenu).not.toHaveAttribute('open', '');
+  await expect(page.locator('.ssvg-link-angular')).toHaveCount(2);
 
   const state = await editorState(page);
   expect(state.document.projections[0].child_group_settings[refs.root].right).toEqual({
