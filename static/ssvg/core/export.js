@@ -1,6 +1,7 @@
 import { createStoreZip } from './zip_store.js';
 import { SsvgPackageModel } from './package_model.js';
 import { SsvgCwSvgCodec } from './cw_svg_codec.js';
+export { TargetAdapterRegistry, TargetExport } from './target_export.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
