@@ -10,6 +10,7 @@ import { readZipEntries } from './zip_reader.js';
 import { SsvgModel } from './model.js';
 import { SsvgPackageModel } from './package_model.js';
 import { SsvgCwSvgCodec } from './cw_svg_codec.js';
+import { CanonicalLinkAdapter } from './canonical_link_adapter.js';
 
 const decoder = new TextDecoder('utf-8');
 
@@ -65,19 +66,19 @@ function semanticRefOwners(parentUnits) {
   return owners;
 }
 
-function collectCanonicalLinks(parentUnits) {
+function collectCanonicalLinks(parentUnits) { // compatibility name: sidecars are derived indexes
   const links = new Map();
   const owners = semanticRefOwners(parentUnits);
 
   for (const [parentRef, unit] of parentUnits) {
     for (const link of unit.links.links) {
       if (owners.get(link.source_ref) !== parentRef) {
-        throw new Error(`canonical Link ${link.id} MUST be stored with its source Parent ${owners.get(link.source_ref) ?? 'unknown'}`);
+        throw new Error(`derived Link index ${link.id} MUST be stored with its source Parent ${owners.get(link.source_ref) ?? 'unknown'}`);
       }
       if (!owners.has(link.target_ref)) {
-        throw new Error(`canonical Link ${link.id} unresolved target_ref: ${link.target_ref}`);
+        throw new Error(`derived Link index ${link.id} unresolved target_ref: ${link.target_ref}`);
       }
-      if (links.has(link.id)) throw new Error(`duplicate canonical Link id across Parent sidecars: ${link.id}`);
+      if (links.has(link.id)) throw new Error(`duplicate derived Link index id across Parent sidecars: ${link.id}`);
       links.set(link.id, structuredClone(link));
     }
   }
@@ -92,16 +93,37 @@ function linkVisibleInContext(link, visibleRefs, visibility = {}) {
 }
 
 function emptyDocument() {
-  return {
-    format: 'SSVG',
-    version: '0.2',
-    frames: [],
-    groups: [],
-    boxes: [],
-    items: [],
-    links: [],
-    projections: [],
-  };
+  return SsvgModel.createDocument();
+}
+
+function sameJson(left, right) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function mergeCanonicalWorkingSet(target, source) {
+  CanonicalLinkAdapter.ensureWorkingSet(target);
+  CanonicalLinkAdapter.ensureWorkingSet(source);
+
+  for (const incoming of source.cw.entities ?? []) {
+    const existing = target.cw.entities.find(entity => entity.id === incoming.id);
+    if (!existing) {
+      target.cw.entities.push(structuredClone(incoming));
+      continue;
+    }
+
+    // The same Entity may be represented in several projections. Its canonical
+    // definition must remain one truth; equal repeats are representation reuse.
+    if (!sameJson(existing, incoming)) {
+      throw new Error(`conflicting canonical Entity definition across Parents: ${incoming.id}`);
+    }
+  }
+
+  for (const [key, state] of Object.entries(source.link_projection_state ?? {})) {
+    if (key in target.link_projection_state && !sameJson(target.link_projection_state[key], state)) {
+      throw new Error(`conflicting Link projection state across Parents: ${key}`);
+    }
+    target.link_projection_state[key] = structuredClone(state);
+  }
 }
 
 function mergeParentDocument(target, source, instance) {
@@ -111,7 +133,9 @@ function mergeParentDocument(target, source, instance) {
     );
   }
 
-  for (const key of ['frames', 'groups', 'boxes', 'items', 'links']) {
+  mergeCanonicalWorkingSet(target, source);
+
+  for (const key of ['frames', 'groups', 'boxes', 'items']) {
     for (const record of source[key]) target[key].push(structuredClone(record));
   }
 
@@ -140,17 +164,52 @@ function materializeInstances(packageData, instances, visibility = {}) {
     for (const ref of SsvgModel.index(unit.document).keys()) visibleRefs.add(ref);
   }
 
+  // Internal projection Links are rebuilt from canonical CW + projection state.
+  CanonicalLinkAdapter.rebuildDerivedLinks(document);
+
+  // Cross-Parent sidecars are derived attachment indexes only. New packages
+  // point each entry back to the canonical owner-local Link Property address.
   for (const link of packageData.canonicalLinks.values()) {
     if (!linkVisibleInContext(link, visibleRefs, visibility)) continue;
-    document.links.push({
-      id: link.id,
-      kind: 'link',
-      projection_ref: null,
-      source_ref: link.source_ref,
-      target_ref: link.target_ref,
-      link_type: link.link_type_ref,
-      label: link.label ?? '',
-    });
+
+    if (link.canonical_owner_ref && link.canonical_property_ref) {
+      const map = SsvgModel.index(document);
+      const source = map.get(link.source_ref)?.record ?? null;
+      const target = map.get(link.target_ref)?.record ?? null;
+      if (!source || !target) continue;
+
+      const already = document.links.find(candidate =>
+        candidate.canonical_owner_ref === link.canonical_owner_ref
+        && candidate.canonical_property_ref === link.canonical_property_ref
+        && candidate.projection_ref == null
+      );
+      if (!already) {
+        CanonicalLinkAdapter.attach(
+          document,
+          link.canonical_owner_ref,
+          link.canonical_property_ref,
+          {
+            projection_ref: null,
+            source_record: source,
+            target_record: target,
+          },
+        );
+      }
+      continue;
+    }
+
+    // Legacy package fallback: preserve old derived edge until a canonical
+    // mutation lazily adopts it. It is never treated as a second authority.
+    if (!document.links.some(candidate => candidate.id === link.id)) {
+      SsvgModel.addLink(document, {
+        id: link.id,
+        projection_ref: null,
+        source_ref: link.source_ref,
+        target_ref: link.target_ref,
+        link_type: link.link_type_ref,
+        label: link.label ?? '',
+      });
+    }
   }
 
   return document;
