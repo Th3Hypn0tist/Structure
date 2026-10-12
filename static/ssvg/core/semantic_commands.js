@@ -475,6 +475,73 @@ function nextSchemaFieldPropertyRef(document, entityRef) {
   return `field_${String(sequence).padStart(4, '0')}`;
 }
 
+function schemaEntity(document, entityRef) {
+  return document.cw?.entities?.find(candidate => candidate.id === entityRef) ?? null;
+}
+
+function schemaProperty(document, entityRef, propertyRef) {
+  return schemaEntity(document, entityRef)?.properties?.find(property => property.id === propertyRef) ?? null;
+}
+
+function renameSchemaRecord(document, record, label) {
+  const nextLabel = String(label ?? '').trim();
+  if (!nextLabel) throw new Error('Schema label must not be empty');
+
+  if (record?.role === 'table' && record.entity_ref) {
+    const entity = schemaEntity(document, record.entity_ref);
+    if (!entity) throw new Error(`Schema Entity does not resolve: ${record.entity_ref}`);
+    entity.name = nextLabel;
+    record.label = nextLabel;
+    return record;
+  }
+
+  if (record?.role === 'field' && record.entity_ref && record.property_ref) {
+    const property = schemaProperty(document, record.entity_ref, record.property_ref);
+    if (!property) throw new Error(`Schema Property does not resolve: ${record.entity_ref}/${record.property_ref}`);
+    const value = property.value && typeof property.value === 'object' ? property.value : {};
+    const payload = value.value && typeof value.value === 'object' && !Array.isArray(value.value)
+      ? value.value
+      : {};
+    property.value = {
+      ...value,
+      value: { ...payload, name: nextLabel },
+    };
+    record.label = nextLabel;
+    return record;
+  }
+
+  throw new Error('Schema rename target must be table Entity or field Property');
+}
+
+function removeSchemaField(document, fieldRef) {
+  const map = SsvgModel.index(document);
+  const found = map.get(fieldRef);
+  const field = found?.record ?? null;
+  if (found?.kind !== 'box' || field.role !== 'field' || !field.entity_ref || !field.property_ref) {
+    throw new Error('Schema field delete requires an exact canonical Property representation');
+  }
+
+  const owner = schemaEntity(document, field.entity_ref);
+  if (!owner) throw new Error(`Schema Entity does not resolve: ${field.entity_ref}`);
+  const property = schemaProperty(document, field.entity_ref, field.property_ref);
+  if (!property) throw new Error(`Schema Property does not resolve: ${field.entity_ref}/${field.property_ref}`);
+
+  const endpoint = CanonicalLinkAdapter.propertyAddress(field.entity_ref, field.property_ref);
+  CanonicalLinkAdapter.removeLinksForEndpoint(document, endpoint);
+  owner.properties = owner.properties.filter(candidate => candidate.id !== field.property_ref);
+
+  const row = map.get(field.parent_ref)?.record ?? null;
+  const table = row?.parent_ref ? map.get(row.parent_ref)?.record ?? null : null;
+  if (row?.role === 'row' && table?.role === 'table') {
+    SsvgModel.remove(document, row.id);
+    const refMap = SsvgModel.reindexSingleColumnTable(document, table.id);
+    return { field, property, refMap };
+  }
+
+  SsvgModel.remove(document, field.id);
+  return { field, property, refMap: new Map() };
+}
+
 function addSchemaField(document, grammar, table) {
   if (!table?.entity_ref) throw new Error('Schema table requires canonical entity_ref');
   const entity = document.cw?.entities?.find(candidate => candidate.id === table.entity_ref) ?? null;
@@ -580,6 +647,8 @@ export const SemanticCommands = Object.freeze({
   toggleMatrixCell,
   addSchemaField,
   addTableField: addSchemaField,
+  renameSchemaRecord,
+  removeSchemaField,
   addTimelineLane,
   addTimelineItem,
   setBoxStroke,

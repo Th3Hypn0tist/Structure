@@ -528,12 +528,19 @@ export class SsvgEditor {
 
   openProjectionSettings(projection) {
     const grammar = ProjectionRegistry.get(projection.type);
+    const master = projection.root_ref ? this.index().get(projection.root_ref)?.record ?? null : null;
     return this.openContextMenu({
       id: 'projection-settings',
       kind: 'form',
       title: `${grammar.label} settings`,
       data: { projection_ref: projection.id },
       fields: [
+        {
+          id: 'label',
+          label: 'Title',
+          type: 'text',
+          value: master?.label ?? grammar.label,
+        },
         {
           id: 'semantic_zoom_mode',
           label: 'Semantic zoom',
@@ -554,11 +561,26 @@ export class SsvgEditor {
       ],
       submitLabel: 'Apply',
       onSubmit: values => {
-        projection.semantic_zoom_mode = values.semantic_zoom_mode;
-        if (grammar.auto_align) projection.auto_align_enabled = values.auto_align_enabled === true;
-        this.render();
-        this.setStatus('projection settings updated');
-        return true;
+        try {
+          if (master) {
+            if (master.kind === 'box' && (master.role === 'table')) {
+              SemanticCommands.renameSchemaRecord(this.document, master, values.label);
+            } else {
+              master.label = String(values.label ?? '').trim() || master.label;
+            }
+            const descriptor = this.workspaceManifest.parents.find(parent => parent.id === projection.id);
+            if (descriptor) descriptor.label = master.label;
+          }
+          projection.semantic_zoom_mode = values.semantic_zoom_mode;
+          if (grammar.auto_align) projection.auto_align_enabled = values.auto_align_enabled === true;
+          this.render();
+          this.renderViewTabs();
+          this.setStatus('projection settings updated');
+          return true;
+        } catch (error) {
+          this.setStatus(error?.message ?? 'invalid projection settings');
+          return false;
+        }
       },
     });
   }
@@ -1139,6 +1161,35 @@ export class SsvgEditor {
       return;
     }
 
+    if (record.kind === 'box' && record.role === 'field' && record.entity_ref && record.property_ref) {
+      this.openContextMenu({
+        id: 'schema-field',
+        kind: 'form',
+        title: 'Schema field',
+        data: {
+          record_ref: record.id,
+          entity_ref: record.entity_ref,
+          property_ref: record.property_ref,
+        },
+        fields: [
+          { id: 'label', label: 'Name', type: 'text', value: record.label ?? '' },
+        ],
+        submitLabel: 'Save',
+        onSubmit: values => {
+          try {
+            SemanticCommands.renameSchemaRecord(this.document, record, values.label);
+            this.render();
+            this.setStatus('Schema Property updated');
+            return true;
+          } catch (error) {
+            this.setStatus(error?.message ?? 'invalid Schema Property');
+            return false;
+          }
+        },
+      });
+      return;
+    }
+
     this.openContextMenu({
       id: 'element-label',
       kind: 'form',
@@ -1183,6 +1234,13 @@ export class SsvgEditor {
     }
 
     for (const ref of [...this.selected]) {
+      const record = this.index().get(ref)?.record ?? null;
+      if (record?.kind === 'box' && record.role === 'field' && record.entity_ref && record.property_ref) {
+        const result = SemanticCommands.removeSchemaField(this.document, ref);
+        this.applyRefMap(result.refMap);
+        continue;
+      }
+
       const refs = [ref, ...SsvgModel.descendants(this.document, ref)];
       CanonicalLinkAdapter.removeIncident(this.document, refs);
       SsvgModel.remove(this.document, ref);

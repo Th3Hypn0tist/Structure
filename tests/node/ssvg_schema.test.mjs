@@ -151,3 +151,66 @@ test('canonical Link adapter preserves Property to Property endpoints exactly', 
   assert.equal(left.document.cw.entities.some(entity => entity.id === source.id), false);
   assert.equal(left.document.cw.entities.some(entity => entity.id === target.id), false);
 });
+
+
+test('Schema field rename updates canonical Property and representation together', () => {
+  const { document, projection } = createSchemaDocument();
+  const table = SsvgModel.index(document).get(projection.root_ref).record;
+  const row = SsvgModel.directBoxes(document, table.id, 'row')[0];
+  const field = SsvgModel.directBoxes(document, row.id, 'field')[0];
+
+  SemanticCommands.renameSchemaRecord(document, field, 'account_id');
+
+  const property = document.cw.entities
+    .find(entity => entity.id === field.entity_ref)
+    .properties.find(candidate => candidate.id === field.property_ref);
+  assert.equal(field.label, 'account_id');
+  assert.equal(property.value.value.name, 'account_id');
+});
+
+test('Schema field delete removes canonical Property and exact incident Links then reindexes visual rows', () => {
+  const left = createSchemaDocument();
+  const table = SsvgModel.index(left.document).get(left.projection.root_ref).record;
+  const firstRow = SsvgModel.directBoxes(left.document, table.id, 'row')[0];
+  const first = SsvgModel.directBoxes(left.document, firstRow.id, 'field')[0];
+  const second = SemanticCommands.addSchemaField(left.document, left.descriptor, table).field;
+  SemanticCommands.renameSchemaRecord(left.document, second, 'other_id');
+
+  const frame2 = SsvgModel.addFrame(left.document, { id: 'delete_frame_right' });
+  const group2 = SsvgModel.addGroup(left.document, { id: 'delete_group_right', parent_ref: frame2.id });
+  const projection2 = {
+    id: 'delete_schema_2',
+    type: 'schema',
+    frame_ref: frame2.id,
+    group_ref: group2.id,
+    origin: [400, 0],
+    child_group_positions: {},
+    child_group_settings: {},
+  };
+  left.document.projections.push(projection2);
+  projection2.root_ref = SchemaProjection.seed(left.document, projection2);
+  const rightTable = SsvgModel.index(left.document).get(projection2.root_ref).record;
+  const rightRow = SsvgModel.directBoxes(left.document, rightTable.id, 'row')[0];
+  const right = SsvgModel.directBoxes(left.document, rightRow.id, 'field')[0];
+
+  CanonicalLinkAdapter.create(left.document, {
+    source_record: first,
+    target_record: right,
+    link_type: 'relation',
+  });
+  assert.equal(left.document.links.length, 1);
+
+  const result = SemanticCommands.removeSchemaField(left.document, first.id);
+  assert.ok(result.refMap instanceof Map);
+  assert.equal(left.document.links.length, 0);
+
+  const owner = left.document.cw.entities.find(entity => entity.id === table.entity_ref);
+  assert.equal(owner.properties.some(property => property.id === first.property_ref), false);
+  assert.equal(owner.properties.some(property => property.id === second.property_ref), true);
+
+  const remainingRows = SsvgModel.directBoxes(left.document, table.id, 'row');
+  assert.equal(remainingRows.length, 1);
+  const remaining = SsvgModel.directBoxes(left.document, remainingRows[0].id, 'field')[0];
+  assert.equal(remaining.id, `${table.id}:r0:c0`);
+  assert.equal(remaining.property_ref, second.property_ref);
+});

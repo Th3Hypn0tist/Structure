@@ -531,6 +531,41 @@ function removeIncident(document, recordRefs) {
   return linkRefs;
 }
 
+function removeLinksForEndpoint(document, endpointRef) {
+  const endpoint = normalizeEndpointRef(endpointRef);
+  const removed = [];
+
+  for (const owner of document.cw?.entities ?? []) {
+    const keep = [];
+    for (const property of owner.properties ?? []) {
+      if (
+        property.property_type_ref === 'link'
+        && (
+          endpointEquals(property.value?.parent_ref, endpoint)
+          || endpointEquals(property.value?.child_ref, endpoint)
+        )
+      ) {
+        removed.push({ owner_ref: owner.id, property_ref: property.id });
+        continue;
+      }
+      keep.push(property);
+    }
+    owner.properties = keep;
+  }
+
+  for (const address of removed) {
+    for (const entry of projectionStatesForAddress(document, address.owner_ref, address.property_ref)) {
+      delete document.link_projection_state[entry.key];
+    }
+  }
+
+  const removedKeys = new Set(removed.map(address => addressKey(address.owner_ref, address.property_ref)));
+  document.links = (document.links ?? []).filter(link =>
+    !removedKeys.has(addressKey(link.canonical_owner_ref, link.canonical_property_ref))
+  );
+  return removed;
+}
+
 function detachProjection(document, projectionRef) {
   ensureWorkingSet(document);
   const recordProjection = new Map([
@@ -643,6 +678,7 @@ export const CanonicalLinkAdapter = Object.freeze({
   rewire,
   remove,
   removeIncident,
+  removeLinksForEndpoint,
   detachProjection,
   updateProjectionState,
   rebuildDerivedLinks,
