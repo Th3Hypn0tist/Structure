@@ -450,18 +450,21 @@ test('Flowchart Input and Output stay in the same child-group flow topology', ()
   assert.equal(document.links.some(link => link.source_ref === input.id && link.target_ref === output.id), true);
 });
 
-test('failed FloatingGraph child creation rolls back the orphan ITEM and canonical state', () => {
-  const { document, root } = setup(FlowchartProjection);
-  const end = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'terminal', 'right');
-  const itemsBefore = document.items.map(item => item.id);
-  const canonicalBefore = structuredClone(document.cw);
+test('Flowchart drawing may exceed End execution cardinality but End simulation still terminates', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const end = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'end', 'right');
+  const drawn = SemanticCommands.addGraphChild(document, FlowchartProjection, end, 'general', 'right');
 
-  assert.throws(() =>
-    SemanticCommands.addGraphChild(document, FlowchartProjection, end, 'general', 'right')
+  assert.ok(drawn);
+  const result = FloatingGraphRuntime.arrive(
+    document,
+    projection,
+    FlowchartProjection,
+    FloatingGraphRuntime.createState(),
+    end.id,
   );
-
-  assert.deepEqual(document.items.map(item => item.id), itemsBefore);
-  assert.deepEqual(document.cw, canonicalBefore);
+  assert.equal(result.status, 'terminal');
+  assert.deepEqual(result.next, []);
 });
 
 test('canonical relation vocabulary is open at the editor model boundary', () => {
@@ -634,10 +637,10 @@ test('Flowchart source profiles no longer declare token-state inputs on Flow nod
   assert.equal(FlowchartProjection.graph.token_model.field, null);
 });
 
-test('Flowchart Start advances while End forbids outgoing flow', () => {
+test('Flowchart Start advances and End terminates without implicit output execution', () => {
   const { document, projection, root: start } = setup(FlowchartProjection);
   const process = SemanticCommands.addGraphChild(document, FlowchartProjection, start, 'general', 'right');
-  const end = SemanticCommands.addGraphChild(document, FlowchartProjection, process, 'terminal', 'right');
+  const end = SemanticCommands.addGraphChild(document, FlowchartProjection, process, 'end', 'right');
 
   const state = FloatingGraphRuntime.createState();
   const startStep = FloatingGraphRuntime.arrive(
@@ -660,14 +663,15 @@ test('Flowchart Start advances while End forbids outgoing flow', () => {
   assert.equal(endStep.status, 'terminal');
   assert.deepEqual(endStep.next, []);
 
-  assert.throws(() => SemanticCommands.connectGraphNodes(
+  const drawn = SemanticCommands.connectGraphNodes(
     document,
     FlowchartProjection,
     end,
     start,
     'right',
     'left',
-  ));
+  );
+  assert.ok(drawn);
 });
 
 
@@ -923,4 +927,67 @@ test('state source simulation writes bound Schema VALUE slots and not token stat
 test('control tokens do not contain mutable state SSOT', () => {
   assert.deepEqual(FloatingGraphRuntime.createToken(), {});
   assert.equal('state' in FloatingGraphRuntime.createToken({ trace_id: 'x' }), false);
+});
+
+
+test('Fork activates all outgoing branches while General never forks implicitly', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const fork = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'fork', 'right', { x: 220, y: 0 });
+  const a = SemanticCommands.addGraphChild(document, FlowchartProjection, fork, 'process', 'right', { x: 440, y: -80 });
+  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, fork, 'process', 'bottom', { x: 440, y: 80 });
+
+  const forkResult = FloatingGraphRuntime.arrive(
+    document, projection, FlowchartProjection, FloatingGraphRuntime.createState(), fork.id,
+  );
+  assert.equal(forkResult.status, 'advanced');
+  assert.deepEqual(new Set(forkResult.next.map(next => next.node_ref)), new Set([a.id, b.id]));
+
+  const general = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'general', 'bottom', { x: 0, y: 220 });
+  SemanticCommands.addGraphChild(document, FlowchartProjection, general, 'process', 'right', { x: 220, y: 220 });
+  SemanticCommands.addGraphChild(document, FlowchartProjection, general, 'process', 'bottom', { x: 0, y: 440 });
+  const generalResult = FloatingGraphRuntime.arrive(
+    document, projection, FlowchartProjection, FloatingGraphRuntime.createState(), general.id,
+  );
+  assert.equal(generalResult.status, 'not_ready');
+  assert.deepEqual(generalResult.next, []);
+});
+
+test('Merge continues on any one incoming branch without Join waiting', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const a = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'process', 'right', { x: 180, y: -80 });
+  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'process', 'bottom', { x: 180, y: 80 });
+  const merge = SemanticCommands.addGraphChild(document, FlowchartProjection, a, 'merge', 'right', { x: 380, y: 0 });
+  SemanticCommands.connectGraphNodes(document, FlowchartProjection, b, merge, 'right', 'left');
+  const out = SemanticCommands.addGraphChild(document, FlowchartProjection, merge, 'process', 'right', { x: 580, y: 0 });
+
+  const incoming = document.links.filter(link => link.link_type === 'flow' && link.target_ref === merge.id);
+  const result = FloatingGraphRuntime.arrive(
+    document,
+    projection,
+    FlowchartProjection,
+    FloatingGraphRuntime.createState(),
+    merge.id,
+    { via_link_ref: incoming[0].id },
+  );
+  assert.equal(result.status, 'advanced');
+  assert.deepEqual(result.next.map(next => next.node_ref), [out.id]);
+});
+
+test('Process does not branch implicitly and requires one declared operation', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const process = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'process', 'right');
+  const a = SemanticCommands.addGraphChild(document, FlowchartProjection, process, 'end', 'right');
+  SemanticCommands.addGraphChild(document, FlowchartProjection, process, 'end', 'bottom');
+
+  let result = FloatingGraphRuntime.arrive(
+    document, projection, FlowchartProjection, FloatingGraphRuntime.createState(), process.id,
+  );
+  assert.equal(result.status, 'not_ready');
+  process.data.process.operation = 'simulate';
+  result = FloatingGraphRuntime.arrive(
+    document, projection, FlowchartProjection, FloatingGraphRuntime.createState(), process.id,
+  );
+  assert.equal(result.status, 'not_ready');
+  assert.deepEqual(result.next, []);
+  void a;
 });

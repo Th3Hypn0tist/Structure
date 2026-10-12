@@ -206,7 +206,73 @@ function arrive(
     };
   }
 
+  if (behavior === 'start') {
+    if (outgoing.length !== 1) {
+      return { status: 'not_ready', node_ref: nodeRef, behavior, token: activeToken, next: [] };
+    }
+    return {
+      status: 'advanced',
+      node_ref: nodeRef,
+      behavior,
+      token: activeToken,
+      next: nextFromLinks(outgoing, activeToken),
+    };
+  }
+
+  if (behavior === 'end' || behavior === 'terminal') {
+    return {
+      status: 'terminal',
+      node_ref: nodeRef,
+      behavior,
+      token: activeToken,
+      next: [],
+    };
+  }
+
+  if (behavior === 'general') {
+    return {
+      status: 'not_ready',
+      node_ref: nodeRef,
+      behavior,
+      token: activeToken,
+      reason: 'general_placeholder',
+      next: [],
+    };
+  }
+
+  if (behavior === 'fork') {
+    if (incoming.length < 1 || outgoing.length < 2) {
+      return { status: 'not_ready', node_ref: nodeRef, behavior, token: activeToken, next: [] };
+    }
+    return {
+      status: 'advanced',
+      node_ref: nodeRef,
+      behavior,
+      token: activeToken,
+      next: nextFromLinks(outgoing, activeToken),
+    };
+  }
+
+  if (behavior === 'merge') {
+    if (incoming.length < 2 || outgoing.length !== 1) {
+      return { status: 'not_ready', node_ref: nodeRef, behavior, token: activeToken, next: [] };
+    }
+    if (via_link_ref != null && !incoming.some(link => link.id === via_link_ref)) {
+      throw new Error(`MERGE arrival link does not target ${nodeRef}: ${via_link_ref}`);
+    }
+    return {
+      status: 'advanced',
+      node_ref: nodeRef,
+      behavior,
+      token: activeToken,
+      next: nextFromLinks(outgoing, activeToken),
+    };
+  }
+
   if (behavior === 'join') {
+    if (incoming.length < 2 || outgoing.length !== 1) {
+      return { status: 'not_ready', node_ref: nodeRef, behavior, token: activeToken, next: [] };
+    }
     const key = String(nodeRef);
     const arrived = new Set(state.joins[key] ?? []);
     if (via_link_ref != null) {
@@ -218,7 +284,7 @@ function arrive(
     state.joins[key] = [...arrived];
 
     const required = new Set(incoming.map(link => link.id));
-    const ready = required.size > 0 && [...required].every(ref => arrived.has(ref));
+    const ready = [...required].every(ref => arrived.has(ref));
     if (!ready) {
       return {
         status: 'waiting_join',
@@ -281,34 +347,64 @@ function arrive(
     };
   }
 
-  if (behavior === 'delay' && !resume) {
+  if (behavior === 'delay') {
+    if (incoming.length !== 1 || outgoing.length !== 1) {
+      return { status: 'not_ready', node_ref: nodeRef, behavior, token: activeToken, next: [] };
+    }
+    if (!resume) {
+      return {
+        status: 'waiting_delay',
+        node_ref: nodeRef,
+        behavior,
+        token: activeToken,
+        duration: Number(record.data?.delay?.duration ?? 0),
+        unit: record.data?.delay?.unit ?? 's',
+        next: [],
+      };
+    }
     return {
-      status: 'waiting_delay',
+      status: 'advanced',
       node_ref: nodeRef,
       behavior,
       token: activeToken,
-      duration: Number(record.data?.delay?.duration ?? 0),
-      unit: record.data?.delay?.unit ?? 's',
-      next: [],
+      next: nextFromLinks(outgoing, activeToken),
     };
   }
 
-  if (behavior === 'terminal') {
+  if (['process', 'input', 'output', 'subprocess'].includes(behavior)) {
+    if (incoming.length !== 1 || outgoing.length !== 1) {
+      return { status: 'not_ready', node_ref: nodeRef, behavior, token: activeToken, next: [] };
+    }
+    if (behavior === 'process' && !String(record.data?.process?.operation ?? '').trim()) {
+      return { status: 'not_ready', node_ref: nodeRef, behavior, token: activeToken, reason: 'missing_operation', next: [] };
+    }
+    if (behavior === 'input' && !String(record.data?.io?.name ?? '').trim()) {
+      return { status: 'not_ready', node_ref: nodeRef, behavior, token: activeToken, reason: 'missing_input_binding', next: [] };
+    }
+    if (behavior === 'output' && !String(record.data?.io?.name ?? '').trim()) {
+      return { status: 'not_ready', node_ref: nodeRef, behavior, token: activeToken, reason: 'missing_output_binding', next: [] };
+    }
+    if (behavior === 'subprocess' && !String(record.data?.subprocess?.target_ref ?? '').trim()) {
+      return { status: 'not_ready', node_ref: nodeRef, behavior, token: activeToken, reason: 'missing_subprocess_target', next: [] };
+    }
     return {
-      status: 'terminal',
+      status: 'advanced',
       node_ref: nodeRef,
       behavior,
       token: activeToken,
-      next: [],
+      simulated: true,
+      production_side_effects: false,
+      next: nextFromLinks(outgoing, activeToken),
     };
   }
 
   return {
-    status: outgoing.length ? 'advanced' : 'terminal',
+    status: 'not_ready',
     node_ref: nodeRef,
     behavior,
     token: activeToken,
-    next: nextFromLinks(outgoing, activeToken),
+    reason: 'unsupported_execution_semantics',
+    next: [],
   };
 }
 

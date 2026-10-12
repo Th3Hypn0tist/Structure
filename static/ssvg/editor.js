@@ -3429,7 +3429,7 @@ export class SsvgEditor {
           points: `0,${-rect.h/2} ${rect.w/2},0 0,${rect.h/2} ${-rect.w/2},0`,
         });
       }
-      if (record.item_type === 'terminal') {
+      if (['start', 'end', 'terminal'].includes(record.item_type)) {
         return svg('rect', {
           ...common,
           x: -rect.w/2,

@@ -4,7 +4,11 @@ const FLOW_NODE_TYPES = Object.freeze([
   'general',
   'process',
   'decision',
+  'fork',
+  'merge',
   'join',
+  'start',
+  'end',
   'terminal',
   'delay',
   'input',
@@ -123,10 +127,15 @@ export const FlowchartProjection = Object.freeze({
     },
   },
   item_types: {
-    // General is the FloatingNode base profile: many -> many by default.
-    // 1 -> many branching is expressed by cardinality data, not a fork type.
+    // General is a drawing placeholder. It is intentionally not execution-ready
+    // until enriched or converted to a concrete semantic node type.
     general: profile('general'),
-    process: profile('process', manyMany, {
+    process: profile('process', {
+      min_inputs: 1,
+      max_inputs: 1,
+      min_outputs: 1,
+      max_outputs: 1,
+    }, {
       label: 'Process',
       data: { behavior: 'process', process: { operation: '' } },
     }, {
@@ -155,35 +164,60 @@ export const FlowchartProjection = Object.freeze({
         implicit_first_match: false,
       },
     }),
+    fork: profile('fork', {
+      min_inputs: 1,
+      max_inputs: 1,
+      min_outputs: 2,
+      max_outputs: 'many',
+    }, {
+      label: 'Fork',
+      data: { behavior: 'fork' },
+    }),
+    merge: profile('merge', {
+      min_inputs: 2,
+      max_inputs: 'many',
+      min_outputs: 1,
+      max_outputs: 1,
+    }, {
+      label: 'Merge',
+      data: { behavior: 'merge' },
+    }),
     join: profile('join', {
       min_inputs: 2,
-      max_inputs: 2,
+      max_inputs: 'many',
       min_outputs: 1,
-      max_outputs: 'many',
+      max_outputs: 1,
     }, {
       label: 'Join',
       data: { behavior: 'join', join: { policy: 'all_connected' } },
     }),
-    terminal: profile('terminal', {
+    start: profile('start', {
       min_inputs: 0,
+      max_inputs: 0,
+      min_outputs: 1,
+      max_outputs: 1,
+    }, {
+      label: 'Start',
+      data: { behavior: 'start' },
+    }),
+    end: profile('end', {
+      min_inputs: 1,
       max_inputs: 'many',
       min_outputs: 0,
       max_outputs: 0,
     }, {
       label: 'End',
-      data: { behavior: 'terminal', terminal_role: 'end' },
+      data: { behavior: 'end' },
+    }),
+    // Legacy package compatibility only. New authoring uses explicit start/end.
+    terminal: profile('end', {
+      min_inputs: 1,
+      max_inputs: 'many',
+      min_outputs: 0,
+      max_outputs: 0,
     }, {
-      editor_fields: [
-        {
-          id: 'terminal_role',
-          label: 'Role',
-          type: 'select',
-          options: [
-            { value: 'end', label: 'End' },
-            { value: 'start', label: 'Start' },
-          ],
-        },
-      ],
+      label: 'End',
+      data: { behavior: 'end', terminal_role: 'end' },
     }),
     delay: profile('delay', {
       min_inputs: 1,
@@ -210,19 +244,34 @@ export const FlowchartProjection = Object.freeze({
     // Flowchart Input/Output are operation shapes in the control-flow topology,
     // not graph boundary sockets. They participate in the same incoming/outgoing
     // flow machinery as other ordinary FloatingGraph nodes.
-    input: profile('input', manyMany, {
+    input: profile('input', {
+      min_inputs: 1,
+      max_inputs: 1,
+      min_outputs: 1,
+      max_outputs: 1,
+    }, {
       label: 'Input',
       data: { behavior: 'input', io: { name: '' } },
     }, {
       editor_fields: [{ id: 'io.name', label: 'Input name', type: 'text' }],
     }),
-    output: profile('output', manyMany, {
+    output: profile('output', {
+      min_inputs: 1,
+      max_inputs: 1,
+      min_outputs: 1,
+      max_outputs: 1,
+    }, {
       label: 'Output',
       data: { behavior: 'output', io: { name: '' } },
     }, {
       editor_fields: [{ id: 'io.name', label: 'Output name', type: 'text' }],
     }),
-    subprocess: profile('subprocess', manyMany, {
+    subprocess: profile('subprocess', {
+      min_inputs: 1,
+      max_inputs: 1,
+      min_outputs: 1,
+      max_outputs: 1,
+    }, {
       label: 'Subprocess',
       data: { behavior: 'subprocess', subprocess: { target_ref: '' } },
     }, {
@@ -293,7 +342,7 @@ export const FlowchartProjection = Object.freeze({
     return SsvgModel.addItem(document, {
       projection_ref: projection.id,
       parent_ref: projection.group_ref,
-      item_type: 'terminal',
+      item_type: 'start',
       label: 'Start',
       output_anchor: 'center',
       x: projection.origin[0],
@@ -302,12 +351,11 @@ export const FlowchartProjection = Object.freeze({
       h: 46,
       data: {
         behavior: 'start',
-        terminal_role: 'start',
         flow: {
           min_inputs: 0,
           max_inputs: 0,
-          min_outputs: 0,
-          max_outputs: 'many',
+          min_outputs: 1,
+          max_outputs: 1,
         },
       },
     }).id;
