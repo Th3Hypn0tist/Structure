@@ -6,6 +6,12 @@
 // output_anchor is projection-only state and never changes semantic topology.
 
 const SIDES = Object.freeze(['left', 'right', 'top', 'bottom']);
+const GROUP_LAYOUT_MODES = Object.freeze([
+  'top_down_horizontal',
+  'left_right_vertical',
+  'top_down_array',
+  'left_right_array',
+]);
 
 function normalizeOutputAnchor(value) {
   return SIDES.includes(value) ? value : 'right';
@@ -33,6 +39,48 @@ function setChildGroupPosition(projection, parentRef, side, position) {
     Number(position?.[1] ?? 0),
   ];
   return projection.child_group_positions[parentRef][side];
+}
+
+function defaultChildGroupLayoutMode(side) {
+  return side === 'left' || side === 'right'
+    ? 'left_right_vertical'
+    : 'top_down_horizontal';
+}
+
+function childGroupSettings(projection, parentRef, side) {
+  if (!SIDES.includes(side)) throw new Error(`invalid child-group side: ${side}`);
+  const raw = projection?.child_group_settings?.[parentRef]?.[side] ?? {};
+  const layoutMode = GROUP_LAYOUT_MODES.includes(raw.layout_mode)
+    ? raw.layout_mode
+    : defaultChildGroupLayoutMode(side);
+  const arrayWidth = Math.max(1, Math.floor(Number(raw.array_width ?? 4) || 4));
+  return {
+    layout_mode: layoutMode,
+    array_width: arrayWidth,
+  };
+}
+
+function setChildGroupSettings(projection, parentRef, side, values = {}) {
+  if (!SIDES.includes(side)) throw new Error(`invalid child-group side: ${side}`);
+  if (!projection.child_group_settings || typeof projection.child_group_settings !== 'object') {
+    projection.child_group_settings = {};
+  }
+  if (!projection.child_group_settings[parentRef]) projection.child_group_settings[parentRef] = {};
+
+  const current = childGroupSettings(projection, parentRef, side);
+  const layoutMode = values.layout_mode ?? current.layout_mode;
+  if (!GROUP_LAYOUT_MODES.includes(layoutMode)) {
+    throw new Error(`invalid child-group layout mode: ${layoutMode}`);
+  }
+  const arrayWidth = Math.max(
+    1,
+    Math.floor(Number(values.array_width ?? current.array_width) || current.array_width),
+  );
+  projection.child_group_settings[parentRef][side] = {
+    layout_mode: layoutMode,
+    array_width: arrayWidth,
+  };
+  return projection.child_group_settings[parentRef][side];
 }
 
 function topologyLinkType(grammar) {
@@ -77,10 +125,14 @@ function childrenByParent(items, parentByChild) {
 
 export const AutoAlignGraph = Object.freeze({
   SIDES,
+  GROUP_LAYOUT_MODES,
   normalizeOutputAnchor,
   projectionItems,
   childGroupPosition,
   setChildGroupPosition,
+  defaultChildGroupLayoutMode,
+  childGroupSettings,
+  setChildGroupSettings,
   topologyLinkType,
   topologyLinks,
   parentMap,
