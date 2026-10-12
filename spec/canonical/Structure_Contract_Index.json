@@ -1,12 +1,12 @@
 {
   "document_type": "structure_contract_index",
-  "version": "1.22.0",
+  "version": "1.23.0",
   "status": "locked",
   "canonical_authority": {
-    "application_architecture": "Structure_Application_CW_v1.8.0.json",
-    "interaction": "Structure_Interaction_CW_v1.12.0.json",
+    "application_architecture": "Structure_Application_CW_v1.9.0.json",
+    "interaction": "Structure_Interaction_CW_v1.13.0.json",
     "projection": "Structure_Projection_CW_v1.11.0.json",
-    "runtime_view": "Structure_Runtime_View_CW_v1.9.0.json",
+    "runtime_view": "Structure_Runtime_View_CW_v1.10.0.json",
     "reader": "Structure_Reader_CW_v1.7.0.json",
     "code_import": "Structure_Code_Import_CW_v1.0.0.json",
     "cw_sharding": "Structure_CW_Sharding_CW_v1.1.0.json",
@@ -17,7 +17,8 @@
     "specification_set": "Structure_CW_Specification_Set_v1.4.0.json",
     "pipeline": "Structure_Canonicalization_Pipeline_CW_v1.0.0.json",
     "ui_primitives": "Structure_UI_Primitives_CW_v1.0.0.json",
-    "2d_editor": "Structure_2D_Editor_CW_v1.3.0.json"
+    "2d_editor": "Structure_2D_Editor_CW_v1.4.0.json",
+    "export": "Structure_Export_CW_v1.0.0.json"
   },
   "baseline": {
     "ccf": "CANONICAL_CONTRACT_FORMAT@2.6.0",
@@ -55,17 +56,18 @@
   },
   "migration": {
     "contract_set": {
-      "from_index_version": "1.21.0",
-      "to_index_version": "1.22.0",
-      "mode": "flowchart_progressive_semantics",
+      "from_index_version": "1.22.0",
+      "to_index_version": "1.23.0",
+      "mode": "backend_agnostic_simulation_export_boundary",
       "updated_scopes": [
         "application_architecture",
         "interaction",
-        "projection",
         "runtime_view",
-        "2d_editor"
+        "2d_editor",
+        "export"
       ],
       "unchanged_scopes": [
+        "projection",
         "reader",
         "code_import",
         "cw_sharding",
@@ -78,13 +80,13 @@
         "ui_primitives"
       ],
       "historical_rewrite": false,
-      "reason": "Lock drawing-first progressive Flowchart semantics, exact Property-to-Property state binding, Decision many-input/named-output predicate routing, dynamic Decision presentation anchors, and derived readiness indicators."
+      "reason": "Lock Structure as design/simulation/validation rather than production runtime; make export backend-agnostic through open target adapters; keep Schema VALUE as noncanonical simulation/export state; distinguish semantic readiness from target readiness."
     },
     "specification_set": {
       "from": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "to": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "changed": false,
-      "reason": "These are Structure authoring/projection/runtime-view semantics built on existing CCF 2.6.0 universal Entity/Property Link endpoints; no CW-core artifact change is required."
+      "reason": "Backend-agnostic simulation/export policy uses existing canonical Entity/Property/Link semantics and requires no CW-core artifact change."
     }
   },
   "invariants": [
@@ -133,7 +135,16 @@
     "Decision branch identity is independent of anchor geometry. Decision input and output anchor sets are dynamic, separate and 180 degrees opposite; automatic/fixed orientation is projection state.",
     "Join, Merge, Fork and Decision remain semantically distinct even when their rendered topology is superficially similar.",
     "Semantic-readiness indicators are derived projection/runtime-view state; the default small gray/incomplete and green/ready dot never becomes canonical semantic authority.",
-    "Concrete backend/runtime binding, code generation and executable materialization belong to Studio/downstream layers; generated artifacts are rebuildable output, not truth."
+    "Concrete backend/runtime binding, code generation and executable materialization belong to Studio/downstream layers; generated artifacts are rebuildable output, not truth.",
+    "Structure Run-now/Play means simulation only; production execution and production side effects belong to selected target runtimes.",
+    "Structure export is backend-agnostic and target adapters are open-ended; AIGMos is one target and has no privileged canonical authority.",
+    "Schema may define canonical state-variable identities/types once, and Flowchart/other projections should reuse those exact Properties instead of duplicating variable truth.",
+    "Schema VALUE is noncanonical simulation/export workspace state keyed by exact canonical Property address; it is never canonical runtime truth.",
+    "Simulation/export values may persist for reproducibility and may be materialized by exporters as backend initialization/configuration without becoming CW semantics.",
+    "Semantic readiness and target readiness are distinct; target readiness additionally requires adapter capability coverage and target-specific bindings/configuration.",
+    "Unsupported target semantics must produce explicit diagnostics and must not be silently omitted, weakened or approximated.",
+    "Generated backend code/configuration/workflow artifacts are derived and rebuildable; export does not execute them and they do not become canonical truth.",
+    "Production mutable state lives in the target runtime, not in Structure."
   ],
   "superseded_contracts": {
     "Structure_SSVG_Editor_CW_v1.3.0.json": {
