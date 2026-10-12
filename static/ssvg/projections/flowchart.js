@@ -10,6 +10,12 @@ const NODE_TYPES = Object.freeze([
   'input',
   'output',
   'subprocess',
+  // Structure interactive source extensions. External/live input is
+  // intentionally deferred until its binding/authority model is specified.
+  'button',
+  'constant',
+  'toggle',
+  'slider',
 ]);
 
 const flowRules = Object.fromEntries(
@@ -29,8 +35,14 @@ const manyMany = Object.freeze({
   min_outputs: 0,
   max_outputs: 'many',
 });
+const sourceFlow = Object.freeze({
+  min_inputs: 0,
+  max_inputs: 0,
+  min_outputs: 1,
+  max_outputs: 'many',
+});
 
-function profile(behavior, flow = manyMany, defaults = {}) {
+function profile(behavior, flow = manyMany, defaults = {}, extra = {}) {
   return {
     anchors,
     anchor_rules: flowRules,
@@ -38,8 +50,21 @@ function profile(behavior, flow = manyMany, defaults = {}) {
     behavior,
     flow: { ...flow },
     defaults,
+    editor_fields: [],
+    ...extra,
   };
 }
+
+const valueTypeField = Object.freeze({
+  id: 'source.value_type',
+  label: 'Value type',
+  type: 'select',
+  options: [
+    { value: 'number', label: 'Number' },
+    { value: 'string', label: 'String' },
+    { value: 'boolean', label: 'Boolean' },
+  ],
+});
 
 export const FlowchartProjection = Object.freeze({
   id: 'flowchart',
@@ -50,23 +75,49 @@ export const FlowchartProjection = Object.freeze({
     topology_link_type: 'flow',
     create_types: [...NODE_TYPES],
     create_policy: 'choose',
+    token_model: {
+      field: 'state',
+      rule: 'Flow traversal carries one explicit state value. Node behavior may inspect, replace or forward it.',
+    },
   },
   item_types: {
     // General is the FloatingNode base profile: many -> many by default.
     // 1 -> many branching is expressed by cardinality data, not a fork type.
     general: profile('general'),
-    process: profile('general'),
-    decision: profile('select', {
+    process: profile('process', manyMany, {
+      label: 'Process',
+      data: { behavior: 'process', process: { operation: '' } },
+    }, {
+      editor_fields: [
+        { id: 'process.operation', label: 'Operation', type: 'text' },
+      ],
+    }),
+    decision: profile('decision', {
       min_inputs: 1,
       max_inputs: 1,
       min_outputs: 2,
       max_outputs: 'many',
+    }, {
+      label: 'Decision',
+      data: { behavior: 'decision', decision: { input_key: 'state' } },
+    }, {
+      editor_fields: [
+        { id: 'decision.input_key', label: 'Input key', type: 'text' },
+      ],
+      branch_semantics: {
+        authority: 'canonical outgoing flow Link Property value.properties.condition',
+        operators: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte'],
+        evaluation: 'exactly one matching branch; default is used only when no condition matches',
+      },
     }),
     join: profile('join', {
       min_inputs: 2,
       max_inputs: 2,
       min_outputs: 1,
       max_outputs: 'many',
+    }, {
+      label: 'Join',
+      data: { behavior: 'join', join: { policy: 'all_connected' } },
     }),
     terminal: profile('terminal', {
       min_inputs: 0,
@@ -76,14 +127,125 @@ export const FlowchartProjection = Object.freeze({
     }, {
       label: 'End',
       data: { behavior: 'terminal', terminal_role: 'end' },
+    }, {
+      editor_fields: [
+        {
+          id: 'terminal_role',
+          label: 'Role',
+          type: 'select',
+          options: [
+            { value: 'end', label: 'End' },
+            { value: 'start', label: 'Start' },
+          ],
+        },
+      ],
     }),
-    delay: profile('delay'),
+    delay: profile('delay', {
+      min_inputs: 1,
+      max_inputs: 1,
+      min_outputs: 1,
+      max_outputs: 1,
+    }, {
+      label: 'Delay',
+      data: { behavior: 'delay', delay: { duration: 1, unit: 's' } },
+    }, {
+      editor_fields: [
+        { id: 'delay.duration', label: 'Duration', type: 'number', min: 0, step: 'any' },
+        {
+          id: 'delay.unit',
+          label: 'Unit',
+          type: 'select',
+          options: [
+            { value: 'ms', label: 'ms' },
+            { value: 's', label: 's' },
+          ],
+        },
+      ],
+    }),
     // Flowchart Input/Output are operation shapes in the control-flow topology,
     // not graph boundary sockets. They participate in the same incoming/outgoing
     // flow machinery as other ordinary FloatingGraph nodes.
-    input: profile('input'),
-    output: profile('output'),
-    subprocess: profile('subprocess'),
+    input: profile('input', manyMany, {
+      label: 'Input',
+      data: { behavior: 'input', io: { name: '' } },
+    }, {
+      editor_fields: [{ id: 'io.name', label: 'Input name', type: 'text' }],
+    }),
+    output: profile('output', manyMany, {
+      label: 'Output',
+      data: { behavior: 'output', io: { name: '' } },
+    }, {
+      editor_fields: [{ id: 'io.name', label: 'Output name', type: 'text' }],
+    }),
+    subprocess: profile('subprocess', manyMany, {
+      label: 'Subprocess',
+      data: { behavior: 'subprocess', subprocess: { target_ref: '' } },
+    }, {
+      editor_fields: [{ id: 'subprocess.target_ref', label: 'Target ref', type: 'text' }],
+    }),
+
+    // Structure extensions: interactive state sources.
+    button: profile('source', sourceFlow, {
+      label: 'Button',
+      data: {
+        behavior: 'source',
+        source: { mode: 'button', value_type: 'string', value: 'state' },
+      },
+    }, {
+      extension: 'structure',
+      editor_fields: [
+        valueTypeField,
+        { id: 'source.value', label: 'Emit state', type: 'text' },
+      ],
+    }),
+    constant: profile('source', sourceFlow, {
+      label: 'Constant',
+      data: {
+        behavior: 'source',
+        source: { mode: 'constant', values: [0] },
+      },
+    }, {
+      extension: 'structure',
+      editor_fields: [
+        {
+          id: 'source.values',
+          label: 'Values',
+          type: 'text',
+          codec: 'number_list',
+          placeholder: '0, 1, 2',
+        },
+      ],
+    }),
+    toggle: profile('source', sourceFlow, {
+      label: 'Toggle',
+      data: {
+        behavior: 'source',
+        source: { mode: 'toggle', value_type: 'number', off_value: 0, on_value: 1, current: false },
+      },
+    }, {
+      extension: 'structure',
+      editor_fields: [
+        valueTypeField,
+        { id: 'source.off_value', label: 'Off state', type: 'text' },
+        { id: 'source.on_value', label: 'On state', type: 'text' },
+        { id: 'source.current', label: 'Current ON', type: 'checkbox' },
+      ],
+    }),
+    slider: profile('source', sourceFlow, {
+      label: 'Slider',
+      data: {
+        behavior: 'source',
+        source: { mode: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
+      },
+    }, {
+      extension: 'structure',
+      editor_fields: [
+        { id: 'source.min', label: 'Min', type: 'number', step: 'any' },
+        { id: 'source.max', label: 'Max', type: 'number', step: 'any' },
+        { id: 'source.step', label: 'Step', type: 'number', min: 0, step: 'any' },
+        { id: 'source.value', label: 'Value', type: 'number', step: 'any' },
+      ],
+    }),
   },
   seed(document, projection) {
     return SsvgModel.addItem(document, {
