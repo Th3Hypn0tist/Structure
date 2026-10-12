@@ -50,7 +50,7 @@ test('live SSVG editor creates and edits a Mindmap through real pointer UI', asy
   if (!box) throw new Error('SSVG canvas has no bounds');
 
   await page.mouse.dblclick(box.x + box.width * 0.5, box.y + box.height * 0.5);
-  await expect(page.locator('.ssvg-palette')).toBeVisible();
+  await expect(page.locator('webgui-context-menu')).toHaveAttribute('open', '');
   await page.getByRole('button', { name: 'Mindmap', exact: true }).click();
 
   await expect(page.locator('.ssvg-projection-label')).toHaveCount(1);
