@@ -63,13 +63,20 @@ test('child-group layout settings are projection-only and shared by FloatType la
 
   const canonicalBefore = structuredClone(document.cw);
 
+  assert.equal(
+    AutoAlignGraph.childGroupSettings(projection, root.id, 'right').connector_type,
+    'curved',
+  );
+
   AutoAlignGraph.setChildGroupSettings(projection, root.id, 'right', {
     layout_mode: 'left_right_array',
     array_width: 2,
+    connector_type: 'angular',
   });
   let geometry = AutoAlignLayout.layoutProjection(document, projection, MindmapProjection);
   assert.equal(AutoAlignGraph.childGroupSettings(projection, root.id, 'right').layout_mode, 'left_right_array');
   assert.equal(AutoAlignGraph.childGroupSettings(projection, root.id, 'right').array_width, 2);
+  assert.equal(AutoAlignGraph.childGroupSettings(projection, root.id, 'right').connector_type, 'angular');
   assert.equal(geometry.get(a.id).y, geometry.get(b.id).y);
   assert.equal(geometry.get(c.id).y, geometry.get(d.id).y);
   assert.notEqual(geometry.get(a.id).y, geometry.get(c.id).y);
@@ -93,6 +100,7 @@ test('child-group settings survive CW-backed SVG projection roundtrip', () => {
   AutoAlignGraph.setChildGroupSettings(projection, root.id, 'bottom', {
     layout_mode: 'top_down_array',
     array_width: 5,
+    connector_type: 'angular',
   });
 
   const payload = SsvgCwSvgCodec.encodeParent(document, projection);
@@ -101,6 +109,7 @@ test('child-group settings survive CW-backed SVG projection roundtrip', () => {
 
   assert.equal(settings.layout_mode, 'top_down_array');
   assert.equal(settings.array_width, 5);
+  assert.equal(settings.connector_type, 'angular');
 });
 
 test('FloatingGraph projection state roundtrips without becoming canonical Link semantics', () => {
@@ -288,6 +297,33 @@ test('new-link snap ignores an already connected child so drag-empty can create 
     new Set(outgoing.map(link => link.target_ref)),
     new Set([child.id, sibling.id]),
   );
+});
+
+test('Flowchart Input and Output stay in the same child-group flow topology', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const input = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'input', 'right');
+  const output = SemanticCommands.addGraphChild(document, FlowchartProjection, input, 'output', 'right');
+
+  const parentByChild = AutoAlignGraph.parentMap(document, projection, FlowchartProjection);
+  assert.equal(parentByChild.get(input.id), root.id);
+  assert.equal(parentByChild.get(output.id), input.id);
+  assert.equal(document.links.filter(link => link.link_type === 'flow').length, 2);
+  assert.equal(document.links.some(link => link.source_ref === root.id && link.target_ref === input.id), true);
+  assert.equal(document.links.some(link => link.source_ref === input.id && link.target_ref === output.id), true);
+});
+
+test('failed FloatingGraph child creation rolls back the orphan ITEM and canonical state', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const end = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'terminal', 'right');
+  const itemsBefore = document.items.map(item => item.id);
+  const canonicalBefore = structuredClone(document.cw);
+
+  assert.throws(() =>
+    SemanticCommands.addGraphChild(document, FlowchartProjection, end, 'general', 'right')
+  );
+
+  assert.deepEqual(document.items.map(item => item.id), itemsBefore);
+  assert.deepEqual(document.cw, canonicalBefore);
 });
 
 test('canonical relation vocabulary is open at the editor model boundary', () => {
