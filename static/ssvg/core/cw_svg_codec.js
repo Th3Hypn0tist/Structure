@@ -1,89 +1,18 @@
-// Experimental CW-shaped codec for Semantic SVG parents.
+// CW-backed SVG projection codec.
 //
-// Semantic SVG is data first and visual by nature.
-// Explicit SVG metadata carries Entity + Property + internal Link truth.
-// Geometry/proximity is never interpreted as semantic structure.
-//
-// This codec deliberately keeps the editor runtime model separate from the
-// persistence model so the current editor can dogfood CW-shaped SSVG before
-// the persistence contract is locked.
+// CW Entity/Property/Link data is canonical authority.
+// SVG/editor records and geometry are explicit noncanonical projection state.
+// Version 0.2 remains readable for previously exported experimental packages.
+
+import { SsvgModel } from './model.js';
+import { CanonicalLinkAdapter } from './canonical_link_adapter.js';
 
 const META_ID = 'ssvg-cw-parent';
 const FORMAT = 'SSVG_CW_PARENT';
-const VERSION = '0.2';
+const VERSION = '0.3';
 
 function clone(value) {
   return structuredClone(value);
-}
-
-function dataProperty(record) {
-  const value = clone(record);
-  delete value.id;
-  delete value.kind;
-  delete value.parent_ref;
-  delete value.projection_ref;
-  delete value.output_anchor;
-  delete value.layout_side;
-  delete value.order;
-  return {
-    id: `DATA:${record.id}`,
-    property_type_ref: 'data',
-    ruleset_ref: 'RULESET_DATA',
-    status: 'draft',
-    value: {
-      data_type_ref: `ssvg_${record.kind}`,
-      value,
-      properties: {},
-    },
-  };
-}
-
-function parentProperty(record) {
-  if (!record.parent_ref) return null;
-  return {
-    id: `PARENT:${record.id}`,
-    property_type_ref: 'link',
-    ruleset_ref: 'SSVG_LINK_PARENT',
-    status: 'draft',
-    value: {
-      link_type_ref: record.parent_link_type ?? 'parent',
-      parent_ref: record.parent_ref,
-      child_ref: record.id,
-      properties: {},
-    },
-  };
-}
-
-function linkProperty(link) {
-  return {
-    id: link.id,
-    property_type_ref: 'link',
-    ruleset_ref: `SSVG_LINK_${String(link.link_type ?? 'relation').toUpperCase()}`,
-    status: 'draft',
-    value: {
-      link_type_ref: link.link_type ?? 'relation',
-      parent_ref: link.source_ref,
-      child_ref: link.target_ref,
-      properties: {
-        label: link.label ?? '',
-      },
-    },
-  };
-}
-
-function entityForRecord(record) {
-  const parent = parentProperty(record);
-  return {
-    id: record.id,
-    name: record.label ?? record.id,
-    entity_type_ref: 'component',
-    status: 'draft',
-    ssvg_kind: record.kind,
-    properties: [
-      ...(parent ? [parent] : []),
-      dataProperty(record),
-    ],
-  };
 }
 
 function projectionRecordRefs(document, projection) {
@@ -94,8 +23,6 @@ function projectionRecordRefs(document, projection) {
     }
   }
 
-  // FRAME/GROUP do not consistently carry projection_ref in the current runtime.
-  // Walk containment upward/downward from known projection roots explicitly.
   let changed = true;
   while (changed) {
     changed = false;
@@ -111,6 +38,51 @@ function projectionRecordRefs(document, projection) {
   return refs;
 }
 
+function editorRecord(record) {
+  return clone(record);
+}
+
+function canonicalEntitiesForRecords(document, records) {
+  const entityRefs = new Set();
+
+  for (const record of records) {
+    if (!['box', 'item'].includes(record.kind)) continue;
+    const entity = CanonicalLinkAdapter.ensureEndpointEntity(document, record);
+    entityRefs.add(entity.id);
+  }
+
+  // Include canonical owners that carry Link Properties touching this projection.
+  // They are usually already endpoint Entities, but explicit owner-local Property
+  // identity means ownership must never be guessed from the derived edge.
+  for (const link of document.links ?? []) {
+    if (!records.some(record => record.id === link.source_ref || record.id === link.target_ref)) continue;
+    const canonical = CanonicalLinkAdapter.canonicalLink(document, link.id);
+    if (canonical?.owner?.id) entityRefs.add(canonical.owner.id);
+  }
+
+  return (document.cw?.entities ?? [])
+    .filter(entity => entityRefs.has(entity.id))
+    .map(clone);
+}
+
+function projectionLinkState(document, projection) {
+  const states = {};
+  for (const link of document.links ?? []) {
+    if (link.projection_ref !== projection.id) continue;
+    const canonical = CanonicalLinkAdapter.canonicalLink(document, link.id);
+    if (!canonical) continue;
+    const key = JSON.stringify([canonical.owner.id, canonical.property.id]);
+    states[key] = clone(document.link_projection_state?.[key] ?? {
+      runtime_id: link.id,
+      projection_ref: link.projection_ref,
+      source_anchor: link.source_anchor ?? null,
+      target_anchor: link.target_anchor ?? null,
+      order: Number(link.order ?? 0),
+    });
+  }
+  return states;
+}
+
 export function encodeParent(document, projection) {
   const refs = projectionRecordRefs(document, projection);
   const records = [];
@@ -120,17 +92,7 @@ export function encodeParent(document, projection) {
     }
   }
 
-  const entities = records.map(entityForRecord);
-  const entityById = new Map(entities.map(entity => [entity.id, entity]));
-
-  for (const link of document.links ?? []) {
-    if (link.projection_ref !== projection.id) continue;
-    const source = entityById.get(link.source_ref);
-    if (!source || !entityById.has(link.target_ref)) {
-      throw new Error(`internal parent link does not resolve inside ${projection.id}: ${link.id}`);
-    }
-    source.properties.push(linkProperty(link));
-  }
+  const entities = canonicalEntitiesForRecords(document, records);
 
   return {
     format: FORMAT,
@@ -138,53 +100,78 @@ export function encodeParent(document, projection) {
     status: 'experimental',
     parent_ref: projection.id,
     projection_type: projection.type,
-    root_entity_ref: projection.group_ref,
+
+    canonical: {
+      entities,
+    },
+
+    editor_state: {
+      records: {
+        frames: records.filter(record => record.kind === 'frame').map(editorRecord),
+        groups: records.filter(record => record.kind === 'group').map(editorRecord),
+        boxes: records.filter(record => record.kind === 'box').map(editorRecord),
+        items: records.filter(record => record.kind === 'item').map(editorRecord),
+      },
+    },
+
     projection_state: {
       root_ref: projection.root_ref ?? null,
+      frame_ref: projection.frame_ref ?? null,
+      group_ref: projection.group_ref ?? null,
       child_group_positions: clone(projection.child_group_positions ?? {}),
-      items: Object.fromEntries(
-        (document.items ?? [])
-          .filter(item => refs.has(item.id))
-          .map(item => [item.id, {
-            output_anchor: item.output_anchor ?? item.layout_side ?? 'right',
-            order: Number(item.order ?? 0),
-          }]),
-      ),
-      links: Object.fromEntries(
-        (document.links ?? [])
-          .filter(link => link.projection_ref === projection.id)
-          .map(link => [link.id, {
-            source_anchor: link.source_anchor ?? null,
-            target_anchor: link.target_anchor ?? null,
-            order: Number(link.order ?? 0),
-          }]),
-      ),
+      auto_align_enabled: projection.auto_align_enabled !== false,
+      // World placement belongs to All/Frame view state and is intentionally absent.
+      link_projection_state: projectionLinkState(document, projection),
     },
-    entities,
   };
 }
 
+function decodeV03(payload) {
+  if (!payload.canonical || !Array.isArray(payload.canonical.entities)) {
+    throw new Error('CW-backed parent is missing canonical.entities');
+  }
+  const records = payload.editor_state?.records;
+  if (!records || !['frames', 'groups', 'boxes', 'items'].every(key => Array.isArray(records[key]))) {
+    throw new Error('CW-backed parent is missing editor_state.records');
+  }
+
+  const document = SsvgModel.createDocument();
+  document.cw.entities = clone(payload.canonical.entities);
+  document.frames = clone(records.frames);
+  document.groups = clone(records.groups);
+  document.boxes = clone(records.boxes);
+  document.items = clone(records.items);
+  document.link_projection_state = clone(payload.projection_state?.link_projection_state ?? {});
+
+  document.projections.push({
+    id: payload.parent_ref,
+    type: payload.projection_type,
+    frame_ref: payload.projection_state?.frame_ref ?? document.frames[0]?.id ?? null,
+    group_ref: payload.projection_state?.group_ref ?? document.groups[0]?.id ?? null,
+    root_ref: payload.projection_state?.root_ref ?? null,
+    origin: [0, 0],
+    child_group_positions: clone(payload.projection_state?.child_group_positions ?? {}),
+    auto_align_enabled: payload.projection_state?.auto_align_enabled !== false,
+  });
+
+  // Derived editor Links are rebuilt from canonical Link Properties plus
+  // noncanonical attachment state. No edge store is loaded as semantic truth.
+  CanonicalLinkAdapter.rebuildDerivedLinks(document);
+  return document;
+}
+
+// Legacy v0.2 reader. This imports old embedded SSVG-shaped semantics into the
+// current editor model; subsequent canonical mutations lazily adopt those Links.
 function propertyValue(entity, propertyType) {
   return entity.properties?.find(property => property.property_type_ref === propertyType) ?? null;
 }
 
-export function decodeParent(payload) {
-  if (!payload || payload.format !== FORMAT) throw new Error('SVG metadata is not an SSVG CW parent');
+function decodeV02(payload) {
   if (!Array.isArray(payload.entities)) throw new Error('SSVG CW parent entities must be an array');
-  if (!payload.parent_ref || !payload.projection_type) throw new Error('SSVG CW parent requires parent_ref and projection_type');
 
-  const document = {
-    format: 'SSVG',
-    version: '0.2',
-    frames: [],
-    groups: [],
-    boxes: [],
-    items: [],
-    links: [],
-    projections: [],
-  };
-
+  const document = SsvgModel.createDocument();
   const known = new Set();
+
   for (const entity of payload.entities) {
     if (!entity?.id || known.has(entity.id)) throw new Error(`invalid or duplicate CW entity id: ${entity?.id}`);
     known.add(entity.id);
@@ -218,9 +205,9 @@ export function decodeParent(payload) {
     } else if (kind === 'box') {
       document.boxes.push(record);
     } else {
-      const projectionState = payload.projection_state?.items?.[entity.id] ?? {};
-      record.output_anchor = projectionState.output_anchor ?? record.output_anchor ?? record.layout_side ?? 'right';
-      record.order = Number(projectionState.order ?? record.order ?? 0);
+      const state = payload.projection_state?.items?.[entity.id] ?? {};
+      record.output_anchor = state.output_anchor ?? record.output_anchor ?? record.layout_side ?? 'right';
+      record.order = Number(state.order ?? record.order ?? 0);
       delete record.layout_side;
       document.items.push(record);
     }
@@ -230,24 +217,22 @@ export function decodeParent(payload) {
     for (const property of entity.properties ?? []) {
       if (property.property_type_ref !== 'link') continue;
       if (property.id === `PARENT:${entity.id}`) continue;
-
       const sourceRef = property.value?.parent_ref;
       const targetRef = property.value?.child_ref;
       if (!known.has(sourceRef) || !known.has(targetRef)) {
         throw new Error(`internal CW Link does not resolve: ${property.id}`);
       }
-      const linkState = payload.projection_state?.links?.[property.id] ?? {};
-      document.links.push({
+      const state = payload.projection_state?.links?.[property.id] ?? {};
+      SsvgModel.addLink(document, {
         id: property.id,
-        kind: 'link',
         projection_ref: payload.parent_ref,
         source_ref: sourceRef,
         target_ref: targetRef,
         link_type: property.value?.link_type_ref ?? 'relation',
         label: property.value?.properties?.label ?? '',
-        source_anchor: linkState.source_anchor ?? property.value?.properties?.source_anchor ?? null,
-        target_anchor: linkState.target_anchor ?? property.value?.properties?.target_anchor ?? null,
-        order: Number(linkState.order ?? property.value?.properties?.order ?? 0),
+        source_anchor: state.source_anchor ?? null,
+        target_anchor: state.target_anchor ?? null,
+        order: Number(state.order ?? 0),
       });
     }
   }
@@ -258,14 +243,21 @@ export function decodeParent(payload) {
     frame_ref: document.frames[0]?.id ?? null,
     group_ref: payload.root_entity_ref,
     root_ref: payload.projection_state?.root_ref ?? null,
-    // World placement is owned by All/Frame instance state and is applied by
-    // the package materializer. Parent-local SSVG metadata never duplicates it.
     origin: [0, 0],
     child_group_positions: clone(payload.projection_state?.child_group_positions ?? {}),
     auto_align_enabled: true,
   });
 
   return document;
+}
+
+export function decodeParent(payload) {
+  if (!payload || payload.format !== FORMAT) throw new Error('SVG metadata is not a CW-backed Structure parent');
+  if (!payload.parent_ref || !payload.projection_type) throw new Error('CW-backed parent requires parent_ref and projection_type');
+
+  if (payload.version === '0.2') return decodeV02(payload);
+  if (payload.version !== VERSION) throw new Error(`unsupported CW-backed parent version: ${payload.version}`);
+  return decodeV03(payload);
 }
 
 export function appendParentMetadata(svgRoot, payload) {
@@ -286,7 +278,7 @@ export function parseParentSvg(svgText) {
   if (parserError) throw new Error('invalid parent SVG XML');
   const root = xml.documentElement;
   const metadata = root.querySelector(`metadata#${META_ID}`);
-  if (!metadata) throw new Error('parent SVG is missing CW semantic metadata');
+  if (!metadata) throw new Error('parent SVG is missing CW metadata');
 
   let payload;
   try {
