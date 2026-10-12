@@ -153,6 +153,11 @@ export const FlowchartProjection = Object.freeze({
       data: { behavior: 'decision' },
     }, {
       editor_fields: [],
+      port_model: {
+        kind: 'opposed_dynamic_sets',
+        center_angle_delta: 180,
+        orientation_modes: ['automatic', 'fixed'],
+      },
       branch_semantics: {
         authority: 'canonical outgoing flow Link Property value.properties',
         branch_name_field: 'branch_name',

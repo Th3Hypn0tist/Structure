@@ -10,6 +10,7 @@ import { AutoAlignLayout } from '../../static/ssvg/core/auto_align_layout.js';
 import { SsvgCwSvgCodec } from '../../static/ssvg/core/cw_svg_codec.js';
 import { FloatingGraphRuntime } from '../../static/ssvg/core/floating_graph_runtime.js';
 import { FlowReadiness } from '../../static/ssvg/core/flow_readiness.js';
+import { FloatingPorts } from '../../static/ssvg/core/floating_ports.js';
 import { MindmapProjection } from '../../static/ssvg/projections/mindmap.js';
 import { FlowchartProjection } from '../../static/ssvg/projections/flowchart.js';
 import { SchemaProjection } from '../../static/ssvg/projections/schema.js';
@@ -1030,4 +1031,52 @@ test('Decision readiness reports missing VALUE and becomes ready when semantics 
   readiness = FlowReadiness.evaluateNode(document, FlowchartProjection, decision);
   assert.equal(readiness.ready, true);
   assert.deepEqual(readiness.diagnostics, []);
+});
+
+
+test('Decision dynamic ports are separate unlimited input/output sets with opposed centers', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'decision', 'right', { x: 300, y: 100 });
+  const sources = [];
+  for (let i = 0; i < 5; i += 1) {
+    const source = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'process', i % 2 ? 'bottom' : 'right', { x: 20, y: 20 + i * 50 });
+    sources.push(source);
+    if (i > 0) SemanticCommands.connectGraphNodes(document, FlowchartProjection, source, decision, 'right', 'left');
+  }
+  for (let i = 0; i < 6; i += 1) {
+    SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'end', i % 2 ? 'bottom' : 'right', { x: 600, y: 20 + i * 50 });
+  }
+
+  const geometry = new Map(document.items.map(item => [item.id, {
+    x: Number(item.x ?? 0),
+    y: Number(item.y ?? 0),
+    w: Number(item.w ?? 160),
+    h: Number(item.h ?? 64),
+  }]));
+  const model = FloatingPorts.model(document, projection, FlowchartProjection, decision, geometry);
+
+  assert.equal(model.input_ports.length, document.links.filter(link => link.target_ref === decision.id && link.link_type === 'flow').length);
+  assert.equal(model.output_ports.length, 6);
+  assert.equal(
+    Math.round(FloatingPorts.normalizeAngle(model.input_center_deg - model.output_center_deg)),
+    180,
+  );
+  assert.ok(new Set(model.output_ports.map(port => port.angle_deg)).size > 4);
+});
+
+test('Decision fixed port orientation is projection-only and survives without CW mutation', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'decision', 'right');
+  const canonicalBefore = structuredClone(document.cw);
+
+  FloatingPorts.setSettings(projection, decision.id, {
+    orientation_mode: 'fixed',
+    angle_deg: 37,
+  });
+
+  assert.deepEqual(FloatingPorts.settings(projection, decision.id), {
+    orientation_mode: 'fixed',
+    angle_deg: 37,
+  });
+  assert.deepEqual(document.cw, canonicalBefore);
 });

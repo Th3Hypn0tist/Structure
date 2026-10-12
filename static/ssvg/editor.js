@@ -7,6 +7,7 @@ import { AutoAlignDrag } from './core/auto_align_drag.js';
 import { FloatingGraph } from './core/floating_graph.js';
 import { FloatingGraphRuntime } from './core/floating_graph_runtime.js';
 import { FlowReadiness } from './core/flow_readiness.js';
+import { FloatingPorts } from './core/floating_ports.js';
 import { SemanticCommands } from './core/semantic_commands.js';
 import { CanonicalLinkAdapter } from './core/canonical_link_adapter.js';
 import { ProjectionRegistry } from './projections/index.js';
@@ -1335,6 +1336,30 @@ export class SsvgEditor {
       ...field,
       value: this.editorFieldValue(record, field),
     }));
+    const projection = this.projectionFor(record);
+    const portSettings = record.item_type === 'decision' && projection
+      ? FloatingPorts.settings(projection, record.id)
+      : null;
+    const portFields = portSettings ? [
+      {
+        id: 'port_orientation_mode',
+        label: 'Port orientation',
+        type: 'select',
+        value: portSettings.orientation_mode,
+        options: [
+          { value: 'automatic', label: 'Automatic' },
+          { value: 'fixed', label: 'Fixed' },
+        ],
+      },
+      {
+        id: 'port_angle_deg',
+        label: 'Output center angle',
+        type: 'number',
+        value: portSettings.angle_deg,
+        step: 1,
+        enabledWhen: values => values.port_orientation_mode === 'fixed',
+      },
+    ] : [];
 
     const decisionBranches = record.item_type === 'decision'
       ? this.document.links
@@ -1422,6 +1447,7 @@ export class SsvgEditor {
         { id: 'min_outputs', label: 'Min outputs', type: 'text', value: this.cardinalityFieldValue(profile.flow.min_outputs ?? 0) },
         { id: 'max_outputs', label: 'Max outputs', type: 'text', value: this.cardinalityFieldValue(profile.flow.max_outputs ?? 'many') },
         ...behaviorFields,
+        ...portFields,
         ...decisionBranchFields,
       ],
       submitLabel: 'Save',
@@ -1449,6 +1475,12 @@ export class SsvgEditor {
 
           record.item_type = nextType;
           record.label = values.label;
+          if (record.item_type === 'decision' && projection) {
+            FloatingPorts.setSettings(projection, record.id, {
+              orientation_mode: values.port_orientation_mode,
+              angle_deg: values.port_angle_deg,
+            });
+          }
           record.data.flow = {
             min_inputs: this.parseCardinalityField(values.min_inputs),
             max_inputs: this.parseCardinalityField(values.max_inputs),
@@ -2882,7 +2914,7 @@ export class SsvgEditor {
 
     const sourceVisual = this.visualRecord(source);
     const targetVisual = this.visualRecord(target);
-    const pair = link.source_anchor && link.target_anchor
+    const fallbackPair = link.source_anchor && link.target_anchor
       ? {
           sourceSide: link.source_anchor,
           targetSide: link.target_anchor,
@@ -2898,8 +2930,21 @@ export class SsvgEditor {
       && link.link_type === 'flow'
       && sourceProjection?.type === 'flowchart'
       && targetProjection?.type === 'flowchart';
+    const flowGrammar = flowchartFlow ? ProjectionRegistry.get('flowchart') : null;
+    const pair = flowchartFlow
+      ? FloatingPorts.linkEndpointPair(
+          this.document,
+          sourceProjection,
+          flowGrammar,
+          link,
+          sourceVisual,
+          targetVisual,
+          this.geometry,
+          fallbackPair,
+        )
+      : fallbackPair;
     const flowchartState = !crossProjection
-      && link.link_type === 'state'
+      && link.link_type === 'state_bind'
       && sourceProjection?.type === 'flowchart'
       && targetProjection?.type === 'flowchart';
 
@@ -3462,6 +3507,24 @@ export class SsvgEditor {
     };
 
     group.append(itemShape());
+
+    const portModel = projection && grammar?.graph
+      ? FloatingPorts.model(this.document, projection, grammar, record, this.geometry)
+      : null;
+    if (portModel) {
+      for (const port of [...portModel.input_ports, ...portModel.output_ports]) {
+        const portDot = svg('circle', {
+          class: `ssvg-dynamic-port ssvg-dynamic-port-${port.direction}`,
+          cx: port.point[0] - rect.x,
+          cy: port.point[1] - rect.y,
+          r: 3,
+          'data-link-ref': port.link_ref,
+          'data-port-direction': port.direction,
+          'data-port-angle': port.angle_deg,
+        });
+        group.append(portDot);
+      }
+    }
 
     if (readiness) {
       const indicator = svg('circle', {
