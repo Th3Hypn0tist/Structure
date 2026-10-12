@@ -10,43 +10,91 @@ function itemRect(item, x, y) {
   return { x, y, w: Number(item.w ?? 150), h: Number(item.h ?? 48) };
 }
 
-function sideSlots(children, side, options) {
-  const count = children.length;
-  if (!count) return [];
+function centeredLinearSlots(children, axis, gap) {
+  if (!children.length) return [];
+  const sizes = children.map(item => Number(axis === 'x' ? item.w ?? 150 : item.h ?? 48));
+  const total = sizes.reduce((sum, size) => sum + size, 0) + gap * Math.max(0, children.length - 1);
+  let cursor = -total / 2;
+  return children.map((item, index) => {
+    const size = sizes[index];
+    const offset = cursor + size / 2;
+    cursor += size + gap;
+    return { item, x: axis === 'x' ? offset : 0, y: axis === 'y' ? offset : 0 };
+  });
+}
+
+function gridSlots(children, mode, arrayWidth, gap) {
+  if (!children.length) return [];
+  const width = Math.max(1, Math.floor(Number(arrayWidth ?? 4) || 4));
+  const columnCount = mode === 'top_down_array'
+    ? Math.min(width, children.length)
+    : Math.ceil(children.length / Math.min(width, children.length));
+  const rowCount = mode === 'top_down_array'
+    ? Math.ceil(children.length / columnCount)
+    : Math.min(width, children.length);
+
+  const cells = children.map((item, index) => {
+    if (mode === 'top_down_array') {
+      return { item, row: Math.floor(index / columnCount), col: index % columnCount };
+    }
+    return { item, row: index % rowCount, col: Math.floor(index / rowCount) };
+  });
+
+  const columnWidths = Array.from({ length: columnCount }, () => 0);
+  const rowHeights = Array.from({ length: rowCount }, () => 0);
+  for (const cell of cells) {
+    columnWidths[cell.col] = Math.max(columnWidths[cell.col], Number(cell.item.w ?? 150));
+    rowHeights[cell.row] = Math.max(rowHeights[cell.row], Number(cell.item.h ?? 48));
+  }
+
+  const xCenters = [];
+  const totalWidth = columnWidths.reduce((sum, value) => sum + value, 0) + gap * Math.max(0, columnCount - 1);
+  let x = -totalWidth / 2;
+  for (const value of columnWidths) {
+    xCenters.push(x + value / 2);
+    x += value + gap;
+  }
+
+  const yCenters = [];
+  const totalHeight = rowHeights.reduce((sum, value) => sum + value, 0) + gap * Math.max(0, rowCount - 1);
+  let y = -totalHeight / 2;
+  for (const value of rowHeights) {
+    yCenters.push(y + value / 2);
+    y += value + gap;
+  }
+
+  return cells.map(cell => ({
+    item: cell.item,
+    x: xCenters[cell.col],
+    y: yCenters[cell.row],
+  }));
+}
+
+function sideSlots(children, side, settings, options) {
+  if (!children.length) return [];
 
   const siblingGap = Number(options.siblingGap ?? 10);
   const horizontalGap = Number(options.horizontalGap ?? 190);
   const verticalGap = Number(options.verticalGap ?? 120);
+  const base = {
+    x: side === 'left' ? -horizontalGap : side === 'right' ? horizontalGap : 0,
+    y: side === 'top' ? -verticalGap : side === 'bottom' ? verticalGap : 0,
+  };
 
-  if (side === 'left' || side === 'right') {
-    const heights = children.map(item => Number(item.h ?? 48));
-    const total = heights.reduce((sum, height) => sum + height, 0) + siblingGap * Math.max(0, count - 1);
-    let cursor = -total / 2;
-    return children.map((item, index) => {
-      const height = heights[index];
-      const y = cursor + height / 2;
-      cursor += height + siblingGap;
-      return {
-        item,
-        dx: side === 'left' ? -horizontalGap : horizontalGap,
-        dy: y,
-      };
-    });
+  let slots;
+  if (settings.layout_mode === 'top_down_horizontal') {
+    slots = centeredLinearSlots(children, 'x', siblingGap);
+  } else if (settings.layout_mode === 'left_right_vertical') {
+    slots = centeredLinearSlots(children, 'y', siblingGap);
+  } else {
+    slots = gridSlots(children, settings.layout_mode, settings.array_width, siblingGap);
   }
 
-  const widths = children.map(item => Number(item.w ?? 150));
-  const total = widths.reduce((sum, width) => sum + width, 0) + siblingGap * Math.max(0, count - 1);
-  let cursor = -total / 2;
-  return children.map((item, index) => {
-    const width = widths[index];
-    const x = cursor + width / 2;
-    cursor += width + siblingGap;
-    return {
-      item,
-      dx: x,
-      dy: side === 'top' ? -verticalGap : verticalGap,
-    };
-  });
+  return slots.map(slot => ({
+    item: slot.item,
+    dx: base.x + slot.x,
+    dy: base.y + slot.y,
+  }));
 }
 
 function layoutProjection(document, projection, grammar, options = {}) {
@@ -72,7 +120,8 @@ function layoutProjection(document, projection, grammar, options = {}) {
 
     for (const side of SIDES) {
       const [groupDx, groupDy] = AutoAlignGraph.childGroupPosition(projection, parent.id, side);
-      for (const slot of sideSlots(groups[side], side, options)) {
+      const groupSettings = AutoAlignGraph.childGroupSettings(projection, parent.id, side);
+      for (const slot of sideSlots(groups[side], side, groupSettings, options)) {
         const rect = itemRect(
           slot.item,
           parentRect.x + slot.dx + groupDx,
