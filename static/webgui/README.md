@@ -4,11 +4,12 @@ This directory defines the reusable browser-library boundary used by Structure a
 
 ## Public surface
 
-Three import surfaces are available:
+Reusable browser surfaces are available:
 
-- `sdom.js` — SDOM only.
-- `s3d.js` — S3D only.
-- `index.js` — combined SDOM + S3D surface.
+- `sdom.js` — SDOM primitives.
+- `s3d.js` — S3D primitives.
+- `context_menu.js` — one host-neutral contextual menu/editor element. Callers provide declarative context; the element owns rendering and interaction.
+- `index.js` — combined public surface.
 
 The two foundations are independent:
 
@@ -60,3 +61,15 @@ A later standalone package can lift:
 - the modules reachable from `../3d/index.js`
 
 without carrying Structure application code. Structure-specific adapters, projections, editors and canonical semantics remain outside this boundary.
+
+
+## Context-menu rule
+
+`webgui-context-menu` is the single reusable context editor/menu element.
+
+The host supplies context only:
+
+- title and choices for action menus, or
+- title, fields, values and submit callback for editors.
+
+Domain-specific semantics stay in the caller. The element must not know about Structure, CW, Flowchart, Mindmap, groups, nodes or projections. New context editors are created by defining a new caller context, not by creating another dialog implementation.
