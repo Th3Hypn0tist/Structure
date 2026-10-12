@@ -1313,21 +1313,6 @@ export class SsvgEditor {
     return rawValue;
   }
 
-  parseDecisionConditionValue(raw, type) {
-    if (type === 'number') {
-      const value = Number(raw);
-      if (!Number.isFinite(value)) throw new Error('Condition value must be numeric');
-      return value;
-    }
-    if (type === 'boolean') {
-      const normalized = String(raw).trim().toLowerCase();
-      if (['true', '1', 'yes', 'on'].includes(normalized)) return true;
-      if (['false', '0', 'no', 'off'].includes(normalized)) return false;
-      throw new Error('Boolean condition value must be true/false');
-    }
-    return String(raw ?? '');
-  }
-
   openNodeEditor(record) {
     const grammar = this.grammarFor(record);
     const definition = grammar?.item_types?.[record.item_type] ?? {};
@@ -2829,8 +2814,9 @@ export class SsvgEditor {
     const canonical = CanonicalLinkAdapter.canonicalLink(this.document, link.id);
     if (!canonical) return this.setStatus('canonical flow Link does not resolve');
     const properties = canonical.property.value?.properties ?? {};
-    const condition = properties.condition ?? {};
+    const condition = properties.condition ?? null;
     const decisionSource = source.item_type === 'decision';
+    const isDefault = condition?.default === true;
 
     return this.openContextMenu({
       id: 'flow-link',
@@ -2841,65 +2827,54 @@ export class SsvgEditor {
         { id: 'label', label: 'Label', type: 'text', value: properties.label ?? link.label ?? '' },
         ...(decisionSource ? [
           {
-            id: 'operator',
-            label: 'Operator',
-            type: 'select',
-            value: condition.operator ?? 'eq',
-            options: [
-              { value: 'eq', label: '==' },
-              { value: 'neq', label: '!=' },
-              { value: 'gt', label: '>' },
-              { value: 'gte', label: '>=' },
-              { value: 'lt', label: '<' },
-              { value: 'lte', label: '<=' },
-            ],
-          },
-          {
-            id: 'value_type',
-            label: 'Value type',
-            type: 'select',
-            value: condition.value_type ?? 'string',
-            options: [
-              { value: 'string', label: 'String' },
-              { value: 'number', label: 'Number' },
-              { value: 'boolean', label: 'Boolean' },
-            ],
-            enabledWhen: values => values.is_default !== true,
-          },
-          {
-            id: 'value',
-            label: 'Compare value',
+            id: 'branch_name',
+            label: 'Branch name',
             type: 'text',
-            value: condition.value ?? '',
+            value: properties.branch_name ?? '',
+          },
+          {
+            id: 'predicate',
+            label: 'Predicate AST (JSON)',
+            type: 'textarea',
+            value: !condition || isDefault ? '' : JSON.stringify(condition, null, 2),
+            rows: 8,
             enabledWhen: values => values.is_default !== true,
           },
           {
             id: 'is_default',
-            label: 'Default / else',
+            label: 'ELSE / default',
             type: 'checkbox',
-            value: condition.default === true,
+            value: isDefault,
           },
         ] : []),
       ],
       submitLabel: 'Save',
       onSubmit: values => {
         try {
-          let nextCondition = null;
           if (decisionSource) {
-            if (values.is_default === true) {
-              nextCondition = { default: true };
-            } else {
-              nextCondition = {
-                operator: values.operator,
-                value_type: values.value_type,
-                value: this.parseDecisionConditionValue(values.value, values.value_type),
-              };
-            }
+            const isDefaultBranch = values.is_default === true;
+            const predicateSource = String(values.predicate ?? '').trim();
+            const predicate = isDefaultBranch
+              ? null
+              : JSON.parse(predicateSource || '{}');
+            SemanticCommands.setDecisionBranch(
+              this.document,
+              source,
+              link.id,
+              {
+                name: values.branch_name,
+                condition: predicate,
+                is_default: isDefaultBranch,
+              },
+            );
+            CanonicalLinkAdapter.updateCanonicalProperties(this.document, link.id, {
+              label: String(values.label ?? ''),
+            });
+          } else {
+            CanonicalLinkAdapter.updateCanonicalProperties(this.document, link.id, {
+              label: String(values.label ?? ''),
+            });
           }
-          CanonicalLinkAdapter.updateCanonicalProperties(this.document, link.id, {
-            label: String(values.label ?? ''),
-            condition: decisionSource ? nextCondition : null,
-          });
           this.render();
           this.setStatus(decisionSource ? 'decision branch updated' : 'flow Link updated');
           return true;
