@@ -998,81 +998,120 @@ function timelineEntity(document, entityRef) {
   return document.cw?.entities?.find(candidate => candidate.id === entityRef) ?? null;
 }
 
-function nextTimelinePropertyRef(document, entityRef, role) {
+function nextTimelineEntityRef(document) {
+  const used = new Set((document.cw?.entities ?? []).map(entity => entity.id));
+  let sequence = 1;
+  while (used.has(`timeline_entity_${String(sequence).padStart(4, '0')}`)) sequence += 1;
+  return `timeline_entity_${String(sequence).padStart(4, '0')}`;
+}
+
+function createTimelineEntity(document, role = 'event') {
+  if (!document.cw || typeof document.cw !== 'object') document.cw = { entities: [] };
+  if (!Array.isArray(document.cw.entities)) document.cw.entities = [];
+  const entity = {
+    id: nextTimelineEntityRef(document),
+    name: role === 'milestone' ? 'Milestone' : 'Event',
+    entity_type_ref: 'generic',
+    status: 'unlocked',
+    properties: [],
+  };
+  document.cw.entities.push(entity);
+  return entity;
+}
+
+function timelinePlacement(record) {
+  const placement = record?.data?.timeline_placement ?? null;
+  if (
+    !placement
+    || typeof placement !== 'object'
+    || placement.entity_ref !== record.entity_ref
+    || typeof placement.line_ref !== 'string'
+  ) {
+    return null;
+  }
+  return {
+    entity_ref: placement.entity_ref,
+    line_ref: placement.line_ref,
+    position: Number(placement.position ?? 0),
+    length: Number(placement.length ?? 0),
+  };
+}
+
+function placeTimelineEntity(
+  document,
+  grammar,
+  lane,
+  entityRef,
+  role = 'event',
+  { position = null, length = null } = {},
+) {
+  if (!['event', 'milestone'].includes(role)) {
+    throw new Error(`unsupported Timeline representation role: ${role}`);
+  }
+  if (lane?.role !== 'lane') throw new Error('Timeline placement requires a lane');
   const entity = timelineEntity(document, entityRef);
   if (!entity) throw new Error(`Timeline Entity does not resolve: ${entityRef}`);
-  if (!Array.isArray(entity.properties)) entity.properties = [];
-  const used = new Set(entity.properties.map(property => property.id));
-  let sequence = 1;
-  const prefix = role === 'event' ? 'event' : 'milestone';
-  while (used.has(`${prefix}_${String(sequence).padStart(4, '0')}`)) sequence += 1;
-  return `${prefix}_${String(sequence).padStart(4, '0')}`;
+
+  const siblings = SsvgModel.directBoxes(document, lane.id)
+    .filter(record => ['event', 'milestone'].includes(record.role));
+  const resolvedPosition = position == null ? siblings.length : Number(position);
+  const resolvedLength = length == null ? (role === 'milestone' ? 0 : 1) : Number(length);
+  if (!Number.isFinite(resolvedPosition)) throw new Error('Timeline position must be numeric');
+  if (!Number.isFinite(resolvedLength) || resolvedLength < 0) throw new Error('Timeline length must be a non-negative number');
+
+  return SsvgModel.addBox(document, {
+    ...boxDefaults(grammar, role),
+    id: tempRef(`${lane.id}:${role}`),
+    projection_ref: lane.projection_ref,
+    parent_ref: lane.id,
+    role,
+    entity_ref: entity.id,
+    label: entity.name,
+    data: {
+      timeline_placement: {
+        entity_ref: entity.id,
+        line_ref: lane.id,
+        position: resolvedPosition,
+        length: resolvedLength,
+      },
+    },
+  });
 }
 
-function timelineProperty(document, entityRef, propertyRef) {
-  return timelineEntity(document, entityRef)?.properties?.find(property => property.id === propertyRef) ?? null;
-}
-
-function timelinePropertyLabel(property) {
-  if (property?.property_type_ref === 'event') {
-    return property.value?.properties?.label ?? property.id;
-  }
-  return property?.value?.value?.label ?? property?.id ?? '';
-}
-
-function timelinePropertyTime(property) {
-  if (property?.property_type_ref === 'event') {
-    return property.value?.properties?.time ?? null;
-  }
-  return property?.value?.value?.time ?? null;
-}
-
-function renameTimelineRecord(document, record, { label, time = null } = {}) {
-  const nextLabel = String(label ?? '').trim();
-  if (!nextLabel) throw new Error('Timeline item label must not be empty');
-
-  if (record?.role === 'timeline' && record.entity_ref) {
-    const entity = timelineEntity(document, record.entity_ref);
-    if (!entity) throw new Error(`Timeline Entity does not resolve: ${record.entity_ref}`);
-    entity.name = nextLabel;
+function renameTimelineRecord(document, record, {
+  label,
+  position = null,
+  length = null,
+} = {}) {
+  if (record?.role === 'timeline') {
+    const nextLabel = String(label ?? '').trim();
+    if (!nextLabel) throw new Error('Timeline label must not be empty');
     record.label = nextLabel;
     return record;
   }
 
-  if (!['event', 'milestone'].includes(record?.role) || !record.entity_ref || !record.property_ref) {
-    throw new Error('Timeline edit target must be root/event/milestone');
+  if (!['event', 'milestone'].includes(record?.role) || !record.entity_ref) {
+    throw new Error('Timeline edit target must be an Entity placement');
   }
+  const entity = timelineEntity(document, record.entity_ref);
+  if (!entity) throw new Error(`Timeline Entity does not resolve: ${record.entity_ref}`);
+  const placement = timelinePlacement(record);
+  if (!placement) throw new Error('Timeline placement state does not resolve');
 
-  const property = timelineProperty(document, record.entity_ref, record.property_ref);
-  if (!property) throw new Error(`Timeline Property does not resolve: ${record.entity_ref}/${record.property_ref}`);
-  const normalizedTime = time === '' || time == null ? null : Number(time);
-  if (normalizedTime != null && !Number.isFinite(normalizedTime)) {
-    throw new Error('Timeline time must be numeric or empty');
-  }
+  const nextLabel = String(label ?? '').trim();
+  if (!nextLabel) throw new Error('Timeline Entity name must not be empty');
+  const nextPosition = position === '' || position == null ? placement.position : Number(position);
+  const nextLength = length === '' || length == null ? placement.length : Number(length);
+  if (!Number.isFinite(nextPosition)) throw new Error('Timeline position must be numeric');
+  if (!Number.isFinite(nextLength) || nextLength < 0) throw new Error('Timeline length must be a non-negative number');
 
-  if (property.property_type_ref === 'event') {
-    property.value = {
-      ...property.value,
-      properties: {
-        ...(property.value?.properties ?? {}),
-        label: nextLabel,
-        time: normalizedTime,
-      },
-    };
-  } else {
-    property.value = {
-      ...property.value,
-      value: {
-        ...(property.value?.value ?? {}),
-        label: nextLabel,
-        time: normalizedTime,
-      },
-    };
-  }
+  entity.name = nextLabel;
   record.label = nextLabel;
-  record.data = {
-    ...(record.data ?? {}),
-    semantic_time: normalizedTime,
+  record.data.timeline_placement = {
+    entity_ref: entity.id,
+    line_ref: placement.line_ref,
+    position: nextPosition,
+    length: nextLength,
   };
   return record;
 }
@@ -1082,26 +1121,18 @@ function removeTimelineItem(document, recordRef) {
   const record = found?.record ?? null;
   if (
     found?.kind !== 'box'
-    || !['event', 'milestone'].includes(record.role)
+    || !['event', 'milestone'].includes(record?.role)
     || !record.entity_ref
-    || !record.property_ref
   ) {
-    throw new Error('Timeline item delete requires exact canonical Property representation');
+    throw new Error('Timeline item delete requires an Entity placement');
   }
-
   const entity = timelineEntity(document, record.entity_ref);
-  const property = timelineProperty(document, record.entity_ref, record.property_ref);
-  if (!entity || !property) {
-    throw new Error(`Timeline Property does not resolve: ${record.entity_ref}/${record.property_ref}`);
-  }
+  if (!entity) throw new Error(`Timeline Entity does not resolve: ${record.entity_ref}`);
 
-  CanonicalLinkAdapter.removeLinksForEndpoint(
-    document,
-    CanonicalLinkAdapter.propertyAddress(record.entity_ref, record.property_ref),
-  );
-  entity.properties = entity.properties.filter(candidate => candidate.id !== record.property_ref);
+  // Deleting a projection placement must never delete the represented Entity
+  // or its canonical Links. Other projections may still represent the same Entity.
   SsvgModel.remove(document, record.id);
-  return { record, property };
+  return { record, entity };
 }
 
 function addTimelineLane(document, grammar, timeline) {
@@ -1122,55 +1153,10 @@ function addTimelineLane(document, grammar, timeline) {
 }
 
 function addTimelineItem(document, grammar, lane, role) {
-  if (!['event', 'milestone'].includes(role)) {
-    throw new Error(`unsupported Timeline Property role: ${role}`);
-  }
-
-  const timeline = SsvgModel.index(document).get(lane.parent_ref)?.record ?? null;
-  if (timeline?.role !== 'timeline' || !timeline.entity_ref) {
-    throw new Error('Timeline lane must belong to a canonical Timeline Entity');
-  }
-  const entity = timelineEntity(document, timeline.entity_ref);
-  if (!entity) throw new Error(`Timeline Entity does not resolve: ${timeline.entity_ref}`);
-
-  const propertyRef = nextTimelinePropertyRef(document, entity.id, role);
-  const label = role === 'event' ? 'Event' : 'Milestone';
-  const property = role === 'event'
-    ? {
-        id: propertyRef,
-        property_type_ref: 'event',
-        ruleset_ref: 'RULESET_EVENT',
-        status: 'unlocked',
-        value: {
-          event_type_ref: 'timeline_event',
-          properties: { label, time: null },
-        },
-      }
-    : {
-        id: propertyRef,
-        property_type_ref: 'data',
-        ruleset_ref: 'RULESET_DATA',
-        status: 'unlocked',
-        value: {
-          data_type_ref: 'timeline_milestone',
-          value: { label, time: null },
-          properties: {},
-        },
-      };
-  entity.properties.push(property);
-
-  return SsvgModel.addBox(document, {
-    ...boxDefaults(grammar, role),
-    id: tempRef(`${lane.id}:${role}`),
-    projection_ref: lane.projection_ref,
-    parent_ref: lane.id,
-    role,
-    entity_ref: entity.id,
-    property_ref: propertyRef,
-    label,
-    data: { semantic_time: null },
-  });
+  const entity = createTimelineEntity(document, role);
+  return placeTimelineEntity(document, grammar, lane, entity.id, role);
 }
+
 
 function setBoxStroke(document, boxRef, side, value) {
   const found = SsvgModel.index(document).get(boxRef);
@@ -1224,9 +1210,9 @@ export const SemanticCommands = Object.freeze({
   removeSchemaField,
   addTimelineLane,
   addTimelineItem,
-  timelineProperty,
-  timelinePropertyLabel,
-  timelinePropertyTime,
+  timelineEntity,
+  timelinePlacement,
+  placeTimelineEntity,
   renameTimelineRecord,
   removeTimelineItem,
   setBoxStroke,

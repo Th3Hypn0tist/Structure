@@ -1606,36 +1606,40 @@ export class SsvgEditor {
       record.kind === 'box'
       && ['event', 'milestone'].includes(record.role)
       && record.entity_ref
-      && record.property_ref
     ) {
-      const property = SemanticCommands.timelineProperty(
-        this.document,
-        record.entity_ref,
-        record.property_ref,
-      );
-      if (!property) return this.setStatus('Timeline Property does not resolve');
+      const entity = SemanticCommands.timelineEntity(this.document, record.entity_ref);
+      const placement = SemanticCommands.timelinePlacement(record);
+      if (!entity || !placement) return this.setStatus('Timeline Entity placement does not resolve');
 
       this.openContextMenu({
-        id: 'timeline-property',
+        id: 'timeline-entity-placement',
         kind: 'form',
-        title: record.role === 'event' ? 'Timeline Event' : 'Timeline Milestone',
+        title: record.role === 'event' ? 'Timeline Entity' : 'Timeline milestone representation',
         data: {
           record_ref: record.id,
           entity_ref: record.entity_ref,
-          property_ref: record.property_ref,
+          line_ref: placement.line_ref,
         },
         fields: [
           {
             id: 'label',
-            label: 'Label',
+            label: 'Entity name',
             type: 'text',
-            value: SemanticCommands.timelinePropertyLabel(property),
+            value: entity.name,
           },
           {
-            id: 'time',
-            label: 'Time',
+            id: 'position',
+            label: 'Position',
             type: 'number',
-            value: SemanticCommands.timelinePropertyTime(property) ?? '',
+            value: placement.position,
+            step: 'any',
+          },
+          {
+            id: 'length',
+            label: 'Length',
+            type: 'number',
+            value: placement.length,
+            min: 0,
             step: 'any',
           },
         ],
@@ -1644,10 +1648,10 @@ export class SsvgEditor {
           try {
             SemanticCommands.renameTimelineRecord(this.document, record, values);
             this.render();
-            this.setStatus('Timeline Property updated');
+            this.setStatus('Timeline Entity placement updated');
             return true;
           } catch (error) {
-            this.setStatus(error?.message ?? 'invalid Timeline Property');
+            this.setStatus(error?.message ?? 'invalid Timeline Entity placement');
             return false;
           }
         },

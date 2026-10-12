@@ -2,30 +2,6 @@ import { SsvgModel } from '../core/model.js';
 
 const EDGE = '#3f5068';
 
-function ensureCanonicalWorkingSet(document) {
-  if (!document.cw || typeof document.cw !== 'object') document.cw = { entities: [] };
-  if (!Array.isArray(document.cw.entities)) document.cw.entities = [];
-  return document.cw;
-}
-
-function addTimelineEntity(document, projection, name = 'Timeline') {
-  const cw = ensureCanonicalWorkingSet(document);
-  const entityRef = `${projection.id}:timeline`;
-  let entity = cw.entities.find(candidate => candidate.id === entityRef) ?? null;
-  if (!entity) {
-    entity = {
-      id: entityRef,
-      name,
-      entity_type_ref: 'component',
-      status: 'unlocked',
-      properties: [],
-    };
-    cw.entities.push(entity);
-  }
-  if (!Array.isArray(entity.properties)) entity.properties = [];
-  return entity;
-}
-
 export const TimelineProjection = Object.freeze({
   id: 'timeline',
   label: 'Timeline',
@@ -109,14 +85,15 @@ export const TimelineProjection = Object.freeze({
     },
   },
   seed(document, projection) {
-    const entity = addTimelineEntity(document, projection, 'Timeline');
     const timeline = SsvgModel.addBox(document, {
       id: `${projection.id}:timeline`,
       projection_ref: projection.id,
       parent_ref: projection.group_ref,
       role: 'timeline',
-      entity_ref: entity.id,
       ...this.box_types.timeline.defaults,
+      data: {
+        timeline_model: 'entity_placement',
+      },
     });
     SsvgModel.addBox(document, {
       id: `${timeline.id}:r0`,
