@@ -457,6 +457,90 @@ export class SsvgEditor {
     return Boolean(projection && projection.root_ref === record?.id);
   }
 
+  openProjectionSettings(projection) {
+    const grammar = ProjectionRegistry.get(projection.type);
+    return this.openContextMenu({
+      id: 'projection-settings',
+      kind: 'form',
+      title: `${grammar.label} settings`,
+      data: { projection_ref: projection.id },
+      fields: [
+        {
+          id: 'semantic_zoom_mode',
+          label: 'Semantic zoom',
+          type: 'select',
+          value: projection.semantic_zoom_mode ?? 'auto',
+          options: [
+            { value: 'auto', label: 'Auto' },
+            { value: 'entity', label: 'Entity' },
+            { value: 'property', label: 'Property' },
+          ],
+        },
+        ...(grammar.auto_align ? [{
+          id: 'auto_align_enabled',
+          label: 'Auto align',
+          type: 'checkbox',
+          value: projection.auto_align_enabled !== false,
+        }] : []),
+      ],
+      submitLabel: 'Apply',
+      onSubmit: values => {
+        projection.semantic_zoom_mode = values.semantic_zoom_mode;
+        if (grammar.auto_align) projection.auto_align_enabled = values.auto_align_enabled === true;
+        this.render();
+        this.setStatus('projection settings updated');
+        return true;
+      },
+    });
+  }
+
+  removeProjection(projectionRef) {
+    const projection = this.document.projections.find(candidate => candidate.id === projectionRef);
+    if (!projection) return false;
+
+    this.persistActiveViewPlacements();
+    CanonicalLinkAdapter.detachProjection(this.document, projectionRef);
+
+    // Projection removal is presentation-state removal only. Canonical CW truth
+    // remains untouched; records owned by the removed projection are discarded.
+    this.document.items = this.document.items.filter(record => record.projection_ref !== projectionRef);
+    this.document.boxes = this.document.boxes.filter(record => record.projection_ref !== projectionRef);
+    this.document.groups = this.document.groups.filter(record => record.projection_ref !== projectionRef);
+    this.document.frames = this.document.frames.filter(record => record.id !== projection.frame_ref);
+    this.document.projections = this.document.projections.filter(candidate => candidate.id !== projectionRef);
+
+    this.workspaceManifest.parents = this.workspaceManifest.parents.filter(parent => parent.id !== projectionRef);
+    delete this.allView.placements?.[projectionRef];
+    for (const frame of this.workspaceFrames.values()) {
+      frame.instances = frame.instances.filter(instance => instance.parent_ref !== projectionRef);
+    }
+
+    this.parentSelection.delete(projectionRef);
+    this.selected.clear();
+    this.selectedLinkRef = null;
+    this.renderViewTabs();
+    this.render();
+    this.setStatus('projection deleted');
+    return true;
+  }
+
+  confirmDeleteProjection(projection) {
+    const grammar = ProjectionRegistry.get(projection.type);
+    return this.openContextMenu({
+      id: 'delete-projection-confirm',
+      kind: 'choices',
+      title: `Delete ${grammar.label} projection?`,
+      choices: [{
+        id: 'delete',
+        label: 'Delete projection',
+        detail: 'Canonical CW data is preserved.',
+      }],
+      onChoose: choice => {
+        if (choice.id === 'delete') this.removeProjection(projection.id);
+      },
+    });
+  }
+
   semanticZoomLevelForProjection(projection) {
     const mode = projection?.semantic_zoom_mode ?? 'auto';
     if (mode === 'entity' || mode === 'property') return mode;
@@ -1016,7 +1100,19 @@ export class SsvgEditor {
     if (this.selectedLinkRef) {
       CanonicalLinkAdapter.remove(this.document, this.selectedLinkRef);
       this.selectedLinkRef = null;
+      this.render();
+      return;
     }
+
+    const masters = [...this.selected]
+      .map(ref => this.index().get(ref)?.record ?? null)
+      .filter(record => record && this.isMasterNode(record));
+    if (masters.length) {
+      const projection = this.projectionFor(masters[0]);
+      if (projection) this.confirmDeleteProjection(projection);
+      return;
+    }
+
     for (const ref of [...this.selected]) {
       const refs = [ref, ...SsvgModel.descendants(this.document, ref)];
       CanonicalLinkAdapter.removeIncident(this.document, refs);
@@ -1903,7 +1999,11 @@ export class SsvgEditor {
         return;
       }
 
-      if (event.key === 'Delete' || event.key === 'Backspace') this.deleteSelected();
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault();
+        this.deleteSelected();
+        return;
+      }
       if ((event.key === 'd' || event.key === 'D') && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
         this.duplicateSelected();
@@ -2271,10 +2371,16 @@ export class SsvgEditor {
       event.stopPropagation();
 
       const definition = this.definitionFor(record);
-      if (record.kind === 'box' && definition?.defaults?.layout?.label_position === 'outside' && !event.target.closest?.('.ssvg-box-label')) return;
+      if (record.kind === 'box' && definition?.defaults?.layout?.label_position === 'outside' && !event.target.closest?.('.ssvg-box-label') && !this.isMasterNode(record)) return;
 
       this.selected = new Set([record.id]);
       this.refreshSelectionVisual();
+
+      if (this.isMasterNode(record)) {
+        const projection = this.projectionFor(record);
+        if (projection) this.openProjectionSettings(projection);
+        return;
+      }
       this.editSelected();
     });
 
@@ -2291,6 +2397,24 @@ export class SsvgEditor {
       const point = this.clientToWorld(event.clientX, event.clientY);
       const projection = this.projectionFor(record);
       const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
+
+      if (projection && this.isMasterNode(record)) {
+        this.drag = {
+          mode: 'projection',
+          ref: record.id,
+          projection_ref: projection.id,
+          start_origin_x: projection.origin?.[0] ?? 0,
+          start_origin_y: projection.origin?.[1] ?? 0,
+          start_world_x: point.x,
+          start_world_y: point.y,
+          start_client_x: event.clientX,
+          start_client_y: event.clientY,
+          started: false,
+        };
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        return;
+      }
+
       if (record.kind === 'item' && projection && grammar?.auto_align && this.projectionAutoAlignEnabled(projection)) {
         const context = AutoAlignDrag.dragContext(this.document, projection, grammar, record.id);
         if (!context) return;
@@ -2350,9 +2474,11 @@ export class SsvgEditor {
     if (!rect) return null;
 
     const reference = record.layout?.reference === true;
+    const master = this.isMasterNode(record);
     const group = svg('g', {
-      class: `ssvg-box${this.selected.has(record.id) ? ' selected' : ''}${reference ? ' ssvg-reference-box' : ''}`,
+      class: `ssvg-box${this.selected.has(record.id) ? ' selected' : ''}${reference ? ' ssvg-reference-box' : ''}${master ? ' ssvg-master-node' : ''}`,
       'data-box-ref': record.id,
+      'data-master-node': String(master),
       'data-role': record.role,
       'data-value': record.role === 'cell' ? String(record.data?.value === true) : '',
       transform: `translate(${rect.x} ${rect.y})`,
@@ -2427,9 +2553,11 @@ export class SsvgEditor {
     const rect = this.geometry.get(record.id);
     if (!rect) return null;
 
+    const master = this.isMasterNode(record);
     const group = svg('g', {
-      class: `ssvg-item${this.selected.has(record.id) ? ' selected' : ''}`,
+      class: `ssvg-item${this.selected.has(record.id) ? ' selected' : ''}${master ? ' ssvg-master-node' : ''}`,
       'data-item-ref': record.id,
+      'data-master-node': String(master),
       'data-type': record.item_type,
       'data-projection-type': this.projectionFor(record)?.type ?? '',
       transform: `translate(${rect.x} ${rect.y})`,
@@ -2608,23 +2736,6 @@ export class SsvgEditor {
     this.world.replaceChildren();
 
     const visibleProjectionRefs = this.visibleProjectionRefs();
-    for (const projection of this.document.projections) {
-      if (!visibleProjectionRefs.has(projection.id)) continue;
-      const bounds = this.projectionBounds(projection.id);
-      if (bounds.w) {
-        this.world.append(svg('rect', {
-          class: `ssvg-frame${this.parentSelection.has(projection.id) ? ' ssvg-parent-selected' : ''}`,
-          x: bounds.x,
-          y: bounds.y,
-          width: bounds.w,
-          height: bounds.h,
-          rx: 12,
-          ry: 12,
-          'data-projection-ref': projection.id,
-        }));
-        this.world.append(this.renderProjectionLabel(projection, bounds));
-      }
-    }
 
     const recordMap = new Map([
       ...this.document.items.filter(record => visibleProjectionRefs.has(record.projection_ref)).map(record => [record.id, record]),

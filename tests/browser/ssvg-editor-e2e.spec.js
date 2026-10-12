@@ -53,7 +53,8 @@ test('live SSVG editor creates and edits a Mindmap through real pointer UI', asy
   await expect(page.locator('webgui-context-menu')).toHaveAttribute('open', '');
   await page.getByRole('button', { name: 'Mindmap', exact: true }).click();
 
-  await expect(page.locator('.ssvg-projection-label')).toHaveCount(1);
+  await expect(page.locator('.ssvg-projection-label')).toHaveCount(0);
+  await expect(page.locator('.ssvg-frame')).toHaveCount(0);
   await expect(page.locator('.ssvg-item')).toHaveCount(1);
 
   const rootRef = await page.locator('.ssvg-item').first().getAttribute('data-item-ref');
@@ -100,32 +101,29 @@ test('live SSVG editor creates and edits a Mindmap through real pointer UI', asy
   expect(Math.abs(groupOffset[0])).toBeGreaterThan(5);
   expect(Math.abs(groupOffset[1])).toBeGreaterThan(5);
 
-  const label = page.locator('.ssvg-projection-label').first();
-  const labelBoxBefore = await label.boundingBox();
-  if (!labelBoxBefore) throw new Error('projection label has no bounds');
+  const master = page.locator(`.ssvg-item[data-item-ref="${rootRef}"][data-master-node="true"]`);
+  const masterBoxBefore = await master.boundingBox();
+  if (!masterBoxBefore) throw new Error('master node has no bounds');
   const originBeforeProjectionDrag = [...projectionAfter.origin];
-  await page.mouse.move(labelBoxBefore.x + 8, labelBoxBefore.y + labelBoxBefore.height / 2);
+  await page.mouse.move(masterBoxBefore.x + masterBoxBefore.width / 2, masterBoxBefore.y + masterBoxBefore.height / 2);
   await page.mouse.down();
-  await page.mouse.move(labelBoxBefore.x + 68, labelBoxBefore.y + labelBoxBefore.height / 2 + 33, { steps: 10 });
+  await page.mouse.move(masterBoxBefore.x + masterBoxBefore.width / 2 + 60, masterBoxBefore.y + masterBoxBefore.height / 2 + 33, { steps: 10 });
   await page.mouse.up();
 
   const afterProjectionDrag = await editorState(page);
   expect(afterProjectionDrag.document.projections[0].origin[0]).toBeGreaterThan(originBeforeProjectionDrag[0] + 40);
   expect(afterProjectionDrag.document.projections[0].origin[1]).toBeGreaterThan(originBeforeProjectionDrag[1] + 20);
 
-  await label.dblclick();
+  await master.dblclick();
   const contextMenu = page.locator('webgui-context-menu');
   await expect(contextMenu).toHaveAttribute('open', '');
-  await contextMenu.locator('input[name="label"]').fill('Edited root');
-  await contextMenu.locator('textarea[name="text"]').fill('Semantic text');
-  await contextMenu.getByRole('button', { name: 'Save' }).click();
+  await expect(contextMenu.locator('select[name="semantic_zoom_mode"]')).toHaveValue('auto');
+  await contextMenu.locator('select[name="semantic_zoom_mode"]').selectOption('property');
+  await contextMenu.getByRole('button', { name: 'Apply' }).click();
   await expect(contextMenu).not.toHaveAttribute('open', '');
-  await expect(page.locator(`.ssvg-item[data-item-ref="${rootRef}"] .ssvg-label`)).toHaveText('Edited root');
 
   const snapshot = await editorSnapshot(page);
-  const root = snapshot.items.find(item => item.id === rootRef);
-  expect(root.label).toBe('Edited root');
-  expect(root.data.text).toBe('Semantic text');
+  expect(snapshot.projections[0].semantic_zoom_mode).toBe('property');
   expect(snapshot.links[0].link_type).toBe('parent');
   expect(errors).toEqual([]);
 });
@@ -315,5 +313,43 @@ test('Schema is the canonical projection name and field rows can author cross-Sc
   });
   expect(state.document.links[0].canonical_owner_ref).toBeTruthy();
   expect(state.document.links[0].canonical_property_ref).toBeTruthy();
+  expect(errors).toEqual([]);
+});
+
+
+test('Backspace deletes ordinary nodes but master node requires projection confirmation', async ({ page }) => {
+  const errors = await waitForSsvg(page);
+
+  const refs = await page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const { SemanticCommands } = await import('/static/ssvg/core/semantic_commands.js');
+    const { MindmapProjection } = await import('/static/ssvg/projections/mindmap.js');
+
+    const editor = SsvgSurface.editor();
+    const projection = editor.addProjection('mindmap', { x: 420, y: 330 });
+    const root = editor.document.items.find(item => item.id === projection.root_ref);
+    const child = SemanticCommands.addGraphChild(editor.document, MindmapProjection, root, 'node', 'right');
+    editor.render();
+    return { projection: projection.id, root: root.id, child: child.id };
+  });
+
+  await page.locator(`.ssvg-item[data-item-ref="${refs.child}"]`).click();
+  await page.locator('svg.ssvg-canvas').focus();
+  await page.keyboard.press('Backspace');
+  await expect(page.locator(`.ssvg-item[data-item-ref="${refs.child}"]`)).toHaveCount(0);
+
+  await page.locator(`.ssvg-item[data-item-ref="${refs.root}"]`).click();
+  await page.locator('svg.ssvg-canvas').focus();
+  await page.keyboard.press('Backspace');
+
+  const menu = page.locator('webgui-context-menu');
+  await expect(menu).toHaveAttribute('open', '');
+  let state = await editorState(page);
+  expect(state.document.projections.some(projection => projection.id === refs.projection)).toBe(true);
+
+  await menu.getByRole('button', { name: 'Delete projection', exact: true }).click();
+  await expect(menu).not.toHaveAttribute('open', '');
+  state = await editorState(page);
+  expect(state.document.projections.some(projection => projection.id === refs.projection)).toBe(false);
   expect(errors).toEqual([]);
 });
