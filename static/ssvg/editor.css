@@ -74,3 +74,40 @@
 .ssvg-child-group-handle-dot{fill:#9bb7d8;stroke:none;pointer-events:none;opacity:1}
 .ssvg-child-group-handle:hover>.ssvg-child-group-handle-ring{fill:#172233;stroke:#fff}
 .ssvg-child-group-handle:hover>.ssvg-child-group-handle-dot{fill:#67adff}
+
+
+.ssvg-group-settings{
+  min-width:320px;
+  color:#eaf0f7;
+  background:#0d1420;
+  border:1px solid #33425c;
+  border-radius:8px;
+  padding:0;
+  box-shadow:0 18px 60px #000b;
+}
+.ssvg-group-settings::backdrop{background:#0008}
+.ssvg-group-settings-form{display:grid;gap:12px;padding:16px}
+.ssvg-group-settings-form h3{margin:0 0 4px;font-size:14px}
+.ssvg-group-settings-field{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center}
+.ssvg-group-settings-field>span{color:#93a4ba}
+.ssvg-group-settings select,.ssvg-group-settings input{
+  box-sizing:border-box;
+  width:100%;
+  font:inherit;
+  color:#eef2f7;
+  background:#111a27;
+  border:1px solid #33425c;
+  border-radius:5px;
+  padding:6px 8px;
+}
+.ssvg-group-settings input:disabled{opacity:.4}
+.ssvg-group-settings-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:4px}
+.ssvg-group-settings-actions button{
+  font:inherit;
+  color:#eef2f7;
+  background:#1b2638;
+  border:1px solid #33425c;
+  border-radius:5px;
+  padding:5px 10px;
+  cursor:pointer;
+}
