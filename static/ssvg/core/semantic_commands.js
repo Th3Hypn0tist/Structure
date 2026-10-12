@@ -163,6 +163,13 @@ function graphCapacityPlan(
     exclude_link_ref = null,
   } = {},
 ) {
+  // Flowchart drawing is intentionally permissive. Execution/cardinality
+  // requirements are evaluated later as semantic readiness; authoring itself
+  // must not be blocked by incomplete or not-yet-enriched semantics.
+  if (grammar?.graph?.authoring_cardinality === 'readiness_only') {
+    return { mode: 'add', link: null };
+  }
+
   const sourceLinks = topologyIncidentLinks(document, grammar, source, 'output', exclude_link_ref);
   const targetLinks = topologyIncidentLinks(document, grammar, target, 'input', exclude_link_ref);
 

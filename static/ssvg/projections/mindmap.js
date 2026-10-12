@@ -42,6 +42,7 @@ export const MindmapProjection = Object.freeze({
   auto_align: { default: true },
   graph: {
     topology_link_type: 'parent',
+    authoring_cardinality: 'structural',
     create_types: ['node'],
     create_policy: 'direct',
     acyclic: true,

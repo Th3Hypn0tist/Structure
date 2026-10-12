@@ -707,3 +707,58 @@ test('StateBind rejects Flow node targets', () => {
     null,
   );
 });
+
+
+test('Flowchart drawing cardinality is permissive before execution readiness', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const decision = SemanticCommands.addGraphChild(
+    document,
+    FlowchartProjection,
+    root,
+    'decision',
+    'right',
+    { x: 250, y: 0 },
+  );
+  const alternate = SemanticCommands.addGraphChild(
+    document,
+    FlowchartProjection,
+    root,
+    'general',
+    'bottom',
+    { x: 0, y: 180 },
+  );
+
+  const secondIncoming = SemanticCommands.connectGraphNodes(
+    document,
+    FlowchartProjection,
+    alternate,
+    decision,
+    'right',
+    'left',
+  );
+
+  assert.ok(secondIncoming);
+  assert.equal(
+    document.links.filter(link =>
+      link.link_type === 'flow' && link.target_ref === decision.id
+    ).length,
+    2,
+  );
+  assert.equal(FlowchartProjection.graph.authoring_cardinality, 'readiness_only');
+});
+
+test('Mindmap keeps structural one-parent authoring cardinality', () => {
+  const { document, root } = setup(MindmapProjection);
+  const a = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+  const b = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'bottom');
+
+  assert.equal(MindmapProjection.graph.authoring_cardinality, 'structural');
+  assert.throws(() => SemanticCommands.connectGraphNodes(
+    document,
+    MindmapProjection,
+    a,
+    b,
+    'right',
+    'left',
+  ));
+});

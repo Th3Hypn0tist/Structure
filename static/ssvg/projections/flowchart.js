@@ -106,6 +106,7 @@ export const FlowchartProjection = Object.freeze({
   auto_align: { default: true },
   graph: {
     topology_link_type: 'flow',
+    authoring_cardinality: 'readiness_only',
     state_link_type: 'state_bind',
     state_model: {
       source_class: 'state',
