@@ -1,11 +1,11 @@
 {
   "document_type": "structure_contract_index",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "status": "locked",
   "canonical_authority": {
     "application_architecture": "Structure_Application_CW_v1.6.0.json",
-    "interaction": "Structure_Interaction_CW_v1.8.0.json",
-    "projection": "Structure_Projection_CW_v1.8.0.json",
+    "interaction": "Structure_Interaction_CW_v1.9.0.json",
+    "projection": "Structure_Projection_CW_v1.9.0.json",
     "runtime_view": "Structure_Runtime_View_CW_v1.7.0.json",
     "reader": "Structure_Reader_CW_v1.7.0.json",
     "code_import": "Structure_Code_Import_CW_v1.0.0.json",
@@ -17,7 +17,7 @@
     "specification_set": "Structure_CW_Specification_Set_v1.4.0.json",
     "pipeline": "Structure_Canonicalization_Pipeline_CW_v1.0.0.json",
     "ui_primitives": "Structure_UI_Primitives_CW_v1.0.0.json",
-    "2d_editor": "Structure_2D_Editor_CW_v1.0.0.json"
+    "2d_editor": "Structure_2D_Editor_CW_v1.1.0.json"
   },
   "baseline": {
     "ccf": "CANONICAL_CONTRACT_FORMAT@2.6.0",
@@ -55,36 +55,36 @@
   },
   "migration": {
     "contract_set": {
-      "from_index_version": "1.17.0",
-      "to_index_version": "1.18.0",
-      "mode": "cw_only_2d_authoring_authority",
+      "from_index_version": "1.18.0",
+      "to_index_version": "1.19.0",
+      "mode": "entity_property_link_endpoint_authoring",
       "updated_scopes": [
-        "application_architecture",
+        "2d_editor",
         "interaction",
-        "projection",
-        "runtime_view",
-        "cw_sharding",
-        "specification_set",
-        "2d_editor"
+        "projection"
       ],
       "unchanged_scopes": [
+        "application_architecture",
+        "runtime_view",
         "reader",
         "code_import",
+        "cw_sharding",
         "solver",
         "hierarchy",
         "implementation_correspondence",
         "structuretree_comparison",
+        "specification_set",
         "pipeline",
         "ui_primitives"
       ],
       "historical_rewrite": false,
-      "reason": "Retire SSVG as a parallel semantic surface; make Structure 2D the primary CW authoring surface, keep 3D as the primary spatial visualization surface with selected authoring capability, route all canonical edits through one mutation/validation pipeline, add Comp-aware specialized/reference/unresolved/conflict interpretation capability, and define .cwpgk as a non-authoritative CW package representation."
+      "reason": "Expose the Entity-or-Property endpoint model already provided by CCF 2.6.0 directly in Structure authoring/projection contracts. No CW core or specification-set change is required: Structure now preserves exact owner-scoped Property endpoints instead of assuming Entity-only editor endpoints."
     },
     "specification_set": {
-      "from": "STRUCTURE_CW_SPECSET_2026_09_11_LOCK_4",
+      "from": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "to": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
-      "changed": true,
-      "reason": "Adopt CCF 2.6.0, CW Rulesets 4.1.0 and CW Core 1.3.0 Comp/reference-degradation semantics."
+      "changed": false,
+      "reason": "CCF 2.6.0 already defines Link as the universal directed connection carrier whose endpoints may resolve to Entity or Property identities, with cross-Entity Property addresses expressed as {entity_ref, property_ref}. This migration only makes Structure consume that existing model correctly."
     }
   },
   "invariants": [
@@ -108,13 +108,22 @@
     "Monolithic and sharded CW forms are semantically equivalent when they resolve to the same canonical model.",
     "StructureTree is derived and rebuildable and MUST NOT become a second canonical semantic authority.",
     "Functions and methods remain Properties of their owning Entity and never become canonical Entity identities.",
-    "Historical locked artifacts and specification sets are immutable and are never silently reinterpreted through newer contracts."
+    "Historical locked artifacts and specification sets are immutable and are never silently reinterpreted through newer contracts.",
+    "Canonical Link endpoints may resolve to Entity or Property identities; endpoint capability is universal while semantic validity remains Ruleset-defined.",
+    "Canonical Property identity is owner-scoped. A cross-Entity Property endpoint uses {entity_ref, property_ref}; Structure never performs a model-wide bare Property.id lookup.",
+    "A projected field, variable, port or row may represent a canonical Property endpoint, but Structure never promotes that Property to a surrogate Entity or rewrites the Link endpoint to the owner Entity.",
+    "The same canonical Property may have multiple projection representations without creating duplicate semantic truth."
   ],
   "superseded_contracts": {
     "Structure_SSVG_Editor_CW_v1.3.0.json": {
       "authority": false,
       "replacement": "Structure_2D_Editor_CW_v1.0.0.json",
       "rule": "The former standalone SSVG semantic surface is retired. Its interaction/layout machinery may remain as implementation detail, but CW is now the sole semantic authority."
+    },
+    "Structure_SSVG_Editor_CW_v1.4.0.json": {
+      "authority": false,
+      "replacement": "Structure_2D_Editor_CW_v1.1.0.json",
+      "rule": "Historical/non-authoritative SSVG implementation contract. Current Entity/Property endpoint authoring authority lives in the CW-only 2D editor contract."
     }
   }
 }
