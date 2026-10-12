@@ -103,24 +103,41 @@ function writeProjectionState(document, ownerRef, propertyRef, patch = {}) {
   return state;
 }
 
-function runtimeRecordForEntity(document, entityRef, preferredRecordRef = null) {
-  const records = [...(document.boxes ?? []), ...(document.items ?? [])]
+function runtimeRecordForEntity(document, entityRef, preferredRecordRef = null, projectionRef = undefined) {
+  let records = [...(document.boxes ?? []), ...(document.items ?? [])]
     .filter(record => record.entity_ref === entityRef);
 
   if (preferredRecordRef) {
     const exact = records.find(record => record.id === preferredRecordRef);
     if (exact) return exact;
   }
+
+  if (projectionRef !== undefined) {
+    const inProjection = records.filter(record => record.projection_ref === projectionRef);
+    if (inProjection.length === 1) return inProjection[0];
+    records = inProjection;
+  }
   return records.length === 1 ? records[0] : null;
 }
 
 function materializeLink(document, ownerRef, property, preferred = {}) {
   const value = property?.value ?? {};
-  const source = runtimeRecordForEntity(document, value.parent_ref, preferred.source_ref);
-  const target = runtimeRecordForEntity(document, value.child_ref, preferred.target_ref);
+  const state = projectionState(document, ownerRef, property.id, false) ?? {};
+  const projectionRef = state.projection_ref ?? preferred.projection_ref;
+  const source = runtimeRecordForEntity(
+    document,
+    value.parent_ref,
+    state.source_record_ref ?? preferred.source_ref,
+    projectionRef,
+  );
+  const target = runtimeRecordForEntity(
+    document,
+    value.child_ref,
+    state.target_record_ref ?? preferred.target_ref,
+    projectionRef,
+  );
   if (!source || !target) return null;
 
-  const state = projectionState(document, ownerRef, property.id, false) ?? {};
   const id = state.runtime_id
     ?? preferred.id
     ?? `cwlink:${encodeURIComponent(ownerRef)}:${encodeURIComponent(property.id)}`;
@@ -188,6 +205,8 @@ function create(document, {
   writeProjectionState(document, owner.id, property.id, {
     runtime_id: runtimeId,
     projection_ref,
+    source_record_ref: source_record.id,
+    target_record_ref: target_record.id,
     source_anchor,
     target_anchor,
     order: Number(order ?? 0),
@@ -252,6 +271,8 @@ function adopt(document, link) {
   writeProjectionState(document, owner.id, property.id, {
     runtime_id: link.id,
     projection_ref: link.projection_ref ?? null,
+    source_record_ref: sourceRecord.id,
+    target_record_ref: targetRecord.id,
     source_anchor: link.source_anchor ?? null,
     target_anchor: link.target_anchor ?? null,
     order: Number(link.order ?? 0),
@@ -297,6 +318,10 @@ function rewire(document, linkRef, {
   adopted.property.value.child_ref = targetEntity.id;
   link.source_ref = sourceRecord.id;
   link.target_ref = targetRecord.id;
+  writeProjectionState(document, adopted.owner.id, adopted.property.id, {
+    source_record_ref: sourceRecord.id,
+    target_record_ref: targetRecord.id,
+  });
   return link;
 }
 
