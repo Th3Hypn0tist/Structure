@@ -71,3 +71,17 @@
 .ssvg-child-group-handle-dot{fill:#9bb7d8;stroke:none;pointer-events:none;opacity:1}
 .ssvg-child-group-handle:hover>.ssvg-child-group-handle-ring{fill:#172233;stroke:#fff}
 .ssvg-child-group-handle:hover>.ssvg-child-group-handle-dot{fill:#67adff}
+
+
+/* Cross-projection Links are canonical relations whose endpoints live in different
+   projections. Geometry attachment remains dynamic; relation identity stays CW. */
+.ssvg-link-cross-projection>.ssvg-link{
+  stroke-width:2.25;
+  stroke-dasharray:8 5;
+  opacity:.95;
+}
+.ssvg-link-cross-projection:hover>.ssvg-link,
+.ssvg-link-cross-projection.selected>.ssvg-link{
+  stroke-width:2.75;
+  opacity:1;
+}
