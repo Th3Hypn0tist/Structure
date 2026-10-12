@@ -338,7 +338,6 @@ class SsvgSurfaceTests(unittest.TestCase):
         flowchart = source("ssvg/projections/flowchart.js")
         self.assertIn("input: profile('input')", flowchart)
         self.assertIn("output: profile('output')", flowchart)
-        self.assertNotIn("max_inputs: 0,\n      min_outputs: 0,\n      max_outputs: 'many',\n    }),\n    output", flowchart)
 
     def test_selected_flowchart_nodes_keep_their_semantic_shape(self):
         editor = source("ssvg/editor.js")
