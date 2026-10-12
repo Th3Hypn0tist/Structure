@@ -1,12 +1,12 @@
 {
   "document_type": "structure_contract_index",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "status": "locked",
   "canonical_authority": {
-    "application_architecture": "Structure_Application_CW_v1.7.0.json",
-    "interaction": "Structure_Interaction_CW_v1.11.0.json",
-    "projection": "Structure_Projection_CW_v1.10.0.json",
-    "runtime_view": "Structure_Runtime_View_CW_v1.8.0.json",
+    "application_architecture": "Structure_Application_CW_v1.8.0.json",
+    "interaction": "Structure_Interaction_CW_v1.12.0.json",
+    "projection": "Structure_Projection_CW_v1.11.0.json",
+    "runtime_view": "Structure_Runtime_View_CW_v1.9.0.json",
     "reader": "Structure_Reader_CW_v1.7.0.json",
     "code_import": "Structure_Code_Import_CW_v1.0.0.json",
     "cw_sharding": "Structure_CW_Sharding_CW_v1.1.0.json",
@@ -17,7 +17,7 @@
     "specification_set": "Structure_CW_Specification_Set_v1.4.0.json",
     "pipeline": "Structure_Canonicalization_Pipeline_CW_v1.0.0.json",
     "ui_primitives": "Structure_UI_Primitives_CW_v1.0.0.json",
-    "2d_editor": "Structure_2D_Editor_CW_v1.2.0.json"
+    "2d_editor": "Structure_2D_Editor_CW_v1.3.0.json"
   },
   "baseline": {
     "ccf": "CANONICAL_CONTRACT_FORMAT@2.6.0",
@@ -55,17 +55,17 @@
   },
   "migration": {
     "contract_set": {
-      "from_index_version": "1.20.0",
-      "to_index_version": "1.21.0",
-      "mode": "reload_workspace_view_continuity",
+      "from_index_version": "1.21.0",
+      "to_index_version": "1.22.0",
+      "mode": "flowchart_progressive_semantics",
       "updated_scopes": [
         "application_architecture",
         "interaction",
-        "runtime_view"
+        "projection",
+        "runtime_view",
+        "2d_editor"
       ],
       "unchanged_scopes": [
-        "2d_editor",
-        "projection",
         "reader",
         "code_import",
         "cw_sharding",
@@ -78,13 +78,13 @@
         "ui_primitives"
       ],
       "historical_rewrite": false,
-      "reason": "Define reload as read/restore rather than initialization: preserve persisted workspace/projection/view context and active view while resetting transient interaction UI such as context menus, hover and in-progress gestures."
+      "reason": "Lock drawing-first progressive Flowchart semantics, exact Property-to-Property state binding, Decision many-input/named-output predicate routing, dynamic Decision presentation anchors, and derived readiness indicators."
     },
     "specification_set": {
       "from": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "to": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "changed": false,
-      "reason": "Reload persistence and transient interaction reset are Structure application/runtime-view concerns and require no CW-core semantic change."
+      "reason": "These are Structure authoring/projection/runtime-view semantics built on existing CCF 2.6.0 universal Entity/Property Link endpoints; no CW-core artifact change is required."
     }
   },
   "invariants": [
@@ -122,7 +122,18 @@
     "The persisted active view, camera/pan, zoom, semantic zoom level and persisted visibility/filter state are restored across reload when still valid.",
     "Context menus, hover, active drag, temporary snap/anchor targeting and other transient gesture state reset on reload.",
     "Selection persistence across reload is optional and must not affect canonical or projection truth.",
-    "Reload without persisted-state mutation does not advance the workspace revision."
+    "Reload without persisted-state mutation does not advance the workspace revision.",
+    "Flowchart authoring is progressive: node creation requires only node type, optional semantics are additive, and missing execution semantics never block ordinary drawing.",
+    "Drawing validity and execution readiness are separate. Readiness is derived from canonical CW plus the selected semantic profile and is not canonical truth.",
+    "Flowchart control flow and state binding are orthogonal: Flow Links connect Flow node Entities, while state bindings connect exact owner-scoped Property endpoints.",
+    "A declared Flowchart state slot is a named canonical Property; it need not be materialized as a runtime variable until Studio/runtime binding.",
+    "Button, Constant, Toggle and Slider are state nodes rather than Flow nodes and are not constrained by Flow cardinality.",
+    "Decision is a routing-only primitive: any incoming Flow Link may invoke it, it reads 0..N named state Properties, mutates no state, performs no side effect, and selects continuation through named outgoing Flow branches.",
+    "Decision predicates live on outgoing canonical Flow Link Properties and use structured comparison/logical expressions; UI infix text such as 'temperature < 1 AND enabled == true' is presentation, not sole authority.",
+    "Decision branch identity is independent of anchor geometry. Decision input and output anchor sets are dynamic, separate and 180 degrees opposite; automatic/fixed orientation is projection state.",
+    "Join, Merge, Fork and Decision remain semantically distinct even when their rendered topology is superficially similar.",
+    "Semantic-readiness indicators are derived projection/runtime-view state; the default small gray/incomplete and green/ready dot never becomes canonical semantic authority.",
+    "Concrete backend/runtime binding, code generation and executable materialization belong to Studio/downstream layers; generated artifacts are rebuildable output, not truth."
   ],
   "superseded_contracts": {
     "Structure_SSVG_Editor_CW_v1.3.0.json": {
