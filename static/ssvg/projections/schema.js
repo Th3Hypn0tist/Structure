@@ -77,7 +77,9 @@ export const SchemaProjection = Object.freeze({
         layout: {
           direction: 'column',
           gap: 0,
-          padding: 0,
+          // Reserve a footer strip for the add-field control. Child rows render
+          // above it, so the control cannot be covered by field BOXes.
+          padding: { top: 0, right: 0, bottom: 24, left: 0 },
           min_width: 176,
           min_height: 34,
           label_position: 'outside',
@@ -94,7 +96,7 @@ export const SchemaProjection = Object.freeze({
         add_field: {
           row_type: 'row',
           cell_type: 'field',
-          control: { position: 'bottom-right', label: '+F', title: 'Add field' },
+          control: { position: 'bottom-right', label: '+', title: 'Add field' },
         },
       },
     },
