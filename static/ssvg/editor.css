@@ -87,8 +87,9 @@
 }
 
 
-/* Flowchart presentation follows the canonical reference: filled process shapes,
-   crisp orthogonal connectors and explicit direction arrows. Kept dark-theme native. */
+/* Flowchart presentation follows the visual reference palette/stroke language:
+   filled process shapes and explicit direction arrows. Connector geometry remains
+   shared FloatType projection state (curved by default, angular when selected). */
 .ssvg-item[data-projection-type="flowchart"]>rect,
 .ssvg-item[data-projection-type="flowchart"]>polygon,
 .ssvg-item[data-projection-type="flowchart"]>ellipse{
