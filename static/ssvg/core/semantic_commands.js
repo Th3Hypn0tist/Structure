@@ -655,6 +655,28 @@ function schemaProperty(document, entityRef, propertyRef) {
   return schemaEntity(document, entityRef)?.properties?.find(property => property.id === propertyRef) ?? null;
 }
 
+function schemaPropertyType(property) {
+  return String(property?.value?.data_type_ref ?? '').trim();
+}
+
+function setSchemaPropertyType(document, record, typeRef) {
+  if (record?.role !== 'field' || !record.entity_ref || !record.property_ref) {
+    throw new Error('Schema TYPE edit requires an exact canonical Property representation');
+  }
+  const nextType = String(typeRef ?? '').trim();
+  if (!nextType) throw new Error('Schema TYPE must not be empty');
+  const property = schemaProperty(document, record.entity_ref, record.property_ref);
+  if (!property) throw new Error(`Schema Property does not resolve: ${record.entity_ref}/${record.property_ref}`);
+  const value = property.value && typeof property.value === 'object' ? property.value : {};
+  property.value = {
+    ...value,
+    data_type_ref: nextType,
+    value: Object.prototype.hasOwnProperty.call(value, 'value') ? value.value : null,
+    properties: value.properties && typeof value.properties === 'object' ? value.properties : {},
+  };
+  return property;
+}
+
 function rewriteExactSchemaPropertyAddress(value, entityRef, oldPropertyRef, newPropertyRef, seen = new Set()) {
   if (!value || typeof value !== 'object' || seen.has(value)) return;
   seen.add(value);
@@ -734,14 +756,6 @@ function renameSchemaRecord(document, record, label) {
       oldPropertyRef,
       nextLabel,
     );
-    const value = property.value && typeof property.value === 'object' ? property.value : {};
-    const payload = value.value && typeof value.value === 'object' && !Array.isArray(value.value)
-      ? value.value
-      : {};
-    property.value = {
-      ...value,
-      value: { ...payload, name: nextLabel },
-    };
     record.property_ref = nextLabel;
     record.label = nextLabel;
     return record;
@@ -793,8 +807,8 @@ function addSchemaField(document, grammar, table) {
     ruleset_ref: 'RULESET_DATA',
     status: 'unlocked',
     value: {
-      data_type_ref: 'schema_field',
-      value: { name: propertyName },
+      data_type_ref: 'string',
+      value: null,
       properties: {},
     },
   });
@@ -818,6 +832,18 @@ function addSchemaField(document, grammar, table) {
     entity_ref: table.entity_ref,
     property_ref: propertyRef,
     label: propertyName,
+    data: {
+      semantic_targets: {
+        row: {
+          target_kind: 'schema_property',
+          semantic_class: 'relation',
+        },
+        value: {
+          target_kind: 'state_value',
+          semantic_class: 'state_bind',
+        },
+      },
+    },
   });
   const refMap = SsvgModel.reindexSingleColumnTable(document, table.id);
   return {
@@ -1044,6 +1070,9 @@ export const SemanticCommands = Object.freeze({
   toggleMatrixCell,
   addSchemaField,
   addTableField: addSchemaField,
+  schemaProperty,
+  schemaPropertyType,
+  setSchemaPropertyType,
   renameSchemaRecord,
   removeSchemaField,
   addTimelineLane,

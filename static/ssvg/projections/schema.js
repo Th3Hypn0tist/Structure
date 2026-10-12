@@ -27,20 +27,33 @@ function addSchemaEntity(document, projection, name = 'Schema') {
   return entity;
 }
 
-function addSchemaFieldProperty(entity, propertyRef, name) {
+function addSchemaFieldProperty(entity, propertyRef, typeRef = 'string') {
   const property = {
     id: propertyRef,
     property_type_ref: 'data',
     ruleset_ref: 'RULESET_DATA',
     status: 'unlocked',
     value: {
-      data_type_ref: 'schema_field',
-      value: { name },
+      data_type_ref: typeRef,
+      value: null,
       properties: {},
     },
   };
   entity.properties.push(property);
   return property;
+}
+
+function schemaTargetMetadata() {
+  return {
+    row: {
+      target_kind: 'schema_property',
+      semantic_class: 'relation',
+    },
+    value: {
+      target_kind: 'state_value',
+      semantic_class: 'state_bind',
+    },
+  };
 }
 
 const fieldRules = {
@@ -80,7 +93,7 @@ export const SchemaProjection = Object.freeze({
           // Reserve a footer strip for the add-field control. Child rows render
           // above it, so the control cannot be covered by field BOXes.
           padding: { top: 0, right: 0, bottom: 24, left: 0 },
-          min_width: 176,
+          min_width: 336,
           min_height: 34,
           label_position: 'outside',
           movement: 'reorder_only',
@@ -118,7 +131,7 @@ export const SchemaProjection = Object.freeze({
           direction: 'row',
           gap: 0,
           padding: 0,
-          min_width: 176,
+          min_width: 336,
           min_height: 34,
         },
         stroke: {
@@ -132,9 +145,10 @@ export const SchemaProjection = Object.freeze({
     field: {
       bindable: true,
       bind_sides: ['left', 'right'],
+      target_kinds: ['schema_property', 'state_value'],
       defaults: {
         label: 'field',
-        layout: { min_width: 176, min_height: 34 },
+        layout: { min_width: 336, min_height: 34 },
         stroke: offStroke,
         anchors: ['left', 'right'],
       },
@@ -143,7 +157,7 @@ export const SchemaProjection = Object.freeze({
   },
   seed(document, projection) {
     const entity = addSchemaEntity(document, projection, 'Schema');
-    addSchemaFieldProperty(entity, 'id', 'id');
+    addSchemaFieldProperty(entity, 'id', 'string');
 
     const table = SsvgModel.addBox(document, {
       id: `${projection.id}:table`,
@@ -178,6 +192,7 @@ export const SchemaProjection = Object.freeze({
       property_ref: 'id',
       ...this.box_types.field.defaults,
       label: 'id',
+      data: { semantic_targets: schemaTargetMetadata() },
     });
     column.member_refs = [`${table.id}:r0:c0`];
     return table.id;

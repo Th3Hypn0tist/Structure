@@ -51,6 +51,9 @@ test('one Schema projection seeds exactly one table definition with field rows',
   assert.equal(fields[0].label, 'id');
   assert.equal(fields[0].property_ref, 'id');
   assert.equal(document.cw.entities[0].properties[0].id, 'id');
+  assert.equal(document.cw.entities[0].properties[0].value.data_type_ref, 'string');
+  assert.deepEqual(fields[0].data.semantic_targets.row, { target_kind: 'schema_property', semantic_class: 'relation' });
+  assert.deepEqual(fields[0].data.semantic_targets.value, { target_kind: 'state_value', semantic_class: 'state_bind' });
   assert.equal(SchemaProjection.box_types.field.bindable, true);
   assert.deepEqual(SchemaProjection.box_types.field.bind_sides, ['left', 'right']);
 });
@@ -75,6 +78,10 @@ test('Schema field authoring adds a BoxStyle row without creating a second table
   assert.ok(result.field);
   assert.equal(result.field.property_ref, 'field');
   assert.equal(result.field.label, 'field');
+  const property = SemanticCommands.schemaProperty(document, result.field.entity_ref, result.field.property_ref);
+  assert.equal(SemanticCommands.schemaPropertyType(property), 'string');
+  assert.equal(result.field.data.semantic_targets.row.target_kind, 'schema_property');
+  assert.equal(result.field.data.semantic_targets.value.target_kind, 'state_value');
 
   const tables = document.boxes.filter(box =>
     box.projection_ref === projection.id && box.role === 'table'
@@ -184,7 +191,7 @@ test('Schema field rename migrates canonical Property identity and representatio
   assert.equal(field.property_ref, 'account_id');
   assert.equal(field.label, 'account_id');
   assert.ok(property);
-  assert.equal(property.value.value.name, 'account_id');
+  assert.equal(property.value.value, null);
   assert.equal(owner.properties.some(candidate => candidate.id === 'id'), false);
 });
 
@@ -294,4 +301,19 @@ test('Schema field delete removes canonical Property and exact incident Links th
   const remaining = SsvgModel.directBoxes(left.document, remainingRows[0].id, 'field')[0];
   assert.equal(remaining.id, `${table.id}:r0:c0`);
   assert.equal(remaining.property_ref, second.property_ref);
+});
+
+
+test('Schema TYPE edits canonical Property semantics without creating runtime VALUE truth', () => {
+  const { document, projection } = createSchemaDocument();
+  const table = SsvgModel.index(document).get(projection.root_ref).record;
+  const row = SsvgModel.directBoxes(document, table.id, 'row')[0];
+  const field = SsvgModel.directBoxes(document, row.id, 'field')[0];
+
+  SemanticCommands.setSchemaPropertyType(document, field, 'number');
+  const property = SemanticCommands.schemaProperty(document, field.entity_ref, field.property_ref);
+
+  assert.equal(SemanticCommands.schemaPropertyType(property), 'number');
+  assert.equal(property.value.value, null);
+  assert.equal(Object.prototype.hasOwnProperty.call(document, 'runtime_values'), false);
 });

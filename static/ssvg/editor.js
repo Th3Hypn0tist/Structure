@@ -1529,12 +1529,21 @@ export class SsvgEditor {
           property_ref: record.property_ref,
         },
         fields: [
-          { id: 'label', label: 'Name', type: 'text', value: record.label ?? '' },
+          { id: 'label', label: 'Name', type: 'text', value: record.property_ref ?? record.label ?? '' },
+          {
+            id: 'type_ref',
+            label: 'Type',
+            type: 'text',
+            value: SemanticCommands.schemaPropertyType(
+              SemanticCommands.schemaProperty(this.document, record.entity_ref, record.property_ref),
+            ),
+          },
         ],
         submitLabel: 'Save',
         onSubmit: values => {
           try {
             SemanticCommands.renameSchemaRecord(this.document, record, values.label);
+            SemanticCommands.setSchemaPropertyType(this.document, record, values.type_ref);
             this.render();
             this.setStatus('Schema Property updated');
             return true;
@@ -3177,7 +3186,73 @@ export class SsvgEditor {
     }
 
     const labelPosition = record.layout?.label_position ?? 'inside';
-    if (record.label) {
+    if (record.role === 'field' && record.entity_ref && record.property_ref) {
+      const property = SemanticCommands.schemaProperty(
+        this.document,
+        record.entity_ref,
+        record.property_ref,
+      );
+      const typeLabel = SemanticCommands.schemaPropertyType(property) || 'untyped';
+      const left = -rect.w / 2;
+      const nameWidth = rect.w * 0.42;
+      const typeWidth = rect.w * 0.30;
+      const valueWidth = rect.w - nameWidth - typeWidth;
+      const centers = [
+        left + nameWidth / 2,
+        left + nameWidth + typeWidth / 2,
+        left + nameWidth + typeWidth + valueWidth / 2,
+      ];
+      const dividers = [left + nameWidth, left + nameWidth + typeWidth];
+
+      for (const x of dividers) {
+        group.append(svg('line', {
+          class: 'ssvg-schema-column-divider',
+          x1: x,
+          y1: -rect.h / 2,
+          x2: x,
+          y2: rect.h / 2,
+        }));
+      }
+
+      const nameTarget = svg('g', {
+        class: 'ssvg-schema-target ssvg-schema-property-target',
+        'data-target-kind': 'schema_property',
+        'data-entity-ref': record.entity_ref,
+        'data-property-ref': record.property_ref,
+      });
+      const nameText = svg('text', {
+        class: 'ssvg-box-label ssvg-schema-cell-label',
+        x: centers[0],
+        y: 3,
+      });
+      nameText.textContent = record.property_ref;
+      nameTarget.append(nameText);
+      group.append(nameTarget);
+
+      const typeText = svg('text', {
+        class: 'ssvg-box-label ssvg-schema-cell-label',
+        x: centers[1],
+        y: 3,
+        'data-schema-column': 'type',
+      });
+      typeText.textContent = typeLabel;
+      group.append(typeText);
+
+      const valueTarget = svg('g', {
+        class: 'ssvg-schema-target ssvg-state-value-target',
+        'data-target-kind': 'state_value',
+        'data-entity-ref': record.entity_ref,
+        'data-property-ref': record.property_ref,
+      });
+      const valueText = svg('text', {
+        class: 'ssvg-box-label ssvg-schema-cell-label ssvg-schema-value-label',
+        x: centers[2],
+        y: 3,
+      });
+      valueText.textContent = '—';
+      valueTarget.append(valueText);
+      group.append(valueTarget);
+    } else if (record.label) {
       const outside = labelPosition === 'outside';
       const label = svg('text', {
         class: `ssvg-box-label${outside ? ' ssvg-box-label-outside' : ''}`,
