@@ -5,6 +5,7 @@ import { AutoAlignLayout } from './core/auto_align_layout.js';
 import { AutoAlignGraph } from './core/auto_align_graph.js';
 import { AutoAlignDrag } from './core/auto_align_drag.js';
 import { FloatingGraph } from './core/floating_graph.js';
+import { FloatingGraphRuntime } from './core/floating_graph_runtime.js';
 import { SemanticCommands } from './core/semantic_commands.js';
 import { CanonicalLinkAdapter } from './core/canonical_link_adapter.js';
 import { ProjectionRegistry } from './projections/index.js';
@@ -61,6 +62,8 @@ export class SsvgEditor {
     this.onPersist = typeof onPersist === 'function' ? onPersist : null;
     this.persistTimer = null;
     this.lastPersistedJson = null;
+    this.flowRuntimeState = FloatingGraphRuntime.createState();
+    this.flowTrace = { nodes: new Set(), links: new Set(), token: null };
 
     // Workspace projection state. Canonical semantics remain in this.document.
     // All is always available; user Frames are clarity/link-authoring views over
@@ -1253,6 +1256,61 @@ export class SsvgEditor {
         }
       },
     });
+  }
+
+  runFlowSource(record) {
+    const projection = this.projectionFor(record);
+    const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
+    if (!projection || projection.type !== 'flowchart' || !grammar?.graph) return null;
+
+    const mode = record.data?.source?.mode ?? null;
+    if (mode === 'toggle') record.data.source.current = record.data.source.current !== true;
+
+    this.flowRuntimeState = FloatingGraphRuntime.createState();
+    const trace = { nodes: new Set(), links: new Set(), token: null };
+    const queue = [{
+      node_ref: record.id,
+      via_link_ref: null,
+      token: null,
+    }];
+    let steps = 0;
+    let lastStatus = 'idle';
+
+    while (queue.length && steps < 128) {
+      const current = queue.shift();
+      const result = FloatingGraphRuntime.arrive(
+        this.document,
+        projection,
+        grammar,
+        this.flowRuntimeState,
+        current.node_ref,
+        {
+          via_link_ref: current.via_link_ref,
+          token: current.token,
+        },
+      );
+      trace.nodes.add(current.node_ref);
+      if (current.via_link_ref) trace.links.add(current.via_link_ref);
+      if (result.token) trace.token = structuredClone(result.token);
+      lastStatus = result.status;
+      steps += 1;
+
+      if (result.status !== 'advanced') continue;
+      for (const next of result.next ?? []) {
+        queue.push({
+          node_ref: next.node_ref,
+          via_link_ref: next.link_ref,
+          token: next.token ?? result.token ?? current.token,
+        });
+      }
+    }
+
+    if (steps >= 128) lastStatus = 'stopped_cycle_guard';
+    this.flowTrace = trace;
+    this.render();
+    const stateText = JSON.stringify(trace.token?.state ?? null);
+    this.setStatus(`flow ${lastStatus} · state ${stateText} · ${trace.nodes.size} node(s)`);
+    return { status: lastStatus, trace };
   }
 
   editSelected() {
@@ -2569,7 +2627,7 @@ export class SsvgEditor {
       : this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide);
 
     const group = svg('g', {
-      class: `ssvg-link-group${flowchartFlow ? ' ssvg-link-flowchart' : ''}${angularConnector ? ' ssvg-link-angular' : ''}${crossProjection ? ' ssvg-link-cross-projection' : ''}${link.aggregate ? ' ssvg-link-aggregate' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}`,
+      class: `ssvg-link-group${flowchartFlow ? ' ssvg-link-flowchart' : ''}${angularConnector ? ' ssvg-link-angular' : ''}${crossProjection ? ' ssvg-link-cross-projection' : ''}${link.aggregate ? ' ssvg-link-aggregate' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}${this.flowTrace?.links?.has(link.id) ? ' ssvg-flow-active' : ''}`,
       'data-link-ref': link.id,
       'data-link-type': link.link_type ?? 'relation',
       'data-source-projection-ref': source.projection_ref ?? '',
@@ -2763,6 +2821,17 @@ export class SsvgEditor {
 
       if (event.shiftKey && this.activeViewRef === 'all') {
         this.toggleAllParentSelection(record);
+        return;
+      }
+
+      if (
+        record.kind === 'item'
+        && this.projectionFor(record)?.type === 'flowchart'
+        && (this.definitionFor(record)?.behavior ?? record.data?.behavior) === 'source'
+      ) {
+        this.selectedLinkRef = null;
+        this.selected = new Set([record.id]);
+        this.runFlowSource(record);
         return;
       }
 
@@ -2982,7 +3051,7 @@ export class SsvgEditor {
 
     const master = this.isMasterNode(record);
     const group = svg('g', {
-      class: `ssvg-item${this.selected.has(record.id) ? ' selected' : ''}${master ? ' ssvg-master-node' : ''}`,
+      class: `ssvg-item${this.selected.has(record.id) ? ' selected' : ''}${master ? ' ssvg-master-node' : ''}${this.flowTrace?.nodes?.has(record.id) ? ' ssvg-flow-active' : ''}`,
       'data-item-ref': record.id,
       'data-master-node': String(master),
       'data-type': record.item_type,
