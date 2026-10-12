@@ -11,6 +11,7 @@ import { SsvgCwSvgCodec } from '../../static/ssvg/core/cw_svg_codec.js';
 import { FloatingGraphRuntime } from '../../static/ssvg/core/floating_graph_runtime.js';
 import { MindmapProjection } from '../../static/ssvg/projections/mindmap.js';
 import { FlowchartProjection } from '../../static/ssvg/projections/flowchart.js';
+import { SchemaProjection } from '../../static/ssvg/projections/schema.js';
 
 function setup(grammar, type = grammar.id) {
   const document = SsvgModel.createDocument();
@@ -34,6 +35,27 @@ function setup(grammar, type = grammar.id) {
   projection.root_ref = grammar.seed(document, projection);
   const root = SsvgModel.index(document).get(projection.root_ref).record;
   return { document, projection, root };
+}
+
+function addSchemaProjection(document, id = 'schema_projection') {
+  const frame = SsvgModel.addFrame(document, { id: `${id}:frame` });
+  const group = SsvgModel.addGroup(document, { id: `${id}:group`, parent_ref: frame.id });
+  const projection = {
+    id,
+    type: 'schema',
+    frame_ref: frame.id,
+    group_ref: group.id,
+    root_ref: null,
+    origin: [500, 100],
+    child_group_positions: {},
+    child_group_settings: {},
+  };
+  document.projections.push(projection);
+  projection.root_ref = SchemaProjection.seed(document, projection);
+  const table = SsvgModel.index(document).get(projection.root_ref).record;
+  const row = SsvgModel.directBoxes(document, table.id, 'row')[0];
+  const field = SsvgModel.directBoxes(document, row.id, 'field')[0];
+  return { projection, table, field };
 }
 
 test('child-group drag changes only parent-local group projection state', () => {
@@ -535,113 +557,81 @@ test('Flowchart source types create as standalone roots without an incoming flow
   assert.equal(document.links.some(link => link.target_ref === button.id), false);
 });
 
-test('Flowchart Button attaches into Start with a state Link in semantic direction', () => {
-  const { document, root } = setup(FlowchartProjection);
-  const button = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'button', 'right');
+test('StateBind targets the exact Schema Property rather than its owner Entity', () => {
+  const { document, projection } = setup(FlowchartProjection);
+  const { field } = addSchemaProjection(document);
+  const button = SemanticCommands.addGraphSource(
+    document,
+    FlowchartProjection,
+    projection,
+    'button',
+    { x: 220, y: 0 },
+  );
 
-  const link = document.links.find(candidate =>
-    candidate.source_ref === button.id
-    && candidate.target_ref === root.id
-    && candidate.link_type === 'state'
+  const link = SemanticCommands.connectStateNode(
+    document,
+    FlowchartProjection,
+    button,
+    field,
+    'right',
+    null,
   );
   assert.ok(link);
-  assert.equal(button.item_type, 'button');
-  assert.equal(SemanticCommands.isStateNode(FlowchartProjection, button), true);
-  assert.equal(document.links.some(candidate =>
-    candidate.source_ref === root.id
-    && candidate.target_ref === button.id
-    && candidate.link_type === 'flow'
-  ), false);
-});
+  assert.equal(link.link_type, 'state_bind');
 
-test('any Flowchart flow node accepts state input independently of flow inputs', () => {
-  const { document, projection, root } = setup(FlowchartProjection);
-  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'decision', 'right');
-  const button = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'button', { x: 0, y: 0 });
-  const constant = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'constant', { x: 0, y: 80 });
-
-  const first = SemanticCommands.connectStateNode(document, FlowchartProjection, button, decision, 'right', 'left');
-  const second = SemanticCommands.connectStateNode(document, FlowchartProjection, constant, decision, 'right', 'left');
-
-  assert.ok(first);
-  assert.ok(second);
-  assert.equal(first.link_type, 'state');
-  assert.equal(second.link_type, 'state');
-  assert.equal(FlowchartProjection.item_types.decision.state_inputs, 'many');
-  assert.equal(SemanticCommands.graphProfile(FlowchartProjection, decision).flow.max_inputs, 1);
-  assert.equal(document.links.filter(link =>
-    link.link_type === 'state' && link.target_ref === decision.id
-  ).length, 2);
-});
-
-test('state Links ignore ordinary flow cardinality limits', () => {
-  const { document, root } = setup(FlowchartProjection);
-  const a = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'button', 'left');
-  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'constant', 'right');
-
-  const stateLinks = document.links.filter(link =>
-    link.link_type === 'state' && link.target_ref === root.id
-  );
-  assert.equal(stateLinks.length, 2);
-  assert.deepEqual(new Set(stateLinks.map(link => link.source_ref)), new Set([a.id, b.id]));
-});
-
-test('Flowchart source extensions expose deterministic source state', () => {
-  const { document, projection, root } = setup(FlowchartProjection);
-  const button = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'button', { x: 200, y: 0 });
-  const constant = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'constant', { x: 200, y: 80 });
-  const toggle = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'toggle', { x: 200, y: 160 });
-  const slider = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'slider', { x: 200, y: 240 });
-
-  button.data.source.value = 'RUN';
-  constant.data.source.values = [1, 2.5, 3];
-  toggle.data.source.current = true;
-  toggle.data.source.on_value = 7;
-  slider.data.source.value = 0.75;
-
-  const state = FloatingGraphRuntime.createState();
-  assert.equal(FloatingGraphRuntime.arrive(document, projection, FlowchartProjection, state, button.id).token.state, 'RUN');
-  assert.deepEqual(FloatingGraphRuntime.arrive(document, projection, FlowchartProjection, state, constant.id).token.state, [1, 2.5, 3]);
-  assert.equal(FloatingGraphRuntime.arrive(document, projection, FlowchartProjection, state, toggle.id).token.state, 7);
-  assert.equal(FloatingGraphRuntime.arrive(document, projection, FlowchartProjection, state, slider.id).token.state, 0.75);
-});
-
-test('Decision evaluates canonical branch conditions against incoming state', () => {
-  const { document, projection, root } = setup(FlowchartProjection);
-  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'decision', 'right');
-  const high = SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'right');
-  const low = SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'bottom');
-
-  const highLink = document.links.find(link => link.source_ref === decision.id && link.target_ref === high.id);
-  const lowLink = document.links.find(link => link.source_ref === decision.id && link.target_ref === low.id);
-  CanonicalLinkAdapter.updateCanonicalProperties(document, highLink.id, {
-    condition: { operator: 'gt', value_type: 'number', value: 1 },
+  const canonical = CanonicalLinkAdapter.canonicalLink(document, link.id);
+  assert.deepEqual(canonical.property.value.child_ref, {
+    entity_ref: field.entity_ref,
+    property_ref: field.property_ref,
   });
-  CanonicalLinkAdapter.updateCanonicalProperties(document, lowLink.id, {
-    condition: { default: true },
-  });
+  assert.notEqual(canonical.property.value.child_ref, field.entity_ref);
+});
 
-  const state = FloatingGraphRuntime.createState();
-  let result = FloatingGraphRuntime.arrive(
+test('StateBind accepts explicit state_value target metadata only', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const { table, field } = addSchemaProjection(document);
+  const button = SemanticCommands.addGraphSource(
     document,
-    projection,
     FlowchartProjection,
-    state,
-    decision.id,
-    { token: FloatingGraphRuntime.createToken(2) },
+    projection,
+    'button',
+    { x: 220, y: 0 },
   );
-  assert.equal(result.status, 'advanced');
-  assert.deepEqual(result.next.map(next => next.node_ref), [high.id]);
 
-  result = FloatingGraphRuntime.arrive(
-    document,
-    projection,
-    FlowchartProjection,
-    state,
-    decision.id,
-    { token: FloatingGraphRuntime.createToken(0) },
+  assert.equal(
+    SemanticCommands.canConnectStateNode(document, FlowchartProjection, button, field),
+    true,
   );
-  assert.deepEqual(result.next.map(next => next.node_ref), [low.id]);
+  assert.equal(
+    SemanticCommands.canConnectStateNode(document, FlowchartProjection, button, table),
+    false,
+  );
+  assert.equal(
+    SemanticCommands.canConnectStateNode(document, FlowchartProjection, button, root),
+    false,
+  );
+
+  const withoutValueTarget = structuredClone(field);
+  withoutValueTarget.id = 'field_without_state_target';
+  withoutValueTarget.data.semantic_targets = {
+    row: withoutValueTarget.data.semantic_targets.row,
+  };
+  assert.equal(
+    SemanticCommands.canConnectStateNode(
+      document,
+      FlowchartProjection,
+      button,
+      withoutValueTarget,
+    ),
+    false,
+  );
+});
+
+test('Flowchart source profiles no longer declare token-state inputs on Flow nodes', () => {
+  assert.equal('state_inputs' in FlowchartProjection.item_types.decision, false);
+  assert.equal(FlowchartProjection.graph.state_link_type, 'state_bind');
+  assert.equal(FlowchartProjection.graph.state_model.target_kind, 'state_value');
+  assert.equal(FlowchartProjection.graph.token_model.field, null);
 });
 
 test('Flowchart Start advances while End forbids outgoing flow', () => {
