@@ -152,6 +152,76 @@ test('FloatingGraph rewire preserves canonical Link Property identity', () => {
   assert.equal(document.links.find(link => link.id === ab.id).target_anchor, 'left');
 });
 
+test('one canonical Link may have independent derived attachments in several projections', () => {
+  const { document, projection, root } = setup(MindmapProjection);
+  const child = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+  const first = document.links[0];
+  const canonical = CanonicalLinkAdapter.canonicalLink(document, first.id);
+
+  const frame2 = SsvgModel.addFrame(document, { id: 'frame2' });
+  const group2 = SsvgModel.addGroup(document, { id: 'group2', parent_ref: frame2.id, label: 'Second' });
+  const projection2 = {
+    id: 'projection2',
+    type: 'mindmap',
+    frame_ref: frame2.id,
+    group_ref: group2.id,
+    root_ref: null,
+    origin: [0, 0],
+    child_group_positions: {},
+    auto_align_enabled: true,
+  };
+  document.projections.push(projection2);
+
+  const root2 = SsvgModel.addItem(document, {
+    id: 'root2',
+    entity_ref: root.entity_ref,
+    projection_ref: projection2.id,
+    parent_ref: group2.id,
+    item_type: 'node',
+    label: root.label,
+  });
+  const child2 = SsvgModel.addItem(document, {
+    id: 'child2',
+    entity_ref: child.entity_ref,
+    projection_ref: projection2.id,
+    parent_ref: group2.id,
+    item_type: 'node',
+    label: child.label,
+  });
+
+  const second = CanonicalLinkAdapter.attach(
+    document,
+    canonical.owner.id,
+    canonical.property.id,
+    {
+      projection_ref: projection2.id,
+      source_record: root2,
+      target_record: child2,
+      source_anchor: 'bottom',
+      target_anchor: 'top',
+    },
+  );
+
+  assert.notEqual(first.id, second.id);
+  assert.deepEqual(
+    CanonicalLinkAdapter.canonicalLink(document, first.id).address,
+    CanonicalLinkAdapter.canonicalLink(document, second.id).address,
+  );
+  assert.equal(canonical.owner.properties.filter(property => property.property_type_ref === 'link').length, 1);
+
+  document.links = [];
+  CanonicalLinkAdapter.rebuildDerivedLinks(document);
+  assert.equal(document.links.length, 2);
+  assert.deepEqual(
+    new Set(document.links.map(link => link.projection_ref)),
+    new Set([projection.id, projection2.id]),
+  );
+  assert.equal(
+    document.links.find(link => link.projection_ref === projection2.id).source_anchor,
+    'bottom',
+  );
+});
+
 test('canonical relation vocabulary is open at the editor model boundary', () => {
   assert.equal(SsvgModel.assertLinkType('supports'), 'supports');
   assert.equal(SsvgModel.linkType('supports').generic, true);
