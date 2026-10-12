@@ -879,3 +879,48 @@ test('Decision refuses ambiguous predicates instead of implicit first-match orde
     /more than one branch matched/,
   );
 });
+
+
+test('state source simulation writes bound Schema VALUE slots and not token state', () => {
+  const { document, projection } = setup(FlowchartProjection);
+  const schema = addSchemaProjection(document);
+  SemanticCommands.renameSchemaRecord(document, schema.field, 'temperature');
+
+  const slider = SemanticCommands.addGraphSource(
+    document,
+    FlowchartProjection,
+    projection,
+    'slider',
+    { x: 220, y: 0 },
+  );
+  slider.data.source.value = 23.5;
+  const binding = SemanticCommands.connectStateNode(
+    document,
+    FlowchartProjection,
+    slider,
+    schema.field,
+  );
+  assert.ok(binding);
+
+  const result = FloatingGraphRuntime.arrive(
+    document,
+    projection,
+    FlowchartProjection,
+    FloatingGraphRuntime.createState(),
+    slider.id,
+  );
+
+  assert.equal(result.status, 'state_written');
+  assert.equal(result.next.length, 0);
+  assert.equal(result.state_writes.length, 1);
+  assert.equal(
+    SemanticCommands.schemaRuntimeValue(document, schema.field),
+    23.5,
+  );
+  assert.equal(result.token, null);
+});
+
+test('control tokens do not contain mutable state SSOT', () => {
+  assert.deepEqual(FloatingGraphRuntime.createToken(), {});
+  assert.equal('state' in FloatingGraphRuntime.createToken({ trace_id: 'x' }), false);
+});

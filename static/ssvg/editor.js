@@ -1509,7 +1509,7 @@ export class SsvgEditor {
     if (mode === 'toggle') record.data.source.current = record.data.source.current !== true;
 
     this.flowRuntimeState = FloatingGraphRuntime.createState();
-    const trace = { nodes: new Set(), links: new Set(), token: null };
+    const trace = { nodes: new Set(), links: new Set(), state_writes: [] };
     const queue = [{
       node_ref: record.id,
       via_link_ref: null,
@@ -1533,7 +1533,10 @@ export class SsvgEditor {
       );
       trace.nodes.add(current.node_ref);
       if (current.via_link_ref) trace.links.add(current.via_link_ref);
-      if (result.token) trace.token = structuredClone(result.token);
+      for (const write of result.state_writes ?? []) {
+        trace.state_writes.push(structuredClone(write));
+        trace.links.add(write.link_ref);
+      }
       lastStatus = result.status;
       steps += 1;
 
@@ -1550,8 +1553,9 @@ export class SsvgEditor {
     if (steps >= 128) lastStatus = 'stopped_cycle_guard';
     this.flowTrace = trace;
     this.render();
-    const stateText = JSON.stringify(trace.token?.state ?? null);
-    this.setStatus(`flow ${lastStatus} · state ${stateText} · ${trace.nodes.size} node(s)`);
+    this.setStatus(
+      `flow ${lastStatus} · ${trace.nodes.size} node(s) · ${trace.state_writes.length} VALUE write(s)`,
+    );
     return { status: lastStatus, trace };
   }
 

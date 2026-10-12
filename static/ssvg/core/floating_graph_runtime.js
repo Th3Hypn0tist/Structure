@@ -15,8 +15,11 @@ function createState() {
   };
 }
 
-function createToken(value = null) {
-  return { state: structuredClone(value) };
+function createToken(metadata = {}) {
+  // Control token only. Mutable domain/runtime state never lives on the token.
+  return metadata && typeof metadata === 'object' && !Array.isArray(metadata)
+    ? structuredClone(metadata)
+    : {};
 }
 
 function topologyLinks(document, projection, grammar) {
@@ -40,9 +43,10 @@ function outgoingLinks(document, projection, grammar, nodeRef) {
 }
 
 function stateLinks(document, projection, grammar) {
+  void projection;
   const linkType = SemanticCommands.stateLinkType(grammar);
   return document.links
-    .filter(link => link.projection_ref === projection.id && link.link_type === linkType)
+    .filter(link => link.link_type === linkType)
     .sort((a, b) =>
       Number(a.order ?? 0) - Number(b.order ?? 0)
       || String(a.id).localeCompare(String(b.id))
@@ -52,6 +56,40 @@ function stateLinks(document, projection, grammar) {
 function outgoingStateLinks(document, projection, grammar, nodeRef) {
   return stateLinks(document, projection, grammar)
     .filter(link => link.source_ref === nodeRef);
+}
+
+function stateBindTargetAddress(document, link) {
+  const canonical = CanonicalLinkAdapter.canonicalLink(document, link.id);
+  const target = canonical?.property?.value?.child_ref ?? null;
+  if (
+    !target
+    || typeof target !== 'object'
+    || Array.isArray(target)
+    || typeof target.entity_ref !== 'string'
+    || typeof target.property_ref !== 'string'
+  ) {
+    throw new Error(`StateBind target is not an exact Schema Property: ${link.id}`);
+  }
+  return {
+    entity_ref: target.entity_ref,
+    property_ref: target.property_ref,
+  };
+}
+
+function applyStateSource(document, projection, grammar, record) {
+  const value = sourceValue(record);
+  const bindings = outgoingStateLinks(document, projection, grammar, record.id);
+  const writes = [];
+  for (const link of bindings) {
+    const address = stateBindTargetAddress(document, link);
+    RuntimeState.set(document, address.entity_ref, address.property_ref, value);
+    writes.push({
+      link_ref: link.id,
+      address,
+      value: structuredClone(value),
+    });
+  }
+  return writes;
 }
 
 
@@ -157,14 +195,14 @@ function arrive(
   let activeToken = token ? structuredClone(token) : null;
 
   if (behavior === 'state_source') {
-    activeToken = createToken(sourceValue(record));
-    const stateOutgoing = outgoingStateLinks(document, projection, grammar, nodeRef);
+    const writes = applyStateSource(document, projection, grammar, record);
     return {
-      status: stateOutgoing.length ? 'advanced' : 'terminal',
+      status: writes.length ? 'state_written' : 'state_unbound',
       node_ref: nodeRef,
       behavior,
       token: activeToken,
-      next: nextFromLinks(stateOutgoing, activeToken),
+      state_writes: writes,
+      next: [],
     };
   }
 
@@ -278,6 +316,8 @@ export const FloatingGraphRuntime = Object.freeze({
   createState,
   createToken,
   sourceValue,
+  stateBindTargetAddress,
+  applyStateSource,
   evaluateCondition,
   topologyLinks,
   stateLinks,
