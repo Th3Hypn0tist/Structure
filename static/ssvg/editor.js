@@ -572,8 +572,10 @@ export class SsvgEditor {
       onSubmit: values => {
         try {
           if (master) {
-            if (master.kind === 'box' && (master.role === 'table')) {
+            if (master.kind === 'box' && master.role === 'table') {
               SemanticCommands.renameSchemaRecord(this.document, master, values.label);
+            } else if (master.kind === 'box' && master.role === 'timeline') {
+              SemanticCommands.renameTimelineRecord(this.document, master, { label: values.label });
             } else {
               master.label = String(values.label ?? '').trim() || master.label;
             }
@@ -1189,6 +1191,59 @@ export class SsvgEditor {
       return;
     }
 
+    if (
+      record.kind === 'box'
+      && ['event', 'milestone'].includes(record.role)
+      && record.entity_ref
+      && record.property_ref
+    ) {
+      const property = SemanticCommands.timelineProperty(
+        this.document,
+        record.entity_ref,
+        record.property_ref,
+      );
+      if (!property) return this.setStatus('Timeline Property does not resolve');
+
+      this.openContextMenu({
+        id: 'timeline-property',
+        kind: 'form',
+        title: record.role === 'event' ? 'Timeline Event' : 'Timeline Milestone',
+        data: {
+          record_ref: record.id,
+          entity_ref: record.entity_ref,
+          property_ref: record.property_ref,
+        },
+        fields: [
+          {
+            id: 'label',
+            label: 'Label',
+            type: 'text',
+            value: SemanticCommands.timelinePropertyLabel(property),
+          },
+          {
+            id: 'time',
+            label: 'Time',
+            type: 'number',
+            value: SemanticCommands.timelinePropertyTime(property) ?? '',
+            step: 'any',
+          },
+        ],
+        submitLabel: 'Save',
+        onSubmit: values => {
+          try {
+            SemanticCommands.renameTimelineRecord(this.document, record, values);
+            this.render();
+            this.setStatus('Timeline Property updated');
+            return true;
+          } catch (error) {
+            this.setStatus(error?.message ?? 'invalid Timeline Property');
+            return false;
+          }
+        },
+      });
+      return;
+    }
+
     if (record.kind === 'box' && record.role === 'field' && record.entity_ref && record.property_ref) {
       this.openContextMenu({
         id: 'schema-field',
@@ -1266,6 +1321,15 @@ export class SsvgEditor {
       if (record?.kind === 'box' && record.role === 'field' && record.entity_ref && record.property_ref) {
         const result = SemanticCommands.removeSchemaField(this.document, ref);
         this.applyRefMap(result.refMap);
+        continue;
+      }
+      if (
+        record?.kind === 'box'
+        && ['event', 'milestone'].includes(record.role)
+        && record.entity_ref
+        && record.property_ref
+      ) {
+        SemanticCommands.removeTimelineItem(this.document, ref);
         continue;
       }
 
