@@ -1,0 +1,85 @@
+{
+  "id": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
+  "name": "Structure CW Locked Specification Set 2026-10-12",
+  "type": "immutable_specification_set",
+  "version": "1.4.0",
+  "status": "locked",
+  "purpose": "Pin the immutable CW interpretation and validation closure used by Structure after adoption of CW as the sole semantic authority for both 2D and 3D surfaces, with open Link relations and deterministic generic-reference degradation when specialized Comp semantics are unavailable.",
+  "resolution": {
+    "same_identity_same_content": true,
+    "mutable_aliases_forbidden": true,
+    "moving_tags_forbidden": true,
+    "latest_current_active_forbidden": true,
+    "model": "immutable_artifact_identity_plus_version_with_host_enforced_same_identity_same_content"
+  },
+  "members": [
+    {
+      "id": "CANONICAL_CONTRACT_FORMAT",
+      "version": "2.5.0",
+      "blob_sha": "724f74a15becd91639f11a8c68c9ed87911af594",
+      "role": "format_and_validation_contract",
+      "resolution_model": "immutable_artifact_identity_plus_version"
+    },
+    {
+      "id": "CW_NODETYPES",
+      "version": "1.18.0",
+      "blob_sha": "5d0b1ca371c947c91b5d865725e30f1288f0396f",
+      "role": "nodetype_registry",
+      "resolution_model": "immutable_artifact_identity_plus_version"
+    },
+    {
+      "id": "CW_RULESETS",
+      "version": "4.0.0",
+      "blob_sha": "af8cadf46931b522e06fe618e425ef820e96b8fd",
+      "role": "ruleset_registry",
+      "resolution_model": "immutable_artifact_identity_plus_version"
+    }
+  ],
+  "validation_dispatch": {
+    "canonical_contract_format_version": "2.1",
+    "validation_contract_ref": "CANONICAL_CONTRACT_FORMAT@2.5.0",
+    "resolution_model": "immutable_artifact_identity_plus_version",
+    "same_dispatch_identity_same_contract_content": true
+  },
+  "compatibility": {
+    "format_version": "2.1",
+    "ccf_artifact": "CANONICAL_CONTRACT_FORMAT@2.5.0",
+    "nodetypes_artifact": "CW_NODETYPES@1.18.0",
+    "rulesets_artifact": "CW_RULESETS@4.0.0",
+    "structuretree_navigation_over_canonical_nodes": true,
+    "canonical_links_provide_relational_navigation": true,
+    "generic_link_relation_vocabulary_open": true,
+    "generic_reference_degradation": true,
+    "duplicate_truth": false
+  },
+  "comp_resolution": {
+    "role": "Structure evaluation policy over CW specification closures",
+    "comp_definition": "A named immutable semantic bundle that selects compatible NodeTypes, Rulesets and evaluation context without creating another canonical data format.",
+    "registry_open_ended": true,
+    "canonical_format_unchanged": true,
+    "cross_comp_links_use_canonical_link_properties": true,
+    "resolution_modes": [
+      "specialized",
+      "reference",
+      "unresolved"
+    ],
+    "specialized": "Use compatible Comp-specific semantics when the required semantic authority is present in the selected immutable evaluation closure.",
+    "reference": "When canonical endpoint identities resolve but specialized Comp semantics are unavailable, preserve the original canonical Link Property and expose generic reference/navigation semantics only. Do not rewrite ruleset_ref, link_type_ref or endpoints.",
+    "unresolved": "When a referenced canonical identity itself does not resolve, preserve the explicit unresolved reference and report it as unresolved rather than inventing semantics.",
+    "conflict_rule": "If specialized semantic authorities are present but conflict, report an explicit conflict. Do not silently degrade a known conflict to generic reference semantics."
+  },
+  "supersedes_for_new_structure_contracts": "STRUCTURE_CW_SPECSET_2026_09_11_LOCK_4",
+  "migration_rule": "Historical locked Structure contracts retain their original specification_ref. New Structure contract versions explicitly adopt this set; no historical artifact is rewritten or reinterpreted.",
+  "invariants": [
+    "The same specification-set identity always denotes this exact transitive interpretation and evaluation closure.",
+    "Every member identity plus version resolves to immutable content.",
+    "No member or validation dispatch may be resolved through a mutable current, latest or active alias.",
+    "CW is the sole canonical semantic authority used by Structure surfaces.",
+    "StructureTree and editor/runtime graph indexes are derived and rebuildable and never become a second semantic authority.",
+    "Canonical Link types remain open-ended.",
+    "Missing specialized Comp semantics may degrade only to generic reference/navigation semantics when endpoint identity remains resolvable.",
+    "Reference degradation never rewrites canonical Link identity, ruleset_ref, link_type_ref or endpoints.",
+    "Known semantic conflicts remain explicit conflicts and are never hidden by fallback.",
+    "One truth. Many topologies."
+  ]
+}
