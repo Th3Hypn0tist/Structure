@@ -1122,15 +1122,70 @@ export class SsvgEditor {
     return parsed;
   }
 
+  nodeDataValue(record, path) {
+    let value = record?.data ?? {};
+    for (const part of String(path).split('.')) {
+      if (value == null || typeof value !== 'object') return undefined;
+      value = value[part];
+    }
+    return value;
+  }
+
+  setNodeDataValue(record, path, value) {
+    if (!record.data || typeof record.data !== 'object') record.data = {};
+    const parts = String(path).split('.');
+    let target = record.data;
+    for (const part of parts.slice(0, -1)) {
+      if (!target[part] || typeof target[part] !== 'object' || Array.isArray(target[part])) {
+        target[part] = {};
+      }
+      target = target[part];
+    }
+    target[parts.at(-1)] = value;
+  }
+
+  editorFieldValue(record, field) {
+    const value = this.nodeDataValue(record, field.id);
+    if (field.codec === 'number_list') {
+      return Array.isArray(value) ? value.join(', ') : '';
+    }
+    return value ?? '';
+  }
+
+  decodeEditorField(field, rawValue) {
+    if (field.codec === 'number_list') {
+      const values = String(rawValue ?? '')
+        .split(',')
+        .map(value => value.trim())
+        .filter(Boolean)
+        .map(Number);
+      if (values.some(value => !Number.isFinite(value))) throw new Error(`${field.label} requires comma-separated numbers`);
+      return values;
+    }
+    if (field.type === 'number') {
+      const value = Number(rawValue);
+      if (!Number.isFinite(value)) throw new Error(`${field.label} must be numeric`);
+      if (field.min != null && value < Number(field.min)) throw new Error(`${field.label} must be >= ${field.min}`);
+      if (field.max != null && value > Number(field.max)) throw new Error(`${field.label} must be <= ${field.max}`);
+      return value;
+    }
+    if (field.type === 'checkbox') return rawValue === true;
+    return rawValue;
+  }
+
   openNodeEditor(record) {
     const grammar = this.grammarFor(record);
     const definition = grammar?.item_types?.[record.item_type] ?? {};
     const profile = SemanticCommands.graphProfile(grammar, record);
+    const behaviorFields = (definition.editor_fields ?? []).map(field => ({
+      ...field,
+      value: this.editorFieldValue(record, field),
+    }));
 
     return this.openContextMenu({
       id: 'node-data',
       kind: 'form',
-      title: 'Node data',
+      title: `${record.item_type} node`,
       data: {
         record_ref: record.id,
         projection_ref: record.projection_ref,
@@ -1145,33 +1200,52 @@ export class SsvgEditor {
           value: record.item_type,
           options: Object.keys(grammar?.item_types ?? {}).map(type => ({ value: type, label: type })),
         },
-        { id: 'behavior', label: 'Behavior', type: 'text', value: profile.behavior ?? definition.behavior ?? 'general' },
         { id: 'min_inputs', label: 'Min inputs', type: 'text', value: this.cardinalityFieldValue(profile.flow.min_inputs ?? 0) },
         { id: 'max_inputs', label: 'Max inputs', type: 'text', value: this.cardinalityFieldValue(profile.flow.max_inputs ?? 'many') },
         { id: 'min_outputs', label: 'Min outputs', type: 'text', value: this.cardinalityFieldValue(profile.flow.min_outputs ?? 0) },
         { id: 'max_outputs', label: 'Max outputs', type: 'text', value: this.cardinalityFieldValue(profile.flow.max_outputs ?? 'many') },
+        ...behaviorFields,
       ],
       submitLabel: 'Save',
       onSubmit: values => {
         try {
           const nextType = values.item_type;
-          if (!grammar?.item_types?.[nextType]) throw new Error(`unknown node type: ${nextType}`);
+          const nextDefinition = grammar?.item_types?.[nextType];
+          if (!nextDefinition) throw new Error(`unknown node type: ${nextType}`);
+
+          const typeChanged = nextType !== record.item_type;
+          if (typeChanged) {
+            const defaults = structuredClone(nextDefinition.defaults?.data ?? {});
+            record.data = {
+              ...defaults,
+              text: values.text,
+              behavior: nextDefinition.behavior ?? defaults.behavior ?? 'general',
+            };
+          } else {
+            record.data = {
+              ...(record.data ?? {}),
+              text: values.text,
+              behavior: nextDefinition.behavior ?? record.data?.behavior ?? 'general',
+            };
+          }
 
           record.item_type = nextType;
           record.label = values.label;
-          record.data = {
-            ...(record.data ?? {}),
-            text: values.text,
-            behavior: String(values.behavior ?? '').trim() || grammar.item_types[nextType]?.behavior || 'general',
-            flow: {
-              min_inputs: this.parseCardinalityField(values.min_inputs),
-              max_inputs: this.parseCardinalityField(values.max_inputs),
-              min_outputs: this.parseCardinalityField(values.min_outputs),
-              max_outputs: this.parseCardinalityField(values.max_outputs),
-            },
+          record.data.flow = {
+            min_inputs: this.parseCardinalityField(values.min_inputs),
+            max_inputs: this.parseCardinalityField(values.max_inputs),
+            min_outputs: this.parseCardinalityField(values.min_outputs),
+            max_outputs: this.parseCardinalityField(values.max_outputs),
           };
+
+          if (!typeChanged) {
+            for (const field of definition.editor_fields ?? []) {
+              this.setNodeDataValue(record, field.id, this.decodeEditorField(field, values[field.id]));
+            }
+          }
+
           this.render();
-          this.setStatus('node data updated');
+          this.setStatus(typeChanged ? 'node type changed · reopen to edit type-specific properties' : 'node data updated');
           return true;
         } catch (error) {
           this.setStatus(error?.message ?? 'invalid node data');
