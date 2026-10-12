@@ -1516,7 +1516,9 @@ export class SsvgEditor {
       start_client_y: event.clientY,
       started: false,
     };
-    this.canvas.setPointerCapture?.(event.pointerId);
+    // Do not capture the pointer to the canvas here. Child-group drag is
+    // already tracked on window, and canvas capture retargets the click/dblclick
+    // sequence away from the handle (opening the canvas "New Parent" menu instead).
   }
 
   updateChildGroupDrag(event) {
@@ -1828,12 +1830,31 @@ export class SsvgEditor {
     };
     const [sdx, sdy] = vector(sourceSide);
     const [tdx, tdy] = vector(targetSide);
-    const stub = 26;
-    const s1 = [sx + sdx * stub, sy + sdy * stub];
-    const t1 = [tx + tdx * stub, ty + tdy * stub];
-
     const sourceHorizontal = Math.abs(sdx) === 1;
     const targetHorizontal = Math.abs(tdx) === 1;
+
+    // Facing stubs must fit inside the available gap. Fixed 26px stubs crossed
+    // each other on short links and produced visible backtracking.
+    let sourceStub = 26;
+    let targetStub = 26;
+    if (sourceHorizontal && targetHorizontal && sdx === -tdx && sdx !== 0) {
+      const towardTarget = Math.sign(tx - sx || sdx) === sdx;
+      if (towardTarget) {
+        const fitted = Math.max(0, Math.abs(tx - sx) / 2 - 1);
+        sourceStub = Math.min(sourceStub, fitted);
+        targetStub = Math.min(targetStub, fitted);
+      }
+    } else if (!sourceHorizontal && !targetHorizontal && sdy === -tdy && sdy !== 0) {
+      const towardTarget = Math.sign(ty - sy || sdy) === sdy;
+      if (towardTarget) {
+        const fitted = Math.max(0, Math.abs(ty - sy) / 2 - 1);
+        sourceStub = Math.min(sourceStub, fitted);
+        targetStub = Math.min(targetStub, fitted);
+      }
+    }
+
+    const s1 = [sx + sdx * sourceStub, sy + sdy * sourceStub];
+    const t1 = [tx + tdx * targetStub, ty + tdy * targetStub];
 
     const points = [[sx, sy], s1];
 
