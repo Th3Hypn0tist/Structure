@@ -76,8 +76,10 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("topology_link_type: 'flow'", flowchart)
         self.assertIn("auto_align: { default: true }", mindmap)
         self.assertIn("auto_align: { default: true }", flowchart)
-        self.assertIn("output_anchor", layout)
-        self.assertIn("groups = { left: [], right: [], top: [], bottom: [] }", layout)
+        self.assertIn("normalizeOutputAnchor", layout)
+        self.assertIn("packChildGroup", layout)
+        self.assertIn("measureTree", layout)
+        self.assertIn("placeGroupOutsideParent", layout)
         self.assertIn("drag.source_side", editor)
         self.assertIn("Auto align:", editor)
 
