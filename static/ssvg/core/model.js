@@ -255,6 +255,9 @@ function duplicateItemTree(document, rootRef, offset = [28, 28]) {
     const copyItem = addItem(document, {
       ...clone(item),
       id: undefined,
+      // Duplicate is a new authored semantic object, not a second projection
+      // representation of the same canonical Entity.
+      entity_ref: null,
       parent_ref: newParentRef,
       x: item.x + offset[0],
       y: item.y + offset[1],
