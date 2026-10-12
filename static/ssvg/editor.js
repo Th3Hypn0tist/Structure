@@ -452,6 +452,82 @@ export class SsvgEditor {
     return this.document.projections.find(projection => projection.id === record?.projection_ref) ?? null;
   }
 
+  isMasterNode(record) {
+    const projection = this.projectionFor(record);
+    return Boolean(projection && projection.root_ref === record?.id);
+  }
+
+  semanticZoomLevelForProjection(projection) {
+    const mode = projection?.semantic_zoom_mode ?? 'auto';
+    if (mode === 'entity' || mode === 'property') return mode;
+    return this.view.zoom < 0.65 ? 'entity' : 'property';
+  }
+
+  entityRepresentation(entityRef, preferredProjectionRef, recordMap) {
+    const candidates = [...recordMap.values()].filter(record =>
+      record.entity_ref === entityRef && !record.property_ref
+    );
+    const preferred = candidates.find(record => record.projection_ref === preferredProjectionRef);
+    if (preferred) return preferred;
+    return candidates.length === 1 ? candidates[0] : null;
+  }
+
+  semanticZoomLinks(recordMap) {
+    const result = [];
+    const seenEntityEdges = new Set();
+
+    for (const link of this.document.links) {
+      const sourceExact = recordMap.get(link.source_ref);
+      const targetExact = recordMap.get(link.target_ref);
+      if (!sourceExact || !targetExact) continue;
+
+      const sourceProjection = this.projectionFor(sourceExact);
+      const targetProjection = this.projectionFor(targetExact);
+      const sourceLevel = this.semanticZoomLevelForProjection(sourceProjection);
+      const targetLevel = this.semanticZoomLevelForProjection(targetProjection);
+
+      if (sourceLevel !== 'entity' || targetLevel !== 'entity') {
+        result.push(link);
+        continue;
+      }
+
+      const canonical = link.canonical_owner_ref && link.canonical_property_ref
+        ? CanonicalLinkAdapter.canonicalLink(this.document, link.id)
+        : null;
+      const parentEndpoint = canonical?.property?.value?.parent_ref ?? sourceExact.entity_ref;
+      const childEndpoint = canonical?.property?.value?.child_ref ?? targetExact.entity_ref;
+      const sourceEntityRef = CanonicalLinkAdapter.endpointEntityRef(parentEndpoint);
+      const targetEntityRef = CanonicalLinkAdapter.endpointEntityRef(childEndpoint);
+      if (!sourceEntityRef || !targetEntityRef) continue;
+
+      const key = JSON.stringify([sourceEntityRef, targetEntityRef, link.link_type ?? 'relation']);
+      if (seenEntityEdges.has(key)) continue;
+
+      const source = this.entityRepresentation(sourceEntityRef, sourceExact.projection_ref, recordMap);
+      const target = this.entityRepresentation(targetEntityRef, targetExact.projection_ref, recordMap);
+      if (!source || !target) {
+        // If an Entity representation is not present, retaining the exact edge
+        // is safer than inventing a visual endpoint.
+        result.push(link);
+        continue;
+      }
+
+      seenEntityEdges.add(key);
+      result.push({
+        ...link,
+        id: `aggregate:${encodeURIComponent(key)}`,
+        projection_ref: null,
+        source_ref: source.id,
+        target_ref: target.id,
+        source_anchor: null,
+        target_anchor: null,
+        aggregate: true,
+        aggregate_backing_link_ref: link.id,
+      });
+    }
+    return result;
+  }
+
   grammarFor(record) {
     const projection = this.projectionFor(record);
     return projection ? ProjectionRegistry.get(projection.type) : null;
@@ -1983,7 +2059,7 @@ export class SsvgEditor {
       : this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide);
 
     const group = svg('g', {
-      class: `ssvg-link-group${flowchartFlow ? ' ssvg-link-flowchart' : ''}${angularConnector ? ' ssvg-link-angular' : ''}${crossProjection ? ' ssvg-link-cross-projection' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}`,
+      class: `ssvg-link-group${flowchartFlow ? ' ssvg-link-flowchart' : ''}${angularConnector ? ' ssvg-link-angular' : ''}${crossProjection ? ' ssvg-link-cross-projection' : ''}${link.aggregate ? ' ssvg-link-aggregate' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}`,
       'data-link-ref': link.id,
       'data-link-type': link.link_type ?? 'relation',
       'data-source-projection-ref': source.projection_ref ?? '',
@@ -2010,12 +2086,17 @@ export class SsvgEditor {
       event.preventDefault();
       event.stopPropagation();
       this.selected.clear();
-      this.selectedLinkRef = link.id;
+      if (link.aggregate) {
+        this.selectedLinkRef = null;
+        this.setStatus('Entity-level relation is aggregated · zoom in to edit exact Links');
+      } else {
+        this.selectedLinkRef = link.id;
+      }
       this.render();
     });
     group.append(hit);
 
-    if (this.graphLinkGrammar(link)) {
+    if (!link.aggregate && this.graphLinkGrammar(link)) {
       for (const [endpoint, point] of [['source', pair.source], ['target', pair.target]]) {
         const handle = svg('circle', {
           class: `ssvg-link-endpoint ssvg-link-endpoint-${endpoint}`,
@@ -2566,8 +2647,10 @@ export class SsvgEditor {
       if (rendered) this.world.append(rendered);
     }
 
-    // Explicit semantic LINKs render above semantic elements.
-    for (const link of this.document.links) {
+    // Explicit semantic LINKs render above semantic elements. At Entity semantic
+    // zoom, exact Property Links collapse to one existence edge per directed
+    // Entity pair + link_type_ref; the canonical Links themselves stay unchanged.
+    for (const link of this.semanticZoomLinks(recordMap)) {
       const rendered = this.renderLink(link, recordMap);
       if (rendered) this.world.append(rendered);
     }

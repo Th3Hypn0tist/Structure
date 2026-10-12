@@ -1,12 +1,9 @@
 // Canonical CW Link adapter for the 2D editor.
 //
 // CW owns semantic relation truth. document.links is a rebuildable editor/render
-// index plus projection attachment state. The adapter deliberately keeps the
-// current editor mechanics stable while moving Link authority underneath them.
-//
-// Canonical Property identity is owner-local: { entity_ref, property_ref }.
-// One canonical Link Property may have any number of projection representations.
-// Projection state is therefore keyed by canonical Property address + projection.
+// index plus projection attachment state. Canonical Link endpoints are exact
+// Entity identities or owner-scoped Property addresses {entity_ref, property_ref}.
+// Projection representations never promote a Property endpoint into a surrogate Entity.
 
 import { SsvgModel } from './model.js';
 
@@ -15,9 +12,7 @@ function clone(value) {
 }
 
 function ensureWorkingSet(document) {
-  if (!document.cw || typeof document.cw !== 'object') {
-    document.cw = { entities: [] };
-  }
+  if (!document.cw || typeof document.cw !== 'object') document.cw = { entities: [] };
   if (!Array.isArray(document.cw.entities)) document.cw.entities = [];
   if (!document.link_projection_state || typeof document.link_projection_state !== 'object') {
     document.link_projection_state = {};
@@ -31,9 +26,56 @@ function canonicalEntity(document, entityRef) {
   return document.cw.entities.find(entity => entity.id === entityRef) ?? null;
 }
 
+function propertyAddress(ownerRef, propertyRef) {
+  if (!ownerRef || !propertyRef) return null;
+  return { entity_ref: ownerRef, property_ref: propertyRef };
+}
+
+function isPropertyAddress(value) {
+  return Boolean(
+    value
+    && typeof value === 'object'
+    && !Array.isArray(value)
+    && typeof value.entity_ref === 'string'
+    && value.entity_ref
+    && typeof value.property_ref === 'string'
+    && value.property_ref
+  );
+}
+
+function endpointEntityRef(value) {
+  if (typeof value === 'string' && value) return value;
+  if (isPropertyAddress(value)) return value.entity_ref;
+  return null;
+}
+
+function normalizeEndpointRef(value) {
+  if (typeof value === 'string' && value) return value;
+  if (isPropertyAddress(value)) return propertyAddress(value.entity_ref, value.property_ref);
+  throw new Error('canonical Link endpoint must be Entity.id or {entity_ref, property_ref}');
+}
+
+function endpointEquals(left, right) {
+  if (typeof left === 'string' || typeof right === 'string') return left === right;
+  return isPropertyAddress(left)
+    && isPropertyAddress(right)
+    && left.entity_ref === right.entity_ref
+    && left.property_ref === right.property_ref;
+}
+
 function ensureEndpointEntity(document, record) {
   if (!record?.id) throw new Error('canonical Link endpoint requires an editor record');
   ensureWorkingSet(document);
+
+  // A Property representation points at its real owning Entity. Never create a
+  // surrogate Entity whose identity is the row/field/port primitive.
+  if (record.property_ref) {
+    if (!record.entity_ref) throw new Error(`Property endpoint ${record.id} requires entity_ref`);
+    const owner = canonicalEntity(document, record.entity_ref);
+    if (!owner) throw new Error(`Property endpoint owner does not resolve: ${record.entity_ref}`);
+    if (!Array.isArray(owner.properties)) owner.properties = [];
+    return owner;
+  }
 
   if (!record.entity_ref) record.entity_ref = record.id;
   let entity = canonicalEntity(document, record.entity_ref);
@@ -44,9 +86,7 @@ function ensureEndpointEntity(document, record) {
       entity_type_ref: record.data?.entity_type_ref ?? 'generic',
       status: 'unlocked',
       properties: [],
-      metadata: {
-        structure_editor_stub: true,
-      },
+      metadata: { structure_editor_stub: true },
     };
     document.cw.entities.push(entity);
   }
@@ -54,9 +94,28 @@ function ensureEndpointEntity(document, record) {
   return entity;
 }
 
-function propertyAddress(ownerRef, propertyRef) {
-  if (!ownerRef || !propertyRef) return null;
-  return { entity_ref: ownerRef, property_ref: propertyRef };
+function propertyAt(document, ownerRef, propertyRef) {
+  const owner = canonicalEntity(document, ownerRef);
+  const property = owner?.properties?.find(candidate => candidate.id === propertyRef) ?? null;
+  return property ? { owner, property } : null;
+}
+
+function endpointForRecord(document, record) {
+  const owner = ensureEndpointEntity(document, record);
+  if (!record.property_ref) {
+    return { kind: 'Entity', owner, entity: owner, ref: owner.id };
+  }
+
+  const found = propertyAt(document, owner.id, record.property_ref);
+  if (!found) {
+    throw new Error(`Property endpoint does not resolve: ${owner.id}/${record.property_ref}`);
+  }
+  return {
+    kind: 'Property',
+    owner,
+    property: found.property,
+    ref: propertyAddress(owner.id, found.property.id),
+  };
 }
 
 function addressKey(ownerRef, propertyRef) {
@@ -85,12 +144,6 @@ function linkAddress(link) {
   return propertyAddress(link?.canonical_owner_ref, link?.canonical_property_ref);
 }
 
-function propertyAt(document, ownerRef, propertyRef) {
-  const owner = canonicalEntity(document, ownerRef);
-  const property = owner?.properties?.find(candidate => candidate.id === propertyRef) ?? null;
-  return property ? { owner, property } : null;
-}
-
 function nextLinkId(document, ownerRef = null) {
   const owner = ownerRef ? canonicalEntity(document, ownerRef) : null;
   const used = new Set(
@@ -111,9 +164,7 @@ function runtimeId(ownerRef, propertyRef, projectionRef = null) {
 function projectionState(document, ownerRef, propertyRef, projectionRef = null, create = false) {
   ensureWorkingSet(document);
   const key = stateKey(ownerRef, propertyRef, projectionRef);
-  if (!document.link_projection_state[key] && create) {
-    document.link_projection_state[key] = {};
-  }
+  if (!document.link_projection_state[key] && create) document.link_projection_state[key] = {};
   return document.link_projection_state[key] ?? null;
 }
 
@@ -124,11 +175,7 @@ function projectionStatesForAddress(document, ownerRef, propertyRef) {
     const parsed = parseStateKey(key);
     if (!parsed) continue;
     if (parsed.owner_ref !== ownerRef || parsed.property_ref !== propertyRef) continue;
-    result.push({
-      key,
-      projection_ref: parsed.projection_ref,
-      state,
-    });
+    result.push({ key, projection_ref: parsed.projection_ref, state });
   }
   return result;
 }
@@ -142,9 +189,19 @@ function writeProjectionState(document, ownerRef, propertyRef, projectionRef, pa
   return state;
 }
 
-function runtimeRecordForEntity(document, entityRef, preferredRecordRef = null, projectionRef = undefined) {
+function recordMatchesEndpoint(record, endpointRef) {
+  if (typeof endpointRef === 'string') {
+    return record?.entity_ref === endpointRef && !record?.property_ref;
+  }
+  return isPropertyAddress(endpointRef)
+    && record?.entity_ref === endpointRef.entity_ref
+    && record?.property_ref === endpointRef.property_ref;
+}
+
+function runtimeRecordForEndpoint(document, endpointRef, preferredRecordRef = null, projectionRef = undefined) {
+  const normalized = normalizeEndpointRef(endpointRef);
   let records = [...(document.boxes ?? []), ...(document.items ?? [])]
-    .filter(record => record.entity_ref === entityRef);
+    .filter(record => recordMatchesEndpoint(record, normalized));
 
   if (preferredRecordRef) {
     const exact = records.find(record => record.id === preferredRecordRef);
@@ -162,25 +219,31 @@ function runtimeRecordForEntity(document, entityRef, preferredRecordRef = null, 
 function materializeLink(document, ownerRef, property, state = null, preferred = {}) {
   const value = property?.value ?? {};
   const projectionRef = state?.projection_ref ?? preferred.projection_ref ?? null;
+  let parentRef;
+  let childRef;
+  try {
+    parentRef = normalizeEndpointRef(value.parent_ref);
+    childRef = normalizeEndpointRef(value.child_ref);
+  } catch {
+    return null;
+  }
 
-  const source = runtimeRecordForEntity(
+  const source = runtimeRecordForEndpoint(
     document,
-    value.parent_ref,
+    parentRef,
     state?.source_record_ref ?? preferred.source_ref,
     projectionRef,
   );
-  const target = runtimeRecordForEntity(
+  const target = runtimeRecordForEndpoint(
     document,
-    value.child_ref,
+    childRef,
     state?.target_record_ref ?? preferred.target_ref,
     projectionRef,
   );
   if (!source || !target) return null;
 
   return {
-    id: state?.runtime_id
-      ?? preferred.id
-      ?? runtimeId(ownerRef, property.id, projectionRef),
+    id: state?.runtime_id ?? preferred.id ?? runtimeId(ownerRef, property.id, projectionRef),
     kind: 'link',
     projection_ref: projectionRef,
     source_ref: source.id,
@@ -209,11 +272,9 @@ function create(document, {
   property_ref = null,
 } = {}) {
   ensureWorkingSet(document);
-  const sourceEntity = ensureEndpointEntity(document, source_record);
-  const targetEntity = ensureEndpointEntity(document, target_record);
-  const owner = owner_ref
-    ? canonicalEntity(document, owner_ref)
-    : sourceEntity;
+  const sourceEndpoint = endpointForRecord(document, source_record);
+  const targetEndpoint = endpointForRecord(document, target_record);
+  const owner = owner_ref ? canonicalEntity(document, owner_ref) : sourceEndpoint.owner;
   if (!owner) throw new Error(`canonical Link owner does not resolve: ${owner_ref}`);
   if (!Array.isArray(owner.properties)) owner.properties = [];
 
@@ -229,8 +290,8 @@ function create(document, {
     status: 'unlocked',
     value: {
       link_type_ref: link_type,
-      parent_ref: sourceEntity.id,
-      child_ref: targetEntity.id,
+      parent_ref: clone(sourceEndpoint.ref),
+      child_ref: clone(targetEndpoint.ref),
       properties: label ? { label } : {},
     },
   };
@@ -262,13 +323,13 @@ function attach(document, ownerRef, propertyRef, {
     throw new Error('canonical Link projection attachment requires source and target records');
   }
 
-  const sourceEntity = ensureEndpointEntity(document, source_record);
-  const targetEntity = ensureEndpointEntity(document, target_record);
+  const sourceEndpoint = endpointForRecord(document, source_record);
+  const targetEndpoint = endpointForRecord(document, target_record);
   if (
-    sourceEntity.id !== found.property.value?.parent_ref
-    || targetEntity.id !== found.property.value?.child_ref
+    !endpointEquals(sourceEndpoint.ref, found.property.value?.parent_ref)
+    || !endpointEquals(targetEndpoint.ref, found.property.value?.child_ref)
   ) {
-    throw new Error('derived Link attachment endpoints do not match canonical Link endpoints');
+    throw new Error('derived Link attachment endpoints do not match exact canonical Link endpoints');
   }
 
   const id = runtimeId(ownerRef, propertyRef, projection_ref);
@@ -322,9 +383,9 @@ function adopt(document, link) {
     throw new Error(`cannot adopt derived Link with unresolved endpoints: ${link.id}`);
   }
 
-  const sourceEntity = ensureEndpointEntity(document, sourceRecord);
-  const targetEntity = ensureEndpointEntity(document, targetRecord);
-  const owner = sourceEntity;
+  const sourceEndpoint = endpointForRecord(document, sourceRecord);
+  const targetEndpoint = endpointForRecord(document, targetRecord);
+  const owner = sourceEndpoint.owner;
   let propertyId = link.id;
   if (owner.properties.some(property => property.id === propertyId)) {
     propertyId = nextLinkId(document, owner.id);
@@ -337,8 +398,8 @@ function adopt(document, link) {
     status: 'unlocked',
     value: {
       link_type_ref: link.link_type ?? 'relation',
-      parent_ref: sourceEntity.id,
-      child_ref: targetEntity.id,
+      parent_ref: clone(sourceEndpoint.ref),
+      child_ref: clone(targetEndpoint.ref),
       properties: link.label ? { label: link.label } : {},
     },
   };
@@ -371,35 +432,20 @@ function updateProjectionState(document, linkRef, patch = {}) {
     const oldKey = stateKey(adopted.owner.id, adopted.property.id, oldProjectionRef);
     const oldState = clone(document.link_projection_state?.[oldKey] ?? {});
     delete document.link_projection_state?.[oldKey];
-    writeProjectionState(
-      document,
-      adopted.owner.id,
-      adopted.property.id,
-      nextProjectionRef,
-      { ...oldState, ...patch },
-    );
+    writeProjectionState(document, adopted.owner.id, adopted.property.id, nextProjectionRef, {
+      ...oldState,
+      ...patch,
+    });
     link.projection_ref = nextProjectionRef;
     link.id = runtimeId(adopted.owner.id, adopted.property.id, nextProjectionRef);
   } else {
-    writeProjectionState(
-      document,
-      adopted.owner.id,
-      adopted.property.id,
-      oldProjectionRef,
-      patch,
-    );
+    writeProjectionState(document, adopted.owner.id, adopted.property.id, oldProjectionRef, patch);
   }
 
   if ('source_anchor' in patch) link.source_anchor = patch.source_anchor;
   if ('target_anchor' in patch) link.target_anchor = patch.target_anchor;
   if ('order' in patch) link.order = Number(patch.order ?? 0);
-  return projectionState(
-    document,
-    adopted.owner.id,
-    adopted.property.id,
-    nextProjectionRef,
-    false,
-  );
+  return projectionState(document, adopted.owner.id, adopted.property.id, nextProjectionRef, false);
 }
 
 function rewire(document, linkRef, {
@@ -415,21 +461,15 @@ function rewire(document, linkRef, {
   const targetRecord = target_record ?? map.get(link.target_ref)?.record ?? null;
   if (!sourceRecord || !targetRecord) throw new Error('canonical Link rewire requires resolved endpoints');
 
-  const sourceEntity = ensureEndpointEntity(document, sourceRecord);
-  const targetEntity = ensureEndpointEntity(document, targetRecord);
+  const sourceEndpoint = endpointForRecord(document, sourceRecord);
+  const targetEndpoint = endpointForRecord(document, targetRecord);
+  adopted.property.value.parent_ref = clone(sourceEndpoint.ref);
+  adopted.property.value.child_ref = clone(targetEndpoint.ref);
 
-  adopted.property.value.parent_ref = sourceEntity.id;
-  adopted.property.value.child_ref = targetEntity.id;
-
-  // Canonical rewire changes every projection representation of this Property.
-  // A representation whose new endpoints are not present in its projection is
-  // dropped from the derived index and may be recreated when that projection
-  // can represent both endpoints again.
-  const address = addressKey(adopted.owner.id, adopted.property.id);
   for (const stateEntry of projectionStatesForAddress(document, adopted.owner.id, adopted.property.id)) {
     const projectionRef = stateEntry.projection_ref;
-    const sourceCandidate = runtimeRecordForEntity(document, sourceEntity.id, null, projectionRef);
-    const targetCandidate = runtimeRecordForEntity(document, targetEntity.id, null, projectionRef);
+    const sourceCandidate = runtimeRecordForEndpoint(document, sourceEndpoint.ref, null, projectionRef);
+    const targetCandidate = runtimeRecordForEndpoint(document, targetEndpoint.ref, null, projectionRef);
     if (projectionRef === (link.projection_ref ?? null)) {
       stateEntry.state.source_record_ref = sourceRecord.id;
       stateEntry.state.target_record_ref = targetRecord.id;
@@ -450,18 +490,14 @@ function rewire(document, linkRef, {
       || candidate.canonical_property_ref !== adopted.property.id
     ) return true;
     if (candidate.id === link.id) return true;
-    const state = projectionState(
+    return Boolean(projectionState(
       document,
       adopted.owner.id,
       adopted.property.id,
       candidate.projection_ref ?? null,
       false,
-    );
-    return Boolean(state);
+    ));
   });
-
-  // Keep lint/source inspection aware this is address-scoped logic.
-  void address;
   return link;
 }
 
@@ -471,9 +507,7 @@ function remove(document, linkRef) {
 
   const adopted = adopt(document, link);
   const owner = adopted.owner;
-  owner.properties = (owner.properties ?? []).filter(
-    property => property.id !== adopted.property.id,
-  );
+  owner.properties = (owner.properties ?? []).filter(property => property.id !== adopted.property.id);
 
   for (const entry of projectionStatesForAddress(document, owner.id, adopted.property.id)) {
     delete document.link_projection_state[entry.key];
@@ -497,6 +531,29 @@ function removeIncident(document, recordRefs) {
   return linkRefs;
 }
 
+function detachProjection(document, projectionRef) {
+  ensureWorkingSet(document);
+  const recordProjection = new Map([
+    ...(document.boxes ?? []).map(record => [record.id, record.projection_ref ?? null]),
+    ...(document.items ?? []).map(record => [record.id, record.projection_ref ?? null]),
+  ]);
+
+  for (const [key, state] of Object.entries(document.link_projection_state)) {
+    const parsed = parseStateKey(key);
+    if (!parsed) continue;
+    const referencesProjection = parsed.projection_ref === projectionRef
+      || recordProjection.get(state?.source_record_ref) === projectionRef
+      || recordProjection.get(state?.target_record_ref) === projectionRef;
+    if (referencesProjection) delete document.link_projection_state[key];
+  }
+
+  document.links = (document.links ?? []).filter(link =>
+    link.projection_ref !== projectionRef
+    && recordProjection.get(link.source_ref) !== projectionRef
+    && recordProjection.get(link.target_ref) !== projectionRef
+  );
+}
+
 function rebuildDerivedLinks(document) {
   ensureWorkingSet(document);
 
@@ -505,11 +562,7 @@ function rebuildDerivedLinks(document) {
   for (const link of document.links ?? []) {
     if (link.canonical_owner_ref && link.canonical_property_ref) {
       preferredByState.set(
-        stateKey(
-          link.canonical_owner_ref,
-          link.canonical_property_ref,
-          link.projection_ref ?? null,
-        ),
+        stateKey(link.canonical_owner_ref, link.canonical_property_ref, link.projection_ref ?? null),
         clone(link),
       );
     } else {
@@ -537,8 +590,6 @@ function rebuildDerivedLinks(document) {
         continue;
       }
 
-      // Imported canonical CW may not have Structure projection attachment state
-      // yet. Materialize only when each endpoint maps unambiguously to one record.
       const materialized = materializeLink(document, owner.id, property, null, {});
       if (materialized) rebuilt.push(materialized);
     }
@@ -559,19 +610,40 @@ function canonicalLink(document, linkRef) {
   };
 }
 
+// Entity-level semantic zoom is an existence query. Array.some intentionally
+// short-circuits at the first canonical Link that proves the projected edge.
+function hasEntityLevelLink(document, sourceEntityRef, targetEntityRef, linkTypeRef) {
+  ensureWorkingSet(document);
+  return document.cw.entities.some(owner =>
+    (owner.properties ?? []).some(property =>
+      property.property_type_ref === 'link'
+      && property.value?.link_type_ref === linkTypeRef
+      && endpointEntityRef(property.value?.parent_ref) === sourceEntityRef
+      && endpointEntityRef(property.value?.child_ref) === targetEntityRef
+    )
+  );
+}
+
 export const CanonicalLinkAdapter = Object.freeze({
   ensureWorkingSet,
   canonicalEntity,
   ensureEndpointEntity,
+  endpointForRecord,
+  endpointEntityRef,
+  endpointEquals,
+  isPropertyAddress,
   propertyAddress,
   linkAddress,
   canonicalLink,
+  runtimeRecordForEndpoint,
+  hasEntityLevelLink,
   create,
   attach,
   adopt,
   rewire,
   remove,
   removeIncident,
+  detachProjection,
   updateProjectionState,
   rebuildDerivedLinks,
   projectionStatesForAddress,

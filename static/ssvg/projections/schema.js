@@ -3,6 +3,46 @@ import { SsvgModel } from '../core/model.js';
 const EDGE = '#3f5068';
 const FIELD_EDGE = '#51627a';
 
+function ensureCanonicalWorkingSet(document) {
+  if (!document.cw || typeof document.cw !== 'object') document.cw = { entities: [] };
+  if (!Array.isArray(document.cw.entities)) document.cw.entities = [];
+  return document.cw;
+}
+
+function addSchemaEntity(document, projection, name = 'Schema') {
+  const cw = ensureCanonicalWorkingSet(document);
+  const entityRef = `${projection.id}:schema`;
+  let entity = cw.entities.find(candidate => candidate.id === entityRef) ?? null;
+  if (!entity) {
+    entity = {
+      id: entityRef,
+      name,
+      entity_type_ref: 'schema',
+      status: 'unlocked',
+      properties: [],
+    };
+    cw.entities.push(entity);
+  }
+  if (!Array.isArray(entity.properties)) entity.properties = [];
+  return entity;
+}
+
+function addSchemaFieldProperty(entity, propertyRef, name) {
+  const property = {
+    id: propertyRef,
+    property_type_ref: 'data',
+    ruleset_ref: 'RULESET_DATA',
+    status: 'unlocked',
+    value: {
+      data_type_ref: 'schema_field',
+      value: { name },
+      properties: {},
+    },
+  };
+  entity.properties.push(property);
+  return property;
+}
+
 const fieldRules = {
   left: {
     link: true,
@@ -100,11 +140,15 @@ export const SchemaProjection = Object.freeze({
     },
   },
   seed(document, projection) {
+    const entity = addSchemaEntity(document, projection, 'Schema');
+    addSchemaFieldProperty(entity, 'field_0001', 'id');
+
     const table = SsvgModel.addBox(document, {
       id: `${projection.id}:table`,
       projection_ref: projection.id,
       parent_ref: projection.group_ref,
       role: 'table',
+      entity_ref: entity.id,
       ...this.box_types.table.defaults,
     });
     const column = SsvgModel.addBox(document, {
@@ -128,6 +172,8 @@ export const SchemaProjection = Object.freeze({
       role: 'field',
       row_ref: row.id,
       col_ref: column.id,
+      entity_ref: entity.id,
+      property_ref: 'field_0001',
       ...this.box_types.field.defaults,
       label: 'id',
     });

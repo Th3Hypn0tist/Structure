@@ -157,6 +157,7 @@ function addBox(document, values = {}) {
     col_ref: values.col_ref ?? null,
     data: values.data && typeof values.data === 'object' ? clone(values.data) : {},
     entity_ref: values.entity_ref ?? null,
+    property_ref: values.property_ref ?? null,
     parent_link_type: values.parent_link_type ?? 'parent',
   };
   document.boxes.push(box);
@@ -181,6 +182,7 @@ function addItem(document, values = {}) {
     h: Number(values.h ?? 48),
     data: values.data && typeof values.data === 'object' ? clone(values.data) : {},
     entity_ref: values.entity_ref ?? null,
+    property_ref: values.property_ref ?? null,
     // Projection-only auto-align group selector. Never semantic topology.
     output_anchor: values.output_anchor ?? values.layout_side ?? 'right',
     parent_link_type: values.parent_link_type ?? 'parent',

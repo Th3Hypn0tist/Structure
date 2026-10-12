@@ -465,7 +465,35 @@ function toggleMatrixCell(document, cellRef) {
   return found.record;
 }
 
+function nextSchemaFieldPropertyRef(document, entityRef) {
+  const entity = document.cw?.entities?.find(candidate => candidate.id === entityRef) ?? null;
+  if (!entity) throw new Error(`Schema table canonical Entity does not resolve: ${entityRef}`);
+  if (!Array.isArray(entity.properties)) entity.properties = [];
+  const used = new Set(entity.properties.map(property => property.id));
+  let sequence = 1;
+  while (used.has(`field_${String(sequence).padStart(4, '0')}`)) sequence += 1;
+  return `field_${String(sequence).padStart(4, '0')}`;
+}
+
 function addSchemaField(document, grammar, table) {
+  if (!table?.entity_ref) throw new Error('Schema table requires canonical entity_ref');
+  const entity = document.cw?.entities?.find(candidate => candidate.id === table.entity_ref) ?? null;
+  if (!entity) throw new Error(`Schema table canonical Entity does not resolve: ${table.entity_ref}`);
+  if (!Array.isArray(entity.properties)) entity.properties = [];
+
+  const propertyRef = nextSchemaFieldPropertyRef(document, table.entity_ref);
+  entity.properties.push({
+    id: propertyRef,
+    property_type_ref: 'data',
+    ruleset_ref: 'RULESET_DATA',
+    status: 'unlocked',
+    value: {
+      data_type_ref: 'schema_field',
+      value: { name: 'field' },
+      properties: {},
+    },
+  });
+
   const column = SsvgModel.directBoxes(document, table.id, 'column')[0] ?? null;
   const row = SsvgModel.addBox(document, {
     ...boxDefaults(grammar, 'row'),
@@ -482,6 +510,8 @@ function addSchemaField(document, grammar, table) {
     role: 'field',
     row_ref: row.id,
     col_ref: column?.id ?? SsvgModel.colRef(table.id, 0),
+    entity_ref: table.entity_ref,
+    property_ref: propertyRef,
   });
   const refMap = SsvgModel.reindexSingleColumnTable(document, table.id);
   return {
