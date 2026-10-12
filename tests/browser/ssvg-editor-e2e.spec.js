@@ -114,12 +114,12 @@ test('live SSVG editor creates and edits a Mindmap through real pointer UI', asy
   expect(afterProjectionDrag.document.projections[0].origin[1]).toBeGreaterThan(originBeforeProjectionDrag[1] + 20);
 
   await label.dblclick();
-  const dialog = page.locator('dialog.ssvg-node-editor');
-  await expect(dialog).toBeVisible();
-  await dialog.locator('input[name="label"]').fill('Edited root');
-  await dialog.locator('textarea[name="text"]').fill('Semantic text');
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog).toBeHidden();
+  const contextMenu = page.locator('webgui-context-menu');
+  await expect(contextMenu).toHaveAttribute('open', '');
+  await contextMenu.locator('input[name="label"]').fill('Edited root');
+  await contextMenu.locator('textarea[name="text"]').fill('Semantic text');
+  await contextMenu.getByRole('button', { name: 'Save' }).click();
+  await expect(contextMenu).not.toHaveAttribute('open', '');
   await expect(page.locator(`.ssvg-item[data-item-ref="${rootRef}"] .ssvg-label`)).toHaveText('Edited root');
 
   const snapshot = await editorSnapshot(page);
@@ -215,5 +215,42 @@ test('semantic arrow navigation follows persisted anchors rather than geometry',
 
   const after = await editorState(page);
   expect(after.selected).toEqual([refs.right]);
+  expect(errors).toEqual([]);
+});
+
+
+test('group handle double-click uses the shared context element and persists context fields', async ({ page }) => {
+  const errors = await waitForSsvg(page);
+
+  const refs = await page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const { SemanticCommands } = await import('/static/ssvg/core/semantic_commands.js');
+    const { MindmapProjection } = await import('/static/ssvg/projections/mindmap.js');
+
+    const editor = SsvgSurface.editor();
+    const projection = editor.addProjection('mindmap', { x: 420, y: 330 });
+    const root = editor.document.items.find(item => item.id === projection.root_ref);
+    SemanticCommands.addGraphChild(editor.document, MindmapProjection, root, 'node', 'right');
+    SemanticCommands.addGraphChild(editor.document, MindmapProjection, root, 'node', 'right');
+    editor.render();
+    return { projection: projection.id, root: root.id };
+  });
+
+  const handle = page.locator(`.ssvg-child-group-handle[data-parent-ref="${refs.root}"][data-side="right"]`);
+  await expect(handle).toBeVisible();
+  await handle.dblclick();
+
+  const contextMenu = page.locator('webgui-context-menu');
+  await expect(contextMenu).toHaveAttribute('open', '');
+  await contextMenu.locator('select[name="layout_mode"]').selectOption('left_right_array');
+  await contextMenu.locator('input[name="array_width"]').fill('2');
+  await contextMenu.getByRole('button', { name: 'Apply' }).click();
+  await expect(contextMenu).not.toHaveAttribute('open', '');
+
+  const state = await editorState(page);
+  expect(state.document.projections[0].child_group_settings[refs.root].right).toEqual({
+    layout_mode: 'left_right_array',
+    array_width: 2,
+  });
   expect(errors).toEqual([]);
 });
