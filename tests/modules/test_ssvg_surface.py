@@ -273,10 +273,12 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("topology_link_type: 'flow'", flowchart)
         self.assertIn("SemanticCommands.connectGraphNodes", editor)
 
-    def test_relation_candidates_are_filtered_by_structural_scope(self):
-        relations = source("ssvg/projections/relational_schema.js")
+    def test_schema_relation_candidates_are_filtered_by_structural_scope(self):
+        schema = source("ssvg/projections/schema.js")
         editor = source("ssvg/editor.js")
-        self.assertIn("disallow_same_ancestor_role: 'table'", relations)
+        self.assertIn("disallow_same_ancestor_role: 'table'", schema)
+        self.assertIn("bindable: true", schema)
+        self.assertIn("bind_sides: ['left', 'right']", schema)
         self.assertIn("source.parent_ref === target.parent_ref", editor)
         self.assertIn("ancestorByRole", editor)
 
@@ -291,17 +293,21 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("add_col:", matrix)
         self.assertIn("SsvgModel.reindexMatrix", commands)
 
-    def test_relations_use_table_row_cell_and_column_boxes(self):
-        relations = source("ssvg/projections/relational_schema.js")
+    def test_schema_uses_one_table_definition_with_field_rows(self):
+        schema = source("ssvg/projections/schema.js")
         commands = source("ssvg/core/semantic_commands.js")
         model = source("ssvg/core/model.js")
-        self.assertIn("role: 'table'", relations)
-        self.assertIn("role: 'column'", relations)
+        registry = source("ssvg/projections/index.js")
+        self.assertIn("id: 'schema'", schema)
+        self.assertIn("label: 'Schema'", schema)
+        self.assertIn("role: 'table'", schema)
+        self.assertIn("role: 'column'", schema)
         self.assertIn("role: 'row'", commands)
         self.assertIn("role: 'field'", commands)
-        self.assertIn("add_col:", relations)
+        self.assertIn("add_field:", schema)
         self.assertIn("reindexSingleColumnTable", model)
-        self.assertIn("column.member_refs", relations)
+        self.assertIn("column.member_refs", schema)
+        self.assertIn("registerAlias('relational_schema', 'schema')", registry)
 
     def test_box_stroke_commands_can_target_reference_boxes(self):
         commands = source("ssvg/core/semantic_commands.js")
