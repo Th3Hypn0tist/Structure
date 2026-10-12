@@ -636,14 +636,15 @@ function toggleMatrixCell(document, cellRef, linkTypeRef = 'relation') {
   };
 }
 
-function nextSchemaFieldPropertyRef(document, entityRef) {
+function nextSchemaFieldName(document, entityRef) {
   const entity = document.cw?.entities?.find(candidate => candidate.id === entityRef) ?? null;
   if (!entity) throw new Error(`Schema table canonical Entity does not resolve: ${entityRef}`);
   if (!Array.isArray(entity.properties)) entity.properties = [];
   const used = new Set(entity.properties.map(property => property.id));
-  let sequence = 1;
-  while (used.has(`field_${String(sequence).padStart(4, '0')}`)) sequence += 1;
-  return `field_${String(sequence).padStart(4, '0')}`;
+  if (!used.has('field')) return 'field';
+  let sequence = 2;
+  while (used.has(`field_${sequence}`)) sequence += 1;
+  return `field_${sequence}`;
 }
 
 function schemaEntity(document, entityRef) {
@@ -652,6 +653,65 @@ function schemaEntity(document, entityRef) {
 
 function schemaProperty(document, entityRef, propertyRef) {
   return schemaEntity(document, entityRef)?.properties?.find(property => property.id === propertyRef) ?? null;
+}
+
+function rewriteExactSchemaPropertyAddress(value, entityRef, oldPropertyRef, newPropertyRef, seen = new Set()) {
+  if (!value || typeof value !== 'object' || seen.has(value)) return;
+  seen.add(value);
+
+  if (
+    !Array.isArray(value)
+    && value.entity_ref === entityRef
+    && value.property_ref === oldPropertyRef
+  ) {
+    value.property_ref = newPropertyRef;
+  }
+
+  const children = Array.isArray(value) ? value : Object.values(value);
+  for (const child of children) {
+    rewriteExactSchemaPropertyAddress(child, entityRef, oldPropertyRef, newPropertyRef, seen);
+  }
+}
+
+function migrateSchemaPropertyIdentity(document, entityRef, oldPropertyRef, newPropertyRef) {
+  const entity = schemaEntity(document, entityRef);
+  if (!entity) throw new Error(`Schema Entity does not resolve: ${entityRef}`);
+  const property = schemaProperty(document, entityRef, oldPropertyRef);
+  if (!property) throw new Error(`Schema Property does not resolve: ${entityRef}/${oldPropertyRef}`);
+  if (oldPropertyRef === newPropertyRef) return property;
+
+  if (entity.properties.some(candidate => candidate !== property && candidate.id === newPropertyRef)) {
+    throw new Error(`Schema Property id already exists: ${entityRef}/${newPropertyRef}`);
+  }
+
+  // Preflight above is the only failure point. From here the identity migration
+  // is one transaction over canonical exact-address references and projection
+  // records. Step 3 extends this same transaction with runtime VALUE-key moves.
+  property.id = newPropertyRef;
+
+  for (const candidateEntity of document.cw?.entities ?? []) {
+    for (const candidateProperty of candidateEntity.properties ?? []) {
+      rewriteExactSchemaPropertyAddress(
+        candidateProperty.value,
+        entityRef,
+        oldPropertyRef,
+        newPropertyRef,
+      );
+    }
+  }
+
+  for (const collectionName of ['frames', 'groups', 'boxes', 'items', 'projections']) {
+    for (const record of document[collectionName] ?? []) {
+      rewriteExactSchemaPropertyAddress(
+        record,
+        entityRef,
+        oldPropertyRef,
+        newPropertyRef,
+      );
+    }
+  }
+
+  return property;
 }
 
 function renameSchemaRecord(document, record, label) {
@@ -667,8 +727,13 @@ function renameSchemaRecord(document, record, label) {
   }
 
   if (record?.role === 'field' && record.entity_ref && record.property_ref) {
-    const property = schemaProperty(document, record.entity_ref, record.property_ref);
-    if (!property) throw new Error(`Schema Property does not resolve: ${record.entity_ref}/${record.property_ref}`);
+    const oldPropertyRef = record.property_ref;
+    const property = migrateSchemaPropertyIdentity(
+      document,
+      record.entity_ref,
+      oldPropertyRef,
+      nextLabel,
+    );
     const value = property.value && typeof property.value === 'object' ? property.value : {};
     const payload = value.value && typeof value.value === 'object' && !Array.isArray(value.value)
       ? value.value
@@ -677,6 +742,7 @@ function renameSchemaRecord(document, record, label) {
       ...value,
       value: { ...payload, name: nextLabel },
     };
+    record.property_ref = nextLabel;
     record.label = nextLabel;
     return record;
   }
@@ -719,7 +785,8 @@ function addSchemaField(document, grammar, table) {
   if (!entity) throw new Error(`Schema table canonical Entity does not resolve: ${table.entity_ref}`);
   if (!Array.isArray(entity.properties)) entity.properties = [];
 
-  const propertyRef = nextSchemaFieldPropertyRef(document, table.entity_ref);
+  const propertyName = nextSchemaFieldName(document, table.entity_ref);
+  const propertyRef = propertyName;
   entity.properties.push({
     id: propertyRef,
     property_type_ref: 'data',
@@ -727,7 +794,7 @@ function addSchemaField(document, grammar, table) {
     status: 'unlocked',
     value: {
       data_type_ref: 'schema_field',
-      value: { name: 'field' },
+      value: { name: propertyName },
       properties: {},
     },
   });
@@ -750,6 +817,7 @@ function addSchemaField(document, grammar, table) {
     col_ref: column?.id ?? SsvgModel.colRef(table.id, 0),
     entity_ref: table.entity_ref,
     property_ref: propertyRef,
+    label: propertyName,
   });
   const refMap = SsvgModel.reindexSingleColumnTable(document, table.id);
   return {

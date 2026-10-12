@@ -49,6 +49,8 @@ test('one Schema projection seeds exactly one table definition with field rows',
   const fields = SsvgModel.directBoxes(document, rows[0].id, 'field');
   assert.equal(fields.length, 1);
   assert.equal(fields[0].label, 'id');
+  assert.equal(fields[0].property_ref, 'id');
+  assert.equal(document.cw.entities[0].properties[0].id, 'id');
   assert.equal(SchemaProjection.box_types.field.bindable, true);
   assert.deepEqual(SchemaProjection.box_types.field.bind_sides, ['left', 'right']);
 });
@@ -71,6 +73,8 @@ test('Schema field authoring adds a BoxStyle row without creating a second table
 
   const result = SemanticCommands.addSchemaField(document, descriptor, root);
   assert.ok(result.field);
+  assert.equal(result.field.property_ref, 'field');
+  assert.equal(result.field.label, 'field');
 
   const tables = document.boxes.filter(box =>
     box.projection_ref === projection.id && box.role === 'table'
@@ -86,7 +90,7 @@ test('Schema field authoring adds a BoxStyle row without creating a second table
 });
 
 
-test('Schema fields keep stable canonical Property identity while visual row ids are positional', () => {
+test('Schema field NAME is canonical Property identity while visual row ids are positional', () => {
   const { document, projection, descriptor } = createSchemaDocument();
   const table = SsvgModel.index(document).get(projection.root_ref)?.record;
   const firstField = SsvgModel.directBoxes(
@@ -98,11 +102,13 @@ test('Schema fields keep stable canonical Property identity while visual row ids
   assert.equal(document.cw.entities.length, 1);
   assert.equal(table.entity_ref, document.cw.entities[0].id);
   assert.equal(firstField.entity_ref, table.entity_ref);
-  assert.equal(firstField.property_ref, 'field_0001');
+  assert.equal(firstField.property_ref, 'id');
+  assert.equal(firstField.label, firstField.property_ref);
 
   const added = SemanticCommands.addSchemaField(document, descriptor, table).field;
   assert.equal(added.entity_ref, table.entity_ref);
-  assert.equal(added.property_ref, 'field_0002');
+  assert.equal(added.property_ref, 'field');
+  assert.equal(added.label, added.property_ref);
 
   const rows = SsvgModel.directBoxes(document, table.id, 'row');
   SsvgModel.reorderBox(document, rows[1].id, 0);
@@ -110,10 +116,10 @@ test('Schema fields keep stable canonical Property identity while visual row ids
 
   const fields = SsvgModel.directBoxes(document, table.id, 'row')
     .flatMap(row => SsvgModel.directBoxes(document, row.id, 'field'));
-  assert.deepEqual(new Set(fields.map(field => field.property_ref)), new Set(['field_0001', 'field_0002']));
+  assert.deepEqual(new Set(fields.map(field => field.property_ref)), new Set(['id', 'field']));
   assert.deepEqual(
     new Set(document.cw.entities[0].properties.filter(property => property.property_type_ref === 'data').map(property => property.id)),
-    new Set(['field_0001', 'field_0002']),
+    new Set(['id', 'field']),
   );
 });
 
@@ -165,19 +171,82 @@ test('canonical Link adapter preserves Property to Property endpoints exactly', 
 });
 
 
-test('Schema field rename updates canonical Property and representation together', () => {
+test('Schema field rename migrates canonical Property identity and representation together', () => {
   const { document, projection } = createSchemaDocument();
   const table = SsvgModel.index(document).get(projection.root_ref).record;
   const row = SsvgModel.directBoxes(document, table.id, 'row')[0];
   const field = SsvgModel.directBoxes(document, row.id, 'field')[0];
+  const owner = document.cw.entities.find(entity => entity.id === field.entity_ref);
 
   SemanticCommands.renameSchemaRecord(document, field, 'account_id');
 
-  const property = document.cw.entities
-    .find(entity => entity.id === field.entity_ref)
-    .properties.find(candidate => candidate.id === field.property_ref);
+  const property = owner.properties.find(candidate => candidate.id === 'account_id');
+  assert.equal(field.property_ref, 'account_id');
   assert.equal(field.label, 'account_id');
+  assert.ok(property);
   assert.equal(property.value.value.name, 'account_id');
+  assert.equal(owner.properties.some(candidate => candidate.id === 'id'), false);
+});
+
+test('Schema field rename migrates exact canonical Link endpoint addresses', () => {
+  const left = createSchemaDocument();
+  const frame = SsvgModel.addFrame(left.document, { id: 'rename_frame_right' });
+  const group = SsvgModel.addGroup(left.document, { id: 'rename_group_right', parent_ref: frame.id });
+  const projection = {
+    id: 'rename_schema_2',
+    type: 'schema',
+    frame_ref: frame.id,
+    group_ref: group.id,
+    origin: [400, 0],
+    child_group_positions: {},
+    child_group_settings: {},
+  };
+  left.document.projections.push(projection);
+  projection.root_ref = SchemaProjection.seed(left.document, projection);
+
+  const leftTable = SsvgModel.index(left.document).get(left.projection.root_ref).record;
+  const leftRow = SsvgModel.directBoxes(left.document, leftTable.id, 'row')[0];
+  const source = SsvgModel.directBoxes(left.document, leftRow.id, 'field')[0];
+  const rightTable = SsvgModel.index(left.document).get(projection.root_ref).record;
+  const rightRow = SsvgModel.directBoxes(left.document, rightTable.id, 'row')[0];
+  const target = SsvgModel.directBoxes(left.document, rightRow.id, 'field')[0];
+
+  const link = CanonicalLinkAdapter.create(left.document, {
+    source_record: source,
+    target_record: target,
+    link_type: 'relation',
+  });
+
+  SemanticCommands.renameSchemaRecord(left.document, source, 'account_id');
+
+  const canonical = CanonicalLinkAdapter.canonicalLink(left.document, link.id);
+  assert.deepEqual(canonical.property.value.parent_ref, {
+    entity_ref: source.entity_ref,
+    property_ref: 'account_id',
+  });
+  assert.deepEqual(canonical.property.value.child_ref, {
+    entity_ref: target.entity_ref,
+    property_ref: 'id',
+  });
+  assert.equal(source.property_ref, 'account_id');
+});
+
+test('Schema field rename rejects duplicate Property identity without partial mutation', () => {
+  const { document, projection, descriptor } = createSchemaDocument();
+  const table = SsvgModel.index(document).get(projection.root_ref).record;
+  const added = SemanticCommands.addSchemaField(document, descriptor, table).field;
+  const owner = document.cw.entities.find(entity => entity.id === table.entity_ref);
+
+  assert.throws(
+    () => SemanticCommands.renameSchemaRecord(document, added, 'id'),
+    /Schema Property id already exists/,
+  );
+  assert.equal(added.property_ref, 'field');
+  assert.equal(added.label, 'field');
+  assert.deepEqual(
+    owner.properties.filter(property => property.property_type_ref === 'data').map(property => property.id),
+    ['id', 'field'],
+  );
 });
 
 test('Schema field delete removes canonical Property and exact incident Links then reindexes visual rows', () => {

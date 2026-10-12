@@ -143,7 +143,7 @@ export const SchemaProjection = Object.freeze({
   },
   seed(document, projection) {
     const entity = addSchemaEntity(document, projection, 'Schema');
-    addSchemaFieldProperty(entity, 'field_0001', 'id');
+    addSchemaFieldProperty(entity, 'id', 'id');
 
     const table = SsvgModel.addBox(document, {
       id: `${projection.id}:table`,
@@ -175,7 +175,7 @@ export const SchemaProjection = Object.freeze({
       row_ref: row.id,
       col_ref: column.id,
       entity_ref: entity.id,
-      property_ref: 'field_0001',
+      property_ref: 'id',
       ...this.box_types.field.defaults,
       label: 'id',
     });
