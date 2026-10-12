@@ -949,17 +949,26 @@ export class SsvgEditor {
       if (parent.kind === 'item' && grammar.graph) {
         const visual = this.visualRecord(parent);
         const [dx, dy] = sideOffset(visual, outputAnchor);
-        const child = SemanticCommands.addGraphChild(
-          this.document,
-          grammar,
-          parent,
-          role,
-          outputAnchor,
-          { x: visual.x + dx, y: visual.y + dy },
-        );
+        const definition = grammar.item_types?.[role] ?? null;
+        const child = definition?.behavior === 'source'
+          ? SemanticCommands.addGraphSource(
+              this.document,
+              grammar,
+              this.projectionFor(parent),
+              role,
+              { x: visual.x + dx, y: visual.y + dy },
+            )
+          : SemanticCommands.addGraphChild(
+              this.document,
+              grammar,
+              parent,
+              role,
+              outputAnchor,
+              { x: visual.x + dx, y: visual.y + dy },
+            );
         this.selected = new Set([child.id]);
         this.render();
-        return this.setStatus(`added ${role}`);
+        return this.setStatus(definition?.behavior === 'source' ? `added source ${role}` : `added ${role}`);
       }
 
     };
