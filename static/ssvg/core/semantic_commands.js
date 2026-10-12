@@ -214,6 +214,27 @@ function addGraphLink(document, grammar, source, target, {
   });
 }
 
+function addGraphSource(document, grammar, projection, sourceType, position = {}) {
+  const definition = grammar?.item_types?.[sourceType];
+  if (!definition || definition.behavior !== 'source') {
+    throw new Error(`item type is not a Flowchart source: ${sourceType}`);
+  }
+  if (!projection?.id || projection.type !== grammar.id) {
+    throw new Error('Flowchart source requires its projection');
+  }
+  return SsvgModel.addItem(document, {
+    ...(definition.defaults ?? {}),
+    projection_ref: projection.id,
+    parent_ref: projection.group_ref,
+    item_type: sourceType,
+    label: definition.defaults?.label ?? sourceType,
+    anchors: definition.anchors,
+    output_anchor: 'right',
+    x: Number(position.x ?? projection.origin?.[0] ?? 0),
+    y: Number(position.y ?? projection.origin?.[1] ?? 0),
+  });
+}
+
 function addGraphChild(document, grammar, source, childType, outputAnchor = 'right', position = {}) {
   const definition = grammar?.item_types?.[childType];
   if (!definition) throw new Error(`item type not defined by grammar: ${childType}`);
@@ -867,6 +888,7 @@ export const SemanticCommands = Object.freeze({
   graphCapacityPlan,
   graphRewirePlan,
   canRewireGraphLink,
+  addGraphSource,
   addGraphChild,
   connectGraphNodes,
   rewireGraphLink,
