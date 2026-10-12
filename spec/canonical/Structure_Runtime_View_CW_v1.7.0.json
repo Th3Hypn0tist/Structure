@@ -1,0 +1,276 @@
+{
+  "format": {
+    "contract_format": "CANONICAL_CONTRACT",
+    "format_version": "2.1"
+  },
+  "identity": {
+    "id": "STRUCTURE_RUNTIME_VIEW_CONTRACT",
+    "name": "Structure Runtime View Contract",
+    "type": "runtime_view_contract",
+    "version": "1.7.0"
+  },
+  "specification_ref": "github:Th3Hypn0tist/Structure@35772fa922f810ec35c4ada140f7573705eb9ac2:spec/canonical/Structure_CW_Specification_Set_v1.4.0.json",
+  "status": "locked",
+  "purpose": "Define derived runtime/view state for independent Projection instances and the boundary between presentation geometry, contextual canonical geometry when explicitly defined by an active Comp, and canonical semantic authority.",
+  "scope": {
+    "owns": [
+      "camera",
+      "selection",
+      "hover",
+      "Projection instance state",
+      "per-Projection visibility",
+      "vertical sort",
+      "== participation",
+      "derived merged-node render state",
+      "temporary layout state",
+      "playback and traces",
+      "derived editor graph indexes",
+      "visual anchor attachments",
+      "Comp interpretation capability cache"
+    ],
+    "does_not_own": [
+      "canonical identity",
+      "canonical relation truth",
+      "Ruleset semantics",
+      "Transform Property canonical mutation authority",
+      "source parsing",
+      "Comp domain geometry semantics"
+    ]
+  },
+  "entities": [
+    {
+      "id": "STRUCTURE_RUNTIME_VIEW_SYSTEM",
+      "name": "Runtime View System",
+      "entity_type_ref": "system",
+      "status": "locked",
+      "properties": []
+    },
+    {
+      "id": "STRUCTURE_PROJECTION_INSTANCE_STATE",
+      "name": "Projection Instance State",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_RUNTIME_PROJECTION_INSTANCE",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_RUNTIME_VIEW_SYSTEM",
+            "child_ref": "STRUCTURE_PROJECTION_INSTANCE_STATE",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_RUNTIME_PROJECTION_INSTANCE",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "runtime_view_contract",
+            "value": {
+              "fields": [
+                "root_projection_id",
+                "depth",
+                "vertical_sort",
+                "hidden_link_types",
+                "events_visible",
+                "structure_tree_visible",
+                "collapse_equal",
+                "translation",
+                "rotation_deg",
+                "scale",
+                "interpretation_capability"
+              ],
+              "multiple_instances_same_source_allowed": true,
+              "fields_instance_scoped": true,
+              "detached_instance_copies_parent_state_by_value": true,
+              "selection_is_separate_from_root": true,
+              "interpretation_capability_values": [
+                "specialized",
+                "reference",
+                "unresolved",
+                "conflict"
+              ],
+              "interpretation_capability_is_canonical_mutation": false
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_EQUAL_RENDER_STATE",
+      "name": "Exact Identity Render State",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_RUNTIME_EQUAL",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_RUNTIME_VIEW_SYSTEM",
+            "child_ref": "STRUCTURE_EQUAL_RENDER_STATE",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_RUNTIME_EQUAL",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "runtime_view_contract",
+            "value": {
+              "key": "complete canonical Node identity",
+              "participants": "Projection instances with collapse_equal enabled",
+              "merged_render_id_is_transient": true,
+              "merged_location_is_derived": true,
+              "latent_source_locations_preserved": true,
+              "nonparticipants_remain_separate": true,
+              "canonical_mutation": false
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_TRANSFORM_CONTEXT_STATE",
+      "name": "Transform Context State",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_RUNTIME_TRANSFORM_CONTEXT",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_RUNTIME_VIEW_SYSTEM",
+            "child_ref": "STRUCTURE_TRANSFORM_CONTEXT_STATE",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_RUNTIME_TRANSFORM_CONTEXT",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "runtime_view_contract",
+            "value": {
+              "canonical_property_name": "Transform Property",
+              "entry_name": "LocRotSca",
+              "entry_fields": [
+                "context_ref",
+                "location",
+                "rotation",
+                "scale"
+              ],
+              "runtime_reads_matching_context_entry": true,
+              "missing_entry_may_use_rebuildable_layout_default": true,
+              "derived_equal_midpoint_or_centroid_is_never_a_context_entry": true
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_SELECTION_STATE",
+      "name": "Selection State",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_RUNTIME_SELECTION",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_RUNTIME_VIEW_SYSTEM",
+            "child_ref": "STRUCTURE_SELECTION_STATE",
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_CAMERA_STATE",
+      "name": "Camera State",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_RUNTIME_CAMERA",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_RUNTIME_VIEW_SYSTEM",
+            "child_ref": "STRUCTURE_CAMERA_STATE",
+            "properties": {}
+          }
+        }
+      ]
+    }
+  ],
+  "constraints": {
+    "invariants": [
+      {
+        "id": "RUNTIME_INSTANCE_INDEPENDENCE",
+        "rule": "Projection visibility, vertical sort and == participation are instance-scoped; changing one instance MUST NOT rewrite another instance."
+      },
+      {
+        "id": "RUNTIME_EQUAL_TRANSIENT",
+        "rule": "Merged == render identity and midpoint or centroid are transient derived render state and MUST NOT overwrite Projection-specific LocRotSca state."
+      },
+      {
+        "id": "RUNTIME_EQUAL_PARTICIPATION",
+        "rule": "Only duplicate canonical Nodes from Projection instances participating in == collapse may be combined; a nonparticipating instance retains its own render Node."
+      },
+      {
+        "id": "RUNTIME_TRANSFORM_CONTEXTUAL",
+        "rule": "A canonical Transform Property may contain multiple LocRotSca entries distinguished by context_ref; runtime selection of an entry does not change Node identity or domain semantics."
+      },
+      {
+        "id": "RUNTIME_VIEW_NO_READINESS_EFFECT",
+        "rule": "Runtime/view state and Transform geometry MUST NOT satisfy semantic Required Links or other canonical readiness requirements merely by being present or positioned."
+      },
+      {
+        "id": "RUNTIME_SELECTION_ROOT_SEPARATE",
+        "rule": "Selection and Projection root are distinct state."
+      },
+      {
+        "id": "RUNTIME_DERIVED_GRAPH_REBUILDABLE",
+        "rule": "Editor/runtime graph indexes and visual Link attachment state are derived and rebuildable from canonical CW plus projection state and MUST NOT become semantic authority."
+      },
+      {
+        "id": "RUNTIME_GEOMETRY_BOUNDARY",
+        "rule": "Projection geometry is nonsemantic unless the active Comp explicitly defines equivalent geometry as canonical domain data. A renderer MUST NOT promote presentation geometry into domain semantics by inference."
+      },
+      {
+        "id": "RUNTIME_REFERENCE_CAPABILITY_NONMUTATING",
+        "rule": "Changing interpretation capability between reference and specialized modes MUST NOT itself mutate canonical CW."
+      }
+    ]
+  },
+  "references": [],
+  "gaps": [],
+  "prose": {
+    "summary": "Each Projection instance has independent visibility, vertical-sort and == state. Exact-identity merging exists only in derived render state. Persistent contextual geometry is carried by a generic Transform Property containing LocRotSca list entries, while merged midpoint or centroid positions remain transient.",
+    "notes": "Successor of v1.5.0. Retires workspace-global Link visibility and View/dimensionality as current Projection composition authorities."
+  },
+  "architecture": {
+    "root_ref": "STRUCTURE_RUNTIME_VIEW_SYSTEM"
+  }
+}
