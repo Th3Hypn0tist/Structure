@@ -121,3 +121,14 @@
 .ssvg-link-flowchart:hover .ssvg-flow-arrowhead{
   fill:#9bc7f4;
 }
+
+.ssvg-item.ssvg-flow-active>rect,
+.ssvg-item.ssvg-flow-active>polygon,
+.ssvg-item.ssvg-flow-active>ellipse{
+  stroke:#ffd166;
+  stroke-width:3;
+}
+.ssvg-link-group.ssvg-flow-active>.ssvg-link{
+  stroke:#ffd166;
+  stroke-width:2.6;
+}
