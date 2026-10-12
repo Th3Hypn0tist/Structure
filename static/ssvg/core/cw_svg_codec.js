@@ -76,7 +76,7 @@ function projectionLinkState(document, projection) {
     if (link.projection_ref !== projection.id) continue;
     const canonical = CanonicalLinkAdapter.canonicalLink(document, link.id);
     if (!canonical) continue;
-    const key = JSON.stringify([canonical.owner.id, canonical.property.id]);
+    const key = JSON.stringify([canonical.owner.id, canonical.property.id, projection.id]);
     states[key] = clone(document.link_projection_state?.[key] ?? {
       runtime_id: link.id,
       projection_ref: link.projection_ref,
