@@ -403,6 +403,12 @@ function remapReferences(document, refMap) {
     link.source_ref = mapValue(link.source_ref);
     link.target_ref = mapValue(link.target_ref);
   }
+  // Link attachment state is projection state keyed by canonical Property
+  // address. Structural record reindexing must remap only its record refs.
+  for (const state of Object.values(document.link_projection_state ?? {})) {
+    if (state.source_record_ref) state.source_record_ref = mapValue(state.source_record_ref);
+    if (state.target_record_ref) state.target_record_ref = mapValue(state.target_record_ref);
+  }
   for (const projection of document.projections) {
     if (projection.frame_ref) projection.frame_ref = mapValue(projection.frame_ref);
     if (projection.group_ref) projection.group_ref = mapValue(projection.group_ref);
