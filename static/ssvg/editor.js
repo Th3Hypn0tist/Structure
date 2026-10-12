@@ -949,26 +949,17 @@ export class SsvgEditor {
       if (parent.kind === 'item' && grammar.graph) {
         const visual = this.visualRecord(parent);
         const [dx, dy] = sideOffset(visual, outputAnchor);
-        const definition = grammar.item_types?.[role] ?? null;
-        const child = definition?.behavior === 'source'
-          ? SemanticCommands.addGraphSource(
-              this.document,
-              grammar,
-              this.projectionFor(parent),
-              role,
-              { x: visual.x + dx, y: visual.y + dy },
-            )
-          : SemanticCommands.addGraphChild(
-              this.document,
-              grammar,
-              parent,
-              role,
-              outputAnchor,
-              { x: visual.x + dx, y: visual.y + dy },
-            );
+        const child = SemanticCommands.addGraphChild(
+          this.document,
+          grammar,
+          parent,
+          role,
+          outputAnchor,
+          { x: visual.x + dx, y: visual.y + dy },
+        );
         this.selected = new Set([child.id]);
         this.render();
-        return this.setStatus(definition?.behavior === 'source' ? `added source ${role}` : `added ${role}`);
+        return this.setStatus(`added ${role}`);
       }
 
     };
@@ -1807,23 +1798,14 @@ export class SsvgEditor {
     const grammar = this.grammarFor(source);
     if (!grammar?.graph) return null;
 
-    const definition = grammar.item_types?.[childType] ?? null;
-    const child = definition?.behavior === 'source'
-      ? SemanticCommands.addGraphSource(
-          this.document,
-          grammar,
-          this.projectionFor(source),
-          childType,
-          { x, y },
-        )
-      : SemanticCommands.addGraphChild(
-          this.document,
-          grammar,
-          source,
-          childType,
-          outputAnchor,
-          { x, y },
-        );
+    const child = SemanticCommands.addGraphChild(
+      this.document,
+      grammar,
+      source,
+      childType,
+      outputAnchor,
+      { x, y },
+    );
     this.selected = new Set([child.id]);
     return child;
   }
