@@ -1,0 +1,280 @@
+{
+  "format": {
+    "contract_format": "CANONICAL_CONTRACT",
+    "format_version": "2.1"
+  },
+  "identity": {
+    "id": "STRUCTURE_STATE_CONTRACT",
+    "name": "Structure State Contract",
+    "type": "state_contract",
+    "version": "1.0.0"
+  },
+  "specification_ref": "github:Th3Hypn0tist/Structure@35772fa922f810ec35c4ada140f7573705eb9ac2:spec/canonical/Structure_CW_Specification_Set_v1.4.0.json",
+  "status": "locked",
+  "purpose": "Define Structure state as mutable runtime/simulation values attached to ordinary canonical Schema Properties, plus StateBind as a distinct semantic Link class for addressing those VALUE slots without turning runtime values into canonical CW truth.",
+  "scope": {
+    "owns": [
+      "Schema-backed state-variable definition contract",
+      "runtime/simulation VALUE slot identity",
+      "StateBind semantic relation class",
+      "logical variable naming from Schema Property identity",
+      "Relation versus StateBind semantic boundary"
+    ],
+    "does_not_own": [
+      "canonical Entity semantics",
+      "canonical Property semantics",
+      "canonical Link core semantics",
+      "production runtime execution",
+      "target runtime storage implementation",
+      "backend-specific variable syntax",
+      "projection geometry"
+    ]
+  },
+  "entities": [
+    {
+      "id": "STRUCTURE_STATE_SYSTEM",
+      "name": "State System",
+      "entity_type_ref": "system",
+      "status": "locked",
+      "properties": []
+    },
+    {
+      "id": "STRUCTURE_STATE_VARIABLE_DEFINITION",
+      "name": "State Variable Definition",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_STATE_VARIABLE_DEFINITION",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_STATE_SYSTEM",
+            "child_ref": "STRUCTURE_STATE_VARIABLE_DEFINITION",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_STATE_VARIABLE_DEFINITION",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "state_contract",
+            "value": {
+              "canonical_definition": "ordinary Schema Entity Property",
+              "schema_entity_role": "Schema Entity groups variable definitions",
+              "row_name_is_property_id": true,
+              "logical_variable_name": "Property.id",
+              "type_source": "canonical Schema Property semantics/metadata",
+              "canonical_address": "{entity_ref, property_ref}",
+              "example": {
+                "entity_ref": "MachineState",
+                "property_ref": "temperature",
+                "logical_name": "temperature"
+              },
+              "opaque_generated_property_ids_for_authored_schema_rows": false
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_RUNTIME_STATE_VALUE",
+      "name": "Runtime State VALUE",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_RUNTIME_STATE_VALUE",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_STATE_SYSTEM",
+            "child_ref": "STRUCTURE_RUNTIME_STATE_VALUE",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_RUNTIME_STATE_VALUE",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "state_contract",
+            "value": {
+              "canonical": false,
+              "key": "exact Schema Property address {entity_ref, property_ref}",
+              "logical_variable_name": "property_ref",
+              "mutable": true,
+              "structure_owner": "simulation/runtime-view state",
+              "structure_use": "simulation",
+              "production_owner": "selected target runtime after export/materialization",
+              "canonical_property_value_is_runtime_state": false,
+              "may_persist_with_workspace_for_reproducibility": true,
+              "example": {
+                "address": {
+                  "entity_ref": "MachineState",
+                  "property_ref": "temperature"
+                },
+                "value": 21.5
+              }
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_STATE_BIND",
+      "name": "StateBind",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_STATE_BIND",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_STATE_SYSTEM",
+            "child_ref": "STRUCTURE_STATE_BIND",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_STATE_BIND",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "state_contract",
+            "value": {
+              "semantic_class": "StateBind",
+              "canonical_carrier": "Link Property",
+              "link_type_ref": "state_bind",
+              "target_endpoint": "exact Schema Property address",
+              "target_semantics": "runtime VALUE slot attached to that Schema Property",
+              "runtime_value_is_canonical_endpoint": false,
+              "relation_equivalent": false,
+              "geometry_selects_semantics": false,
+              "source_endpoint": "exact canonical Entity or Property endpoint allowed by the active StateBind profile/Ruleset",
+              "target_runtime_key": "{entity_ref, property_ref}",
+              "canonical_value_mutation_on_bind": false
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_SCHEMA_TARGET_CLASSIFICATION",
+      "name": "Schema Target Classification",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_SCHEMA_TARGET_CLASSIFICATION",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_STATE_SYSTEM",
+            "child_ref": "STRUCTURE_SCHEMA_TARGET_CLASSIFICATION",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_SCHEMA_TARGET_CLASSIFICATION",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "state_contract",
+            "value": {
+              "row_identity_surface": {
+                "target_kind": "schema_property",
+                "default_semantic_class": "relation",
+                "endpoint": "exact Schema Property"
+              },
+              "value_surface": {
+                "target_kind": "state_value",
+                "semantic_class": "state_bind",
+                "endpoint_identity": "same exact Schema Property",
+                "mutable_value_location": "runtime/simulation state store"
+              },
+              "semantic_target_kind_must_be_explicit": true,
+              "pixel_position_alone_must_not_define_target_kind": true
+            },
+            "properties": {}
+          }
+        }
+      ]
+    }
+  ],
+  "constraints": {
+    "invariants": [
+      {
+        "id": "STATE_SCHEMA_PROPERTY_DEFINES_VARIABLE",
+        "rule": "A state variable definition is an ordinary canonical Schema Property. The Schema Entity groups the definitions; no separate canonical StateVar Entity or duplicate Flow-node variable Property is required."
+      },
+      {
+        "id": "STATE_ROW_NAME_IS_PROPERTY_ID",
+        "rule": "For an authored Schema row used as a variable, the row name MUST be the canonical Property.id and therefore the logical variable name. Structure MUST NOT substitute an opaque generated id such as field_0002 for that authored row identity."
+      },
+      {
+        "id": "STATE_VALUE_NONCANONICAL",
+        "rule": "VALUE is mutable runtime state for Structure simulation and later target-runtime execution. VALUE MUST NOT be stored as canonical runtime truth in the Schema Property.value payload."
+      },
+      {
+        "id": "STATE_VALUE_KEY_EXACT_PROPERTY",
+        "rule": "A runtime VALUE slot is keyed by the exact owner-scoped Schema Property address {entity_ref, property_ref}. property_ref is also the logical variable name."
+      },
+      {
+        "id": "STATE_BIND_DISTINCT_CLASS",
+        "rule": "StateBind is a distinct semantic Link class with link_type_ref state_bind. It is not interchangeable with relation, flow or geometry-derived binding."
+      },
+      {
+        "id": "STATE_BIND_TARGETS_VALUE_SLOT",
+        "rule": "A StateBind targets the runtime VALUE slot identified by an exact Schema Property endpoint. The canonical Link endpoint remains the Schema Property; the mutable VALUE itself is not promoted to a canonical endpoint."
+      },
+      {
+        "id": "STATE_RELATION_TARGET_DISTINCT",
+        "rule": "Binding directly to the Schema row/property identity authors a normal relation to that Property. Binding to the row's explicit VALUE target authors StateBind. These operations MUST remain semantically distinct."
+      },
+      {
+        "id": "STATE_TARGET_KIND_EXPLICIT",
+        "rule": "The editor/projection MUST expose row/property and VALUE as explicit target classes. Semantic selection MUST NOT be inferred solely from pointer coordinates, proximity or rendered geometry."
+      },
+      {
+        "id": "STATE_RENAME_IS_IDENTITY_MIGRATION",
+        "rule": "Renaming an authored Schema variable row changes its canonical Property.id/logical variable name. Structure MUST update exact canonical references and associated runtime-state keys atomically or reject the rename; stale references MUST NOT be repaired heuristically."
+      },
+      {
+        "id": "STATE_STRUCTURE_SIMULATION_TARGET_RUNTIME_EXECUTION",
+        "rule": "Structure owns simulation of VALUE state. After export/materialization, the selected backend/runtime owns production mutable state and execution; Structure remains backend-agnostic."
+      }
+    ]
+  },
+  "references": [
+    "STRUCTURE_2D_EDITOR_CONTRACT@1.5.0",
+    "STRUCTURE_INTERACTION_CONTRACT@1.14.0",
+    "STRUCTURE_RUNTIME_VIEW_CONTRACT@1.11.0",
+    "STRUCTURE_EXPORT_CONTRACT@1.1.0"
+  ],
+  "gaps": [],
+  "prose": {
+    "summary": "Schema rows are ordinary canonical Properties whose Property.id is the logical variable name. Their VALUE cells address noncanonical mutable state. Direct row binding means Relation; VALUE binding means StateBind.",
+    "notes": "Initial State contract. It separates variable definition, mutable runtime VALUE and StateBind without introducing a second canonical truth."
+  },
+  "architecture": {
+    "root_ref": "STRUCTURE_STATE_SYSTEM"
+  }
+}
