@@ -679,3 +679,41 @@ test('Flowchart Start advances while End forbids outgoing flow', () => {
     'left',
   ));
 });
+
+
+test('Flowchart state source creation does not auto-author StateBind', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const before = document.links.length;
+  const button = SemanticCommands.addGraphChild(
+    document,
+    FlowchartProjection,
+    root,
+    'button',
+    'right',
+    { x: 220, y: 0 },
+  );
+
+  assert.equal(button.item_type, 'button');
+  assert.equal(SemanticCommands.isStateNode(FlowchartProjection, button), true);
+  assert.equal(document.links.length, before);
+});
+
+test('StateBind rejects Flow node targets', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const button = SemanticCommands.addGraphSource(
+    document,
+    FlowchartProjection,
+    projection,
+    'button',
+    { x: 220, y: 0 },
+  );
+
+  assert.equal(
+    SemanticCommands.canConnectStateNode(document, FlowchartProjection, button, root),
+    false,
+  );
+  assert.equal(
+    SemanticCommands.connectStateNode(document, FlowchartProjection, button, root),
+    null,
+  );
+});

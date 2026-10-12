@@ -19,7 +19,7 @@ function graphLinkType(grammar) {
 }
 
 function stateLinkType(grammar) {
-  return grammar?.graph?.state_link_type ?? 'state';
+  return grammar?.graph?.state_link_type ?? 'state_bind';
 }
 
 function graphNodeClass(grammar, record) {
@@ -230,17 +230,24 @@ function addGraphLink(document, grammar, source, target, {
 
 function canConnectStateNode(document, grammar, source, target, { excludeLinkRef = null } = {}) {
   if (!source || !target || source.id === target.id) return false;
-  if (source.projection_ref !== target.projection_ref) return false;
-  if (!isStateNode(grammar, source) || isStateNode(grammar, target)) return false;
+  if (!isStateNode(grammar, source)) return false;
+  if (
+    target.kind !== 'box'
+    || target.role !== 'field'
+    || !target.entity_ref
+    || !target.property_ref
+    || target.data?.semantic_targets?.value?.target_kind !== 'state_value'
+  ) {
+    return false;
+  }
+  if (!schemaProperty(document, target.entity_ref, target.property_ref)) return false;
 
   const linkType = stateLinkType(grammar);
-  return !exactGraphLink(
-    document,
-    source.projection_ref,
-    source.id,
-    target.id,
-    linkType,
-    excludeLinkRef,
+  return !document.links.some(link =>
+    link.id !== excludeLinkRef
+    && link.source_ref === source.id
+    && link.target_ref === target.id
+    && link.link_type === linkType
   );
 }
 
@@ -255,7 +262,7 @@ function connectStateNode(
   if (!canConnectStateNode(document, grammar, source, target)) return null;
   const resolvedTargetAnchor = targetAnchor ?? oppositeSide(sourceAnchor);
   return CanonicalLinkAdapter.create(document, {
-    projection_ref: source.projection_ref,
+    projection_ref: source.projection_ref === target.projection_ref ? source.projection_ref : null,
     source_record: source,
     target_record: target,
     link_type: stateLinkType(grammar),
@@ -293,26 +300,9 @@ function addGraphChild(document, grammar, source, childType, outputAnchor = 'rig
   if (!projection) throw new Error(`projection not found for graph source: ${source.id}`);
 
   if (definition.node_class === 'state') {
-    const stateNode = addGraphSource(document, grammar, projection, childType, position);
-    const canonicalBefore = structuredClone(document.cw);
-    const projectionStateBefore = structuredClone(document.link_projection_state ?? {});
-    try {
-      const link = connectStateNode(
-        document,
-        grammar,
-        stateNode,
-        source,
-        oppositeSide(outputAnchor) ?? 'left',
-        outputAnchor,
-      );
-      if (!link) throw new Error('state node creation requires a state Link into the flow node');
-      return stateNode;
-    } catch (error) {
-      SsvgModel.remove(document, stateNode.id);
-      document.cw = canonicalBefore;
-      document.link_projection_state = projectionStateBefore;
-      throw error;
-    }
+    // Progressive authoring: source creation does not imply or require a
+    // StateBind. Binding happens later against an explicit Schema VALUE target.
+    return addGraphSource(document, grammar, projection, childType, position);
   }
 
   // FloatingGraph semantic topology is always an explicit LINK. parent_ref is

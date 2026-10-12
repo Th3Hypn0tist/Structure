@@ -30,7 +30,7 @@ const flowRules = Object.fromEntries(
   anchors.map(side => [side, {
     link: true,
     link_type: 'flow',
-    accept_link_types: ['flow', 'state'],
+    accept_link_types: ['flow'],
     drag_empty_create: [...NODE_TYPES],
     drag_empty_title: 'Flowchart node',
     targeting: { minRadius: 3, maxRadius: 7, competitionScale: 0.25 },
@@ -40,10 +40,9 @@ const flowRules = Object.fromEntries(
 const stateRules = Object.fromEntries(
   anchors.map(side => [side, {
     link: true,
-    link_type: 'state',
-    accept_link_types: [],
-    drag_empty_create: [...FLOW_NODE_TYPES],
-    drag_empty_title: 'State target',
+    link_type: 'state_bind',
+    accept_link_types: ['state_bind'],
+    target_kind: 'state_value',
     targeting: { minRadius: 3, maxRadius: 7, competitionScale: 0.25 },
   }]),
 );
@@ -58,7 +57,6 @@ const manyMany = Object.freeze({
 function profile(behavior, flow = manyMany, defaults = {}, extra = {}) {
   return {
     node_class: 'flow',
-    state_inputs: 'many',
     anchors,
     anchor_rules: flowRules,
     allowed_children: [...NODE_TYPES],
@@ -75,11 +73,12 @@ function stateProfile(mode, defaults = {}, extra = {}) {
     node_class: 'state',
     anchors,
     anchor_rules: stateRules,
-    allowed_children: [...FLOW_NODE_TYPES],
+    allowed_children: [],
     behavior: 'state_source',
     state: {
       direction: 'out',
-      link_type: 'state',
+      link_type: 'state_bind',
+      target_kind: 'state_value',
       mode,
     },
     defaults,
@@ -107,18 +106,19 @@ export const FlowchartProjection = Object.freeze({
   auto_align: { default: true },
   graph: {
     topology_link_type: 'flow',
-    state_link_type: 'state',
+    state_link_type: 'state_bind',
     state_model: {
       source_class: 'state',
-      target_class: 'flow',
-      target_policy: 'any_flow_node',
-      cardinality: 'independent_from_flow',
+      target_class: 'schema_property',
+      target_kind: 'state_value',
+      target_policy: 'exact_schema_property_value',
+      cardinality: 'explicit_bindings',
     },
     create_types: [...NODE_TYPES],
     create_policy: 'choose',
     token_model: {
-      field: 'state',
-      rule: 'Every flow node accepts state input independently of flow cardinality. State nodes inject state through state Links; flow traversal then carries that state through flow Links.',
+      field: null,
+      rule: 'Flow carries control only. Mutable state belongs to exact Schema Property VALUE slots addressed through state_bind.',
     },
   },
   item_types: {
@@ -225,8 +225,8 @@ export const FlowchartProjection = Object.freeze({
       editor_fields: [{ id: 'subprocess.target_ref', label: 'Target ref', type: 'text' }],
     }),
 
-    // Structure state nodes. They are not flow nodes: flow cardinality does not
-    // apply to them. A state Link points from the state node into a flow node.
+    // Structure state sources are not flow nodes. Creation and StateBind are
+    // separate operations; StateBind targets an exact Schema Property VALUE.
     button: stateProfile('button', {
       label: 'Button',
       data: {
