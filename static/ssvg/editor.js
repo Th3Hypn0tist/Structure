@@ -500,7 +500,40 @@ export class SsvgEditor {
     }
 
     this.geometry = geometry;
+    this.syncFloatingGraphAnchors();
     return geometry;
+  }
+
+  syncFloatingGraphAnchors() {
+    // FloatType visual attachment is geometry-adaptive. The canonical Link does
+    // not change; only projection attachment state follows the current positions.
+    for (const projection of this.document.projections) {
+      const grammar = ProjectionRegistry.get(projection.type);
+      if (!grammar?.graph) continue;
+      const linkType = SemanticCommands.graphLinkType(grammar);
+
+      for (const link of this.document.links.filter(candidate =>
+        candidate.projection_ref === projection.id
+        && candidate.link_type === linkType
+      )) {
+        const source = this.index().get(link.source_ref)?.record ?? null;
+        const target = this.index().get(link.target_ref)?.record ?? null;
+        if (!source || !target) continue;
+        const pair = SsvgAnchors.closestAnchorPair(this.visualRecord(source), this.visualRecord(target));
+        if (link.source_anchor === pair.sourceSide && link.target_anchor === pair.targetSide) continue;
+
+        if (link.canonical_owner_ref && link.canonical_property_ref) {
+          CanonicalLinkAdapter.updateProjectionState(this.document, link.id, {
+            source_anchor: pair.sourceSide,
+            target_anchor: pair.targetSide,
+          });
+        } else {
+          // Legacy package compatibility: projection-only state until adopted.
+          link.source_anchor = pair.sourceSide;
+          link.target_anchor = pair.targetSide;
+        }
+      }
+    }
   }
 
   projectionBounds(projectionId) {
@@ -1372,12 +1405,17 @@ export class SsvgEditor {
           x: memberRects.reduce((sum, rect) => sum + rect.x, 0) / memberRects.length,
           y: memberRects.reduce((sum, rect) => sum + rect.y, 0) / memberRects.length,
         };
+        const handleBaseX = parentRect.x + (center.x - parentRect.x) * 0.48;
+        const handleBaseY = parentRect.y + (center.y - parentRect.y) * 0.48;
+        // Keep the group handle close to its anchor_out route but not directly
+        // on the Link hit path. This keeps both Link selection and group drag usable.
+        const perpendicularOffset = 16;
         groups.push({
           parent_ref: parentRef,
           side,
           child_refs: members.map(child => child.id),
-          handle_x: parentRect.x + (center.x - parentRect.x) * 0.48,
-          handle_y: parentRect.y + (center.y - parentRect.y) * 0.48,
+          handle_x: handleBaseX + (side === 'top' || side === 'bottom' ? perpendicularOffset : 0),
+          handle_y: handleBaseY + (side === 'left' || side === 'right' ? -perpendicularOffset : 0),
         });
       }
     }
@@ -1474,13 +1512,19 @@ export class SsvgEditor {
           class: 'ssvg-child-group-handle-hit',
           cx: 0,
           cy: 0,
-          r: 12,
+          r: 14,
+        }),
+        svg('circle', {
+          class: 'ssvg-child-group-handle-ring',
+          cx: 0,
+          cy: 0,
+          r: 7,
         }),
         svg('circle', {
           class: 'ssvg-child-group-handle-dot',
           cx: 0,
           cy: 0,
-          r: 4,
+          r: 2.5,
         }),
       );
       handle.addEventListener('pointerdown', event =>
@@ -1669,9 +1713,28 @@ export class SsvgEditor {
     };
   }
 
-  linkPath(source, target) {
+  linkPath(source, target, sourceSide = null, targetSide = null) {
     const [sx, sy] = source;
     const [tx, ty] = target;
+    const distance = Math.max(40, Math.hypot(tx - sx, ty - sy) * 0.35);
+    const direction = side => {
+      if (side === 'left') return [-1, 0];
+      if (side === 'right') return [1, 0];
+      if (side === 'top') return [0, -1];
+      if (side === 'bottom') return [0, 1];
+      return null;
+    };
+    const sourceDirection = direction(sourceSide);
+    const targetDirection = direction(targetSide);
+
+    if (sourceDirection && targetDirection) {
+      const c1x = sx + sourceDirection[0] * distance;
+      const c1y = sy + sourceDirection[1] * distance;
+      const c2x = tx + targetDirection[0] * distance;
+      const c2y = ty + targetDirection[1] * distance;
+      return `M ${sx} ${sy} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${tx} ${ty}`;
+    }
+
     const bend = Math.max(40, Math.abs(tx - sx) * 0.45);
     const sign = Math.sign(tx - sx || 1);
     return `M ${sx} ${sy} C ${sx + sign * bend} ${sy}, ${tx - sign * bend} ${ty}, ${tx} ${ty}`;
@@ -1686,6 +1749,8 @@ export class SsvgEditor {
     const targetVisual = this.visualRecord(target);
     const pair = link.source_anchor && link.target_anchor
       ? {
+          sourceSide: link.source_anchor,
+          targetSide: link.target_anchor,
           source: SsvgAnchors.anchorPoint(sourceVisual, link.source_anchor),
           target: SsvgAnchors.anchorPoint(targetVisual, link.target_anchor),
         }
@@ -1699,7 +1764,7 @@ export class SsvgEditor {
     group.append(
       svg('path', {
         class: 'ssvg-link',
-        d: this.linkPath(pair.source, pair.target),
+        d: this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide),
         'data-source-anchor': link.source_anchor ?? '',
         'data-target-anchor': link.target_anchor ?? '',
       }),
@@ -1707,7 +1772,7 @@ export class SsvgEditor {
 
     const hit = svg('path', {
       class: 'ssvg-link-hit',
-      d: this.linkPath(pair.source, pair.target),
+      d: this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide),
       'data-link-ref': link.id,
     });
     hit.addEventListener('click', event => {
@@ -2117,7 +2182,15 @@ export class SsvgEditor {
     const target = this.anchorDrag.target
       ? [this.anchorDrag.target.world_x, this.anchorDrag.target.world_y]
       : [this.anchorDrag.pointer.x, this.anchorDrag.pointer.y];
-    return svg('path', { class: 'ssvg-link ssvg-link-preview', d: this.linkPath(source, target) });
+    return svg('path', {
+      class: 'ssvg-link ssvg-link-preview',
+      d: this.linkPath(
+        source,
+        target,
+        this.anchorDrag.source_side,
+        this.anchorDrag.target?.side ?? null,
+      ),
+    });
   }
 
   renderLinkEndpointPreview(recordMap) {
@@ -2145,9 +2218,15 @@ export class SsvgEditor {
 
     const source = drag.endpoint === 'source' ? pointer : pair.source;
     const target = drag.endpoint === 'target' ? pointer : pair.target;
+    const sourceSide = drag.endpoint === 'source'
+      ? drag.target?.side ?? null
+      : pair.sourceSide;
+    const targetSide = drag.endpoint === 'target'
+      ? drag.target?.side ?? null
+      : pair.targetSide;
     return svg('path', {
       class: 'ssvg-link ssvg-link-preview ssvg-link-rewire-preview',
-      d: this.linkPath(source, target),
+      d: this.linkPath(source, target, sourceSide, targetSide),
     });
   }
 
