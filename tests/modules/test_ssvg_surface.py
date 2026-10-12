@@ -312,6 +312,17 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("nextLineNumber", commands)
         self.assertIn("add: ['event', 'milestone']", timeline)
 
+    def test_flowchart_uses_reference_style_orthogonal_arrowed_links(self):
+        editor = source("ssvg/editor.js")
+        css = source("ssvg/editor.css")
+        self.assertIn("orthogonalLinkPath", editor)
+        self.assertIn("marker-end", editor)
+        self.assertIn("ssvg-flow-arrow", editor)
+        self.assertIn("ssvg-link-flowchart", editor)
+        self.assertIn('.ssvg-item[data-projection-type="flowchart"]', css)
+        self.assertIn(".ssvg-link-flowchart>.ssvg-link", css)
+        self.assertIn(".ssvg-flow-arrowhead", css)
+
     def test_selected_flowchart_nodes_keep_their_semantic_shape(self):
         editor = source("ssvg/editor.js")
         self.assertIn("group.append(itemShape('ssvg-selection-outline'))", editor)
