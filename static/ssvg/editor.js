@@ -1197,7 +1197,7 @@ export class SsvgEditor {
     return this.openContextMenu({
       id: 'node-data',
       kind: 'form',
-      title: `${record.item_type} node`,
+      title: `Node data · ${record.item_type}`,
       data: {
         record_ref: record.id,
         projection_ref: record.projection_ref,
