@@ -251,6 +251,16 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("chooseCrossParentLinkType", editor)
         self.assertIn("createCrossParentLink", editor)
 
+    def test_cross_projection_links_have_explicit_render_identity(self):
+        editor = source("ssvg/editor.js")
+        css = source("ssvg/editor.css")
+        self.assertIn("source.projection_ref !== target.projection_ref", editor)
+        self.assertIn("ssvg-link-cross-projection", editor)
+        self.assertIn("'data-source-projection-ref'", editor)
+        self.assertIn("'data-target-projection-ref'", editor)
+        self.assertIn("SsvgModel.linkType(link.link_type)", editor)
+        self.assertIn(".ssvg-link-cross-projection>.ssvg-link", css)
+
     def test_flowchart_keeps_explicit_semantic_links(self):
         flowchart = source("ssvg/projections/flowchart.js")
         editor = source("ssvg/editor.js")
