@@ -124,6 +124,7 @@ export function encodeParent(document, projection) {
       frame_ref: projection.frame_ref ?? null,
       group_ref: projection.group_ref ?? null,
       child_group_positions: clone(projection.child_group_positions ?? {}),
+      child_group_settings: clone(projection.child_group_settings ?? {}),
       auto_align_enabled: projection.auto_align_enabled !== false,
       // World placement belongs to All/Frame view state and is intentionally absent.
       link_projection_state: projectionLinkState(document, projection),
@@ -156,6 +157,7 @@ function decodeV03(payload) {
     root_ref: payload.projection_state?.root_ref ?? null,
     origin: [0, 0],
     child_group_positions: clone(payload.projection_state?.child_group_positions ?? {}),
+    child_group_settings: clone(payload.projection_state?.child_group_settings ?? {}),
     auto_align_enabled: payload.projection_state?.auto_align_enabled !== false,
   });
 
@@ -250,6 +252,7 @@ function decodeV02(payload) {
     root_ref: payload.projection_state?.root_ref ?? null,
     origin: [0, 0],
     child_group_positions: clone(payload.projection_state?.child_group_positions ?? {}),
+    child_group_settings: clone(payload.projection_state?.child_group_settings ?? {}),
     auto_align_enabled: true,
   });
 
