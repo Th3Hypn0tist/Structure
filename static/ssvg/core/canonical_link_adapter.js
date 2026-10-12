@@ -4,10 +4,9 @@
 // index plus projection attachment state. The adapter deliberately keeps the
 // current editor mechanics stable while moving Link authority underneath them.
 //
-// Endpoint records acquire an explicit entity_ref when first used semantically.
-// During the migration to full CW-backed projections, editor-created endpoints
-// use unlocked generic CW Entity stubs. Imported CW projections may provide
-// their real entity_ref up front.
+// Canonical Property identity is owner-local: { entity_ref, property_ref }.
+// One canonical Link Property may have any number of projection representations.
+// Projection state is therefore keyed by canonical Property address + projection.
 
 import { SsvgModel } from './model.js';
 
@@ -60,8 +59,26 @@ function propertyAddress(ownerRef, propertyRef) {
   return { entity_ref: ownerRef, property_ref: propertyRef };
 }
 
-function stateKey(ownerRef, propertyRef) {
+function addressKey(ownerRef, propertyRef) {
   return JSON.stringify([ownerRef, propertyRef]);
+}
+
+function stateKey(ownerRef, propertyRef, projectionRef = null) {
+  return JSON.stringify([ownerRef, propertyRef, projectionRef ?? null]);
+}
+
+function parseStateKey(key) {
+  try {
+    const parsed = JSON.parse(key);
+    if (!Array.isArray(parsed) || parsed.length < 2) return null;
+    return {
+      owner_ref: parsed[0],
+      property_ref: parsed[1],
+      projection_ref: parsed.length >= 3 ? parsed[2] : null,
+    };
+  } catch {
+    return null;
+  }
 }
 
 function linkAddress(link) {
@@ -74,32 +91,54 @@ function propertyAt(document, ownerRef, propertyRef) {
   return property ? { owner, property } : null;
 }
 
-function nextLinkId(document) {
-  const used = new Set(document.links.map(link => link.id));
-  for (const entity of ensureWorkingSet(document).entities) {
-    for (const property of entity.properties ?? []) {
-      if (property.property_type_ref === 'link') used.add(property.id);
-    }
-  }
+function nextLinkId(document, ownerRef = null) {
+  const owner = ownerRef ? canonicalEntity(document, ownerRef) : null;
+  const used = new Set(
+    owner
+      ? (owner.properties ?? []).map(property => property.id)
+      : (document.cw?.entities ?? []).flatMap(entity => (entity.properties ?? []).map(property => property.id)),
+  );
   let sequence = 1;
   while (used.has(`link_${String(sequence).padStart(4, '0')}`)) sequence += 1;
   return `link_${String(sequence).padStart(4, '0')}`;
 }
 
-function projectionState(document, ownerRef, propertyRef, create = false) {
+function runtimeId(ownerRef, propertyRef, projectionRef = null) {
+  const projection = projectionRef == null ? 'global' : projectionRef;
+  return `cwlink:${encodeURIComponent(ownerRef)}:${encodeURIComponent(propertyRef)}:${encodeURIComponent(projection)}`;
+}
+
+function projectionState(document, ownerRef, propertyRef, projectionRef = null, create = false) {
   ensureWorkingSet(document);
-  const key = stateKey(ownerRef, propertyRef);
+  const key = stateKey(ownerRef, propertyRef, projectionRef);
   if (!document.link_projection_state[key] && create) {
     document.link_projection_state[key] = {};
   }
   return document.link_projection_state[key] ?? null;
 }
 
-function writeProjectionState(document, ownerRef, propertyRef, patch = {}) {
-  const state = projectionState(document, ownerRef, propertyRef, true);
+function projectionStatesForAddress(document, ownerRef, propertyRef) {
+  ensureWorkingSet(document);
+  const result = [];
+  for (const [key, state] of Object.entries(document.link_projection_state)) {
+    const parsed = parseStateKey(key);
+    if (!parsed) continue;
+    if (parsed.owner_ref !== ownerRef || parsed.property_ref !== propertyRef) continue;
+    result.push({
+      key,
+      projection_ref: parsed.projection_ref,
+      state,
+    });
+  }
+  return result;
+}
+
+function writeProjectionState(document, ownerRef, propertyRef, projectionRef, patch = {}) {
+  const state = projectionState(document, ownerRef, propertyRef, projectionRef, true);
   for (const [key, value] of Object.entries(patch)) {
     if (value !== undefined) state[key] = clone(value);
   }
+  state.projection_ref = projectionRef ?? null;
   return state;
 }
 
@@ -120,41 +159,37 @@ function runtimeRecordForEntity(document, entityRef, preferredRecordRef = null, 
   return records.length === 1 ? records[0] : null;
 }
 
-function materializeLink(document, ownerRef, property, preferred = {}) {
+function materializeLink(document, ownerRef, property, state = null, preferred = {}) {
   const value = property?.value ?? {};
-  const state = projectionState(document, ownerRef, property.id, false) ?? {};
-  const projectionRef = state.projection_ref ?? preferred.projection_ref;
+  const projectionRef = state?.projection_ref ?? preferred.projection_ref ?? null;
+
   const source = runtimeRecordForEntity(
     document,
     value.parent_ref,
-    state.source_record_ref ?? preferred.source_ref,
+    state?.source_record_ref ?? preferred.source_ref,
     projectionRef,
   );
   const target = runtimeRecordForEntity(
     document,
     value.child_ref,
-    state.target_record_ref ?? preferred.target_ref,
+    state?.target_record_ref ?? preferred.target_ref,
     projectionRef,
   );
   if (!source || !target) return null;
 
-  const id = state.runtime_id
-    ?? preferred.id
-    ?? `cwlink:${encodeURIComponent(ownerRef)}:${encodeURIComponent(property.id)}`;
-
   return {
-    id,
+    id: state?.runtime_id
+      ?? preferred.id
+      ?? runtimeId(ownerRef, property.id, projectionRef),
     kind: 'link',
-    projection_ref: state.projection_ref
-      ?? preferred.projection_ref
-      ?? (source.projection_ref === target.projection_ref ? source.projection_ref : null),
+    projection_ref: projectionRef,
     source_ref: source.id,
     target_ref: target.id,
     link_type: value.link_type_ref ?? 'relation',
     label: value.properties?.label ?? preferred.label ?? '',
-    source_anchor: state.source_anchor ?? preferred.source_anchor ?? null,
-    target_anchor: state.target_anchor ?? preferred.target_anchor ?? null,
-    order: Number(state.order ?? preferred.order ?? 0),
+    source_anchor: state?.source_anchor ?? preferred.source_anchor ?? null,
+    target_anchor: state?.target_anchor ?? preferred.target_anchor ?? null,
+    order: Number(state?.order ?? preferred.order ?? 0),
     canonical_owner_ref: ownerRef,
     canonical_property_ref: property.id,
   };
@@ -182,7 +217,7 @@ function create(document, {
   if (!owner) throw new Error(`canonical Link owner does not resolve: ${owner_ref}`);
   if (!Array.isArray(owner.properties)) owner.properties = [];
 
-  const propertyId = property_ref ?? nextLinkId(document);
+  const propertyId = property_ref ?? nextLinkId(document, owner.id);
   if (owner.properties.some(property => property.id === propertyId)) {
     throw new Error(`duplicate canonical Property id in ${owner.id}: ${propertyId}`);
   }
@@ -201,10 +236,44 @@ function create(document, {
   };
   owner.properties.push(property);
 
-  const runtimeId = propertyId;
-  writeProjectionState(document, owner.id, property.id, {
-    runtime_id: runtimeId,
+  return attach(document, owner.id, property.id, {
     projection_ref,
+    source_record,
+    target_record,
+    source_anchor,
+    target_anchor,
+    order,
+  });
+}
+
+function attach(document, ownerRef, propertyRef, {
+  projection_ref = null,
+  source_record,
+  target_record,
+  source_anchor = null,
+  target_anchor = null,
+  order = 0,
+} = {}) {
+  const found = propertyAt(document, ownerRef, propertyRef);
+  if (!found || found.property.property_type_ref !== 'link') {
+    throw new Error(`canonical Link Property does not resolve: ${ownerRef}/${propertyRef}`);
+  }
+  if (!source_record || !target_record) {
+    throw new Error('canonical Link projection attachment requires source and target records');
+  }
+
+  const sourceEntity = ensureEndpointEntity(document, source_record);
+  const targetEntity = ensureEndpointEntity(document, target_record);
+  if (
+    sourceEntity.id !== found.property.value?.parent_ref
+    || targetEntity.id !== found.property.value?.child_ref
+  ) {
+    throw new Error('derived Link attachment endpoints do not match canonical Link endpoints');
+  }
+
+  const id = runtimeId(ownerRef, propertyRef, projection_ref);
+  writeProjectionState(document, ownerRef, propertyRef, projection_ref, {
+    runtime_id: id,
     source_record_ref: source_record.id,
     target_record_ref: target_record.id,
     source_anchor,
@@ -212,20 +281,29 @@ function create(document, {
     order: Number(order ?? 0),
   });
 
-  const link = SsvgModel.addLink(document, {
-    id: runtimeId,
+  const duplicate = document.links.find(link => link.id === id);
+  if (duplicate) {
+    duplicate.source_ref = source_record.id;
+    duplicate.target_ref = target_record.id;
+    duplicate.source_anchor = source_anchor;
+    duplicate.target_anchor = target_anchor;
+    duplicate.order = Number(order ?? 0);
+    return duplicate;
+  }
+
+  return SsvgModel.addLink(document, {
+    id,
     projection_ref,
     source_ref: source_record.id,
     target_ref: target_record.id,
-    link_type,
-    label,
+    link_type: found.property.value?.link_type_ref ?? 'relation',
+    label: found.property.value?.properties?.label ?? '',
     source_anchor,
     target_anchor,
     order,
-    canonical_owner_ref: owner.id,
-    canonical_property_ref: property.id,
+    canonical_owner_ref: ownerRef,
+    canonical_property_ref: propertyRef,
   });
-  return link;
 }
 
 function adopt(document, link) {
@@ -249,7 +327,7 @@ function adopt(document, link) {
   const owner = sourceEntity;
   let propertyId = link.id;
   if (owner.properties.some(property => property.id === propertyId)) {
-    propertyId = nextLinkId(document);
+    propertyId = nextLinkId(document, owner.id);
   }
 
   const property = {
@@ -268,9 +346,8 @@ function adopt(document, link) {
 
   link.canonical_owner_ref = owner.id;
   link.canonical_property_ref = property.id;
-  writeProjectionState(document, owner.id, property.id, {
+  writeProjectionState(document, owner.id, property.id, link.projection_ref ?? null, {
     runtime_id: link.id,
-    projection_ref: link.projection_ref ?? null,
     source_record_ref: sourceRecord.id,
     target_record_ref: targetRecord.id,
     source_anchor: link.source_anchor ?? null,
@@ -284,18 +361,45 @@ function updateProjectionState(document, linkRef, patch = {}) {
   const link = document.links.find(candidate => candidate.id === linkRef);
   if (!link) throw new Error(`derived Link not found: ${linkRef}`);
   const adopted = adopt(document, link);
-  const state = writeProjectionState(
-    document,
-    adopted.owner.id,
-    adopted.property.id,
-    patch,
-  );
 
-  if ('projection_ref' in patch) link.projection_ref = patch.projection_ref;
+  const oldProjectionRef = link.projection_ref ?? null;
+  const nextProjectionRef = Object.prototype.hasOwnProperty.call(patch, 'projection_ref')
+    ? patch.projection_ref ?? null
+    : oldProjectionRef;
+
+  if (nextProjectionRef !== oldProjectionRef) {
+    const oldKey = stateKey(adopted.owner.id, adopted.property.id, oldProjectionRef);
+    const oldState = clone(document.link_projection_state?.[oldKey] ?? {});
+    delete document.link_projection_state?.[oldKey];
+    writeProjectionState(
+      document,
+      adopted.owner.id,
+      adopted.property.id,
+      nextProjectionRef,
+      { ...oldState, ...patch },
+    );
+    link.projection_ref = nextProjectionRef;
+    link.id = runtimeId(adopted.owner.id, adopted.property.id, nextProjectionRef);
+  } else {
+    writeProjectionState(
+      document,
+      adopted.owner.id,
+      adopted.property.id,
+      oldProjectionRef,
+      patch,
+    );
+  }
+
   if ('source_anchor' in patch) link.source_anchor = patch.source_anchor;
   if ('target_anchor' in patch) link.target_anchor = patch.target_anchor;
   if ('order' in patch) link.order = Number(patch.order ?? 0);
-  return state;
+  return projectionState(
+    document,
+    adopted.owner.id,
+    adopted.property.id,
+    nextProjectionRef,
+    false,
+  );
 }
 
 function rewire(document, linkRef, {
@@ -316,29 +420,69 @@ function rewire(document, linkRef, {
 
   adopted.property.value.parent_ref = sourceEntity.id;
   adopted.property.value.child_ref = targetEntity.id;
+
+  // Canonical rewire changes every projection representation of this Property.
+  // A representation whose new endpoints are not present in its projection is
+  // dropped from the derived index and may be recreated when that projection
+  // can represent both endpoints again.
+  const address = addressKey(adopted.owner.id, adopted.property.id);
+  for (const stateEntry of projectionStatesForAddress(document, adopted.owner.id, adopted.property.id)) {
+    const projectionRef = stateEntry.projection_ref;
+    const sourceCandidate = runtimeRecordForEntity(document, sourceEntity.id, null, projectionRef);
+    const targetCandidate = runtimeRecordForEntity(document, targetEntity.id, null, projectionRef);
+    if (projectionRef === (link.projection_ref ?? null)) {
+      stateEntry.state.source_record_ref = sourceRecord.id;
+      stateEntry.state.target_record_ref = targetRecord.id;
+    } else if (sourceCandidate && targetCandidate) {
+      stateEntry.state.source_record_ref = sourceCandidate.id;
+      stateEntry.state.target_record_ref = targetCandidate.id;
+    } else {
+      delete document.link_projection_state[stateEntry.key];
+    }
+  }
+
   link.source_ref = sourceRecord.id;
   link.target_ref = targetRecord.id;
-  writeProjectionState(document, adopted.owner.id, adopted.property.id, {
-    source_record_ref: sourceRecord.id,
-    target_record_ref: targetRecord.id,
+
+  document.links = document.links.filter(candidate => {
+    if (
+      candidate.canonical_owner_ref !== adopted.owner.id
+      || candidate.canonical_property_ref !== adopted.property.id
+    ) return true;
+    if (candidate.id === link.id) return true;
+    const state = projectionState(
+      document,
+      adopted.owner.id,
+      adopted.property.id,
+      candidate.projection_ref ?? null,
+      false,
+    );
+    return Boolean(state);
   });
+
+  // Keep lint/source inspection aware this is address-scoped logic.
+  void address;
   return link;
 }
 
 function remove(document, linkRef) {
-  const index = document.links.findIndex(candidate => candidate.id === linkRef);
-  if (index < 0) return false;
-  const link = document.links[index];
+  const link = document.links.find(candidate => candidate.id === linkRef);
+  if (!link) return false;
 
-  if (link.canonical_owner_ref && link.canonical_property_ref) {
-    const owner = canonicalEntity(document, link.canonical_owner_ref);
-    if (owner?.properties) {
-      owner.properties = owner.properties.filter(property => property.id !== link.canonical_property_ref);
-    }
-    delete document.link_projection_state?.[stateKey(link.canonical_owner_ref, link.canonical_property_ref)];
+  const adopted = adopt(document, link);
+  const owner = adopted.owner;
+  owner.properties = (owner.properties ?? []).filter(
+    property => property.id !== adopted.property.id,
+  );
+
+  for (const entry of projectionStatesForAddress(document, owner.id, adopted.property.id)) {
+    delete document.link_projection_state[entry.key];
   }
 
-  document.links.splice(index, 1);
+  document.links = document.links.filter(candidate => !(
+    candidate.canonical_owner_ref === owner.id
+    && candidate.canonical_property_ref === adopted.property.id
+  ));
   return true;
 }
 
@@ -347,19 +491,25 @@ function removeIncident(document, recordRefs) {
   const linkRefs = document.links
     .filter(link => refs.has(link.source_ref) || refs.has(link.target_ref))
     .map(link => link.id);
-  for (const linkRef of linkRefs) remove(document, linkRef);
+  for (const linkRef of [...new Set(linkRefs)]) {
+    if (document.links.some(link => link.id === linkRef)) remove(document, linkRef);
+  }
   return linkRefs;
 }
 
 function rebuildDerivedLinks(document) {
   ensureWorkingSet(document);
-  const existingByAddress = new Map();
-  const legacy = [];
 
+  const legacy = [];
+  const preferredByState = new Map();
   for (const link of document.links ?? []) {
     if (link.canonical_owner_ref && link.canonical_property_ref) {
-      existingByAddress.set(
-        stateKey(link.canonical_owner_ref, link.canonical_property_ref),
+      preferredByState.set(
+        stateKey(
+          link.canonical_owner_ref,
+          link.canonical_property_ref,
+          link.projection_ref ?? null,
+        ),
         clone(link),
       );
     } else {
@@ -371,19 +521,29 @@ function rebuildDerivedLinks(document) {
   for (const owner of document.cw.entities) {
     for (const property of owner.properties ?? []) {
       if (property.property_type_ref !== 'link') continue;
-      const key = stateKey(owner.id, property.id);
-      const materialized = materializeLink(
-        document,
-        owner.id,
-        property,
-        existingByAddress.get(key) ?? {},
-      );
+
+      const states = projectionStatesForAddress(document, owner.id, property.id);
+      if (states.length) {
+        for (const entry of states) {
+          const materialized = materializeLink(
+            document,
+            owner.id,
+            property,
+            entry.state,
+            preferredByState.get(entry.key) ?? {},
+          );
+          if (materialized) rebuilt.push(materialized);
+        }
+        continue;
+      }
+
+      // Imported canonical CW may not have Structure projection attachment state
+      // yet. Materialize only when each endpoint maps unambiguously to one record.
+      const materialized = materializeLink(document, owner.id, property, null, {});
       if (materialized) rebuilt.push(materialized);
     }
   }
 
-  // Unadopted legacy edges remain visible during the migration. Canonical
-  // mutations adopt them lazily; once adopted they rebuild from CW.
   document.links = [...rebuilt, ...legacy];
   return document.links;
 }
@@ -407,10 +567,12 @@ export const CanonicalLinkAdapter = Object.freeze({
   linkAddress,
   canonicalLink,
   create,
+  attach,
   adopt,
   rewire,
   remove,
   removeIncident,
   updateProjectionState,
   rebuildDerivedLinks,
+  projectionStatesForAddress,
 });
