@@ -2424,6 +2424,111 @@ export class SsvgEditor {
     ).join(' ');
   }
 
+  openFlowLinkEditor(link, recordMap) {
+    const source = recordMap.get(link.source_ref);
+    const projection = source ? this.projectionFor(source) : null;
+    if (!source || projection?.type !== 'flowchart') return;
+
+    const canonical = CanonicalLinkAdapter.canonicalLink(this.document, link.id);
+    if (!canonical) return this.setStatus('canonical flow Link does not resolve');
+    const properties = canonical.property.value?.properties ?? {};
+    const condition = properties.condition ?? {};
+    const decisionSource = source.item_type === 'decision';
+
+    const parseConditionValue = (raw, type) => {
+      if (type === 'number') {
+        const value = Number(raw);
+        if (!Number.isFinite(value)) throw new Error('Condition value must be numeric');
+        return value;
+      }
+      if (type === 'boolean') {
+        const normalized = String(raw).trim().toLowerCase();
+        if (['true', '1', 'yes', 'on'].includes(normalized)) return true;
+        if (['false', '0', 'no', 'off'].includes(normalized)) return false;
+        throw new Error('Boolean condition value must be true/false');
+      }
+      return String(raw ?? '');
+    };
+
+    return this.openContextMenu({
+      id: 'flow-link',
+      kind: 'form',
+      title: decisionSource ? 'Decision branch' : 'Flow link',
+      data: { link_ref: link.id },
+      fields: [
+        { id: 'label', label: 'Label', type: 'text', value: properties.label ?? link.label ?? '' },
+        ...(decisionSource ? [
+          {
+            id: 'operator',
+            label: 'Operator',
+            type: 'select',
+            value: condition.operator ?? 'eq',
+            options: [
+              { value: 'eq', label: '==' },
+              { value: 'neq', label: '!=' },
+              { value: 'gt', label: '>' },
+              { value: 'gte', label: '>=' },
+              { value: 'lt', label: '<' },
+              { value: 'lte', label: '<=' },
+            ],
+          },
+          {
+            id: 'value_type',
+            label: 'Value type',
+            type: 'select',
+            value: condition.value_type ?? 'string',
+            options: [
+              { value: 'string', label: 'String' },
+              { value: 'number', label: 'Number' },
+              { value: 'boolean', label: 'Boolean' },
+            ],
+            enabledWhen: values => values.is_default !== true,
+          },
+          {
+            id: 'value',
+            label: 'Compare value',
+            type: 'text',
+            value: condition.value ?? '',
+            enabledWhen: values => values.is_default !== true,
+          },
+          {
+            id: 'is_default',
+            label: 'Default / else',
+            type: 'checkbox',
+            value: condition.default === true,
+          },
+        ] : []),
+      ],
+      submitLabel: 'Save',
+      onSubmit: values => {
+        try {
+          let nextCondition = null;
+          if (decisionSource) {
+            if (values.is_default === true) {
+              nextCondition = { default: true };
+            } else {
+              nextCondition = {
+                operator: values.operator,
+                value_type: values.value_type,
+                value: parseConditionValue(values.value, values.value_type),
+              };
+            }
+          }
+          CanonicalLinkAdapter.updateCanonicalProperties(this.document, link.id, {
+            label: String(values.label ?? ''),
+            condition: decisionSource ? nextCondition : null,
+          });
+          this.render();
+          this.setStatus(decisionSource ? 'decision branch updated' : 'flow Link updated');
+          return true;
+        } catch (error) {
+          this.setStatus(error?.message ?? 'invalid flow Link');
+          return false;
+        }
+      },
+    });
+  }
+
   renderLink(link, recordMap) {
     const source = recordMap.get(link.source_ref);
     const target = recordMap.get(link.target_ref);
@@ -2498,6 +2603,14 @@ export class SsvgEditor {
         this.selectedLinkRef = link.id;
       }
       this.render();
+    });
+    hit.addEventListener('dblclick', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (link.aggregate) return;
+      this.selected.clear();
+      this.selectedLinkRef = link.id;
+      this.openFlowLinkEditor(link, recordMap);
     });
     group.append(hit);
 
