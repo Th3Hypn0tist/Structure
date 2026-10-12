@@ -526,6 +526,65 @@ test('decision runtime requires explicit selection when several outputs exist', 
 });
 
 
+test('Flowchart source extensions expose deterministic source state', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const button = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'button', 'right');
+  const constant = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'constant', 'bottom');
+  const toggle = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'toggle', 'left');
+  const slider = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'slider', 'top');
+
+  button.data.source.value = 'RUN';
+  constant.data.source.values = [1, 2.5, 3];
+  toggle.data.source.current = true;
+  toggle.data.source.on_value = 7;
+  slider.data.source.value = 0.75;
+
+  const state = FloatingGraphRuntime.createState();
+  assert.equal(FloatingGraphRuntime.arrive(document, projection, FlowchartProjection, state, button.id).token.state, 'RUN');
+  assert.deepEqual(FloatingGraphRuntime.arrive(document, projection, FlowchartProjection, state, constant.id).token.state, [1, 2.5, 3]);
+  assert.equal(FloatingGraphRuntime.arrive(document, projection, FlowchartProjection, state, toggle.id).token.state, 7);
+  assert.equal(FloatingGraphRuntime.arrive(document, projection, FlowchartProjection, state, slider.id).token.state, 0.75);
+});
+
+test('Decision evaluates canonical branch conditions against incoming state', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const source = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'button', 'right');
+  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, source, 'decision', 'right');
+  const high = SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'right');
+  const low = SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'bottom');
+
+  const highLink = document.links.find(link => link.source_ref === decision.id && link.target_ref === high.id);
+  const lowLink = document.links.find(link => link.source_ref === decision.id && link.target_ref === low.id);
+  CanonicalLinkAdapter.updateCanonicalProperties(document, highLink.id, {
+    condition: { operator: 'gt', value_type: 'number', value: 1 },
+  });
+  CanonicalLinkAdapter.updateCanonicalProperties(document, lowLink.id, {
+    condition: { default: true },
+  });
+
+  const state = FloatingGraphRuntime.createState();
+  let result = FloatingGraphRuntime.arrive(
+    document,
+    projection,
+    FlowchartProjection,
+    state,
+    decision.id,
+    { token: FloatingGraphRuntime.createToken(2) },
+  );
+  assert.equal(result.status, 'advanced');
+  assert.deepEqual(result.next.map(next => next.node_ref), [high.id]);
+
+  result = FloatingGraphRuntime.arrive(
+    document,
+    projection,
+    FlowchartProjection,
+    state,
+    decision.id,
+    { token: FloatingGraphRuntime.createToken(0) },
+  );
+  assert.deepEqual(result.next.map(next => next.node_ref), [low.id]);
+});
+
 test('Flowchart Start advances while End forbids outgoing flow', () => {
   const { document, projection, root: start } = setup(FlowchartProjection);
   const process = SemanticCommands.addGraphChild(document, FlowchartProjection, start, 'general', 'right');
