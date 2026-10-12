@@ -4,3 +4,5 @@ export { SDOM } from './sdom.js';
 export * from './s3d.js';
 
 export { DensityAdaptiveTargeting } from './density_adaptive_targeting.js';
+
+export { WebGuiContextMenuElement } from './context_menu.js';
