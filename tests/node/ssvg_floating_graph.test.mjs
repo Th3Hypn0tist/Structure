@@ -272,6 +272,24 @@ test('one canonical Link may have independent derived attachments in several pro
   );
 });
 
+test('new-link snap ignores an already connected child so drag-empty can create another group member', () => {
+  const { document, root } = setup(MindmapProjection);
+  const child = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+
+  assert.equal(
+    SemanticCommands.canConnectGraphNodes(document, MindmapProjection, root, child),
+    false,
+  );
+
+  const sibling = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+  const outgoing = document.links.filter(link => link.source_ref === root.id && link.link_type === 'parent');
+  assert.equal(outgoing.length, 2);
+  assert.deepEqual(
+    new Set(outgoing.map(link => link.target_ref)),
+    new Set([child.id, sibling.id]),
+  );
+});
+
 test('canonical relation vocabulary is open at the editor model boundary', () => {
   assert.equal(SsvgModel.assertLinkType('supports'), 'supports');
   assert.equal(SsvgModel.linkType('supports').generic, true);
