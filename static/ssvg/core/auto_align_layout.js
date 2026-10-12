@@ -26,18 +26,25 @@ function centeredLinearSlots(children, axis, gap) {
 function gridSlots(children, mode, arrayWidth, gap) {
   if (!children.length) return [];
   const width = Math.max(1, Math.floor(Number(arrayWidth ?? 4) || 4));
-  const columnCount = mode === 'top_down_array'
-    ? Math.min(width, children.length)
-    : Math.ceil(children.length / Math.min(width, children.length));
-  const rowCount = mode === 'top_down_array'
-    ? Math.ceil(children.length / columnCount)
-    : Math.min(width, children.length);
+  // array_width always means maximum nodes per visible row.
+  const columnCount = Math.min(width, children.length);
+  const rowCount = Math.ceil(children.length / columnCount);
 
   const cells = children.map((item, index) => {
     if (mode === 'top_down_array') {
-      return { item, row: Math.floor(index / columnCount), col: index % columnCount };
+      // Fill down a column first, then continue to the next column.
+      return {
+        item,
+        row: index % rowCount,
+        col: Math.floor(index / rowCount),
+      };
     }
-    return { item, row: index % rowCount, col: Math.floor(index / rowCount) };
+    // Fill a row left-to-right first, then continue to the next row.
+    return {
+      item,
+      row: Math.floor(index / columnCount),
+      col: index % columnCount,
+    };
   });
 
   const columnWidths = Array.from({ length: columnCount }, () => 0);
