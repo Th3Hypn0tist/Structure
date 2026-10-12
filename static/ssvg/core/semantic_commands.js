@@ -17,6 +17,18 @@ function graphLinkType(grammar) {
   return linkType;
 }
 
+function stateLinkType(grammar) {
+  return grammar?.graph?.state_link_type ?? 'state';
+}
+
+function graphNodeClass(grammar, record) {
+  return grammar?.item_types?.[record?.item_type]?.node_class ?? 'flow';
+}
+
+function isStateNode(grammar, record) {
+  return graphNodeClass(grammar, record) === 'state';
+}
+
 function graphLinks(document, projectionRef, linkType, excludeLinkRef = null) {
   return document.links.filter(link =>
     link.id !== excludeLinkRef
@@ -48,6 +60,7 @@ function graphHasPath(document, projectionRef, linkType, sourceRef, targetRef, e
 function canConnectGraphNodes(document, grammar, source, target, { excludeLinkRef = null } = {}) {
   if (!source || !target || source.id === target.id) return false;
   if (source.projection_ref !== target.projection_ref) return false;
+  if (isStateNode(grammar, source) || isStateNode(grammar, target)) return false;
   const linkType = graphLinkType(grammar);
 
   // An already connected direct child is not a valid snap target for a new
@@ -214,10 +227,46 @@ function addGraphLink(document, grammar, source, target, {
   });
 }
 
+function canConnectStateNode(document, grammar, source, target, { excludeLinkRef = null } = {}) {
+  if (!source || !target || source.id === target.id) return false;
+  if (source.projection_ref !== target.projection_ref) return false;
+  if (!isStateNode(grammar, source) || isStateNode(grammar, target)) return false;
+
+  const linkType = stateLinkType(grammar);
+  return !exactGraphLink(
+    document,
+    source.projection_ref,
+    source.id,
+    target.id,
+    linkType,
+    excludeLinkRef,
+  );
+}
+
+function connectStateNode(
+  document,
+  grammar,
+  source,
+  target,
+  sourceAnchor = 'right',
+  targetAnchor = null,
+) {
+  if (!canConnectStateNode(document, grammar, source, target)) return null;
+  const resolvedTargetAnchor = targetAnchor ?? oppositeSide(sourceAnchor);
+  return CanonicalLinkAdapter.create(document, {
+    projection_ref: source.projection_ref,
+    source_record: source,
+    target_record: target,
+    link_type: stateLinkType(grammar),
+    source_anchor: sourceAnchor,
+    target_anchor: resolvedTargetAnchor,
+  });
+}
+
 function addGraphSource(document, grammar, projection, sourceType, position = {}) {
   const definition = grammar?.item_types?.[sourceType];
-  if (!definition || definition.behavior !== 'source') {
-    throw new Error(`item type is not a Flowchart source: ${sourceType}`);
+  if (!definition || definition.node_class !== 'state') {
+    throw new Error(`item type is not a Flowchart state node: ${sourceType}`);
   }
   if (!projection?.id || projection.type !== grammar.id) {
     throw new Error('Flowchart source requires its projection');
@@ -241,6 +290,29 @@ function addGraphChild(document, grammar, source, childType, outputAnchor = 'rig
 
   const projection = document.projections.find(candidate => candidate.id === source.projection_ref);
   if (!projection) throw new Error(`projection not found for graph source: ${source.id}`);
+
+  if (definition.node_class === 'state') {
+    const stateNode = addGraphSource(document, grammar, projection, childType, position);
+    const canonicalBefore = structuredClone(document.cw);
+    const projectionStateBefore = structuredClone(document.link_projection_state ?? {});
+    try {
+      const link = connectStateNode(
+        document,
+        grammar,
+        stateNode,
+        source,
+        oppositeSide(outputAnchor) ?? 'left',
+        outputAnchor,
+      );
+      if (!link) throw new Error('state node creation requires a state Link into the flow node');
+      return stateNode;
+    } catch (error) {
+      SsvgModel.remove(document, stateNode.id);
+      document.cw = canonicalBefore;
+      document.link_projection_state = projectionStateBefore;
+      throw error;
+    }
+  }
 
   // FloatingGraph semantic topology is always an explicit LINK. parent_ref is
   // only SSVG primitive containment, so every graph node remains under GROUP.
@@ -881,6 +953,9 @@ function setBoxStrokeAll(document, boxRef, value) {
 
 export const SemanticCommands = Object.freeze({
   graphLinkType,
+  stateLinkType,
+  graphNodeClass,
+  isStateNode,
   graphLinks,
   graphHasPath,
   canConnectGraphNodes,
@@ -888,6 +963,8 @@ export const SemanticCommands = Object.freeze({
   graphCapacityPlan,
   graphRewirePlan,
   canRewireGraphLink,
+  canConnectStateNode,
+  connectStateNode,
   addGraphSource,
   addGraphChild,
   connectGraphNodes,
