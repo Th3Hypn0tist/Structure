@@ -167,6 +167,10 @@ class SsvgSurfaceTests(unittest.TestCase):
             self.assertIn(mode, editor)
         self.assertIn("array_width", graph)
         self.assertIn("array_width", layout)
+        self.assertIn("connector_type", graph)
+        self.assertIn("connector_type", editor)
+        self.assertIn("'curved'", graph)
+        self.assertIn("'angular'", graph)
         self.assertIn("child_group_settings:", codec)
 
     def test_floating_node_double_click_opens_data_editor(self):
@@ -312,16 +316,29 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("nextLineNumber", commands)
         self.assertIn("add: ['event', 'milestone']", timeline)
 
-    def test_flowchart_uses_reference_style_orthogonal_arrowed_links(self):
+    def test_flowchart_reference_style_does_not_own_connector_geometry(self):
         editor = source("ssvg/editor.js")
         css = source("ssvg/editor.css")
+        graph = source("ssvg/core/auto_align_graph.js")
         self.assertIn("orthogonalLinkPath", editor)
+        self.assertIn("connector_type", editor)
+        self.assertIn("ssvg-link-angular", editor)
+        self.assertIn("CONNECTOR_TYPES", graph)
+        self.assertIn("'curved'", graph)
+        self.assertIn("'angular'", graph)
         self.assertIn("marker-end", editor)
         self.assertIn("ssvg-flow-arrow", editor)
         self.assertIn("ssvg-link-flowchart", editor)
         self.assertIn('.ssvg-item[data-projection-type="flowchart"]', css)
         self.assertIn(".ssvg-link-flowchart>.ssvg-link", css)
         self.assertIn(".ssvg-flow-arrowhead", css)
+        self.assertIn("Connector geometry remains", css)
+
+    def test_flowchart_input_output_use_normal_floating_graph_flow_profiles(self):
+        flowchart = source("ssvg/projections/flowchart.js")
+        self.assertIn("input: profile('input')", flowchart)
+        self.assertIn("output: profile('output')", flowchart)
+        self.assertNotIn("max_inputs: 0,\n      min_outputs: 0,\n      max_outputs: 'many',\n    }),\n    output", flowchart)
 
     def test_selected_flowchart_nodes_keep_their_semantic_shape(self):
         editor = source("ssvg/editor.js")
