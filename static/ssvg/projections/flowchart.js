@@ -1,6 +1,6 @@
 import { SsvgModel } from '../core/model.js';
 
-const NODE_TYPES = Object.freeze([
+const FLOW_NODE_TYPES = Object.freeze([
   'general',
   'process',
   'decision',
@@ -10,40 +10,54 @@ const NODE_TYPES = Object.freeze([
   'input',
   'output',
   'subprocess',
-  // Structure interactive source extensions. External/live input is
-  // intentionally deferred until its binding/authority model is specified.
+]);
+
+const STATE_NODE_TYPES = Object.freeze([
   'button',
   'constant',
   'toggle',
   'slider',
 ]);
 
+const NODE_TYPES = Object.freeze([
+  ...FLOW_NODE_TYPES,
+  ...STATE_NODE_TYPES,
+]);
+
+const anchors = ['top', 'right', 'bottom', 'left'];
+
 const flowRules = Object.fromEntries(
-  ['top', 'right', 'bottom', 'left'].map(side => [side, {
+  anchors.map(side => [side, {
     link: true,
     link_type: 'flow',
+    accept_link_types: ['flow', 'state'],
     drag_empty_create: [...NODE_TYPES],
     drag_empty_title: 'Flowchart node',
     targeting: { minRadius: 3, maxRadius: 7, competitionScale: 0.25 },
   }]),
 );
 
-const anchors = ['top', 'right', 'bottom', 'left'];
+const stateRules = Object.fromEntries(
+  anchors.map(side => [side, {
+    link: true,
+    link_type: 'state',
+    accept_link_types: [],
+    drag_empty_create: [...FLOW_NODE_TYPES],
+    drag_empty_title: 'State target',
+    targeting: { minRadius: 3, maxRadius: 7, competitionScale: 0.25 },
+  }]),
+);
+
 const manyMany = Object.freeze({
   min_inputs: 0,
   max_inputs: 'many',
   min_outputs: 0,
   max_outputs: 'many',
 });
-const sourceFlow = Object.freeze({
-  min_inputs: 0,
-  max_inputs: 1,
-  min_outputs: 1,
-  max_outputs: 'many',
-});
 
 function profile(behavior, flow = manyMany, defaults = {}, extra = {}) {
   return {
+    node_class: 'flow',
     anchors,
     anchor_rules: flowRules,
     allowed_children: [...NODE_TYPES],
@@ -51,6 +65,25 @@ function profile(behavior, flow = manyMany, defaults = {}, extra = {}) {
     flow: { ...flow },
     defaults,
     editor_fields: [],
+    ...extra,
+  };
+}
+
+function stateProfile(mode, defaults = {}, extra = {}) {
+  return {
+    node_class: 'state',
+    anchors,
+    anchor_rules: stateRules,
+    allowed_children: [...FLOW_NODE_TYPES],
+    behavior: 'state_source',
+    state: {
+      direction: 'out',
+      link_type: 'state',
+      mode,
+    },
+    defaults,
+    editor_fields: [],
+    extension: 'structure',
     ...extra,
   };
 }
@@ -73,11 +106,12 @@ export const FlowchartProjection = Object.freeze({
   auto_align: { default: true },
   graph: {
     topology_link_type: 'flow',
+    state_link_type: 'state',
     create_types: [...NODE_TYPES],
     create_policy: 'choose',
     token_model: {
       field: 'state',
-      rule: 'Flow traversal carries one explicit state value. Node behavior may inspect, replace or forward it.',
+      rule: 'State nodes inject state into a flow node through a state Link. Flow traversal then carries that state through flow Links.',
     },
   },
   item_types: {
@@ -184,28 +218,27 @@ export const FlowchartProjection = Object.freeze({
       editor_fields: [{ id: 'subprocess.target_ref', label: 'Target ref', type: 'text' }],
     }),
 
-    // Structure extensions: interactive state sources.
-    button: profile('source', sourceFlow, {
+    // Structure state nodes. They are not flow nodes: flow cardinality does not
+    // apply to them. A state Link points from the state node into a flow node.
+    button: stateProfile('button', {
       label: 'Button',
       data: {
-        behavior: 'source',
+        behavior: 'state_source',
         source: { mode: 'button', value_type: 'string', value: 'state' },
       },
     }, {
-      extension: 'structure',
       editor_fields: [
         valueTypeField,
         { id: 'source.value', label: 'Emit state', type: 'text' },
       ],
     }),
-    constant: profile('source', sourceFlow, {
+    constant: stateProfile('constant', {
       label: 'Constant',
       data: {
-        behavior: 'source',
+        behavior: 'state_source',
         source: { mode: 'constant', values: [0] },
       },
     }, {
-      extension: 'structure',
       editor_fields: [
         {
           id: 'source.values',
@@ -216,14 +249,13 @@ export const FlowchartProjection = Object.freeze({
         },
       ],
     }),
-    toggle: profile('source', sourceFlow, {
+    toggle: stateProfile('toggle', {
       label: 'Toggle',
       data: {
-        behavior: 'source',
+        behavior: 'state_source',
         source: { mode: 'toggle', value_type: 'number', off_value: 0, on_value: 1, current: false },
       },
     }, {
-      extension: 'structure',
       editor_fields: [
         valueTypeField,
         { id: 'source.off_value', label: 'Off state', type: 'text' },
@@ -231,14 +263,13 @@ export const FlowchartProjection = Object.freeze({
         { id: 'source.current', label: 'Current ON', type: 'checkbox' },
       ],
     }),
-    slider: profile('source', sourceFlow, {
+    slider: stateProfile('slider', {
       label: 'Slider',
       data: {
-        behavior: 'source',
+        behavior: 'state_source',
         source: { mode: 'slider', min: 0, max: 1, step: 0.01, value: 0 },
       },
     }, {
-      extension: 'structure',
       editor_fields: [
         { id: 'source.min', label: 'Min', type: 'number', step: 'any' },
         { id: 'source.max', label: 'Max', type: 'number', step: 'any' },
