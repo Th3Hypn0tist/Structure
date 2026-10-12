@@ -70,5 +70,7 @@
 .ssvg-child-group-handle{cursor:grab}
 .ssvg-child-group-handle:active{cursor:grabbing}
 .ssvg-child-group-handle-hit{fill:transparent;stroke:none;pointer-events:all}
-.ssvg-child-group-handle-dot{fill:#0d1420;stroke:#8190a4;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none;opacity:.55}
-.ssvg-child-group-handle:hover>.ssvg-child-group-handle-dot{fill:#67adff;stroke:#fff;opacity:1}
+.ssvg-child-group-handle-ring{fill:#0d1420;stroke:#8190a4;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none;opacity:.95}
+.ssvg-child-group-handle-dot{fill:#9bb7d8;stroke:none;pointer-events:none;opacity:1}
+.ssvg-child-group-handle:hover>.ssvg-child-group-handle-ring{fill:#172233;stroke:#fff}
+.ssvg-child-group-handle:hover>.ssvg-child-group-handle-dot{fill:#67adff}
