@@ -3109,6 +3109,29 @@ export class SsvgEditor {
     label.textContent = record.label;
     group.append(label);
 
+    if (this.projectionFor(record)?.type === 'flowchart' && record.data?.behavior === 'source') {
+      const source = record.data?.source ?? {};
+      let detail = '';
+      if (source.mode === 'button') detail = `emit: ${String(source.value ?? '')}`;
+      else if (source.mode === 'constant') detail = (source.values ?? []).map(value => String(value)).join('  ');
+      else if (source.mode === 'toggle') detail = source.current === true
+        ? `ON → ${String(source.on_value ?? '')}`
+        : `OFF → ${String(source.off_value ?? '')}`;
+      else if (source.mode === 'slider') detail = `${String(source.value ?? 0)}  [${String(source.min ?? 0)}…${String(source.max ?? 1)}]`;
+
+      if (detail) {
+        label.setAttribute('y', '-5');
+        const detailNode = svg('text', {
+          class: 'ssvg-source-detail',
+          x: 0,
+          y: 13,
+          'data-source-detail-ref': record.id,
+        });
+        detailNode.textContent = detail;
+        group.append(detailNode);
+      }
+    }
+
     if (this.selected.has(record.id)) {
       // Selection must preserve the semantic item's rendered shape. A rectangular
       // outline made freshly created decision/terminal nodes look like generic nodes
