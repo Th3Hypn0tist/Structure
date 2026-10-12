@@ -554,6 +554,26 @@ test('Flowchart Button attaches into Start with a state Link in semantic directi
   ), false);
 });
 
+test('any Flowchart flow node accepts state input independently of flow inputs', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'decision', 'right');
+  const button = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'button', { x: 0, y: 0 });
+  const constant = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'constant', { x: 0, y: 80 });
+
+  const first = SemanticCommands.connectStateNode(document, FlowchartProjection, button, decision, 'right', 'left');
+  const second = SemanticCommands.connectStateNode(document, FlowchartProjection, constant, decision, 'right', 'left');
+
+  assert.ok(first);
+  assert.ok(second);
+  assert.equal(first.link_type, 'state');
+  assert.equal(second.link_type, 'state');
+  assert.equal(FlowchartProjection.item_types.decision.state_inputs, 'many');
+  assert.equal(SemanticCommands.graphProfile(FlowchartProjection, decision).flow.max_inputs, 1);
+  assert.equal(document.links.filter(link =>
+    link.link_type === 'state' && link.target_ref === decision.id
+  ).length, 2);
+});
+
 test('state Links ignore ordinary flow cardinality limits', () => {
   const { document, root } = setup(FlowchartProjection);
   const a = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'button', 'left');
