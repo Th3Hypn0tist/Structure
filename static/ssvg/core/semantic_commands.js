@@ -414,7 +414,7 @@ function addMatrixCell(document, grammar, matrix, row, column) {
     col_ref: column.id,
     label: '',
     anchors: [],
-    data: { value: false },
+    data: {},
   });
 }
 
@@ -456,13 +456,91 @@ function addMatrixColumn(document, grammar, matrix) {
   };
 }
 
-function toggleMatrixCell(document, cellRef) {
-  const found = SsvgModel.index(document).get(cellRef);
-  if (found?.kind !== 'box' || found.record.role !== 'cell') {
-    throw new Error('TOGGLE_MATRIX_CELL target must be matrix CELL BOX');
+function matrixAxisEndpoint(record) {
+  return CanonicalLinkAdapter.recordEndpointRef(record);
+}
+
+function bindMatrixAxis(document, axis, endpointRecord) {
+  if (
+    axis?.kind !== 'box'
+    || !['row', 'column'].includes(axis.role)
+    || !endpointRecord
+    || endpointRecord.id === axis.id
+  ) {
+    throw new Error('Matrix axis binding requires ROW/COLUMN and an external endpoint representation');
   }
-  found.record.data = { value: found.record.data?.value !== true };
-  return found.record;
+
+  const endpoint = CanonicalLinkAdapter.endpointForRecord(document, endpointRecord);
+  axis.entity_ref = endpoint.owner.id;
+  axis.property_ref = endpoint.kind === 'Property' ? endpoint.property.id : null;
+  axis.label = endpointRecord.label ?? endpoint.owner.name ?? endpoint.owner.id;
+  axis.data = {
+    ...(axis.data ?? {}),
+    matrix_endpoint_binding: {
+      kind: endpoint.kind,
+      entity_ref: endpoint.owner.id,
+      property_ref: endpoint.kind === 'Property' ? endpoint.property.id : null,
+      source_record_ref: endpointRecord.id,
+      source_projection_ref: endpointRecord.projection_ref ?? null,
+    },
+  };
+  return axis;
+}
+
+function matrixCellContext(document, cellRef, linkTypeRef = 'relation') {
+  const map = SsvgModel.index(document);
+  const found = map.get(cellRef);
+  if (found?.kind !== 'box' || found.record.role !== 'cell') {
+    throw new Error('Matrix cell context requires CELL BOX');
+  }
+
+  const cell = found.record;
+  const row = map.get(cell.row_ref)?.record ?? null;
+  const column = map.get(cell.col_ref)?.record ?? null;
+  const sourceEndpoint = matrixAxisEndpoint(row);
+  const targetEndpoint = matrixAxisEndpoint(column);
+  const ready = Boolean(sourceEndpoint && targetEndpoint);
+  const links = ready
+    ? CanonicalLinkAdapter.canonicalLinksBetween(document, sourceEndpoint, targetEndpoint, linkTypeRef)
+    : [];
+
+  return {
+    cell,
+    row,
+    column,
+    source_endpoint: sourceEndpoint,
+    target_endpoint: targetEndpoint,
+    link_type_ref: linkTypeRef,
+    ready,
+    value: links.length > 0,
+    links,
+  };
+}
+
+function toggleMatrixCell(document, cellRef, linkTypeRef = 'relation') {
+  SsvgModel.assertLinkType(linkTypeRef);
+  const context = matrixCellContext(document, cellRef, linkTypeRef);
+  if (!context.ready) {
+    throw new Error('Matrix cell requires both row and column to be bound to canonical endpoints');
+  }
+
+  if (context.value) {
+    for (const match of context.links) {
+      CanonicalLinkAdapter.removeCanonical(document, match.owner.id, match.property.id);
+    }
+    return { ...matrixCellContext(document, cellRef, linkTypeRef), changed: 'removed' };
+  }
+
+  const canonical = CanonicalLinkAdapter.createCanonical(document, {
+    source_record: context.row,
+    target_record: context.column,
+    link_type: linkTypeRef,
+  });
+  return {
+    ...matrixCellContext(document, cellRef, linkTypeRef),
+    changed: 'created',
+    canonical_address: canonical.address,
+  };
 }
 
 function nextSchemaFieldPropertyRef(document, entityRef) {
@@ -644,6 +722,8 @@ export const SemanticCommands = Object.freeze({
   rewireGraphLink,
   addMatrixRow,
   addMatrixColumn,
+  bindMatrixAxis,
+  matrixCellContext,
   toggleMatrixCell,
   addSchemaField,
   addTableField: addSchemaField,

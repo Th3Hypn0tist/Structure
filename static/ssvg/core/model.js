@@ -414,6 +414,7 @@ function remapReferences(document, refMap) {
   for (const state of Object.values(document.link_projection_state ?? {})) {
     if (state.source_record_ref) state.source_record_ref = mapValue(state.source_record_ref);
     if (state.target_record_ref) state.target_record_ref = mapValue(state.target_record_ref);
+    if (state.matrix_cell_ref) state.matrix_cell_ref = mapValue(state.matrix_cell_ref);
   }
   for (const projection of document.projections) {
     if (projection.frame_ref) projection.frame_ref = mapValue(projection.frame_ref);

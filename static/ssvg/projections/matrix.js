@@ -35,6 +35,11 @@ export const MatrixProjection = Object.freeze({
   id: 'matrix',
   label: 'Matrix',
   layout_class: 'box',
+  matrix: {
+    source_axis_role: 'row',
+    target_axis_role: 'column',
+    default_link_type: 'relation',
+  },
   item_types: {},
   box_types: {
     matrix: {
@@ -93,7 +98,7 @@ export const MatrixProjection = Object.freeze({
     },
     cell: {
       creation: 'derived_intersection_only',
-      semantic_payload: 'boolean',
+      semantic_payload: 'canonical_link_existence',
       bindable: false,
       defaults: {
         label: '',
@@ -103,7 +108,7 @@ export const MatrixProjection = Object.freeze({
         },
         stroke: cellStroke,
         anchors: [],
-        data: { value: false },
+        data: {},
       },
     },
   },

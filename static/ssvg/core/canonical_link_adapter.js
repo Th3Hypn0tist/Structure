@@ -118,6 +118,34 @@ function endpointForRecord(document, record) {
   };
 }
 
+function recordEndpointRef(record) {
+  if (!record?.entity_ref) return null;
+  if (record.property_ref) return propertyAddress(record.entity_ref, record.property_ref);
+  return record.entity_ref;
+}
+
+function canonicalLinksBetween(document, sourceRef, targetRef, linkTypeRef) {
+  const source = normalizeEndpointRef(sourceRef);
+  const target = normalizeEndpointRef(targetRef);
+  const result = [];
+  for (const owner of document.cw?.entities ?? []) {
+    for (const property of owner.properties ?? []) {
+      if (
+        property.property_type_ref !== 'link'
+        || property.value?.link_type_ref !== linkTypeRef
+        || !endpointEquals(property.value?.parent_ref, source)
+        || !endpointEquals(property.value?.child_ref, target)
+      ) continue;
+      result.push({
+        address: propertyAddress(owner.id, property.id),
+        owner,
+        property,
+      });
+    }
+  }
+  return result;
+}
+
 function addressKey(ownerRef, propertyRef) {
   return JSON.stringify([ownerRef, propertyRef]);
 }
@@ -258,15 +286,11 @@ function materializeLink(document, ownerRef, property, state = null, preferred =
   };
 }
 
-function create(document, {
-  projection_ref = null,
+function createCanonical(document, {
   source_record,
   target_record,
   link_type = 'relation',
   label = '',
-  source_anchor = null,
-  target_anchor = null,
-  order = 0,
   ruleset_ref = 'RULESET_LINK',
   owner_ref = null,
   property_ref = null,
@@ -296,8 +320,39 @@ function create(document, {
     },
   };
   owner.properties.push(property);
+  return {
+    address: propertyAddress(owner.id, property.id),
+    owner,
+    property,
+    source_endpoint: sourceEndpoint,
+    target_endpoint: targetEndpoint,
+  };
+}
 
-  return attach(document, owner.id, property.id, {
+function create(document, {
+  projection_ref = null,
+  source_record,
+  target_record,
+  link_type = 'relation',
+  label = '',
+  source_anchor = null,
+  target_anchor = null,
+  order = 0,
+  ruleset_ref = 'RULESET_LINK',
+  owner_ref = null,
+  property_ref = null,
+} = {}) {
+  const canonical = createCanonical(document, {
+    source_record,
+    target_record,
+    link_type,
+    label,
+    ruleset_ref,
+    owner_ref,
+    property_ref,
+  });
+
+  return attach(document, canonical.owner.id, canonical.property.id, {
     projection_ref,
     source_record,
     target_record,
@@ -501,23 +556,26 @@ function rewire(document, linkRef, {
   return link;
 }
 
+function removeCanonical(document, ownerRef, propertyRef) {
+  const found = propertyAt(document, ownerRef, propertyRef);
+  if (!found || found.property.property_type_ref !== 'link') return false;
+
+  found.owner.properties = (found.owner.properties ?? []).filter(property => property.id !== propertyRef);
+  for (const entry of projectionStatesForAddress(document, ownerRef, propertyRef)) {
+    delete document.link_projection_state[entry.key];
+  }
+  document.links = document.links.filter(candidate => !(
+    candidate.canonical_owner_ref === ownerRef
+    && candidate.canonical_property_ref === propertyRef
+  ));
+  return true;
+}
+
 function remove(document, linkRef) {
   const link = document.links.find(candidate => candidate.id === linkRef);
   if (!link) return false;
-
   const adopted = adopt(document, link);
-  const owner = adopted.owner;
-  owner.properties = (owner.properties ?? []).filter(property => property.id !== adopted.property.id);
-
-  for (const entry of projectionStatesForAddress(document, owner.id, adopted.property.id)) {
-    delete document.link_projection_state[entry.key];
-  }
-
-  document.links = document.links.filter(candidate => !(
-    candidate.canonical_owner_ref === owner.id
-    && candidate.canonical_property_ref === adopted.property.id
-  ));
-  return true;
+  return removeCanonical(document, adopted.owner.id, adopted.property.id);
 }
 
 function removeIncident(document, recordRefs) {
@@ -664,6 +722,7 @@ export const CanonicalLinkAdapter = Object.freeze({
   canonicalEntity,
   ensureEndpointEntity,
   endpointForRecord,
+  recordEndpointRef,
   endpointEntityRef,
   endpointEquals,
   isPropertyAddress,
@@ -671,11 +730,14 @@ export const CanonicalLinkAdapter = Object.freeze({
   linkAddress,
   canonicalLink,
   runtimeRecordForEndpoint,
+  canonicalLinksBetween,
   hasEntityLevelLink,
+  createCanonical,
   create,
   attach,
   adopt,
   rewire,
+  removeCanonical,
   remove,
   removeIncident,
   removeLinksForEndpoint,

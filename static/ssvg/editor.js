@@ -445,6 +445,9 @@ export class SsvgEditor {
       child_group_positions: {},
       child_group_settings: {},
       auto_align_enabled: descriptor.auto_align ? this.autoAlignEnabled : false,
+      ...(descriptor.matrix ? {
+        matrix_link_type_ref: descriptor.matrix.default_link_type ?? 'relation',
+      } : {}),
     };
     this.document.projections.push(projection);
     SsvgPackageModel.addParent(this.workspaceManifest, {
@@ -552,6 +555,12 @@ export class SsvgEditor {
             { value: 'property', label: 'Property' },
           ],
         },
+        ...(grammar.matrix ? [{
+          id: 'matrix_link_type_ref',
+          label: 'Matrix Link type',
+          type: 'text',
+          value: projection.matrix_link_type_ref ?? grammar.matrix.default_link_type ?? 'relation',
+        }] : []),
         ...(grammar.auto_align ? [{
           id: 'auto_align_enabled',
           label: 'Auto align',
@@ -572,6 +581,9 @@ export class SsvgEditor {
             if (descriptor) descriptor.label = master.label;
           }
           projection.semantic_zoom_mode = values.semantic_zoom_mode;
+          if (grammar.matrix) {
+            projection.matrix_link_type_ref = SsvgModel.assertLinkType(values.matrix_link_type_ref);
+          }
           if (grammar.auto_align) projection.auto_align_enabled = values.auto_align_enabled === true;
           this.render();
           this.renderViewTabs();
@@ -981,6 +993,17 @@ export class SsvgEditor {
     return current?.parent_ref === projection.group_ref ? current : null;
   }
 
+  matrixAxisRecord(record) {
+    if (record?.kind !== 'box' || !['row', 'column'].includes(record.role)) return null;
+    return this.ancestorByRole(record, 'matrix') ? record : null;
+  }
+
+  matrixLinkTypeForRecord(record) {
+    const projection = this.projectionFor(record);
+    const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
+    return projection?.matrix_link_type_ref ?? grammar?.matrix?.default_link_type ?? 'relation';
+  }
+
   bindingMode(source, target, sourceRule, targetRule) {
     const sameProjection = source.projection_ref === target.projection_ref;
 
@@ -989,7 +1012,12 @@ export class SsvgEditor {
     if (sourceRule?.bind === true && targetRule?.bind === true && this.isBindable(source) && this.isBindable(target)) {
       const sourceRoot = this.bindingRoot(source);
       const targetRoot = this.bindingRoot(target);
-      if (sourceRoot && targetRoot && sourceRoot.id !== targetRoot.id) return 'cross_parent';
+      if (sourceRoot && targetRoot && sourceRoot.id !== targetRoot.id) {
+        const sourceAxis = this.matrixAxisRecord(source);
+        const targetAxis = this.matrixAxisRecord(target);
+        if (Boolean(sourceAxis) !== Boolean(targetAxis)) return 'matrix_axis_bind';
+        return 'cross_parent';
+      }
     }
 
     return null;
@@ -1551,6 +1579,18 @@ export class SsvgEditor {
             link_type: rule.link_type ?? 'relation',
           });
           this.setStatus('link created');
+        }
+      } else if (target && drag.target.mode === 'matrix_axis_bind') {
+        const sourceAxis = this.matrixAxisRecord(source);
+        const targetAxis = this.matrixAxisRecord(target);
+        const axis = sourceAxis ?? targetAxis;
+        const endpointRecord = sourceAxis ? target : source;
+        try {
+          SemanticCommands.bindMatrixAxis(this.document, axis, endpointRecord);
+          this.selected = new Set([axis.id]);
+          this.setStatus(`Matrix ${axis.role} bound to canonical endpoint`);
+        } catch (error) {
+          this.setStatus(error?.message ?? 'Matrix axis binding rejected');
         }
       } else if (target && drag.target.mode === 'cross_parent') {
         this.chooseCrossParentLinkType(source, target, drag.client_x, drag.client_y);
@@ -2453,17 +2493,17 @@ export class SsvgEditor {
     group.append(handle);
   }
 
-  matrixCellBindingColumn(record) {
-    if (record?.kind !== 'box' || record.role !== 'cell' || !record.col_ref) return null;
-    return this.index().get(record.col_ref)?.record ?? null;
+  matrixCellState(record) {
+    if (record?.kind !== 'box' || record.role !== 'cell') return null;
+    return SemanticCommands.matrixCellContext(
+      this.document,
+      record.id,
+      this.matrixLinkTypeForRecord(record),
+    );
   }
 
   matrixCellIsSelectable(record) {
-    const column = this.matrixCellBindingColumn(record);
-    if (!column) return false;
-    return this.document.links.some(link =>
-      link.projection_ref == null && (link.source_ref === column.id || link.target_ref === column.id)
-    );
+    return this.matrixCellState(record)?.ready === true;
   }
 
   bindRecordInteraction(group, record, rect) {
@@ -2476,10 +2516,14 @@ export class SsvgEditor {
       }
 
       if (record.kind === 'box' && record.role === 'cell' && this.matrixCellIsSelectable(record)) {
-        const toggled = SemanticCommands.toggleMatrixCell(this.document, record.id);
-        this.selected = new Set([toggled.id]);
+        const toggled = SemanticCommands.toggleMatrixCell(
+          this.document,
+          record.id,
+          this.matrixLinkTypeForRecord(record),
+        );
+        this.selected = new Set([record.id]);
         this.render();
-        this.setStatus(toggled.data?.value === true ? 'matrix row enabled for bound column' : 'matrix row disabled for bound column');
+        this.setStatus(toggled.value ? 'canonical Link exists' : 'canonical Link removed');
         return;
       }
       this.selectedLinkRef = null;
@@ -2607,7 +2651,12 @@ export class SsvgEditor {
       'data-box-ref': record.id,
       'data-master-node': String(master),
       'data-role': record.role,
-      'data-value': record.role === 'cell' ? String(record.data?.value === true) : '',
+      'data-value': record.role === 'cell'
+        ? String(this.matrixCellState(record)?.value === true)
+        : '',
+      'data-ready': record.role === 'cell'
+        ? String(this.matrixCellState(record)?.ready === true)
+        : '',
       transform: `translate(${rect.x} ${rect.y})`,
     });
 
