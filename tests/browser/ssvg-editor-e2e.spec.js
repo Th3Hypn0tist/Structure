@@ -259,3 +259,61 @@ test('group handle double-click uses the shared context element and persists con
   });
   expect(errors).toEqual([]);
 });
+
+
+test('Schema is the canonical projection name and field rows can author cross-Schema relations', async ({ page }) => {
+  const errors = await waitForSsvg(page);
+
+  const refs = await page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const { ProjectionRegistry } = await import('/static/ssvg/projections/index.js');
+
+    const editor = SsvgSurface.editor();
+    const left = editor.addProjection('schema', { x: 260, y: 320 });
+    const right = editor.addProjection('schema', { x: 720, y: 320 });
+
+    const leftField = editor.document.boxes.find(box =>
+      box.projection_ref === left.id && box.role === 'field'
+    );
+    const rightField = editor.document.boxes.find(box =>
+      box.projection_ref === right.id && box.role === 'field'
+    );
+
+    editor.render();
+    return {
+      leftField: leftField.id,
+      rightField: rightField.id,
+      aliasResolvesTo: ProjectionRegistry.get('relational_schema').id,
+      paletteIds: ProjectionRegistry.list().map(projection => projection.id),
+    };
+  });
+
+  expect(refs.aliasResolvesTo).toBe('schema');
+  expect(refs.paletteIds).toContain('schema');
+  expect(refs.paletteIds).not.toContain('relational_schema');
+
+  const source = page.locator(
+    `.ssvg-box[data-box-ref="${refs.leftField}"] .ssvg-anchor[data-side="right"] .ssvg-anchor-hit`
+  );
+  const target = page.locator(
+    `.ssvg-box[data-box-ref="${refs.rightField}"] .ssvg-anchor[data-side="left"] .ssvg-anchor-hit`
+  );
+  await dragLocatorTo(page, source, target);
+
+  const contextMenu = page.locator('webgui-context-menu');
+  await expect(contextMenu).toHaveAttribute('open', '');
+  await contextMenu.getByRole('button', { name: 'Relation', exact: true }).click();
+
+  const state = await editorState(page);
+  expect(state.document.projections.map(projection => projection.type)).toEqual(['schema', 'schema']);
+  expect(state.document.links).toHaveLength(1);
+  expect(state.document.links[0]).toMatchObject({
+    projection_ref: null,
+    source_ref: refs.leftField,
+    target_ref: refs.rightField,
+    link_type: 'relation',
+  });
+  expect(state.document.links[0].canonical_owner_ref).toBeTruthy();
+  expect(state.document.links[0].canonical_property_ref).toBeTruthy();
+  expect(errors).toEqual([]);
+});

@@ -465,7 +465,7 @@ function toggleMatrixCell(document, cellRef) {
   return found.record;
 }
 
-function addTableField(document, grammar, table) {
+function addSchemaField(document, grammar, table) {
   const column = SsvgModel.directBoxes(document, table.id, 'column')[0] ?? null;
   const row = SsvgModel.addBox(document, {
     ...boxDefaults(grammar, 'row'),
@@ -548,7 +548,8 @@ export const SemanticCommands = Object.freeze({
   addMatrixRow,
   addMatrixColumn,
   toggleMatrixCell,
-  addTableField,
+  addSchemaField,
+  addTableField: addSchemaField,
   addTimelineLane,
   addTimelineItem,
   setBoxStroke,

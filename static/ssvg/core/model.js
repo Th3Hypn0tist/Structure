@@ -9,6 +9,10 @@ const ENDPOINT_KINDS = Object.freeze(['box', 'item']);
 const LINK_TYPES = Object.freeze({
   parent: Object.freeze({ id: 'parent', label: 'Parent', color: '#6f86a5' }),
   dependency: Object.freeze({ id: 'dependency', label: 'Dependency', color: '#e0a458' }),
+  ownership: Object.freeze({ id: 'ownership', label: 'Ownership', color: '#c88be8' }),
+  authority: Object.freeze({ id: 'authority', label: 'Authority', color: '#ef8aa5' }),
+  containment: Object.freeze({ id: 'containment', label: 'Containment', color: '#76b98d' }),
+  architecture_parent: Object.freeze({ id: 'architecture_parent', label: 'Architecture parent', color: '#8fa8c7' }),
   relation: Object.freeze({ id: 'relation', label: 'Relation', color: '#55b6b2' }),
   reference: Object.freeze({ id: 'reference', label: 'Reference', color: '#9b8afb' }),
   flow: Object.freeze({ id: 'flow', label: 'Flow', color: '#67adff' }),

@@ -641,12 +641,16 @@ export class SsvgEditor {
       return this.setStatus('column added');
     }
 
-    if (record.kind === 'box' && record.role === 'table' && operationId === 'add_col') {
-      const result = SemanticCommands.addTableField(this.document, grammar, record);
+    if (
+      record.kind === 'box'
+      && record.role === 'table'
+      && (operationId === 'add_field' || operationId === 'add_col')
+    ) {
+      const result = SemanticCommands.addSchemaField(this.document, grammar, record);
       this.applyRefMap(result.refMap);
       if (result.field) this.selected = new Set([result.field.id]);
       this.render();
-      return this.setStatus('column added');
+      return this.setStatus('field added');
     }
 
     if (record.kind === 'box' && record.role === 'timeline' && operationId === 'add_lane') {
@@ -1186,6 +1190,10 @@ export class SsvgEditor {
   chooseCrossParentLinkType(source, target, clientX, clientY) {
     const labels = {
       dependency: 'Dependency',
+      ownership: 'Ownership',
+      authority: 'Authority',
+      containment: 'Containment',
+      architecture_parent: 'Architecture parent',
       relation: 'Relation',
       reference: 'Reference',
       flow: 'Flow',
