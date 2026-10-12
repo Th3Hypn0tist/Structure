@@ -1012,7 +1012,19 @@ export class SsvgEditor {
   bindingMode(source, target, sourceRule, targetRule) {
     const sameProjection = source.projection_ref === target.projection_ref;
 
-    if (sameProjection && sourceRule?.link === true && targetRule?.link === true) return 'link';
+    if (sameProjection && sourceRule?.link === true && targetRule?.link === true) {
+      const grammar = this.grammarFor(source);
+      const sourceIsState = grammar?.graph && SemanticCommands.isStateNode(grammar, source);
+      const targetIsState = grammar?.graph && SemanticCommands.isStateNode(grammar, target);
+
+      if (sourceIsState && !targetIsState && sourceRule.link_type === (grammar.graph.state_link_type ?? 'state')) {
+        return 'state_link';
+      }
+      if (!sourceIsState && targetIsState && targetRule.link_type === (grammar.graph.state_link_type ?? 'state')) {
+        return 'state_link_reverse';
+      }
+      return 'link';
+    }
 
     if (sourceRule?.bind === true && targetRule?.bind === true && this.isBindable(source) && this.isBindable(target)) {
       const sourceRoot = this.bindingRoot(source);
@@ -1054,6 +1066,16 @@ export class SsvgEditor {
     if (mode === 'link') {
       const grammar = this.grammarFor(source);
       if (grammar?.graph && !SemanticCommands.canConnectGraphNodes(this.document, grammar, source, target)) {
+        return false;
+      }
+    } else if (mode === 'state_link') {
+      const grammar = this.grammarFor(source);
+      if (grammar?.graph && !SemanticCommands.canConnectStateNode(this.document, grammar, source, target)) {
+        return false;
+      }
+    } else if (mode === 'state_link_reverse') {
+      const grammar = this.grammarFor(source);
+      if (grammar?.graph && !SemanticCommands.canConnectStateNode(this.document, grammar, target, source)) {
         return false;
       }
     }
@@ -1896,6 +1918,38 @@ export class SsvgEditor {
           });
           this.setStatus('link created');
         }
+      } else if (target && drag.target.mode === 'state_link') {
+        const grammar = this.grammarFor(source);
+        const link = grammar?.graph
+          ? SemanticCommands.connectStateNode(
+              this.document,
+              grammar,
+              source,
+              target,
+              drag.source_side,
+              drag.target.side,
+            )
+          : null;
+        if (link) {
+          this.selected = new Set([source.id]);
+          this.setStatus('state link created');
+        }
+      } else if (target && drag.target.mode === 'state_link_reverse') {
+        const grammar = this.grammarFor(source);
+        const link = grammar?.graph
+          ? SemanticCommands.connectStateNode(
+              this.document,
+              grammar,
+              target,
+              source,
+              drag.target.side,
+              drag.source_side,
+            )
+          : null;
+        if (link) {
+          this.selected = new Set([target.id]);
+          this.setStatus('state link created');
+        }
       } else if (target && drag.target.mode === 'matrix_axis_bind') {
         const sourceAxis = this.matrixAxisRecord(source);
         const targetAxis = this.matrixAxisRecord(target);
@@ -2715,6 +2769,10 @@ export class SsvgEditor {
       && link.link_type === 'flow'
       && sourceProjection?.type === 'flowchart'
       && targetProjection?.type === 'flowchart';
+    const flowchartState = !crossProjection
+      && link.link_type === 'state'
+      && sourceProjection?.type === 'flowchart'
+      && targetProjection?.type === 'flowchart';
 
     // Connector geometry is shared FloatType projection state. Both Mindmap and
     // Flowchart default to curved; a child group may explicitly opt into angular.
@@ -2732,7 +2790,7 @@ export class SsvgEditor {
       : this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide);
 
     const group = svg('g', {
-      class: `ssvg-link-group${flowchartFlow ? ' ssvg-link-flowchart' : ''}${angularConnector ? ' ssvg-link-angular' : ''}${crossProjection ? ' ssvg-link-cross-projection' : ''}${link.aggregate ? ' ssvg-link-aggregate' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}${this.flowTrace?.links?.has(link.id) ? ' ssvg-flow-active' : ''}`,
+      class: `ssvg-link-group${flowchartFlow ? ' ssvg-link-flowchart' : ''}${flowchartState ? ' ssvg-link-state' : ''}${angularConnector ? ' ssvg-link-angular' : ''}${crossProjection ? ' ssvg-link-cross-projection' : ''}${link.aggregate ? ' ssvg-link-aggregate' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}${this.flowTrace?.links?.has(link.id) ? ' ssvg-flow-active' : ''}`,
       'data-link-ref': link.id,
       'data-link-type': link.link_type ?? 'relation',
       'data-source-projection-ref': source.projection_ref ?? '',
@@ -2744,7 +2802,7 @@ export class SsvgEditor {
         class: 'ssvg-link',
         d: pathData,
         stroke: crossProjection ? (linkStyle?.color ?? '#9fb2ca') : '',
-        'marker-end': flowchartFlow ? 'url(#ssvg-flow-arrow)' : '',
+        'marker-end': flowchartFlow || flowchartState ? 'url(#ssvg-flow-arrow)' : '',
         'data-source-anchor': pair.sourceSide ?? '',
         'data-target-anchor': pair.targetSide ?? '',
       }),
@@ -2932,7 +2990,7 @@ export class SsvgEditor {
       if (
         record.kind === 'item'
         && this.projectionFor(record)?.type === 'flowchart'
-        && (this.definitionFor(record)?.behavior ?? record.data?.behavior) === 'source'
+        && (this.definitionFor(record)?.behavior ?? record.data?.behavior) === 'state_source'
       ) {
         this.selectedLinkRef = null;
         this.selected = new Set([record.id]);
