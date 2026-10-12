@@ -53,6 +53,18 @@ test('one Schema projection seeds exactly one table definition with field rows',
   assert.deepEqual(SchemaProjection.box_types.field.bind_sides, ['left', 'right']);
 });
 
+test('Schema reserves a visible footer add-field control', () => {
+  const table = SchemaProjection.box_types.table;
+  assert.equal(table.operations.add_field.control.label, '+');
+  assert.equal(table.operations.add_field.control.position, 'bottom-right');
+  assert.deepEqual(table.defaults.layout.padding, {
+    top: 0,
+    right: 0,
+    bottom: 24,
+    left: 0,
+  });
+});
+
 test('Schema field authoring adds a BoxStyle row without creating a second table entity', () => {
   const { document, projection, descriptor } = createSchemaDocument();
   const root = SsvgModel.index(document).get(projection.root_ref)?.record;
