@@ -18,7 +18,7 @@ const flowRules = Object.fromEntries(
     link_type: 'flow',
     drag_empty_create: [...NODE_TYPES],
     drag_empty_title: 'Flowchart node',
-    targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 },
+    targeting: { minRadius: 3, maxRadius: 7, competitionScale: 0.25 },
   }]),
 );
 
