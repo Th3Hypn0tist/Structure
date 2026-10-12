@@ -58,6 +58,7 @@ const manyMany = Object.freeze({
 function profile(behavior, flow = manyMany, defaults = {}, extra = {}) {
   return {
     node_class: 'flow',
+    state_inputs: 'many',
     anchors,
     anchor_rules: flowRules,
     allowed_children: [...NODE_TYPES],
@@ -107,11 +108,17 @@ export const FlowchartProjection = Object.freeze({
   graph: {
     topology_link_type: 'flow',
     state_link_type: 'state',
+    state_model: {
+      source_class: 'state',
+      target_class: 'flow',
+      target_policy: 'any_flow_node',
+      cardinality: 'independent_from_flow',
+    },
     create_types: [...NODE_TYPES],
     create_policy: 'choose',
     token_model: {
       field: 'state',
-      rule: 'State nodes inject state into a flow node through a state Link. Flow traversal then carries that state through flow Links.',
+      rule: 'Every flow node accepts state input independently of flow cardinality. State nodes inject state through state Links; flow traversal then carries that state through flow Links.',
     },
   },
   item_types: {
