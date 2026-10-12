@@ -1009,19 +1009,63 @@ export class SsvgEditor {
     return projection?.matrix_link_type_ref ?? grammar?.matrix?.default_link_type ?? 'relation';
   }
 
-  bindingMode(source, target, sourceRule, targetRule) {
+  bindingMode(source, target, sourceRule, targetRule, targetKind = null) {
     const sameProjection = source.projection_ref === target.projection_ref;
+    const sourceLinkType = sourceRule?.link_type ?? null;
+    const acceptedLinkTypes = Array.isArray(targetRule?.accept_link_types)
+      ? targetRule.accept_link_types
+      : null;
+
+    if (
+      acceptedLinkTypes
+      && sourceLinkType
+      && !acceptedLinkTypes.includes(sourceLinkType)
+    ) {
+      return null;
+    }
+
+    if (sourceRule?.required_target_kind && sourceRule.required_target_kind !== targetKind) {
+      return null;
+    }
+
+    if (targetKind === 'state_value') {
+      const grammar = this.grammarFor(source);
+      if (
+        grammar?.graph
+        && SemanticCommands.isStateNode(grammar, source)
+        && sourceRule?.link === true
+        && sourceLinkType === SemanticCommands.stateLinkType(grammar)
+      ) {
+        return 'state_value_bind';
+      }
+      return null;
+    }
+
+    if (targetKind === 'schema_property') {
+      if (
+        sourceRule?.link === true
+        && targetRule?.link === true
+        && sourceLinkType === 'relation'
+        && targetRule.link_type === 'relation'
+      ) {
+        return 'link';
+      }
+      return null;
+    }
 
     if (sameProjection && sourceRule?.link === true && targetRule?.link === true) {
       const grammar = this.grammarFor(source);
-      const sourceIsState = grammar?.graph && SemanticCommands.isStateNode(grammar, source);
-      const targetIsState = grammar?.graph && SemanticCommands.isStateNode(grammar, target);
-
-      if (sourceIsState && !targetIsState && sourceRule.link_type === (grammar.graph.state_link_type ?? 'state')) {
-        return 'state_link';
+      if (
+        grammar?.graph
+        && (
+          SemanticCommands.isStateNode(grammar, source)
+          || SemanticCommands.isStateNode(grammar, target)
+        )
+      ) {
+        return null;
       }
-      if (!sourceIsState && targetIsState && targetRule.link_type === (grammar.graph.state_link_type ?? 'state')) {
-        return 'state_link_reverse';
+      if (sourceLinkType && targetRule.link_type && sourceLinkType !== targetRule.link_type) {
+        return null;
       }
       return 'link';
     }
@@ -1040,9 +1084,9 @@ export class SsvgEditor {
     return null;
   }
 
-  isValidCandidate(source, target, sourceRule, targetRule) {
+  isValidCandidate(source, target, sourceRule, targetRule, targetKind = null) {
     if (!source || !target || source.id === target.id) return false;
-    const mode = this.bindingMode(source, target, sourceRule, targetRule);
+    const mode = this.bindingMode(source, target, sourceRule, targetRule, targetKind);
     if (!mode) return false;
 
     if (sourceRule?.target_role && target.role !== sourceRule.target_role) {
@@ -1068,19 +1112,79 @@ export class SsvgEditor {
       if (grammar?.graph && !SemanticCommands.canConnectGraphNodes(this.document, grammar, source, target)) {
         return false;
       }
-    } else if (mode === 'state_link') {
+    } else if (mode === 'state_value_bind') {
       const grammar = this.grammarFor(source);
-      if (grammar?.graph && !SemanticCommands.canConnectStateNode(this.document, grammar, source, target)) {
-        return false;
-      }
-    } else if (mode === 'state_link_reverse') {
-      const grammar = this.grammarFor(source);
-      if (grammar?.graph && !SemanticCommands.canConnectStateNode(this.document, grammar, target, source)) {
+      if (!grammar?.graph || !SemanticCommands.canConnectStateNode(this.document, grammar, source, target)) {
         return false;
       }
     }
 
     return true;
+  }
+
+  schemaSemanticTargetCandidates(source, sourceRule, record, visual) {
+    if (
+      !source
+      || record?.kind !== 'box'
+      || record.role !== 'field'
+      || !record.entity_ref
+      || !record.property_ref
+    ) {
+      return [];
+    }
+
+    const metadata = record.data?.semantic_targets ?? {};
+    const definitions = [
+      {
+        key: 'row',
+        local_x: -visual.w * 0.29,
+        rule: {
+          link: true,
+          link_type: 'relation',
+          accept_link_types: ['relation'],
+        },
+      },
+      {
+        key: 'value',
+        local_x: visual.w * 0.36,
+        rule: {
+          link: true,
+          link_type: 'state_bind',
+          accept_link_types: ['state_bind'],
+        },
+      },
+    ];
+
+    const result = [];
+    for (const definition of definitions) {
+      const semantic = metadata[definition.key];
+      if (!semantic?.target_kind) continue;
+      const targetRule = {
+        ...definition.rule,
+        target_kind: semantic.target_kind,
+        semantic_class: semantic.semantic_class,
+      };
+      const targetKind = semantic.target_kind;
+      const mode = this.bindingMode(source, record, sourceRule, targetRule, targetKind);
+      if (!mode || !this.isValidCandidate(source, record, sourceRule, targetRule, targetKind)) continue;
+
+      const worldX = visual.x + definition.local_x;
+      const worldY = visual.y;
+      const client = this.worldToClient(worldX, worldY);
+      result.push({
+        id: `${record.id}:semantic:${targetKind}`,
+        record_ref: record.id,
+        side: null,
+        mode,
+        target_kind: targetKind,
+        semantic_class: semantic.semantic_class ?? null,
+        world_x: worldX,
+        world_y: worldY,
+        x: client.x,
+        y: client.y,
+      });
+    }
+    return result;
   }
 
   anchorCandidates({ sourceRef = null, sourceRule = null } = {}) {
@@ -1091,11 +1195,19 @@ export class SsvgEditor {
       const visual = this.visualRecord(record);
       if (!visual || !this.geometry.has(record.id)) continue;
 
+      // During an active drag, Schema row/property and VALUE are explicit
+      // semantic hit targets. Their target_kind metadata chooses semantics;
+      // geometry only locates the already-classified target on screen.
+      if (source && record.role === 'field' && record.data?.semantic_targets) {
+        result.push(...this.schemaSemanticTargetCandidates(source, sourceRule, record, visual));
+        continue;
+      }
+
       for (const side of this.anchorSides(record)) {
         const targetRule = this.anchorRule(record, side);
         if (!targetRule) continue;
-        const mode = source ? this.bindingMode(source, record, sourceRule, targetRule) : null;
-        if (source && (!mode || !this.isValidCandidate(source, record, sourceRule, targetRule))) continue;
+        const mode = source ? this.bindingMode(source, record, sourceRule, targetRule, null) : null;
+        if (source && (!mode || !this.isValidCandidate(source, record, sourceRule, targetRule, null))) continue;
         if (!sourceRule && !(targetRule.link === true || targetRule.bind === true || (Array.isArray(targetRule.add) && targetRule.add.length))) continue;
 
         const [x, y] = SsvgAnchors.anchorPoint(visual, side);
@@ -1105,6 +1217,7 @@ export class SsvgEditor {
           record_ref: record.id,
           side,
           mode,
+          target_kind: null,
           world_x: x,
           world_y: y,
           x: client.x,
@@ -1949,14 +2062,16 @@ export class SsvgEditor {
           }
         } else {
           CanonicalLinkAdapter.create(this.document, {
-            projection_ref: source.projection_ref,
+            projection_ref: source.projection_ref === target.projection_ref
+              ? source.projection_ref
+              : null,
             source_record: source,
             target_record: target,
             link_type: rule.link_type ?? 'relation',
           });
           this.setStatus('link created');
         }
-      } else if (target && drag.target.mode === 'state_link') {
+      } else if (target && drag.target.mode === 'state_value_bind') {
         const grammar = this.grammarFor(source);
         const link = grammar?.graph
           ? SemanticCommands.connectStateNode(
@@ -1965,28 +2080,12 @@ export class SsvgEditor {
               source,
               target,
               drag.source_side,
-              drag.target.side,
+              null,
             )
           : null;
         if (link) {
           this.selected = new Set([source.id]);
-          this.setStatus('state link created');
-        }
-      } else if (target && drag.target.mode === 'state_link_reverse') {
-        const grammar = this.grammarFor(source);
-        const link = grammar?.graph
-          ? SemanticCommands.connectStateNode(
-              this.document,
-              grammar,
-              target,
-              source,
-              drag.target.side,
-              drag.source_side,
-            )
-          : null;
-        if (link) {
-          this.selected = new Set([target.id]);
-          this.setStatus('state link created');
+          this.setStatus('StateBind created');
         }
       } else if (target && drag.target.mode === 'matrix_axis_bind') {
         const sourceAxis = this.matrixAxisRecord(source);

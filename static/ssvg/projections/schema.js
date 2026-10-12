@@ -60,12 +60,14 @@ const fieldRules = {
   left: {
     link: true,
     link_type: 'relation',
+    accept_link_types: ['relation'],
     target_role: 'field',
     disallow_same_ancestor_role: 'table',
   },
   right: {
     link: true,
     link_type: 'relation',
+    accept_link_types: ['relation'],
     target_role: 'field',
     disallow_same_ancestor_role: 'table',
   },

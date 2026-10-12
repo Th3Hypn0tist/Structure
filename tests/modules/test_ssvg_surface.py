@@ -292,6 +292,11 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("sourceRule?.target_role", editor)
         self.assertIn("source.parent_ref === target.parent_ref", editor)
         self.assertIn("ancestorByRole", editor)
+        self.assertIn("schemaSemanticTargetCandidates", editor)
+        self.assertIn("target_kind: targetKind", editor)
+        self.assertIn("mode === 'state_value_bind'", editor)
+        self.assertIn("sourceRule?.required_target_kind", editor)
+        self.assertIn("accept_link_types: ['relation']", schema)
 
     def test_matrix_has_explicit_rows_columns_cells_and_operations(self):
         matrix = source("ssvg/projections/matrix.js")

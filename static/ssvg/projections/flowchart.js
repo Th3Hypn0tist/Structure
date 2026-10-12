@@ -42,8 +42,8 @@ const stateRules = Object.fromEntries(
     link: true,
     link_type: 'state_bind',
     accept_link_types: ['state_bind'],
-    target_kind: 'state_value',
-    targeting: { minRadius: 3, maxRadius: 7, competitionScale: 0.25 },
+    required_target_kind: 'state_value',
+    targeting: { minRadius: 4, maxRadius: 34, competitionScale: 0.35 },
   }]),
 );
 
