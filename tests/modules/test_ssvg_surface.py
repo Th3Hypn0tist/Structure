@@ -152,8 +152,11 @@ class SsvgSurfaceTests(unittest.TestCase):
         graph = source("ssvg/core/auto_align_graph.js")
         layout = source("ssvg/core/auto_align_layout.js")
         codec = source("ssvg/core/cw_svg_codec.js")
+        menu = source("webgui/context_menu.js")
         self.assertIn("openChildGroupSettings", editor)
         self.assertIn("handle.addEventListener('dblclick'", editor)
+        self.assertIn("this.openContextMenu({", editor)
+        self.assertIn("webgui-context-menu", menu)
         for mode in (
             "top_down_horizontal",
             "left_right_vertical",
@@ -168,8 +171,11 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_floating_node_double_click_opens_data_editor(self):
         editor = source("ssvg/editor.js")
+        menu = source("webgui/context_menu.js")
         self.assertIn("openNodeEditor(record)", editor)
         self.assertIn("Node data", editor)
+        self.assertIn("this.openContextMenu({", editor)
+        self.assertIn("class WebGuiContextMenuElement", menu)
         self.assertIn("min_inputs", editor)
         self.assertIn("max_inputs", editor)
         self.assertIn("min_outputs", editor)
@@ -177,6 +183,20 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("behavior", editor)
         self.assertIn("label.addEventListener('click'", editor)
         self.assertIn("label.addEventListener('dblclick'", editor)
+
+    def test_one_context_element_serves_editor_contexts(self):
+        editor = source("ssvg/editor.js")
+        menu = source("webgui/context_menu.js")
+        css = source("ssvg/editor.css")
+        self.assertIn("document.createElement('webgui-context-menu')", editor)
+        self.assertIn("openContextMenu(context)", editor)
+        self.assertIn("kind: 'choices'", editor)
+        self.assertIn("kind: 'form'", editor)
+        self.assertNotIn("document.createElement('dialog')", editor)
+        self.assertNotIn("window.prompt(", editor)
+        self.assertIn("No Structure/CW/Projection semantics belong here.", menu)
+        self.assertNotIn(".ssvg-group-settings{", css)
+        self.assertNotIn(".ssvg-palette{", css)
 
     def test_floating_graph_runtime_uses_same_topology_and_behaviors(self):
         runtime = source("ssvg/core/floating_graph_runtime.js")
