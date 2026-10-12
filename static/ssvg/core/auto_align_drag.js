@@ -22,13 +22,35 @@ function sideForPoint(parentRect, point) {
   return dy < 0 ? 'top' : 'bottom';
 }
 
-function insertionIndex(siblings, side, point, geometry) {
-  const axis = side === 'left' || side === 'right' ? 'y' : 'x';
-  const value = Number(point[axis]);
+function comparePointToRect(point, rect, settings) {
+  const x = Number(point.x);
+  const y = Number(point.y);
+  const rx = Number(rect.x);
+  const ry = Number(rect.y);
+
+  if (settings.layout_mode === 'top_down_horizontal') {
+    return y - ry;
+  }
+  if (settings.layout_mode === 'left_right_vertical') {
+    return x - rx;
+  }
+  if (settings.layout_mode === 'top_down_array') {
+    // Column-major: left-to-right columns, top-to-bottom inside each column.
+    const dx = x - rx;
+    if (Math.abs(dx) > Number(rect.w ?? 0) / 2) return dx;
+    return y - ry;
+  }
+  // Row-major: top-to-bottom rows, left-to-right inside each row.
+  const dy = y - ry;
+  if (Math.abs(dy) > Number(rect.h ?? 0) / 2) return dy;
+  return x - rx;
+}
+
+function insertionIndex(siblings, point, geometry, settings) {
   for (let index = 0; index < siblings.length; index += 1) {
     const rect = geometry.get(siblings[index].id);
     if (!rect) continue;
-    if (value < Number(rect[axis])) return index;
+    if (comparePointToRect(point, rect, settings) < 0) return index;
   }
   return siblings.length;
 }
@@ -91,7 +113,12 @@ function update(document, projection, grammar, childRef, point, geometry) {
   const siblings = (context.children_by_parent.get(context.parent_ref) ?? [])
     .filter(item => item.id !== childRef && normalizeOutputAnchor(item.output_anchor) === targetAnchor);
 
-  const targetIndex = insertionIndex(siblings, targetAnchor, point, geometry);
+  const settings = AutoAlignGraph.childGroupSettings(
+    projection,
+    context.parent_ref,
+    targetAnchor,
+  );
+  const targetIndex = insertionIndex(siblings, point, geometry, settings);
   siblings.splice(targetIndex, 0, context.child);
 
   const allChildren = context.children_by_parent.get(context.parent_ref) ?? [];
@@ -126,6 +153,7 @@ export const AutoAlignDrag = Object.freeze({
   SIDES,
   normalizeOutputAnchor,
   sideForPoint,
+  comparePointToRect,
   insertionIndex,
   dragContext,
   childGroupDragContext,
