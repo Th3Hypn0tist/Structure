@@ -85,3 +85,38 @@
   stroke-width:2.75;
   opacity:1;
 }
+
+
+/* Flowchart presentation follows the canonical reference: filled process shapes,
+   crisp orthogonal connectors and explicit direction arrows. Kept dark-theme native. */
+.ssvg-item[data-projection-type="flowchart"]>rect,
+.ssvg-item[data-projection-type="flowchart"]>polygon,
+.ssvg-item[data-projection-type="flowchart"]>ellipse{
+  fill:#2f5d8d;
+  stroke:#78a6d8;
+  stroke-width:1.5;
+}
+.ssvg-item[data-projection-type="flowchart"]>.ssvg-label{
+  fill:#eef6ff;
+  font-size:13px;
+  font-weight:500;
+}
+.ssvg-link-flowchart>.ssvg-link{
+  stroke:#78a6d8;
+  stroke-width:1.6;
+  stroke-linejoin:miter;
+  stroke-linecap:square;
+}
+.ssvg-flow-arrowhead{
+  fill:#78a6d8;
+  stroke:none;
+}
+.ssvg-link-flowchart.selected>.ssvg-link,
+.ssvg-link-flowchart:hover>.ssvg-link{
+  stroke:#9bc7f4;
+  stroke-width:2.2;
+}
+.ssvg-link-flowchart.selected .ssvg-flow-arrowhead,
+.ssvg-link-flowchart:hover .ssvg-flow-arrowhead{
+  fill:#9bc7f4;
+}
