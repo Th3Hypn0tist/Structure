@@ -2253,17 +2253,19 @@ export class SsvgEditor {
       if (rendered) this.world.append(rendered);
     }
 
+    // Explicit semantic LINKs render above semantic elements.
+    for (const link of this.document.links) {
+      const rendered = this.renderLink(link, recordMap);
+      if (rendered) this.world.append(rendered);
+    }
+
+    // Interaction handles must stay above the wide transparent Link hit paths.
+    // Otherwise the Link hit target steals pointerdown from the group handle.
     for (const projection of this.document.projections) {
       if (!visibleProjectionRefs.has(projection.id)) continue;
       const grammar = ProjectionRegistry.get(projection.type);
       const handles = this.renderChildGroupHandles(projection, grammar);
       if (handles) this.world.append(handles);
-    }
-
-    // Explicit semantic LINKs are the top render layer.
-    for (const link of this.document.links) {
-      const rendered = this.renderLink(link, recordMap);
-      if (rendered) this.world.append(rendered);
     }
 
     const preview = this.renderAnchorPreview(recordMap);
