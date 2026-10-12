@@ -473,6 +473,27 @@ function adopt(document, link) {
   return { link, owner, property };
 }
 
+function updateCanonicalProperties(document, linkRef, patch = {}) {
+  const canonical = canonicalLink(document, linkRef);
+  if (!canonical) throw new Error(`canonical Link not found: ${linkRef}`);
+  if (!canonical.property.value || typeof canonical.property.value !== 'object') {
+    canonical.property.value = {};
+  }
+  if (!canonical.property.value.properties || typeof canonical.property.value.properties !== 'object') {
+    canonical.property.value.properties = {};
+  }
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue;
+    if (value === null) delete canonical.property.value.properties[key];
+    else canonical.property.value.properties[key] = clone(value);
+  }
+  const link = document.links.find(candidate => candidate.id === linkRef);
+  if (link && Object.prototype.hasOwnProperty.call(patch, 'label')) {
+    link.label = patch.label ?? '';
+  }
+  return canonical;
+}
+
 function updateProjectionState(document, linkRef, patch = {}) {
   const link = document.links.find(candidate => candidate.id === linkRef);
   if (!link) throw new Error(`derived Link not found: ${linkRef}`);
@@ -743,6 +764,7 @@ export const CanonicalLinkAdapter = Object.freeze({
   removeLinksForEndpoint,
   detachProjection,
   updateProjectionState,
+  updateCanonicalProperties,
   rebuildDerivedLinks,
   projectionStatesForAddress,
 });
