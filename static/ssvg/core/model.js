@@ -40,7 +40,14 @@ function normalizeStroke(value = {}) {
 function createDocument() {
   return {
     format: 'SSVG',
-    version: '0.2',
+    version: '0.3',
+    // Canonical CW working set. Entity/Property/Link truth lives here.
+    // The legacy-shaped editor collections below are derived interaction/render state.
+    cw: {
+      entities: [],
+    },
+    // Projection attachment state keyed by canonical Link Property address.
+    link_projection_state: {},
     frames: [],
     groups: [],
     boxes: [],
@@ -145,6 +152,7 @@ function addBox(document, values = {}) {
     row_ref: values.row_ref ?? null,
     col_ref: values.col_ref ?? null,
     data: values.data && typeof values.data === 'object' ? clone(values.data) : {},
+    entity_ref: values.entity_ref ?? null,
     parent_link_type: values.parent_link_type ?? 'parent',
   };
   document.boxes.push(box);
@@ -168,6 +176,7 @@ function addItem(document, values = {}) {
     w: Number(values.w ?? 150),
     h: Number(values.h ?? 48),
     data: values.data && typeof values.data === 'object' ? clone(values.data) : {},
+    entity_ref: values.entity_ref ?? null,
     // Projection-only auto-align group selector. Never semantic topology.
     output_anchor: values.output_anchor ?? values.layout_side ?? 'right',
     parent_link_type: values.parent_link_type ?? 'parent',
@@ -194,6 +203,8 @@ function addLink(document, values = {}) {
     source_anchor: SIDES.includes(values.source_anchor) ? values.source_anchor : null,
     target_anchor: SIDES.includes(values.target_anchor) ? values.target_anchor : null,
     order: Number(values.order ?? 0),
+    canonical_owner_ref: values.canonical_owner_ref ?? null,
+    canonical_property_ref: values.canonical_property_ref ?? null,
   };
   document.links.push(link);
   return link;
@@ -334,11 +345,19 @@ function reparentItem(document, ref, parentRef) {
 }
 
 function linkType(linkTypeRef) {
-  return LINK_TYPES[linkTypeRef] ?? null;
+  if (typeof linkTypeRef !== 'string' || !linkTypeRef) return null;
+  return LINK_TYPES[linkTypeRef] ?? Object.freeze({
+    id: linkTypeRef,
+    label: linkTypeRef,
+    color: '#6f86a5',
+    generic: true,
+  });
 }
 
 function assertLinkType(linkTypeRef) {
-  if (!linkType(linkTypeRef)) throw new Error(`unsupported SSVG link type: ${linkTypeRef}`);
+  if (typeof linkTypeRef !== 'string' || !linkTypeRef) {
+    throw new Error('canonical link_type_ref must be a non-empty string');
+  }
   return linkTypeRef;
 }
 
