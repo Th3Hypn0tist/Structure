@@ -100,8 +100,26 @@ export class SsvgEditor {
     this.renderViewTabs();
 
     this.canvas = svg('svg', { class: 'ssvg-canvas', tabindex: '0' });
+
+    const defs = svg('defs');
+    const flowArrow = svg('marker', {
+      id: 'ssvg-flow-arrow',
+      viewBox: '0 0 10 10',
+      refX: 9,
+      refY: 5,
+      markerWidth: 6,
+      markerHeight: 6,
+      orient: 'auto-start-reverse',
+      markerUnits: 'strokeWidth',
+    });
+    flowArrow.append(svg('path', {
+      d: 'M 0 0 L 10 5 L 0 10 z',
+      class: 'ssvg-flow-arrowhead',
+    }));
+    defs.append(flowArrow);
+
     this.world = svg('g');
-    this.canvas.append(this.world);
+    this.canvas.append(defs, this.world);
     this.status = document.createElement('div');
     this.status.className = 'ssvg-status';
 
@@ -1787,6 +1805,49 @@ export class SsvgEditor {
     return `M ${sx} ${sy} C ${sx + sign * bend} ${sy}, ${tx - sign * bend} ${ty}, ${tx} ${ty}`;
   }
 
+  orthogonalLinkPath(source, target, sourceSide = null, targetSide = null) {
+    const [sx, sy] = source;
+    const [tx, ty] = target;
+    const vector = side => {
+      if (side === 'left') return [-1, 0];
+      if (side === 'right') return [1, 0];
+      if (side === 'top') return [0, -1];
+      if (side === 'bottom') return [0, 1];
+      return [0, 0];
+    };
+    const [sdx, sdy] = vector(sourceSide);
+    const [tdx, tdy] = vector(targetSide);
+    const stub = 26;
+    const s1 = [sx + sdx * stub, sy + sdy * stub];
+    const t1 = [tx + tdx * stub, ty + tdy * stub];
+
+    const sourceHorizontal = Math.abs(sdx) === 1;
+    const targetHorizontal = Math.abs(tdx) === 1;
+
+    const points = [[sx, sy], s1];
+
+    if (sourceHorizontal && targetHorizontal) {
+      const midX = (s1[0] + t1[0]) / 2;
+      points.push([midX, s1[1]], [midX, t1[1]]);
+    } else if (!sourceHorizontal && !targetHorizontal) {
+      const midY = (s1[1] + t1[1]) / 2;
+      points.push([s1[0], midY], [t1[0], midY]);
+    } else if (sourceHorizontal) {
+      points.push([t1[0], s1[1]]);
+    } else {
+      points.push([s1[0], t1[1]]);
+    }
+
+    points.push(t1, [tx, ty]);
+
+    const deduped = points.filter((point, index, list) =>
+      index === 0 || point[0] !== list[index - 1][0] || point[1] !== list[index - 1][1]
+    );
+    return deduped.map((point, index) =>
+      `${index === 0 ? 'M' : 'L'} ${point[0]} ${point[1]}`
+    ).join(' ');
+  }
+
   renderLink(link, recordMap) {
     const source = recordMap.get(link.source_ref);
     const target = recordMap.get(link.target_ref);
@@ -1804,10 +1865,19 @@ export class SsvgEditor {
       : SsvgAnchors.closestAnchorPair(sourceVisual, targetVisual);
 
     const crossProjection = source.projection_ref !== target.projection_ref;
+    const sourceProjection = this.projectionFor(source);
+    const targetProjection = this.projectionFor(target);
+    const flowchartFlow = !crossProjection
+      && link.link_type === 'flow'
+      && sourceProjection?.type === 'flowchart'
+      && targetProjection?.type === 'flowchart';
     const linkStyle = SsvgModel.linkType(link.link_type);
+    const pathData = flowchartFlow
+      ? this.orthogonalLinkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide)
+      : this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide);
 
     const group = svg('g', {
-      class: `ssvg-link-group${crossProjection ? ' ssvg-link-cross-projection' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}`,
+      class: `ssvg-link-group${flowchartFlow ? ' ssvg-link-flowchart' : ''}${crossProjection ? ' ssvg-link-cross-projection' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}`,
       'data-link-ref': link.id,
       'data-link-type': link.link_type ?? 'relation',
       'data-source-projection-ref': source.projection_ref ?? '',
@@ -1817,8 +1887,9 @@ export class SsvgEditor {
     group.append(
       svg('path', {
         class: 'ssvg-link',
-        d: this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide),
+        d: pathData,
         stroke: crossProjection ? (linkStyle?.color ?? '#9fb2ca') : '',
+        'marker-end': flowchartFlow ? 'url(#ssvg-flow-arrow)' : '',
         'data-source-anchor': pair.sourceSide ?? '',
         'data-target-anchor': pair.targetSide ?? '',
       }),
@@ -1826,7 +1897,7 @@ export class SsvgEditor {
 
     const hit = svg('path', {
       class: `ssvg-link-hit${crossProjection ? ' ssvg-link-cross-projection-hit' : ''}`,
-      d: this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide),
+      d: pathData,
       'data-link-ref': link.id,
     });
     hit.addEventListener('click', event => {
