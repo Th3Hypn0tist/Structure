@@ -276,6 +276,7 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_schema_relation_candidates_are_filtered_by_structural_scope(self):
         schema = source("ssvg/projections/schema.js")
         editor = source("ssvg/editor.js")
+        model = source("ssvg/core/model.js")
         self.assertIn("disallow_same_ancestor_role: 'table'", schema)
         self.assertIn("bindable: true", schema)
         self.assertIn("bind_sides: ['left', 'right']", schema)
@@ -360,16 +361,25 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_flowchart_input_output_use_normal_floating_graph_flow_profiles(self):
         flowchart = source("ssvg/projections/flowchart.js")
-        self.assertIn("input: profile('input', manyMany", flowchart)
-        self.assertIn("output: profile('output', manyMany", flowchart)
-        self.assertIn("data: { behavior: 'input'", flowchart)
-        self.assertIn("data: { behavior: 'output'", flowchart)
+        input_block = flowchart.split("input: profile('input',", 1)[1].split("output: profile('output',", 1)[0]
+        output_block = flowchart.split("output: profile('output',", 1)[1].split("subprocess: profile('subprocess',", 1)[0]
+
+        for block in (input_block, output_block):
+            self.assertIn("min_inputs: 1", block)
+            self.assertIn("max_inputs: 1", block)
+            self.assertIn("min_outputs: 1", block)
+            self.assertIn("max_outputs: 1", block)
+
+        self.assertIn("data: { behavior: 'input'", input_block)
+        self.assertIn("data: { behavior: 'output'", output_block)
+        self.assertNotIn("boundary_socket", input_block)
+        self.assertNotIn("boundary_socket", output_block)
 
     def test_selected_flowchart_nodes_keep_their_semantic_shape(self):
         editor = source("ssvg/editor.js")
         self.assertIn("group.append(itemShape('ssvg-selection-outline'))", editor)
         self.assertIn("record.item_type === 'decision'", editor)
-        self.assertIn("record.item_type === 'terminal'", editor)
+        self.assertIn("['start', 'end', 'terminal'].includes(record.item_type)", editor)
 
     def test_selection_outline_never_inherits_item_fill(self):
         css = source("ssvg/editor.css")
