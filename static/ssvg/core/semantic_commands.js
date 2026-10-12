@@ -49,6 +49,22 @@ function canConnectGraphNodes(document, grammar, source, target, { excludeLinkRe
   if (!source || !target || source.id === target.id) return false;
   if (source.projection_ref !== target.projection_ref) return false;
   const linkType = graphLinkType(grammar);
+
+  // An already connected direct child is not a valid snap target for a new
+  // anchor-drag. Rewiring has its own endpoint handle and projection anchors
+  // adapt automatically to geometry, so snapping to an exact duplicate only
+  // steals the intended "drag to empty = create child" gesture.
+  if (exactGraphLink(
+    document,
+    source.projection_ref,
+    source.id,
+    target.id,
+    linkType,
+    excludeLinkRef,
+  )) {
+    return false;
+  }
+
   if (
     grammar?.graph?.acyclic === true
     && graphHasPath(
