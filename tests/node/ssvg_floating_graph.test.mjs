@@ -535,16 +535,35 @@ test('Flowchart source types create as standalone roots without an incoming flow
   assert.equal(document.links.some(link => link.target_ref === button.id), false);
 });
 
-test('Flowchart Start can connect directly to a Button source node', () => {
+test('Flowchart Button attaches into Start with a state Link in semantic direction', () => {
   const { document, root } = setup(FlowchartProjection);
   const button = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'button', 'right');
 
   const link = document.links.find(candidate =>
-    candidate.source_ref === root.id && candidate.target_ref === button.id
+    candidate.source_ref === button.id
+    && candidate.target_ref === root.id
+    && candidate.link_type === 'state'
   );
   assert.ok(link);
   assert.equal(button.item_type, 'button');
-  assert.equal(SemanticCommands.graphProfile(FlowchartProjection, button).flow.max_inputs, 1);
+  assert.equal(SemanticCommands.isStateNode(FlowchartProjection, button), true);
+  assert.equal(document.links.some(candidate =>
+    candidate.source_ref === root.id
+    && candidate.target_ref === button.id
+    && candidate.link_type === 'flow'
+  ), false);
+});
+
+test('state Links ignore ordinary flow cardinality limits', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const a = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'button', 'left');
+  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'constant', 'right');
+
+  const stateLinks = document.links.filter(link =>
+    link.link_type === 'state' && link.target_ref === root.id
+  );
+  assert.equal(stateLinks.length, 2);
+  assert.deepEqual(new Set(stateLinks.map(link => link.source_ref)), new Set([a.id, b.id]));
 });
 
 test('Flowchart source extensions expose deterministic source state', () => {
@@ -569,8 +588,7 @@ test('Flowchart source extensions expose deterministic source state', () => {
 
 test('Decision evaluates canonical branch conditions against incoming state', () => {
   const { document, projection, root } = setup(FlowchartProjection);
-  const source = SemanticCommands.addGraphSource(document, FlowchartProjection, projection, 'button', { x: 200, y: 0 });
-  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, source, 'decision', 'right');
+  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'decision', 'right');
   const high = SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'right');
   const low = SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'bottom');
 
