@@ -1453,6 +1453,16 @@ export class SsvgEditor {
           step: 1,
           enabledWhen: values => String(values.layout_mode ?? '').endsWith('_array'),
         },
+        {
+          id: 'connector_type',
+          label: 'Connector',
+          type: 'select',
+          value: current.connector_type,
+          options: [
+            { value: 'curved', label: 'Curved' },
+            { value: 'angular', label: 'Angular' },
+          ],
+        },
       ],
       submitLabel: 'Apply',
       onSubmit: values => {
@@ -1464,6 +1474,7 @@ export class SsvgEditor {
             {
               layout_mode: values.layout_mode,
               array_width: Number(values.array_width),
+              connector_type: values.connector_type,
             },
           );
           this.render();
@@ -1871,13 +1882,24 @@ export class SsvgEditor {
       && link.link_type === 'flow'
       && sourceProjection?.type === 'flowchart'
       && targetProjection?.type === 'flowchart';
+
+    // Connector geometry is shared FloatType projection state. Both Mindmap and
+    // Flowchart default to curved; a child group may explicitly opt into angular.
+    const groupSide = AutoAlignGraph.normalizeOutputAnchor(
+      target.output_anchor ?? link.source_anchor ?? pair.sourceSide ?? 'right'
+    );
+    const connectorType = !crossProjection && sourceProjection
+      ? AutoAlignGraph.childGroupSettings(sourceProjection, source.id, groupSide).connector_type
+      : 'curved';
+    const angularConnector = connectorType === 'angular';
+
     const linkStyle = SsvgModel.linkType(link.link_type);
-    const pathData = flowchartFlow
+    const pathData = angularConnector
       ? this.orthogonalLinkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide)
       : this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide);
 
     const group = svg('g', {
-      class: `ssvg-link-group${flowchartFlow ? ' ssvg-link-flowchart' : ''}${crossProjection ? ' ssvg-link-cross-projection' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}`,
+      class: `ssvg-link-group${flowchartFlow ? ' ssvg-link-flowchart' : ''}${angularConnector ? ' ssvg-link-angular' : ''}${crossProjection ? ' ssvg-link-cross-projection' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}`,
       'data-link-ref': link.id,
       'data-link-type': link.link_type ?? 'relation',
       'data-source-projection-ref': source.projection_ref ?? '',
