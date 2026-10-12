@@ -105,17 +105,64 @@ function topologyLinks(document, projection, grammar) {
     .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 }
 
-function parentMap(document, projection, grammar, items = projectionItems(document, projection)) {
-  const byId = new Map(items.map(item => [item.id, item]));
-  const result = new Map();
+function compareItems(a, b) {
+  return Number(a?.order ?? 0) - Number(b?.order ?? 0)
+    || String(a?.id ?? '').localeCompare(String(b?.id ?? ''));
+}
 
-  // Auto-align needs one visual parent for placement. For graph nodes with
-  // several incoming topology Links, the first stable Link id is the layout
-  // parent only; all Links remain semantic and are still rendered/traversable.
+function parentMap(document, projection, grammar, items = projectionItems(document, projection)) {
+  const orderedItems = [...items].sort(compareItems);
+  const byId = new Map(orderedItems.map(item => [item.id, item]));
+  const outgoing = new Map();
+  const incomingCount = new Map(orderedItems.map(item => [item.id, 0]));
+
   for (const link of topologyLinks(document, projection, grammar)) {
-    if (!byId.has(link.source_ref) || !byId.has(link.target_ref)) continue;
-    if (!result.has(link.target_ref)) result.set(link.target_ref, link.source_ref);
+    const source = byId.get(link.source_ref);
+    const target = byId.get(link.target_ref);
+    if (!source || !target) continue;
+    if (!outgoing.has(source.id)) outgoing.set(source.id, []);
+    outgoing.get(source.id).push(link);
+    incomingCount.set(target.id, Number(incomingCount.get(target.id) ?? 0) + 1);
   }
+
+  for (const links of outgoing.values()) {
+    links.sort((a, b) =>
+      compareItems(byId.get(a.target_ref), byId.get(b.target_ref))
+      || String(a.id).localeCompare(String(b.id))
+    );
+  }
+
+  // Layout needs an acyclic visual spanning forest, while CW keeps the complete
+  // graph. Start from true graph roots where possible. Components without a
+  // root (cycles) choose the first stable item as a visual root and deliberately
+  // drop only the back-edge from layout parentage. Multi-input nodes similarly
+  // receive the first stable discovered visual parent; every semantic Link still
+  // renders and remains available to runtime/navigation.
+  const result = new Map();
+  const seen = new Set();
+
+  const walk = start => {
+    if (!start || seen.has(start.id)) return;
+    seen.add(start.id);
+    const queue = [start.id];
+
+    while (queue.length) {
+      const sourceRef = queue.shift();
+      for (const link of outgoing.get(sourceRef) ?? []) {
+        const target = byId.get(link.target_ref);
+        if (!target || seen.has(target.id)) continue;
+        result.set(target.id, sourceRef);
+        seen.add(target.id);
+        queue.push(target.id);
+      }
+    }
+  };
+
+  for (const root of orderedItems.filter(item => Number(incomingCount.get(item.id) ?? 0) === 0)) {
+    walk(root);
+  }
+  for (const item of orderedItems) walk(item);
+
   return result;
 }
 
@@ -146,6 +193,7 @@ export const AutoAlignGraph = Object.freeze({
   setChildGroupSettings,
   topologyLinkType,
   topologyLinks,
+  compareItems,
   parentMap,
   childrenByParent,
 });
