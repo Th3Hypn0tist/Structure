@@ -1,0 +1,308 @@
+{
+  "format": {
+    "contract_format": "CANONICAL_CONTRACT",
+    "format_version": "2.1"
+  },
+  "identity": {
+    "id": "STRUCTURE_2D_EDITOR_CONTRACT",
+    "name": "Structure 2D Editor",
+    "type": "cw_2d_editor_contract",
+    "version": "1.0.0"
+  },
+  "specification_ref": "github:Th3Hypn0tist/Structure@35772fa922f810ec35c4ada140f7573705eb9ac2:spec/canonical/Structure_CW_Specification_Set_v1.4.0.json",
+  "status": "locked",
+  "purpose": "Define Structure's 2D CW authoring surface. Existing FloatType, BoxType, FloatingGraph and interaction mechanics remain editor/projection machinery while canonical Entity, Property and Link truth lives only in CW.",
+  "scope": {
+    "owns": [
+      "2D CW authoring surface",
+      "FloatType interaction",
+      "BoxType interaction",
+      "FloatingGraph/FloatingNode projection mechanics",
+      "projection grammars",
+      "anchors",
+      "auto-align",
+      "rewire interaction",
+      "editor graph indexes",
+      "projection-state persistence"
+    ],
+    "does_not_own": [
+      "canonical Entity semantics",
+      "canonical Property semantics",
+      "canonical Link semantics",
+      "Comp semantic authority",
+      "CW validation authority",
+      "3D renderer behavior"
+    ]
+  },
+  "entities": [
+    {
+      "id": "STRUCTURE_2D_EDITOR",
+      "name": "2D Editor",
+      "entity_type_ref": "system",
+      "status": "locked",
+      "properties": []
+    },
+    {
+      "id": "STRUCTURE_2D_EDITOR_MODEL",
+      "name": "2D Editor Derived Model",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_2D_EDITOR_MODEL",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_2D_EDITOR",
+            "child_ref": "STRUCTURE_2D_EDITOR_MODEL",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_2D_EDITOR_MODEL",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "cw_2d_editor_contract",
+            "value": {
+              "semantic_authority": "CW",
+              "canonical_identity": "Entity",
+              "canonical_relation": "Link Property",
+              "derived_primitives": [
+                "FRAME",
+                "GROUP",
+                "BOX",
+                "ITEM",
+                "LINK"
+              ],
+              "derived_link_index_rebuildable": true,
+              "derived_link_index_is_semantic_authority": false,
+              "structural_primitive_containment": "parent_ref",
+              "structural_primitive_containment_is_canonical_relation": false,
+              "renderer": "SVG",
+              "renderer_is_semantic_authority": false,
+              "responsibility_split": {
+                "cw": "semantic truth",
+                "comp": "semantic interpretation",
+                "projection_grammar": "interaction and presentation policy",
+                "layout": "geometry",
+                "svg": "rendering",
+                "editor": "authoring interaction"
+              }
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_FLOATTYPE",
+      "name": "FloatType",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_FLOATTYPE",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_2D_EDITOR",
+            "child_ref": "STRUCTURE_FLOATTYPE",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_FLOATTYPE",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "cw_2d_editor_contract",
+            "value": {
+              "primitive": "FloatingNode",
+              "shared_engine": true,
+              "topology_source": "canonical CW Link Properties resolved through active Comp plus derived editor index",
+              "topology_link_type_selected_by_projection_or_comp": true,
+              "navigation_authority": "resolved canonical Links plus addressable projection anchors; nearest geometry never defines traversal",
+              "projection_state": {
+                "projection_origin": "view placement",
+                "output_anchor": "projection-only side membership",
+                "child_group_position": "parent-local projection offset",
+                "order": "projection ordering",
+                "source_anchor": "projection attachment",
+                "target_anchor": "projection attachment"
+              },
+              "semantic_state_excludes": [
+                "projection_origin",
+                "output_anchor",
+                "child_group_position",
+                "order",
+                "source_anchor",
+                "target_anchor"
+              ],
+              "movement_invariants": {
+                "projection_label_drag": "projection state only",
+                "child_group_drag": "child_group_position only",
+                "child_reorder": "order only",
+                "child_side_change": "output_anchor only",
+                "link_endpoint_drag": "canonical Link endpoint rewire through mutation pipeline"
+              },
+              "link_identity": {
+                "endpoint_drag": "rewire existing canonical Link Property identity",
+                "anchor_rebind": "projection state only",
+                "duplicate_semantic_link_creation_forbidden": true
+              },
+              "cardinality": "Resolved from active projection/Comp semantics before canonical mutation; ambiguous replacement MUST require explicit selection.",
+              "graph_navigation": "Directional traversal follows resolved canonical topology and addressable anchor direction, never visual proximity."
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_BOXTYPE",
+      "name": "BoxType",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_BOXTYPE",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_2D_EDITOR",
+            "child_ref": "STRUCTURE_BOXTYPE",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_BOXTYPE",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "cw_2d_editor_contract",
+            "value": {
+              "box_is_projection_primitive": true,
+              "box_is_canonical_entity_only_when_explicitly_bound_to_entity": true,
+              "layout_geometry_is_projection_state": true,
+              "containment_visualization_must_not_invent_canonical_containment": true,
+              "ordered_children_may_use_projection_order": true,
+              "semantic_relations_always_resolve_from_canonical_CW": true
+            },
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "STRUCTURE_2D_LINK_ADAPTER",
+      "name": "Canonical Link Adapter",
+      "entity_type_ref": "component",
+      "status": "locked",
+      "properties": [
+        {
+          "id": "ARCH_2D_LINK_ADAPTER",
+          "property_type_ref": "link",
+          "ruleset_ref": "RULESET_LINK_ARCHITECTURE_PARENT",
+          "status": "locked",
+          "value": {
+            "link_type_ref": "architecture_parent",
+            "parent_ref": "STRUCTURE_2D_EDITOR",
+            "child_ref": "STRUCTURE_2D_LINK_ADAPTER",
+            "properties": {}
+          }
+        },
+        {
+          "id": "DATA_2D_LINK_ADAPTER",
+          "property_type_ref": "data",
+          "ruleset_ref": "RULESET_DATA",
+          "status": "locked",
+          "value": {
+            "data_type_ref": "cw_2d_editor_contract",
+            "value": {
+              "read_pipeline": [
+                "CW Link Property",
+                "Comp/Ruleset resolution",
+                "specialized|reference|unresolved|conflict",
+                "derived editor LINK index",
+                "render"
+              ],
+              "write_pipeline": [
+                "editor gesture",
+                "canonical mutation command",
+                "validate pinned specification closure",
+                "accept canonical CW",
+                "update/rebuild derived indexes",
+                "render"
+              ],
+              "fallback_reference_preserves_original_link": true,
+              "fallback_reference_rewrites_link_type_ref": false,
+              "fallback_reference_rewrites_ruleset_ref": false,
+              "fallback_reference_rewrites_endpoints": false
+            },
+            "properties": {}
+          }
+        }
+      ]
+    }
+  ],
+  "constraints": {
+    "invariants": [
+      {
+        "id": "EDITOR_CW_ONLY_AUTHORITY",
+        "rule": "The 2D editor MUST author canonical CW candidate state. FRAME/GROUP/BOX/ITEM/LINK runtime structures are derived editor/projection structures and MUST NOT become a parallel semantic model."
+      },
+      {
+        "id": "EDITOR_LINK_PROPERTY_AUTHORITY",
+        "rule": "Every machine-significant directed semantic relation authored by the 2D editor MUST resolve to a canonical CW Link Property; a standalone editor edge store is not canonical authority."
+      },
+      {
+        "id": "EDITOR_FLOATTYPE_SHARED_ENGINE",
+        "rule": "Mindmap and Flowchart MUST continue to use the same FloatingGraph/FloatingNode interaction, traversal, auto-align and rewiring engine; semantic differences are selected by projection/Comp semantics."
+      },
+      {
+        "id": "EDITOR_VISUAL_ANCHOR_NOT_SEMANTIC_ENDPOINT",
+        "rule": "Changing visual source/target anchor attachment MUST NOT change canonical relation semantics unless an explicit semantic endpoint Property is separately mutated."
+      },
+      {
+        "id": "EDITOR_REWIRE_PRESERVES_LINK_IDENTITY",
+        "rule": "Dragging an existing Link endpoint MUST mutate the endpoint of that canonical Link Property rather than creating a replacement identity."
+      },
+      {
+        "id": "EDITOR_CHILD_GROUP_HANDLE_PRESERVED",
+        "rule": "FloatType child-group handles remain available independently of auto-align and mutate only parent-local projection state."
+      },
+      {
+        "id": "EDITOR_LINK_HANDLE_ALWAYS_AVAILABLE",
+        "rule": "Existing-Link endpoint handles remain available regardless of auto-align state."
+      },
+      {
+        "id": "EDITOR_NO_GEOMETRY_SEMANTICS",
+        "rule": "Layout geometry, proximity, SVG path direction and grouping MUST NOT invent canonical semantics."
+      },
+      {
+        "id": "EDITOR_REFERENCE_FALLBACK",
+        "rule": "When specialized Comp semantics are unavailable but Link endpoint identities resolve, the editor MAY present the Link as generic reference/navigation while preserving the canonical Link unchanged."
+      }
+    ]
+  },
+  "references": [
+    "STRUCTURE_UI_PRIMITIVES_CONTRACT@1.0.0"
+  ],
+  "gaps": [],
+  "prose": {
+    "summary": "The former SSVG semantic surface is retired. Its mature interaction and projection machinery survives as the Structure 2D CW editor over one canonical CW truth."
+  },
+  "architecture": {
+    "root_ref": "STRUCTURE_2D_EDITOR"
+  }
+}
