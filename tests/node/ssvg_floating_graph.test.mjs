@@ -90,6 +90,20 @@ test('child-group layout settings are projection-only and shared by FloatType la
   assert.equal(geometry.get(c.id).x, geometry.get(d.id).x);
   assert.notEqual(geometry.get(a.id).x, geometry.get(c.id).x);
 
+  AutoAlignGraph.setChildGroupSettings(projection, root.id, 'right', {
+    layout_mode: 'top_down_horizontal',
+  });
+  geometry = AutoAlignLayout.layoutProjection(document, projection, MindmapProjection);
+  assert.equal(geometry.get(a.id).x, geometry.get(b.id).x);
+  assert.ok(geometry.get(a.id).y < geometry.get(b.id).y);
+
+  AutoAlignGraph.setChildGroupSettings(projection, root.id, 'right', {
+    layout_mode: 'left_right_vertical',
+  });
+  geometry = AutoAlignLayout.layoutProjection(document, projection, MindmapProjection);
+  assert.equal(geometry.get(a.id).y, geometry.get(b.id).y);
+  assert.ok(geometry.get(a.id).x < geometry.get(b.id).x);
+
   assert.deepEqual(document.cw, canonicalBefore);
 });
 
@@ -297,6 +311,108 @@ test('new-link snap ignores an already connected child so drag-empty can create 
     new Set(outgoing.map(link => link.target_ref)),
     new Set([child.id, sibling.id]),
   );
+});
+
+test('default FloatType side layouts keep groups outside the parent and avoid nested subtree overlap', () => {
+  const { document, projection, root } = setup(MindmapProjection);
+  const a = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+  const b = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+  const a1 = SemanticCommands.addGraphChild(document, MindmapProjection, a, 'node', 'right');
+  const a2 = SemanticCommands.addGraphChild(document, MindmapProjection, a, 'node', 'right');
+
+  const geometry = AutoAlignLayout.layoutProjection(document, projection, MindmapProjection);
+  const rootRect = geometry.get(root.id);
+  const aRect = geometry.get(a.id);
+  const bRect = geometry.get(b.id);
+  const a1Rect = geometry.get(a1.id);
+  const a2Rect = geometry.get(a2.id);
+
+  assert.equal(AutoAlignGraph.defaultChildGroupLayoutMode('right'), 'top_down_horizontal');
+  assert.equal(AutoAlignGraph.defaultChildGroupLayoutMode('bottom'), 'left_right_vertical');
+
+  assert.ok(aRect.x - aRect.w / 2 > rootRect.x + rootRect.w / 2);
+  assert.ok(bRect.x - bRect.w / 2 > rootRect.x + rootRect.w / 2);
+  assert.ok(aRect.y < bRect.y);
+
+  const aSubtreeTop = Math.min(
+    aRect.y - aRect.h / 2,
+    a1Rect.y - a1Rect.h / 2,
+    a2Rect.y - a2Rect.h / 2,
+  );
+  const aSubtreeBottom = Math.max(
+    aRect.y + aRect.h / 2,
+    a1Rect.y + a1Rect.h / 2,
+    a2Rect.y + a2Rect.h / 2,
+  );
+  const bTop = bRect.y - bRect.h / 2;
+  const bBottom = bRect.y + bRect.h / 2;
+  assert.ok(aSubtreeBottom < bTop || bBottom < aSubtreeTop);
+});
+
+test('child-group position translates the complete measured subtree as one projection group', () => {
+  const { document, projection, root } = setup(MindmapProjection);
+  const child = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+  const grandchild = SemanticCommands.addGraphChild(document, MindmapProjection, child, 'node', 'right');
+
+  const before = AutoAlignLayout.layoutProjection(document, projection, MindmapProjection);
+  AutoAlignGraph.setChildGroupPosition(projection, root.id, 'right', [55, -23]);
+  const after = AutoAlignLayout.layoutProjection(document, projection, MindmapProjection);
+
+  assert.equal(after.get(child.id).x - before.get(child.id).x, 55);
+  assert.equal(after.get(child.id).y - before.get(child.id).y, -23);
+  assert.equal(after.get(grandchild.id).x - before.get(grandchild.id).x, 55);
+  assert.equal(after.get(grandchild.id).y - before.get(grandchild.id).y, -23);
+});
+
+test('Flowchart cyclic topology still produces an acyclic visual spanning forest', () => {
+  const { document, projection } = setup(FlowchartProjection);
+  const a = SsvgModel.addItem(document, {
+    id: 'cycle-a',
+    projection_ref: projection.id,
+    parent_ref: projection.group_ref,
+    item_type: 'general',
+    label: 'A',
+  });
+  const b = SsvgModel.addItem(document, {
+    id: 'cycle-b',
+    projection_ref: projection.id,
+    parent_ref: projection.group_ref,
+    item_type: 'general',
+    label: 'B',
+  });
+  const c = SsvgModel.addItem(document, {
+    id: 'cycle-c',
+    projection_ref: projection.id,
+    parent_ref: projection.group_ref,
+    item_type: 'general',
+    label: 'C',
+  });
+  SsvgModel.addLink(document, {
+    projection_ref: projection.id,
+    source_ref: a.id,
+    target_ref: b.id,
+    link_type: 'flow',
+  });
+  SsvgModel.addLink(document, {
+    projection_ref: projection.id,
+    source_ref: b.id,
+    target_ref: c.id,
+    link_type: 'flow',
+  });
+  SsvgModel.addLink(document, {
+    projection_ref: projection.id,
+    source_ref: c.id,
+    target_ref: a.id,
+    link_type: 'flow',
+  });
+
+  const parents = AutoAlignGraph.parentMap(document, projection, FlowchartProjection);
+  assert.equal([...parents.keys()].filter(ref => [a.id, b.id, c.id].includes(ref)).length, 2);
+
+  const geometry = AutoAlignLayout.layoutProjection(document, projection, FlowchartProjection);
+  assert.ok(geometry.has(a.id));
+  assert.ok(geometry.has(b.id));
+  assert.ok(geometry.has(c.id));
 });
 
 test('Flowchart Input and Output stay in the same child-group flow topology', () => {
