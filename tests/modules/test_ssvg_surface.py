@@ -143,7 +143,8 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("setChildGroupPosition", graph)
         self.assertIn("child_group_positions:", codec)
         self.assertIn("root_ref:", codec)
-        self.assertIn("projection_state?.links", codec)
+        self.assertIn("link_projection_state", codec)
+        self.assertIn("CanonicalLinkAdapter.rebuildDerivedLinks", codec)
         self.assertNotIn("origin: Array.isArray(projection.origin)", codec)
 
     def test_floating_node_double_click_opens_data_editor(self):
@@ -170,10 +171,14 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_output_anchor_is_projection_state_not_cw_semantics(self):
         model = source("ssvg/core/model.js")
         codec = source("ssvg/core/cw_svg_codec.js")
+        adapter = source("ssvg/core/canonical_link_adapter.js")
         self.assertIn("output_anchor:", model)
-        self.assertIn("delete value.output_anchor", codec)
+        self.assertIn("editor_state:", codec)
         self.assertIn("projection_state:", codec)
-        self.assertIn("output_anchor: item.output_anchor", codec)
+        self.assertIn("canonical:", codec)
+        self.assertIn("link_projection_state", codec)
+        self.assertNotIn("output_anchor: link.", codec)
+        self.assertNotIn("output_anchor", adapter.split("const property = {", 1)[1].split("owner.properties.push(property)", 1)[0])
 
     def test_auto_align_off_snapshots_derived_geometry_for_free_edit(self):
         editor = source("ssvg/editor.js")
@@ -197,15 +202,14 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("grammar?.graph?.acyclic === true", commands)
         self.assertIn("SemanticCommands.canConnectGraphNodes", editor)
 
-    def test_cross_parent_links_use_locked_type_set(self):
+    def test_cross_parent_link_vocabulary_is_open_but_parent_stays_local(self):
         model = source("ssvg/core/model.js")
         editor = source("ssvg/editor.js")
-        for relation in ("parent", "dependency", "relation", "reference", "flow"):
-            self.assertIn(f"{relation}: Object.freeze", model)
-        self.assertIn("filter(linkType => linkType !== 'parent')", model)
-        self.assertNotIn("bind: Object.freeze", model)
+        self.assertIn("canonical link_type_ref must be a non-empty string", model)
+        self.assertIn("generic: true", model)
+        self.assertIn("linkType === 'parent'", editor)
+        self.assertIn("cannot cross Parent boundaries", editor)
         self.assertIn("chooseCrossParentLinkType", editor)
-        self.assertIn("'Link type'", editor)
         self.assertIn("createCrossParentLink", editor)
 
     def test_flowchart_keeps_explicit_semantic_links(self):
@@ -299,6 +303,7 @@ class SsvgSurfaceTests(unittest.TestCase):
             editor.index("for (const item of this.document.items.filter"),
             editor.index("// Explicit semantic LINKs are the top render layer."),
         )
+        self.assertIn("CanonicalLinkAdapter", editor)
 
     def test_projection_registry_accepts_box_only_grammars(self):
         registry = source("ssvg/core/projection_registry.js")
