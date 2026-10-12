@@ -1,39 +1,43 @@
 {
   "document_type": "structure_contract_index",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "status": "locked",
   "canonical_authority": {
-    "application_architecture": "Structure_Application_CW_v1.5.0.json",
-    "interaction": "Structure_Interaction_CW_v1.7.0.json",
-    "projection": "Structure_Projection_CW_v1.7.0.json",
-    "runtime_view": "Structure_Runtime_View_CW_v1.6.0.json",
+    "application_architecture": "Structure_Application_CW_v1.6.0.json",
+    "interaction": "Structure_Interaction_CW_v1.8.0.json",
+    "projection": "Structure_Projection_CW_v1.8.0.json",
+    "runtime_view": "Structure_Runtime_View_CW_v1.7.0.json",
     "reader": "Structure_Reader_CW_v1.7.0.json",
     "code_import": "Structure_Code_Import_CW_v1.0.0.json",
-    "cw_sharding": "Structure_CW_Sharding_CW_v1.0.0.json",
+    "cw_sharding": "Structure_CW_Sharding_CW_v1.1.0.json",
     "solver": "Structure_Solver_CW_v1.0.0.json",
     "hierarchy": "Structure_Hierarchy_CW_v1.5.0.json",
     "implementation_correspondence": "Structure_Implementation_Correspondence_CW_v1.3.0.json",
     "structuretree_comparison": "Structure_StructureTree_Comparison_CW_v1.0.0.json",
-    "specification_set": "Structure_CW_Specification_Set_v1.3.0.json",
+    "specification_set": "Structure_CW_Specification_Set_v1.4.0.json",
     "pipeline": "Structure_Canonicalization_Pipeline_CW_v1.0.0.json",
-    "ssvg_editor": "Structure_SSVG_Editor_CW_v1.3.0.json",
-    "ui_primitives": "Structure_UI_Primitives_CW_v1.0.0.json"
+    "ui_primitives": "Structure_UI_Primitives_CW_v1.0.0.json",
+    "2d_editor": "Structure_2D_Editor_CW_v1.0.0.json"
   },
   "baseline": {
-    "ccf": "CANONICAL_CONTRACT_FORMAT@2.4.3",
+    "ccf": "CANONICAL_CONTRACT_FORMAT@2.6.0",
     "cw_nodetypes": "CW_NODETYPES@1.18.0",
-    "cw_rulesets": "CW_RULESETS@3.14.0",
+    "cw_rulesets": "CW_RULESETS@4.1.0",
+    "cw_core_specification_set": "CW_CORE@1.3.0",
     "format_version": "2.1"
   },
   "historical_baseline": {
-    "specification_set": "Structure_CW_Specification_Set_v1.2.0.json",
-    "interaction": "Structure_Interaction_CW_v1.5.0.json",
-    "projection": "Structure_Projection_CW_v1.6.0.json",
-    "runtime_view": "Structure_Runtime_View_CW_v1.5.0.json",
+    "specification_set": "Structure_CW_Specification_Set_v1.3.0.json",
+    "application_architecture": "Structure_Application_CW_v1.5.0.json",
+    "interaction": "Structure_Interaction_CW_v1.7.0.json",
+    "projection": "Structure_Projection_CW_v1.7.0.json",
+    "runtime_view": "Structure_Runtime_View_CW_v1.6.0.json",
+    "cw_sharding": "Structure_CW_Sharding_CW_v1.0.0.json",
+    "ssvg_editor": "Structure_SSVG_Editor_CW_v1.3.0.json",
     "baseline": {
       "ccf": "CANONICAL_CONTRACT_FORMAT@2.4.3",
-      "cw_nodetypes": "CW_NODETYPES@1.15.1",
-      "cw_rulesets": "CW_RULESETS@3.11.1",
+      "cw_nodetypes": "CW_NODETYPES@1.18.0",
+      "cw_rulesets": "CW_RULESETS@3.14.0",
       "format_version": "2.1"
     },
     "rule": "Historical locked artifacts retain their original specification_ref and MUST NOT be reinterpreted through the current baseline."
@@ -51,68 +55,66 @@
   },
   "migration": {
     "contract_set": {
-      "from_index_version": "1.16.0",
-      "to_index_version": "1.17.0",
-      "mode": "ssvg_floating_graph_unification",
+      "from_index_version": "1.17.0",
+      "to_index_version": "1.18.0",
+      "mode": "cw_only_2d_authoring_authority",
       "updated_scopes": [
-        "ssvg_editor"
-      ],
-      "unchanged_scopes": [
         "application_architecture",
         "interaction",
         "projection",
         "runtime_view",
+        "cw_sharding",
+        "specification_set",
+        "2d_editor"
+      ],
+      "unchanged_scopes": [
         "reader",
         "code_import",
-        "cw_sharding",
         "solver",
         "hierarchy",
         "implementation_correspondence",
         "structuretree_comparison",
-        "specification_set",
         "pipeline",
         "ui_primitives"
       ],
       "historical_rewrite": false,
-      "reason": "Replace Mindmap-specific parent_ref hierarchy mechanics with the shared explicit-Link FloatingGraph model used by Flowchart; add flow to the SSVG relation vocabulary; forbid cross-Parent parent links; lock projection-origin/child-group/output-anchor/order persistence, endpoint rewiring/cardinality, graph navigation and JOIN barrier semantics."
+      "reason": "Retire SSVG as a parallel semantic surface; make Structure 2D the primary CW authoring surface, keep 3D as the primary spatial visualization surface with selected authoring capability, route all canonical edits through one mutation/validation pipeline, add Comp-aware specialized/reference/unresolved/conflict interpretation capability, and define .cwpgk as a non-authoritative CW package representation."
     },
     "specification_set": {
       "from": "STRUCTURE_CW_SPECSET_2026_09_11_LOCK_4",
-      "to": "STRUCTURE_CW_SPECSET_2026_09_11_LOCK_4",
-      "changed": false,
-      "reason": "The SSVG FloatingGraph contract is a non-CW Structure surface contract and does not change the immutable CW interpretation closure."
+      "to": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
+      "changed": true,
+      "reason": "Adopt CCF 2.6.0, CW Rulesets 4.1.0 and CW Core 1.3.0 Comp/reference-degradation semantics."
     }
   },
   "invariants": [
-    "No dual semantic truth: current canonical semantic authority is the indexed contract set plus its pinned immutable specification closure.",
-    "CW remains Structure's only canonical semantic-model input; SSVG is a separate explicit structural specification surface.",
-    "SurfaceHost is generic and open-ended; surface identity is not equivalent to dimensionality.",
-    "SSVG meaning is explicit structure; layout geometry and rendered SVG never create semantic structure.",
-    "SSVG BOX is a first-class identified primitive with explicit per-side stroke state.",
-    "SSVG positional refs use ':' namespaces such as parent:r0, parent:c1 and parent:r0:c1; structural reorder atomically reindexes and remaps refs.",
-    "SSVG link-type color and visibility toggles are presentation state only; they never create or alter semantic structure.",
-    "SSVG BIND is a separate interaction/domain mechanism, not a general relation type.",
-    "SSVG relation types are locked to parent, dependency, relation, reference and flow.",
-    "SSVG Mindmap and Flowchart use one shared FloatingGraph/FloatingNode engine; Mindmap topology uses explicit parent Links and Flowchart topology uses explicit flow Links.",
-    "SSVG parent_ref is structural primitive containment only and never substitutes for FloatingGraph topology.",
-    "SSVG cross-Parent Links may use dependency, relation, reference or flow; parent is forbidden across Parent/projection structural boundaries.",
-    "SSVG auto-aligned FloatingGraph persistence separates projection_origin, parent-local child_group_position, output_anchor and order; derived absolute child geometry is not duplicate persisted truth.",
-    "SSVG child interaction never moves its parent or projection_origin.",
-    "SSVG FloatingGraph is navigable through explicit Links and addressable anchor directions; visual proximity never defines traversal.",
-    "SSVG existing-Link endpoint drag is rewire, not duplicate Link creation; endpoint cardinality is enforced before connect/rewire.",
-    "SSVG JOIN is a synchronization barrier and proceeds only after all connected accepted inputs have arrived.",
-    "Density-Adaptive Targeting is a host-neutral UI primitive and only valid candidates participate in local density competition.",
-    "StructureTree is a thin derived rebuildable projection of validated CW and MUST NOT become a second canonical semantic authority.",
-    "StructureTree is one hierarchy; #FILE, #ABS, #DOC and #CTRCT are branches over canonical Nodes.",
-    "Canonical Links provide open-ended relational topologies over the same canonical Nodes.",
-    "Projection depth, visibility, vertical sort and == state are scoped to one Projection instance.",
-    "Vertical sort may use StructureTree, Events or any available canonical link_type_ref and is independent from layer visibility.",
-    "== is a render-composition operator, never a Link, and combines only completely identical canonical Node identities from participating Projection instances.",
-    "== midpoint or centroid composition MUST NOT relayout either source Projection and MUST NOT persist the derived merged position.",
-    "A generic Transform Property may carry a structural list of context-specific LocRotSca entries for one canonical Node.",
-    "Transform geometry and visual proximity never imply canonical domain semantics.",
+    "CW is Structure's sole canonical semantic authority.",
+    "One truth. Many topologies.",
+    "The 2D surface is Structure's primary CW authoring surface.",
+    "The 3D surface is Structure's primary spatial visualization surface and may expose selected authoring operations through the same canonical mutation pipeline.",
+    "Surface roles are capability weightings, not separate semantic authorities.",
+    "Editor FRAME/GROUP/BOX/ITEM/LINK structures and graph indexes are derived interaction/projection state and never canonical semantic authority.",
+    "Every machine-significant directed semantic relation authored by Structure resolves to a canonical CW Link Property.",
+    "Canonical Link relation vocabulary is open-ended and MUST NOT be locked by the editor.",
+    "Cross-Comp relations remain canonical Link Properties.",
+    "When specialized Comp semantics are unavailable but endpoints resolve, Structure may degrade to generic reference/navigation without rewriting the canonical Link.",
+    "Known semantic conflicts remain explicit conflicts and MUST NOT be hidden by fallback.",
+    "Visual source/target anchors, output_anchor, child_group_position, projection order and placement are projection state unless separately represented by explicit canonical domain semantics.",
+    "Mindmap and Flowchart continue to use one shared FloatingGraph/FloatingNode interaction engine.",
+    "Existing-Link endpoint drag is rewire and preserves canonical Link Property identity.",
+    "Child-group handles remain available independently of auto-align and mutate only projection state.",
+    "Link endpoint handles remain available regardless of auto-align.",
+    ".cwpgk is a package representation and MUST NOT become semantic authority.",
+    "Monolithic and sharded CW forms are semantically equivalent when they resolve to the same canonical model.",
+    "StructureTree is derived and rebuildable and MUST NOT become a second canonical semantic authority.",
     "Functions and methods remain Properties of their owning Entity and never become canonical Entity identities.",
-    "Historical locked artifacts and specification sets are immutable and are never silently reinterpreted through newer contracts.",
-    "One truth. Many topologies. No duplicate truth."
-  ]
+    "Historical locked artifacts and specification sets are immutable and are never silently reinterpreted through newer contracts."
+  ],
+  "superseded_contracts": {
+    "Structure_SSVG_Editor_CW_v1.3.0.json": {
+      "authority": false,
+      "replacement": "Structure_2D_Editor_CW_v1.0.0.json",
+      "rule": "The former standalone SSVG semantic surface is retired. Its interaction/layout machinery may remain as implementation detail, but CW is now the sole semantic authority."
+    }
+  }
 }
