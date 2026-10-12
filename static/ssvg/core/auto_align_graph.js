@@ -43,9 +43,12 @@ function setChildGroupPosition(projection, parentRef, side, position) {
 }
 
 function defaultChildGroupLayoutMode(side) {
+  // Side describes where the group lives; layout_mode describes how siblings
+  // progress inside that group. Left/right groups naturally list top-to-bottom,
+  // while top/bottom groups naturally list left-to-right.
   return side === 'left' || side === 'right'
-    ? 'left_right_vertical'
-    : 'top_down_horizontal';
+    ? 'top_down_horizontal'
+    : 'left_right_vertical';
 }
 
 function childGroupSettings(projection, parentRef, side) {
