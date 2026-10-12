@@ -1389,22 +1389,46 @@ export class SsvgEditor {
         );
         if (!members.length) continue;
 
-        const memberRects = members.map(child => this.geometry.get(child.id)).filter(Boolean);
+        const subtreeRefs = new Set();
+        const queue = members.map(child => child.id);
+        while (queue.length) {
+          const ref = queue.shift();
+          if (subtreeRefs.has(ref)) continue;
+          subtreeRefs.add(ref);
+          for (const child of childrenByParent.get(ref) ?? []) queue.push(child.id);
+        }
+
+        const memberRects = [...subtreeRefs]
+          .map(ref => this.geometry.get(ref))
+          .filter(Boolean);
         if (!memberRects.length) continue;
 
-        const center = {
-          x: memberRects.reduce((sum, rect) => sum + rect.x, 0) / memberRects.length,
-          y: memberRects.reduce((sum, rect) => sum + rect.y, 0) / memberRects.length,
+        const groupBounds = {
+          left: Math.min(...memberRects.map(rect => rect.x - rect.w / 2)),
+          right: Math.max(...memberRects.map(rect => rect.x + rect.w / 2)),
+          top: Math.min(...memberRects.map(rect => rect.y - rect.h / 2)),
+          bottom: Math.max(...memberRects.map(rect => rect.y + rect.h / 2)),
         };
-        const handleBaseX = parentRect.x + (center.x - parentRect.x) * 0.48;
-        const handleBaseY = parentRect.y + (center.y - parentRect.y) * 0.48;
-        // Keep the group handle close to its anchor_out route but not directly
-        // on the Link hit path. This keeps both Link selection and group drag usable.
+        const parentBounds = AutoAlignLayout.rectBounds(parentRect);
+        const groupCenterX = (groupBounds.left + groupBounds.right) / 2;
+        const groupCenterY = (groupBounds.top + groupBounds.bottom) / 2;
+
+        let handleBaseX = groupCenterX;
+        let handleBaseY = groupCenterY;
+        if (side === 'right') handleBaseX = (parentBounds.right + groupBounds.left) / 2;
+        if (side === 'left') handleBaseX = (parentBounds.left + groupBounds.right) / 2;
+        if (side === 'bottom') handleBaseY = (parentBounds.bottom + groupBounds.top) / 2;
+        if (side === 'top') handleBaseY = (parentBounds.top + groupBounds.bottom) / 2;
+
+        // Keep the group handle close to the actual group envelope but not
+        // directly on the Link hit path. The handle represents the complete
+        // child subtree group, not merely the immediate-child centroid.
         const perpendicularOffset = 16;
         groups.push({
           parent_ref: parentRef,
           side,
           child_refs: members.map(child => child.id),
+          subtree_refs: [...subtreeRefs],
           handle_x: handleBaseX + (side === 'top' || side === 'bottom' ? perpendicularOffset : 0),
           handle_y: handleBaseY + (side === 'left' || side === 'right' ? -perpendicularOffset : 0),
         });
