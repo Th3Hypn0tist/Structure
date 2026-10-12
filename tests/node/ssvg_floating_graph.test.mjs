@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { SsvgModel } from '../../static/ssvg/core/model.js';
 import { SemanticCommands } from '../../static/ssvg/core/semantic_commands.js';
+import { CanonicalLinkAdapter } from '../../static/ssvg/core/canonical_link_adapter.js';
 import { AutoAlignGraph } from '../../static/ssvg/core/auto_align_graph.js';
 import { AutoAlignDrag } from '../../static/ssvg/core/auto_align_drag.js';
 import { SsvgCwSvgCodec } from '../../static/ssvg/core/cw_svg_codec.js';
@@ -52,25 +53,29 @@ test('child-group drag changes only parent-local group projection state', () => 
   assert.deepEqual({ output_anchor: child.output_anchor, order: child.order }, childBefore);
 });
 
-test('FloatingGraph projection state roundtrips without becoming semantic entity data', () => {
+test('FloatingGraph projection state roundtrips without becoming canonical Link semantics', () => {
   const { document, projection, root } = setup(MindmapProjection);
   const child = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'bottom');
   child.order = 3;
   AutoAlignGraph.setChildGroupPosition(projection, root.id, 'bottom', [25, 60]);
 
   const link = document.links[0];
-  link.source_anchor = 'bottom';
-  link.target_anchor = 'top';
-  link.order = 7;
+  CanonicalLinkAdapter.updateProjectionState(document, link.id, {
+    source_anchor: 'bottom',
+    target_anchor: 'top',
+    order: 7,
+  });
   projection.origin = [321, 654];
 
+  const canonicalBefore = structuredClone(CanonicalLinkAdapter.canonicalLink(document, link.id).property);
   const payload = SsvgCwSvgCodec.encodeParent(document, projection);
   const decoded = SsvgCwSvgCodec.decodeParent(payload);
   const decodedProjection = decoded.projections[0];
   const decodedChild = decoded.items.find(item => item.id === child.id);
   const decodedLink = decoded.links.find(candidate => candidate.id === link.id);
+  const canonicalAfter = CanonicalLinkAdapter.canonicalLink(decoded, decodedLink.id).property;
 
-  assert.equal(payload.version, '0.2');
+  assert.equal(payload.version, '0.3');
   assert.equal('origin' in payload.projection_state, false);
   assert.deepEqual(decodedProjection.origin, [0, 0]);
   assert.equal(decodedProjection.root_ref, projection.root_ref);
@@ -81,16 +86,75 @@ test('FloatingGraph projection state roundtrips without becoming semantic entity
   assert.equal(decodedLink.target_anchor, 'top');
   assert.equal(decodedLink.order, 7);
 
-  const childEntity = payload.entities.find(entity => entity.id === child.id);
-  const childData = childEntity.properties.find(property => property.property_type_ref === 'data').value.value;
-  assert.equal('output_anchor' in childData, false);
-  assert.equal('order' in childData, false);
+  assert.deepEqual(canonicalAfter, canonicalBefore);
+  assert.equal(canonicalAfter.property_type_ref, 'link');
+  assert.equal(canonicalAfter.value.link_type_ref, 'parent');
+  assert.equal('source_anchor' in canonicalAfter.value.properties, false);
+  assert.equal('target_anchor' in canonicalAfter.value.properties, false);
+  assert.equal('order' in canonicalAfter.value.properties, false);
 
-  const linkProperty = payload.entities
-    .flatMap(entity => entity.properties)
-    .find(property => property.id === link.id);
-  assert.equal('source_anchor' in linkProperty.value.properties, false);
-  assert.equal('target_anchor' in linkProperty.value.properties, false);
+  assert.equal(payload.editor_state.records.items.some(item => item.output_anchor === 'bottom'), true);
+  assert.equal(payload.canonical.entities.some(entity => entity.id === child.entity_ref), true);
+});
+
+test('FloatingGraph Link creation writes canonical CW and derived links rebuild from it', () => {
+  const { document, projection, root } = setup(MindmapProjection);
+  const child = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+  const link = document.links[0];
+
+  const canonical = CanonicalLinkAdapter.canonicalLink(document, link.id);
+  assert.ok(canonical);
+  assert.deepEqual(canonical.address, {
+    entity_ref: root.entity_ref,
+    property_ref: link.canonical_property_ref,
+  });
+  assert.equal(canonical.property.property_type_ref, 'link');
+  assert.equal(canonical.property.ruleset_ref, 'RULESET_LINK');
+  assert.equal(canonical.property.value.link_type_ref, 'parent');
+  assert.equal(canonical.property.value.parent_ref, root.entity_ref);
+  assert.equal(canonical.property.value.child_ref, child.entity_ref);
+
+  const propertyBefore = structuredClone(canonical.property);
+  document.links = [];
+  CanonicalLinkAdapter.rebuildDerivedLinks(document);
+
+  assert.equal(document.links.length, 1);
+  assert.equal(document.links[0].id, link.id);
+  assert.equal(document.links[0].source_ref, root.id);
+  assert.equal(document.links[0].target_ref, child.id);
+  assert.deepEqual(
+    CanonicalLinkAdapter.canonicalLink(document, document.links[0].id).property,
+    propertyBefore,
+  );
+  assert.equal(document.links[0].projection_ref, projection.id);
+});
+
+test('FloatingGraph rewire preserves canonical Link Property identity', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'general', 'right');
+  const c = SemanticCommands.addGraphChild(document, FlowchartProjection, b, 'general', 'right');
+  const ab = document.links.find(link => link.source_ref === root.id && link.target_ref === b.id);
+
+  const before = CanonicalLinkAdapter.canonicalLink(document, ab.id);
+  const addressBefore = structuredClone(before.address);
+
+  SemanticCommands.rewireGraphLink(document, FlowchartProjection, ab.id, {
+    target_ref: c.id,
+    target_anchor: 'left',
+  });
+
+  const after = CanonicalLinkAdapter.canonicalLink(document, ab.id);
+  assert.deepEqual(after.address, addressBefore);
+  assert.equal(after.property.value.parent_ref, root.entity_ref);
+  assert.equal(after.property.value.child_ref, c.entity_ref);
+  assert.equal(after.property.value.link_type_ref, 'flow');
+  assert.equal('target_anchor' in after.property.value.properties, false);
+  assert.equal(document.links.find(link => link.id === ab.id).target_anchor, 'left');
+});
+
+test('canonical relation vocabulary is open at the editor model boundary', () => {
+  assert.equal(SsvgModel.assertLinkType('supports'), 'supports');
+  assert.equal(SsvgModel.linkType('supports').generic, true);
 });
 
 test('JOIN runtime waits for all connected inputs before advancing', () => {
