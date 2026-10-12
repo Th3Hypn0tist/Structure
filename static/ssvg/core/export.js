@@ -185,6 +185,8 @@ function buildOutgoingLinkSidecars(document) {
       target_ref: link.target_ref,
       link_type_ref: link.link_type ?? 'relation',
       label: link.label ?? '',
+      canonical_owner_ref: link.canonical_owner_ref ?? null,
+      canonical_property_ref: link.canonical_property_ref ?? null,
     });
   }
   return sidecars;
