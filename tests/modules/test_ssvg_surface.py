@@ -346,8 +346,10 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_flowchart_input_output_use_normal_floating_graph_flow_profiles(self):
         flowchart = source("ssvg/projections/flowchart.js")
-        self.assertIn("input: profile('input')", flowchart)
-        self.assertIn("output: profile('output')", flowchart)
+        self.assertIn("input: profile('input', manyMany", flowchart)
+        self.assertIn("output: profile('output', manyMany", flowchart)
+        self.assertIn("data: { behavior: 'input'", flowchart)
+        self.assertIn("data: { behavior: 'output'", flowchart)
 
     def test_selected_flowchart_nodes_keep_their_semantic_shape(self):
         editor = source("ssvg/editor.js")
