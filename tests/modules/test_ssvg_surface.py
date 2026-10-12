@@ -298,10 +298,14 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_explicit_links_render_above_semantic_elements(self):
         editor = source("ssvg/editor.js")
-        self.assertIn("// Explicit semantic LINKs are the top render layer.", editor)
+        self.assertIn("// Explicit semantic LINKs render above semantic elements.", editor)
         self.assertLess(
             editor.index("for (const item of this.document.items.filter"),
-            editor.index("// Explicit semantic LINKs are the top render layer."),
+            editor.index("// Explicit semantic LINKs render above semantic elements."),
+        )
+        self.assertLess(
+            editor.index("// Explicit semantic LINKs render above semantic elements."),
+            editor.index("// Interaction handles must stay above the wide transparent Link hit paths."),
         )
         self.assertIn("CanonicalLinkAdapter", editor)
 
