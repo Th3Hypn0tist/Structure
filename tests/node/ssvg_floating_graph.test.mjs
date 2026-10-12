@@ -6,6 +6,7 @@ import { SemanticCommands } from '../../static/ssvg/core/semantic_commands.js';
 import { CanonicalLinkAdapter } from '../../static/ssvg/core/canonical_link_adapter.js';
 import { AutoAlignGraph } from '../../static/ssvg/core/auto_align_graph.js';
 import { AutoAlignDrag } from '../../static/ssvg/core/auto_align_drag.js';
+import { AutoAlignLayout } from '../../static/ssvg/core/auto_align_layout.js';
 import { SsvgCwSvgCodec } from '../../static/ssvg/core/cw_svg_codec.js';
 import { FloatingGraphRuntime } from '../../static/ssvg/core/floating_graph_runtime.js';
 import { MindmapProjection } from '../../static/ssvg/projections/mindmap.js';
@@ -51,6 +52,55 @@ test('child-group drag changes only parent-local group projection state', () => 
   assert.deepEqual(projection.origin, originBefore);
   assert.deepEqual({ x: root.x, y: root.y, output_anchor: root.output_anchor }, rootBefore);
   assert.deepEqual({ output_anchor: child.output_anchor, order: child.order }, childBefore);
+});
+
+test('child-group layout settings are projection-only and shared by FloatType layouts', () => {
+  const { document, projection, root } = setup(MindmapProjection);
+  const a = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+  const b = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+  const c = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+  const d = SemanticCommands.addGraphChild(document, MindmapProjection, root, 'node', 'right');
+
+  const canonicalBefore = structuredClone(document.cw);
+
+  AutoAlignGraph.setChildGroupSettings(projection, root.id, 'right', {
+    layout_mode: 'left_right_array',
+    array_width: 2,
+  });
+  let geometry = AutoAlignLayout.layoutProjection(document, projection, MindmapProjection);
+  assert.equal(AutoAlignGraph.childGroupSettings(projection, root.id, 'right').layout_mode, 'left_right_array');
+  assert.equal(AutoAlignGraph.childGroupSettings(projection, root.id, 'right').array_width, 2);
+  assert.equal(geometry.get(a.id).y, geometry.get(b.id).y);
+  assert.equal(geometry.get(c.id).y, geometry.get(d.id).y);
+  assert.notEqual(geometry.get(a.id).y, geometry.get(c.id).y);
+
+  AutoAlignGraph.setChildGroupSettings(projection, root.id, 'right', {
+    layout_mode: 'top_down_array',
+    array_width: 2,
+  });
+  geometry = AutoAlignLayout.layoutProjection(document, projection, MindmapProjection);
+  assert.equal(geometry.get(a.id).x, geometry.get(b.id).x);
+  assert.equal(geometry.get(c.id).x, geometry.get(d.id).x);
+  assert.notEqual(geometry.get(a.id).x, geometry.get(c.id).x);
+
+  assert.deepEqual(document.cw, canonicalBefore);
+});
+
+test('child-group settings survive CW-backed SVG projection roundtrip', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'general', 'bottom');
+
+  AutoAlignGraph.setChildGroupSettings(projection, root.id, 'bottom', {
+    layout_mode: 'top_down_array',
+    array_width: 5,
+  });
+
+  const payload = SsvgCwSvgCodec.encodeParent(document, projection);
+  const decoded = SsvgCwSvgCodec.decodeParent(payload);
+  const settings = AutoAlignGraph.childGroupSettings(decoded.projections[0], root.id, 'bottom');
+
+  assert.equal(settings.layout_mode, 'top_down_array');
+  assert.equal(settings.array_width, 5);
 });
 
 test('FloatingGraph projection state roundtrips without becoming canonical Link semantics', () => {
