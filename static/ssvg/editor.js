@@ -9,6 +9,7 @@ import { SemanticCommands } from './core/semantic_commands.js';
 import { CanonicalLinkAdapter } from './core/canonical_link_adapter.js';
 import { ProjectionRegistry } from './projections/index.js';
 import { DensityAdaptiveTargeting } from '../webgui/density_adaptive_targeting.js';
+import '../webgui/context_menu.js';
 import { downloadCurrentWorkspacePackage } from './core/export.js';
 import { SsvgPackageModel } from './core/package_model.js';
 import '../structure_brand.js';
@@ -55,6 +56,7 @@ export class SsvgEditor {
     this.view = { x: 0, y: 0, zoom: 1 };
     this.projectionSequence = 0;
     this.palette = null;
+    this.contextMenu = null;
     this.autoAlignEnabled = true;
 
     // Workspace projection state. Canonical semantics remain in this.document.
@@ -103,7 +105,9 @@ export class SsvgEditor {
     this.status = document.createElement('div');
     this.status.className = 'ssvg-status';
 
-    this.root.replaceChildren(this.canvas, this.toolbar, this.viewTabs, this.status);
+    this.contextMenu = document.createElement('webgui-context-menu');
+
+    this.root.replaceChildren(this.canvas, this.toolbar, this.viewTabs, this.status, this.contextMenu);
     this.bindCanvas();
     this.setStatus('Double-click empty canvas to create a projection');
   }
@@ -305,33 +309,35 @@ export class SsvgEditor {
   }
 
   closePalette() {
-    this.palette?.remove();
+    this.contextMenu?.close('cancel');
     this.palette = null;
   }
 
-  showPalette(clientX, clientY, title, choices, choose) {
-    this.closePalette();
-    const palette = document.createElement('div');
-    palette.className = 'ssvg-palette';
-    palette.style.left = `${clientX}px`;
-    palette.style.top = `${clientY}px`;
-
-    const heading = document.createElement('div');
-    heading.className = 'ssvg-palette-title';
-    heading.textContent = title;
-    palette.append(heading);
-
-    for (const choice of choices) {
-      const entry = button(choice.label, () => {
-        this.closePalette();
-        choose(choice);
-      });
-      entry.className = 'ssvg-palette-entry';
-      palette.append(entry);
+  openContextMenu(context) {
+    if (!this.contextMenu) {
+      this.contextMenu = document.createElement('webgui-context-menu');
+      this.root.append(this.contextMenu);
     }
+    this.palette = this.contextMenu;
+    this.contextMenu.open({
+      ...context,
+      onClose: (reason, resolvedContext) => {
+        this.palette = null;
+        context.onClose?.(reason, resolvedContext);
+      },
+    });
+    return this.contextMenu;
+  }
 
-    this.root.append(palette);
-    this.palette = palette;
+  showPalette(clientX, clientY, title, choices, choose) {
+    return this.openContextMenu({
+      id: 'choices',
+      kind: 'choices',
+      title,
+      position: { x: clientX, y: clientY },
+      choices,
+      onChoose: choice => choose(choice),
+    });
   }
 
   addProjection(type, origin) {
@@ -810,104 +816,58 @@ export class SsvgEditor {
     const definition = grammar?.item_types?.[record.item_type] ?? {};
     const profile = SemanticCommands.graphProfile(grammar, record);
 
-    const dialog = document.createElement('dialog');
-    dialog.className = 'ssvg-node-editor';
-    dialog.setAttribute('data-node-ref', record.id);
+    return this.openContextMenu({
+      id: 'node-data',
+      kind: 'form',
+      title: 'Node data',
+      data: {
+        record_ref: record.id,
+        projection_ref: record.projection_ref,
+      },
+      fields: [
+        { id: 'label', label: 'Label', type: 'text', value: record.label ?? '' },
+        { id: 'text', label: 'Text', type: 'textarea', value: record.data?.text ?? '', rows: 4 },
+        {
+          id: 'item_type',
+          label: 'Type',
+          type: 'select',
+          value: record.item_type,
+          options: Object.keys(grammar?.item_types ?? {}).map(type => ({ value: type, label: type })),
+        },
+        { id: 'behavior', label: 'Behavior', type: 'text', value: profile.behavior ?? definition.behavior ?? 'general' },
+        { id: 'min_inputs', label: 'Min inputs', type: 'text', value: this.cardinalityFieldValue(profile.flow.min_inputs ?? 0) },
+        { id: 'max_inputs', label: 'Max inputs', type: 'text', value: this.cardinalityFieldValue(profile.flow.max_inputs ?? 'many') },
+        { id: 'min_outputs', label: 'Min outputs', type: 'text', value: this.cardinalityFieldValue(profile.flow.min_outputs ?? 0) },
+        { id: 'max_outputs', label: 'Max outputs', type: 'text', value: this.cardinalityFieldValue(profile.flow.max_outputs ?? 'many') },
+      ],
+      submitLabel: 'Save',
+      onSubmit: values => {
+        try {
+          const nextType = values.item_type;
+          if (!grammar?.item_types?.[nextType]) throw new Error(`unknown node type: ${nextType}`);
 
-    const form = document.createElement('form');
-    form.method = 'dialog';
-    form.className = 'ssvg-node-editor-form';
-
-    const title = document.createElement('h3');
-    title.textContent = 'Node data';
-    form.append(title);
-
-    const field = (labelText, control) => {
-      const label = document.createElement('label');
-      label.className = 'ssvg-node-editor-field';
-      const caption = document.createElement('span');
-      caption.textContent = labelText;
-      label.append(caption, control);
-      form.append(label);
-      return control;
-    };
-
-    const labelInput = field('Label', document.createElement('input'));
-    labelInput.name = 'label';
-    labelInput.value = record.label ?? '';
-
-    const textInput = field('Text', document.createElement('textarea'));
-    textInput.name = 'text';
-    textInput.value = record.data?.text ?? '';
-
-    const typeSelect = field('Type', document.createElement('select'));
-    typeSelect.name = 'item_type';
-    for (const type of Object.keys(grammar?.item_types ?? {})) {
-      const option = document.createElement('option');
-      option.value = type;
-      option.textContent = type;
-      option.selected = type === record.item_type;
-      typeSelect.append(option);
-    }
-
-    const behaviorInput = field('Behavior', document.createElement('input'));
-    behaviorInput.name = 'behavior';
-    behaviorInput.value = profile.behavior ?? definition.behavior ?? 'general';
-
-    const minInputs = field('Min inputs', document.createElement('input'));
-    minInputs.name = 'min_inputs';
-    minInputs.value = this.cardinalityFieldValue(profile.flow.min_inputs ?? 0);
-
-    const maxInputs = field('Max inputs', document.createElement('input'));
-    maxInputs.name = 'max_inputs';
-    maxInputs.value = this.cardinalityFieldValue(profile.flow.max_inputs ?? 'many');
-
-    const minOutputs = field('Min outputs', document.createElement('input'));
-    minOutputs.name = 'min_outputs';
-    minOutputs.value = this.cardinalityFieldValue(profile.flow.min_outputs ?? 0);
-
-    const maxOutputs = field('Max outputs', document.createElement('input'));
-    maxOutputs.name = 'max_outputs';
-    maxOutputs.value = this.cardinalityFieldValue(profile.flow.max_outputs ?? 'many');
-
-    const actions = document.createElement('div');
-    actions.className = 'ssvg-node-editor-actions';
-    const cancel = button('Cancel', () => dialog.close('cancel'), { type: 'button' });
-    const save = button('Save', () => {}, { type: 'submit' });
-    actions.append(cancel, save);
-    form.append(actions);
-
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      try {
-        const nextType = typeSelect.value;
-        if (!grammar?.item_types?.[nextType]) throw new Error(`unknown node type: ${nextType}`);
-
-        record.item_type = nextType;
-        record.label = labelInput.value;
-        record.data = {
-          ...(record.data ?? {}),
-          text: textInput.value,
-          behavior: behaviorInput.value.trim() || grammar.item_types[nextType]?.behavior || 'general',
-          flow: {
-            min_inputs: this.parseCardinalityField(minInputs.value),
-            max_inputs: this.parseCardinalityField(maxInputs.value),
-            min_outputs: this.parseCardinalityField(minOutputs.value),
-            max_outputs: this.parseCardinalityField(maxOutputs.value),
-          },
-        };
-        dialog.close('save');
-        this.render();
-        this.setStatus('node data updated');
-      } catch (error) {
-        this.setStatus(error?.message ?? 'invalid node data');
-      }
+          record.item_type = nextType;
+          record.label = values.label;
+          record.data = {
+            ...(record.data ?? {}),
+            text: values.text,
+            behavior: String(values.behavior ?? '').trim() || grammar.item_types[nextType]?.behavior || 'general',
+            flow: {
+              min_inputs: this.parseCardinalityField(values.min_inputs),
+              max_inputs: this.parseCardinalityField(values.max_inputs),
+              min_outputs: this.parseCardinalityField(values.min_outputs),
+              max_outputs: this.parseCardinalityField(values.max_outputs),
+            },
+          };
+          this.render();
+          this.setStatus('node data updated');
+          return true;
+        } catch (error) {
+          this.setStatus(error?.message ?? 'invalid node data');
+          return false;
+        }
+      },
     });
-
-    dialog.addEventListener('close', () => dialog.remove());
-    this.root.append(dialog);
-    if (typeof dialog.showModal === 'function') dialog.showModal();
-    else dialog.setAttribute('open', '');
   }
 
   editSelected() {
@@ -920,10 +880,22 @@ export class SsvgEditor {
       return;
     }
 
-    const value = window.prompt('Label', record.label ?? '');
-    if (value == null) return;
-    record.label = value;
-    this.render();
+    this.openContextMenu({
+      id: 'element-label',
+      kind: 'form',
+      title: 'Element',
+      data: { record_ref: record.id, kind: record.kind },
+      fields: [
+        { id: 'label', label: 'Label', type: 'text', value: record.label ?? '' },
+      ],
+      submitLabel: 'Save',
+      onSubmit: values => {
+        record.label = values.label;
+        this.render();
+        this.setStatus('element updated');
+        return true;
+      },
+    });
   }
 
   duplicateSelected() {
@@ -1430,93 +1402,62 @@ export class SsvgEditor {
       groupState.side,
     );
 
-    const dialog = document.createElement('dialog');
-    dialog.className = 'ssvg-group-settings';
-    dialog.setAttribute('data-parent-ref', groupState.parent_ref);
-    dialog.setAttribute('data-side', groupState.side);
-
-    const form = document.createElement('form');
-    form.method = 'dialog';
-    form.className = 'ssvg-group-settings-form';
-
-    const title = document.createElement('h3');
-    title.textContent = `Group settings · ${groupState.side}`;
-    form.append(title);
-
-    const layoutLabel = document.createElement('label');
-    layoutLabel.className = 'ssvg-group-settings-field';
-    const layoutCaption = document.createElement('span');
-    layoutCaption.textContent = 'Layout';
-    const layout = document.createElement('select');
-    layout.name = 'layout_mode';
     const modes = [
-      ['top_down_horizontal', 'Top-down horizontal'],
-      ['left_right_vertical', 'Left-right vertical'],
-      ['top_down_array', 'Top-down array'],
-      ['left_right_array', 'Left-right array'],
+      { value: 'top_down_horizontal', label: 'Top-down horizontal' },
+      { value: 'left_right_vertical', label: 'Left-right vertical' },
+      { value: 'top_down_array', label: 'Top-down array' },
+      { value: 'left_right_array', label: 'Left-right array' },
     ];
-    for (const [value, label] of modes) {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = label;
-      option.selected = value === current.layout_mode;
-      layout.append(option);
-    }
-    layoutLabel.append(layoutCaption, layout);
-    form.append(layoutLabel);
 
-    const widthLabel = document.createElement('label');
-    widthLabel.className = 'ssvg-group-settings-field';
-    const widthCaption = document.createElement('span');
-    widthCaption.textContent = 'Array width';
-    const width = document.createElement('input');
-    width.type = 'number';
-    width.name = 'array_width';
-    width.min = '1';
-    width.step = '1';
-    width.value = String(current.array_width);
-    widthLabel.append(widthCaption, width);
-    form.append(widthLabel);
-
-    const syncWidthEnabled = () => {
-      width.disabled = !layout.value.endsWith('_array');
-    };
-    layout.addEventListener('change', syncWidthEnabled);
-    syncWidthEnabled();
-
-    const actions = document.createElement('div');
-    actions.className = 'ssvg-group-settings-actions';
-    actions.append(
-      button('Cancel', () => dialog.close('cancel'), { type: 'button' }),
-      button('Apply', () => {}, { type: 'submit' }),
-    );
-    form.append(actions);
-
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      try {
-        AutoAlignGraph.setChildGroupSettings(
-          projection,
-          groupState.parent_ref,
-          groupState.side,
-          {
-            layout_mode: layout.value,
-            array_width: Number(width.value),
-          },
-        );
-        dialog.close('apply');
-        this.render();
-        this.setStatus(`group ${groupState.side}: ${layout.options[layout.selectedIndex]?.textContent ?? layout.value}`);
-      } catch (error) {
-        this.setStatus(error?.message ?? 'group settings rejected');
-      }
+    return this.openContextMenu({
+      id: 'child-group-settings',
+      kind: 'form',
+      title: `Group settings · ${groupState.side}`,
+      data: {
+        projection_ref: projection.id,
+        parent_ref: groupState.parent_ref,
+        side: groupState.side,
+      },
+      fields: [
+        {
+          id: 'layout_mode',
+          label: 'Layout',
+          type: 'select',
+          value: current.layout_mode,
+          options: modes,
+        },
+        {
+          id: 'array_width',
+          label: 'Array width',
+          type: 'number',
+          value: current.array_width,
+          min: 1,
+          step: 1,
+          enabledWhen: values => String(values.layout_mode ?? '').endsWith('_array'),
+        },
+      ],
+      submitLabel: 'Apply',
+      onSubmit: values => {
+        try {
+          AutoAlignGraph.setChildGroupSettings(
+            projection,
+            groupState.parent_ref,
+            groupState.side,
+            {
+              layout_mode: values.layout_mode,
+              array_width: Number(values.array_width),
+            },
+          );
+          this.render();
+          const label = modes.find(mode => mode.value === values.layout_mode)?.label ?? values.layout_mode;
+          this.setStatus(`group ${groupState.side}: ${label}`);
+          return true;
+        } catch (error) {
+          this.setStatus(error?.message ?? 'group settings rejected');
+          return false;
+        }
+      },
     });
-
-    dialog.addEventListener('close', () => dialog.remove(), { once: true });
-    dialog.append(form);
-    this.root.append(dialog);
-    dialog.showModal();
-    return dialog;
   }
 
   beginChildGroupDrag(projection, grammar, groupState, event) {
