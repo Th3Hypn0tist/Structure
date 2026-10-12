@@ -136,20 +136,23 @@ export const FlowchartProjection = Object.freeze({
     }),
     decision: profile('decision', {
       min_inputs: 1,
-      max_inputs: 1,
-      min_outputs: 2,
+      max_inputs: 'many',
+      min_outputs: 1,
       max_outputs: 'many',
     }, {
       label: 'Decision',
-      data: { behavior: 'decision', decision: { input_key: 'state' } },
+      data: { behavior: 'decision' },
     }, {
-      editor_fields: [
-        { id: 'decision.input_key', label: 'Input key', type: 'text' },
-      ],
+      editor_fields: [],
       branch_semantics: {
-        authority: 'canonical outgoing flow Link Property value.properties.condition',
-        operators: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte'],
-        evaluation: 'exactly one matching branch; default is used only when no condition matches',
+        authority: 'canonical outgoing flow Link Property value.properties',
+        branch_name_field: 'branch_name',
+        predicate_field: 'condition',
+        comparison_operators: ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'],
+        logical_operators: ['and', 'or', 'not'],
+        operands: ['state_ref', 'literal', 'nested_expression'],
+        evaluation: 'evaluate all predicates; exactly one may match; default is used only when no predicate matches',
+        implicit_first_match: false,
       },
     }),
     join: profile('join', {

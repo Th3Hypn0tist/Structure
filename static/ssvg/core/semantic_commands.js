@@ -202,6 +202,118 @@ function graphCapacityPlan(
   return { mode: 'replace', link: candidate };
 }
 
+function decisionBranchName(document, link) {
+  const canonical = CanonicalLinkAdapter.canonicalLink(document, link.id);
+  return canonical?.property?.value?.properties?.branch_name ?? null;
+}
+
+function nextDecisionBranchName(document, decisionRef) {
+  const used = new Set(
+    document.links
+      .filter(link => link.link_type === 'flow' && link.source_ref === decisionRef)
+      .map(link => decisionBranchName(document, link))
+      .filter(Boolean),
+  );
+  let sequence = 1;
+  while (used.has(`branch_${sequence}`)) sequence += 1;
+  return `branch_${sequence}`;
+}
+
+function normalizeDecisionOperand(document, operand) {
+  if (!operand || typeof operand !== 'object' || Array.isArray(operand)) {
+    throw new Error('Decision predicate operand must be an object');
+  }
+  if (Object.prototype.hasOwnProperty.call(operand, 'literal')) {
+    return { literal: structuredClone(operand.literal) };
+  }
+  if (Object.prototype.hasOwnProperty.call(operand, 'state_ref')) {
+    const ref = operand.state_ref;
+    if (
+      !ref
+      || typeof ref !== 'object'
+      || Array.isArray(ref)
+      || typeof ref.entity_ref !== 'string'
+      || !ref.entity_ref
+      || typeof ref.property_ref !== 'string'
+      || !ref.property_ref
+      || !schemaProperty(document, ref.entity_ref, ref.property_ref)
+    ) {
+      throw new Error('Decision state_ref must resolve an exact Schema Property address');
+    }
+    return {
+      state_ref: {
+        entity_ref: ref.entity_ref,
+        property_ref: ref.property_ref,
+      },
+    };
+  }
+  if (typeof operand.op === 'string') return normalizeDecisionPredicate(document, operand);
+  throw new Error('Decision predicate operand requires literal, state_ref or nested expression');
+}
+
+function normalizeDecisionPredicate(document, predicate) {
+  if (!predicate || typeof predicate !== 'object' || Array.isArray(predicate)) {
+    throw new Error('Decision predicate must be an expression object');
+  }
+  const op = String(predicate.op ?? '');
+  const comparisons = new Set(['eq', 'neq', 'lt', 'lte', 'gt', 'gte']);
+  if (comparisons.has(op)) {
+    return {
+      op,
+      left: normalizeDecisionOperand(document, predicate.left),
+      right: normalizeDecisionOperand(document, predicate.right),
+    };
+  }
+  if (op === 'and' || op === 'or') {
+    if (!Array.isArray(predicate.args) || predicate.args.length < 2) {
+      throw new Error(`Decision ${op} requires at least two args`);
+    }
+    return {
+      op,
+      args: predicate.args.map(arg => normalizeDecisionPredicate(document, arg)),
+    };
+  }
+  if (op === 'not') {
+    return {
+      op,
+      arg: normalizeDecisionPredicate(document, predicate.arg),
+    };
+  }
+  throw new Error(`unsupported Decision predicate op: ${op || '(missing)'}`);
+}
+
+function setDecisionBranch(document, decision, linkRef, { name, condition = null, is_default = false } = {}) {
+  if (decision?.item_type !== 'decision') throw new Error('Decision branch owner must be a Decision node');
+  const link = document.links.find(candidate =>
+    candidate.id === linkRef
+    && candidate.link_type === 'flow'
+    && candidate.source_ref === decision.id
+  );
+  if (!link) throw new Error('Decision branch must be an outgoing Flow Link');
+
+  const branchName = String(name ?? '').trim();
+  if (!branchName) throw new Error('Decision branch name must not be empty');
+
+  const siblings = document.links.filter(candidate =>
+    candidate.id !== link.id
+    && candidate.link_type === 'flow'
+    && candidate.source_ref === decision.id
+  );
+  if (siblings.some(candidate => decisionBranchName(document, candidate) === branchName)) {
+    throw new Error(`Decision branch name already exists: ${branchName}`);
+  }
+
+  const normalizedCondition = is_default === true
+    ? { default: true }
+    : normalizeDecisionPredicate(document, condition);
+
+  CanonicalLinkAdapter.updateCanonicalProperties(document, link.id, {
+    branch_name: branchName,
+    condition: normalizedCondition,
+  });
+  return link;
+}
+
 function addGraphLink(document, grammar, source, target, {
   source_anchor = null,
   target_anchor = null,
@@ -225,7 +337,7 @@ function addGraphLink(document, grammar, source, target, {
     return duplicate;
   }
 
-  return CanonicalLinkAdapter.create(document, {
+  const link = CanonicalLinkAdapter.create(document, {
     projection_ref: source.projection_ref,
     source_record: source,
     target_record: target,
@@ -233,6 +345,12 @@ function addGraphLink(document, grammar, source, target, {
     source_anchor,
     target_anchor,
   });
+  if (source.item_type === 'decision' && linkType === 'flow') {
+    CanonicalLinkAdapter.updateCanonicalProperties(document, link.id, {
+      branch_name: nextDecisionBranchName(document, source.id),
+    });
+  }
+  return link;
 }
 
 function canConnectStateNode(document, grammar, source, target, { excludeLinkRef = null } = {}) {
@@ -1078,6 +1196,9 @@ export const SemanticCommands = Object.freeze({
   canConnectGraphNodes,
   graphProfile,
   graphCapacityPlan,
+  decisionBranchName,
+  normalizeDecisionPredicate,
+  setDecisionBranch,
   graphRewirePlan,
   canRewireGraphLink,
   canConnectStateNode,

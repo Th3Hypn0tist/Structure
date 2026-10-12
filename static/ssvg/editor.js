@@ -1348,11 +1348,13 @@ export class SsvgEditor {
           )
           .map((link, index) => {
             const canonical = CanonicalLinkAdapter.canonicalLink(this.document, link.id);
-            const condition = canonical?.property?.value?.properties?.condition ?? {};
+            const properties = canonical?.property?.value?.properties ?? {};
+            const condition = properties.condition ?? null;
             const target = this.index().get(link.target_ref)?.record ?? null;
             return {
               index,
               link,
+              branch_name: properties.branch_name ?? `branch_${index + 1}`,
               condition,
               target_label: target?.label ?? link.target_ref,
             };
@@ -1361,53 +1363,37 @@ export class SsvgEditor {
 
     const decisionBranchFields = decisionBranches.flatMap(branch => {
       const prefix = `branch_${branch.index}`;
+      const isDefault = branch.condition?.default === true;
+      const predicate = !branch.condition || isDefault
+        ? ''
+        : JSON.stringify(branch.condition, null, 2);
       return [
         {
           id: `${prefix}_target`,
-          label: `Branch ${branch.index + 1}`,
+          label: 'Target',
           type: 'text',
           value: branch.target_label,
           disabled: true,
         },
         {
-          id: `${prefix}_operator`,
-          label: 'Operator',
-          type: 'select',
-          value: branch.condition.operator ?? 'eq',
-          options: [
-            { value: 'eq', label: '==' },
-            { value: 'neq', label: '!=' },
-            { value: 'gt', label: '>' },
-            { value: 'gte', label: '>=' },
-            { value: 'lt', label: '<' },
-            { value: 'lte', label: '<=' },
-          ],
-          enabledWhen: values => values[`${prefix}_default`] !== true,
-        },
-        {
-          id: `${prefix}_value_type`,
-          label: 'Value type',
-          type: 'select',
-          value: branch.condition.value_type ?? 'string',
-          options: [
-            { value: 'string', label: 'String' },
-            { value: 'number', label: 'Number' },
-            { value: 'boolean', label: 'Boolean' },
-          ],
-          enabledWhen: values => values[`${prefix}_default`] !== true,
-        },
-        {
-          id: `${prefix}_value`,
-          label: 'Compare value',
+          id: `${prefix}_name`,
+          label: 'Branch name',
           type: 'text',
-          value: branch.condition.value ?? '',
+          value: branch.branch_name,
+        },
+        {
+          id: `${prefix}_predicate`,
+          label: 'Predicate AST (JSON)',
+          type: 'textarea',
+          value: predicate,
+          rows: 6,
           enabledWhen: values => values[`${prefix}_default`] !== true,
         },
         {
           id: `${prefix}_default`,
-          label: 'Default / else',
+          label: 'ELSE / default',
           type: 'checkbox',
-          value: branch.condition.default === true,
+          value: isDefault,
         },
       ];
     });
@@ -1478,25 +1464,26 @@ export class SsvgEditor {
               const defaultCount = decisionBranches.filter(branch =>
                 values[`branch_${branch.index}_default`] === true
               ).length;
-              if (defaultCount > 1) throw new Error('Decision may have only one default / else branch');
+              if (defaultCount > 1) throw new Error('Decision may have only one ELSE / default branch');
 
               for (const branch of decisionBranches) {
                 const prefix = `branch_${branch.index}`;
                 const isDefault = values[`${prefix}_default`] === true;
-                const condition = isDefault
-                  ? { default: true }
-                  : {
-                      operator: values[`${prefix}_operator`],
-                      value_type: values[`${prefix}_value_type`],
-                      value: this.parseDecisionConditionValue(
-                        values[`${prefix}_value`],
-                        values[`${prefix}_value_type`],
-                      ),
-                    };
-                CanonicalLinkAdapter.updateCanonicalProperties(
+                let condition = null;
+                if (!isDefault) {
+                  const source = String(values[`${prefix}_predicate`] ?? '').trim();
+                  if (!source) throw new Error(`Decision branch ${branch.index + 1} requires a predicate or ELSE`);
+                  condition = JSON.parse(source);
+                }
+                SemanticCommands.setDecisionBranch(
                   this.document,
+                  record,
                   branch.link.id,
-                  { condition },
+                  {
+                    name: values[`${prefix}_name`],
+                    condition,
+                    is_default: isDefault,
+                  },
                 );
               }
             }

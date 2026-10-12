@@ -6,6 +6,7 @@
 
 import { SemanticCommands } from './semantic_commands.js';
 import { CanonicalLinkAdapter } from './canonical_link_adapter.js';
+import { RuntimeState } from './runtime_state.js';
 
 function createState() {
   return {
@@ -70,45 +71,63 @@ function sourceValue(record) {
   return structuredClone(source.value ?? null);
 }
 
-function coerce(value, type) {
-  if (type === 'number') return Number(value);
-  if (type === 'boolean') return value === true || String(value).toLowerCase() === 'true' || Number(value) === 1;
-  return String(value ?? '');
+function decisionOperandValue(document, operand) {
+  if (Object.prototype.hasOwnProperty.call(operand ?? {}, 'literal')) {
+    return structuredClone(operand.literal);
+  }
+  if (operand?.state_ref) {
+    const { entity_ref: entityRef, property_ref: propertyRef } = operand.state_ref;
+    if (!RuntimeState.has(document, entityRef, propertyRef)) {
+      throw new Error(`Decision state_ref VALUE unavailable: ${entityRef}/${propertyRef}`);
+    }
+    return RuntimeState.get(document, entityRef, propertyRef);
+  }
+  if (operand?.op) return evaluateCondition(document, operand);
+  throw new Error('invalid Decision predicate operand');
 }
 
-function evaluateCondition(stateValue, condition) {
+function evaluateCondition(document, condition) {
   if (!condition || condition.default === true) return false;
-  const type = condition.value_type ?? 'string';
-  const left = coerce(stateValue, type);
-  const right = coerce(condition.value, type);
-  switch (condition.operator ?? 'eq') {
+  const op = condition.op;
+  if (op === 'and') return condition.args.every(arg => evaluateCondition(document, arg));
+  if (op === 'or') return condition.args.some(arg => evaluateCondition(document, arg));
+  if (op === 'not') return !evaluateCondition(document, condition.arg);
+
+  const left = decisionOperandValue(document, condition.left);
+  const right = decisionOperandValue(document, condition.right);
+  switch (op) {
     case 'eq': return left === right;
     case 'neq': return left !== right;
     case 'gt': return left > right;
     case 'gte': return left >= right;
     case 'lt': return left < right;
     case 'lte': return left <= right;
-    default: throw new Error(`unsupported decision operator: ${condition.operator}`);
+    default: throw new Error(`unsupported decision operator: ${op}`);
   }
 }
 
-function branchCondition(document, link) {
+function branchProperties(document, link) {
   const canonical = CanonicalLinkAdapter.canonicalLink(document, link.id);
-  return canonical?.property?.value?.properties?.condition ?? null;
+  return canonical?.property?.value?.properties ?? {};
 }
 
-function selectDecisionLink(document, outgoing, token) {
-  const configured = outgoing.map(link => ({ link, condition: branchCondition(document, link) }));
-  if (!configured.some(entry => entry.condition)) return null;
-
-  const stateValue = token?.state;
-  const matches = configured.filter(entry =>
-    entry.condition && entry.condition.default !== true && evaluateCondition(stateValue, entry.condition)
+function selectDecisionLink(document, outgoing) {
+  const configured = outgoing.map(link => ({
+    link,
+    properties: branchProperties(document, link),
+  }));
+  const predicates = configured.filter(entry =>
+    entry.properties.condition && entry.properties.condition.default !== true
   );
-  if (matches.length > 1) throw new Error('decision conditions are ambiguous: more than one branch matched');
+  const matches = predicates.filter(entry =>
+    evaluateCondition(document, entry.properties.condition)
+  );
+  if (matches.length > 1) {
+    throw new Error('decision predicates are ambiguous: more than one branch matched');
+  }
   if (matches.length === 1) return matches[0].link;
 
-  const defaults = configured.filter(entry => entry.condition?.default === true);
+  const defaults = configured.filter(entry => entry.properties.condition?.default === true);
   if (defaults.length > 1) throw new Error('decision has more than one default branch');
   return defaults[0]?.link ?? null;
 }
@@ -188,7 +207,7 @@ function arrive(
     if (outgoing.length === 0) {
       return { status: 'terminal', node_ref: nodeRef, behavior, token: activeToken, next: [] };
     }
-    const automatic = selectDecisionLink(document, outgoing, activeToken);
+    const automatic = selectDecisionLink(document, outgoing);
     if (automatic) {
       return {
         status: 'advanced',

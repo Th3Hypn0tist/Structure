@@ -762,3 +762,120 @@ test('Mindmap keeps structural one-parent authoring cardinality', () => {
     'left',
   ));
 });
+
+
+test('Decision supports multiple incoming Flow links without Join semantics', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'decision', 'right', { x: 250, y: 0 });
+  const other = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'general', 'bottom', { x: 0, y: 180 });
+  SemanticCommands.connectGraphNodes(document, FlowchartProjection, other, decision, 'right', 'left');
+
+  assert.equal(SemanticCommands.graphProfile(FlowchartProjection, decision).flow.max_inputs, 'many');
+  assert.equal(document.links.filter(link => link.link_type === 'flow' && link.target_ref === decision.id).length, 2);
+  assert.equal(decision.data.behavior, 'decision');
+});
+
+test('Decision branches get stable semantic names independent of anchor geometry', () => {
+  const { document, root } = setup(FlowchartProjection);
+  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'decision', 'right', { x: 250, y: 0 });
+  const a = SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'right', { x: 500, y: 0 });
+  const b = SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'bottom', { x: 250, y: 220 });
+  const links = document.links.filter(link => link.link_type === 'flow' && link.source_ref === decision.id);
+
+  assert.deepEqual(
+    links.map(link => SemanticCommands.decisionBranchName(document, link)),
+    ['branch_1', 'branch_2'],
+  );
+
+  CanonicalLinkAdapter.updateProjectionState(document, links[0].id, { source_anchor: 'top' });
+  assert.equal(SemanticCommands.decisionBranchName(document, links[0]), 'branch_1');
+  void a;
+  void b;
+});
+
+test('Decision predicate AST resolves exact Schema VALUE refs and composes AND OR NOT', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const schema = addSchemaProjection(document);
+  const enabled = schema.field;
+  SemanticCommands.renameSchemaRecord(document, enabled, 'enabled');
+  SemanticCommands.setSchemaPropertyType(document, enabled, 'boolean');
+  SemanticCommands.setSchemaRuntimeValue(document, enabled, true);
+  const temperature = SemanticCommands.addSchemaField(document, SchemaProjection, schema.table).field;
+  SemanticCommands.renameSchemaRecord(document, temperature, 'temperature');
+  SemanticCommands.setSchemaPropertyType(document, temperature, 'number');
+  SemanticCommands.setSchemaRuntimeValue(document, temperature, 21);
+
+  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'decision', 'right', { x: 250, y: 0 });
+  const yes = SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'right', { x: 500, y: 0 });
+  const no = SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'bottom', { x: 250, y: 220 });
+  const [yesLink, noLink] = document.links.filter(link => link.link_type === 'flow' && link.source_ref === decision.id);
+
+  SemanticCommands.setDecisionBranch(document, decision, yesLink.id, {
+    name: 'comfortable',
+    condition: {
+      op: 'and',
+      args: [
+        {
+          op: 'gte',
+          left: { state_ref: { entity_ref: temperature.entity_ref, property_ref: temperature.property_ref } },
+          right: { literal: 18 },
+        },
+        {
+          op: 'not',
+          arg: {
+            op: 'eq',
+            left: { state_ref: { entity_ref: enabled.entity_ref, property_ref: enabled.property_ref } },
+            right: { literal: false },
+          },
+        },
+      ],
+    },
+  });
+  SemanticCommands.setDecisionBranch(document, decision, noLink.id, {
+    name: 'otherwise',
+    is_default: true,
+  });
+
+  const state = FloatingGraphRuntime.createState();
+  const result = FloatingGraphRuntime.arrive(
+    document,
+    projection,
+    FlowchartProjection,
+    state,
+    decision.id,
+  );
+  assert.equal(result.status, 'advanced');
+  assert.deepEqual(result.next.map(next => next.node_ref), [yes.id]);
+  assert.equal(SemanticCommands.decisionBranchName(document, yesLink), 'comfortable');
+  void no;
+});
+
+test('Decision refuses ambiguous predicates instead of implicit first-match order', () => {
+  const { document, projection, root } = setup(FlowchartProjection);
+  const schema = addSchemaProjection(document);
+  SemanticCommands.renameSchemaRecord(document, schema.field, 'enabled');
+  SemanticCommands.setSchemaRuntimeValue(document, schema.field, true);
+
+  const decision = SemanticCommands.addGraphChild(document, FlowchartProjection, root, 'decision', 'right', { x: 250, y: 0 });
+  SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'right', { x: 500, y: 0 });
+  SemanticCommands.addGraphChild(document, FlowchartProjection, decision, 'general', 'bottom', { x: 250, y: 220 });
+  const links = document.links.filter(link => link.link_type === 'flow' && link.source_ref === decision.id);
+  const predicate = {
+    op: 'eq',
+    left: { state_ref: { entity_ref: schema.field.entity_ref, property_ref: schema.field.property_ref } },
+    right: { literal: true },
+  };
+  SemanticCommands.setDecisionBranch(document, decision, links[0].id, { name: 'a', condition: predicate });
+  SemanticCommands.setDecisionBranch(document, decision, links[1].id, { name: 'b', condition: predicate });
+
+  assert.throws(
+    () => FloatingGraphRuntime.arrive(
+      document,
+      projection,
+      FlowchartProjection,
+      FloatingGraphRuntime.createState(),
+      decision.id,
+    ),
+    /more than one branch matched/,
+  );
+});
