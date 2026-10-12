@@ -1,9 +1,9 @@
 // Experimental SSVG package model for CW-backed Semantic SVG dogfooding.
 // NOT canonical yet.
 //
-// Parent = reusable CW subgraph encoded in one Semantic SVG + outgoing Link sidecar.
-// Frame  = clarity/projection context over selected existing Parents and the primary
-//          authoring context for canonical cross-Parent Links. It owns no semantic Links.
+// Parent = reusable CW-backed projection encoded in one SVG + derived outgoing-Link index.
+// Frame  = clarity/projection context over selected existing Parents. It owns no semantic Links.
+// Link sidecars are compatibility/view indexes only; canonical Link truth lives in CW Properties.
 // All    = built-in full compilation over every Parent and every matching canonical Link.
 //          Parents are created/removed here. It is always available and stores only
 //          its own Parent placement state.
@@ -138,7 +138,7 @@ function setAllPlacement(allView, parentRef, placement = {}) {
 function createParentLinks(values = {}) {
   if (!values.parent_ref) throw new Error('parent link sidecar requires parent_ref');
   return {
-    format: 'SSVG_CW_LINKS',
+    format: 'STRUCTURE_DERIVED_LINK_INDEX',
     version: '0.1',
     parent_ref: values.parent_ref,
     links: [],
@@ -146,9 +146,9 @@ function createParentLinks(values = {}) {
 }
 
 function addOutgoingLink(sidecar, values = {}) {
-  if (!values.id) throw new Error('canonical Link requires id');
-  if (!values.source_ref || !values.target_ref) throw new Error('canonical Link requires source_ref and target_ref');
-  if (sidecar.links.some(link => link.id === values.id)) throw new Error(`duplicate canonical Link id: ${values.id}`);
+  if (!values.id) throw new Error('derived Link index entry requires id');
+  if (!values.source_ref || !values.target_ref) throw new Error('derived Link index entry requires source_ref and target_ref');
+  if (sidecar.links.some(link => link.id === values.id)) throw new Error(`duplicate derived Link index id: ${values.id}`);
 
   const link = {
     id: values.id,
@@ -156,6 +156,8 @@ function addOutgoingLink(sidecar, values = {}) {
     target_ref: values.target_ref,
     link_type_ref: values.link_type_ref ?? 'relation',
     label: values.label ?? '',
+    canonical_owner_ref: values.canonical_owner_ref ?? null,
+    canonical_property_ref: values.canonical_property_ref ?? null,
   };
   sidecar.links.push(link);
   return link;
@@ -294,13 +296,13 @@ function validateAllView(allView, pkg) {
 }
 
 function validateParentLinks(sidecar, descriptor) {
-  if (!sidecar || sidecar.format !== 'SSVG_CW_LINKS') throw new Error(`invalid Link sidecar for ${descriptor.id}`);
+  if (!sidecar || !['STRUCTURE_DERIVED_LINK_INDEX', 'SSVG_CW_LINKS'].includes(sidecar.format)) throw new Error(`invalid Link sidecar for ${descriptor.id}`);
   if (sidecar.parent_ref !== descriptor.id) throw new Error(`Link sidecar parent_ref mismatch for ${descriptor.id}`);
   if (!Array.isArray(sidecar.links)) throw new Error(`Link sidecar ${descriptor.id} links must be an array`);
   const ids = new Set();
   for (const link of sidecar.links) {
-    if (!link.id || ids.has(link.id)) throw new Error(`invalid or duplicate canonical Link id: ${link.id}`);
-    if (!link.source_ref || !link.target_ref || !link.link_type_ref) throw new Error(`invalid canonical Link ${link.id}`);
+    if (!link.id || ids.has(link.id)) throw new Error(`invalid or duplicate derived Link index id: ${link.id}`);
+    if (!link.source_ref || !link.target_ref || !link.link_type_ref) throw new Error(`invalid derived Link index entry ${link.id}`);
     ids.add(link.id);
   }
   return sidecar;
