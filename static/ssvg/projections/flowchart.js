@@ -78,18 +78,11 @@ export const FlowchartProjection = Object.freeze({
       data: { behavior: 'terminal', terminal_role: 'end' },
     }),
     delay: profile('delay'),
-    input: profile('input', {
-      min_inputs: 0,
-      max_inputs: 0,
-      min_outputs: 0,
-      max_outputs: 'many',
-    }),
-    output: profile('output', {
-      min_inputs: 0,
-      max_inputs: 'many',
-      min_outputs: 0,
-      max_outputs: 0,
-    }),
+    // Flowchart Input/Output are operation shapes in the control-flow topology,
+    // not graph boundary sockets. They participate in the same incoming/outgoing
+    // flow machinery as other ordinary FloatingGraph nodes.
+    input: profile('input'),
+    output: profile('output'),
     subprocess: profile('subprocess'),
   },
   seed(document, projection) {
