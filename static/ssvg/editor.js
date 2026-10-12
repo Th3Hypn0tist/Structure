@@ -1803,22 +1803,29 @@ export class SsvgEditor {
         }
       : SsvgAnchors.closestAnchorPair(sourceVisual, targetVisual);
 
+    const crossProjection = source.projection_ref !== target.projection_ref;
+    const linkStyle = SsvgModel.linkType(link.link_type);
+
     const group = svg('g', {
-      class: `ssvg-link-group${this.selectedLinkRef === link.id ? ' selected' : ''}`,
+      class: `ssvg-link-group${crossProjection ? ' ssvg-link-cross-projection' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}`,
       'data-link-ref': link.id,
+      'data-link-type': link.link_type ?? 'relation',
+      'data-source-projection-ref': source.projection_ref ?? '',
+      'data-target-projection-ref': target.projection_ref ?? '',
     });
 
     group.append(
       svg('path', {
         class: 'ssvg-link',
         d: this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide),
-        'data-source-anchor': link.source_anchor ?? '',
-        'data-target-anchor': link.target_anchor ?? '',
+        stroke: crossProjection ? (linkStyle?.color ?? '#9fb2ca') : '',
+        'data-source-anchor': pair.sourceSide ?? '',
+        'data-target-anchor': pair.targetSide ?? '',
       }),
     );
 
     const hit = svg('path', {
-      class: 'ssvg-link-hit',
+      class: `ssvg-link-hit${crossProjection ? ' ssvg-link-cross-projection-hit' : ''}`,
       d: this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide),
       'data-link-ref': link.id,
     });
@@ -2164,6 +2171,7 @@ export class SsvgEditor {
       class: `ssvg-item${this.selected.has(record.id) ? ' selected' : ''}`,
       'data-item-ref': record.id,
       'data-type': record.item_type,
+      'data-projection-type': this.projectionFor(record)?.type ?? '',
       transform: `translate(${rect.x} ${rect.y})`,
     });
 
