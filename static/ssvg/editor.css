@@ -31,9 +31,6 @@
 .ssvg-item.selected .ssvg-anchor-dot,.ssvg-box.selected .ssvg-anchor-dot,.ssvg-anchor.hovered .ssvg-anchor-dot{opacity:1}
 .ssvg-anchor.hovered .ssvg-anchor-dot{fill:#ffd166;stroke:#fff;stroke-width:1.5}
 .ssvg-status{position:absolute;left:12px;bottom:12px;z-index:5;padding:6px 8px;border-radius:5px;background:#0c111acc;color:#8190a4}
-.ssvg-palette{position:fixed;z-index:30;display:grid;gap:4px;min-width:150px;padding:7px;background:#0d1420;border:1px solid #33425c;border-radius:7px;box-shadow:0 10px 30px #0009;transform:translate(8px,8px)}
-.ssvg-palette-title{padding:3px 5px;color:#71839b;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
-.ssvg-palette-entry{width:100%;text-align:left}
 .ssvg-reorder-handle{cursor:grab}
 .ssvg-reorder-handle:active{cursor:grabbing}
 .ssvg-reorder-handle rect{fill:#0a0d12;stroke:#40516a;stroke-width:1;vector-effect:non-scaling-stroke}
@@ -74,40 +71,3 @@
 .ssvg-child-group-handle-dot{fill:#9bb7d8;stroke:none;pointer-events:none;opacity:1}
 .ssvg-child-group-handle:hover>.ssvg-child-group-handle-ring{fill:#172233;stroke:#fff}
 .ssvg-child-group-handle:hover>.ssvg-child-group-handle-dot{fill:#67adff}
-
-
-.ssvg-group-settings{
-  min-width:320px;
-  color:#eaf0f7;
-  background:#0d1420;
-  border:1px solid #33425c;
-  border-radius:8px;
-  padding:0;
-  box-shadow:0 18px 60px #000b;
-}
-.ssvg-group-settings::backdrop{background:#0008}
-.ssvg-group-settings-form{display:grid;gap:12px;padding:16px}
-.ssvg-group-settings-form h3{margin:0 0 4px;font-size:14px}
-.ssvg-group-settings-field{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center}
-.ssvg-group-settings-field>span{color:#93a4ba}
-.ssvg-group-settings select,.ssvg-group-settings input{
-  box-sizing:border-box;
-  width:100%;
-  font:inherit;
-  color:#eef2f7;
-  background:#111a27;
-  border:1px solid #33425c;
-  border-radius:5px;
-  padding:6px 8px;
-}
-.ssvg-group-settings input:disabled{opacity:.4}
-.ssvg-group-settings-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:4px}
-.ssvg-group-settings-actions button{
-  font:inherit;
-  color:#eef2f7;
-  background:#1b2638;
-  border:1px solid #33425c;
-  border-radius:5px;
-  padding:5px 10px;
-  cursor:pointer;
-}
