@@ -1,11 +1,11 @@
 {
   "document_type": "structure_contract_index",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "status": "locked",
   "canonical_authority": {
     "application_architecture": "Structure_Application_CW_v1.6.0.json",
-    "interaction": "Structure_Interaction_CW_v1.9.0.json",
-    "projection": "Structure_Projection_CW_v1.9.0.json",
+    "interaction": "Structure_Interaction_CW_v1.10.0.json",
+    "projection": "Structure_Projection_CW_v1.10.0.json",
     "runtime_view": "Structure_Runtime_View_CW_v1.7.0.json",
     "reader": "Structure_Reader_CW_v1.7.0.json",
     "code_import": "Structure_Code_Import_CW_v1.0.0.json",
@@ -17,7 +17,7 @@
     "specification_set": "Structure_CW_Specification_Set_v1.4.0.json",
     "pipeline": "Structure_Canonicalization_Pipeline_CW_v1.0.0.json",
     "ui_primitives": "Structure_UI_Primitives_CW_v1.0.0.json",
-    "2d_editor": "Structure_2D_Editor_CW_v1.1.0.json"
+    "2d_editor": "Structure_2D_Editor_CW_v1.2.0.json"
   },
   "baseline": {
     "ccf": "CANONICAL_CONTRACT_FORMAT@2.6.0",
@@ -55,9 +55,9 @@
   },
   "migration": {
     "contract_set": {
-      "from_index_version": "1.18.0",
-      "to_index_version": "1.19.0",
-      "mode": "entity_property_link_endpoint_authoring",
+      "from_index_version": "1.19.0",
+      "to_index_version": "1.20.0",
+      "mode": "entity_property_semantic_zoom",
       "updated_scopes": [
         "2d_editor",
         "interaction",
@@ -78,13 +78,13 @@
         "ui_primitives"
       ],
       "historical_rewrite": false,
-      "reason": "Expose the Entity-or-Property endpoint model already provided by CCF 2.6.0 directly in Structure authoring/projection contracts. No CW core or specification-set change is required: Structure now preserves exact owner-scoped Property endpoints instead of assuming Entity-only editor endpoints."
+      "reason": "Add two-level semantic zoom over the existing Entity/Property endpoint model. Property zoom renders exact endpoints; Entity zoom projects Property endpoints to owners, deduplicates by directed Entity pair plus link_type_ref, and permits first-match existence lookup without changing canonical CW."
     },
     "specification_set": {
       "from": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "to": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "changed": false,
-      "reason": "CCF 2.6.0 already defines Link as the universal directed connection carrier whose endpoints may resolve to Entity or Property identities, with cross-Entity Property addresses expressed as {entity_ref, property_ref}. This migration only makes Structure consume that existing model correctly."
+      "reason": "No CW-core change is required. Semantic zoom is projection/editor behavior over exact Entity/Property identities already supported by the pinned specification closure."
     }
   },
   "invariants": [
@@ -112,7 +112,11 @@
     "Canonical Link endpoints may resolve to Entity or Property identities; endpoint capability is universal while semantic validity remains Ruleset-defined.",
     "Canonical Property identity is owner-scoped. A cross-Entity Property endpoint uses {entity_ref, property_ref}; Structure never performs a model-wide bare Property.id lookup.",
     "A projected field, variable, port or row may represent a canonical Property endpoint, but Structure never promotes that Property to a surrogate Entity or rewrites the Link endpoint to the owner Entity.",
-    "The same canonical Property may have multiple projection representations without creating duplicate semantic truth."
+    "The same canonical Property may have multiple projection representations without creating duplicate semantic truth.",
+    "Semantic zoom has two presentation levels: Property level preserves exact Entity/Property endpoints; Entity level projects Property endpoints to their owning Entities without canonical mutation.",
+    "At Entity semantic zoom, same-type canonical Links collapsing to the same directed Entity pair render as at most one edge keyed by source_entity_ref, target_entity_ref and link_type_ref.",
+    "Entity-level existence rendering may stop canonical Link discovery at the first valid match; operations requiring count, provenance, complete membership or exact Link identity must resolve the required backing Links.",
+    "An Entity-level aggregate edge is projection state, not a canonical Link identity; ambiguous canonical mutation requires exact-Link drill-down or explicit disambiguation."
   ],
   "superseded_contracts": {
     "Structure_SSVG_Editor_CW_v1.3.0.json": {
