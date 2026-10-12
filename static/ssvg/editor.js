@@ -1282,6 +1282,40 @@ export class SsvgEditor {
     this.render();
   }
 
+  updateAutoAlignChildDrag(event) {
+    const drag = this.drag;
+    if (!drag || drag.mode !== 'auto_align_child') return;
+
+    if (!drag.started) {
+      const dx = event.clientX - drag.start_client_x;
+      const dy = event.clientY - drag.start_client_y;
+      if (Math.hypot(dx, dy) < 4) return;
+      drag.started = true;
+      this.closePalette();
+      this.selected = new Set([drag.ref]);
+    }
+
+    const projection = this.document.projections.find(candidate => candidate.id === drag.projection_ref);
+    const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
+    if (!projection || !grammar) return;
+
+    const point = this.clientToWorld(event.clientX, event.clientY);
+    AutoAlignDrag.update(
+      this.document,
+      projection,
+      grammar,
+      drag.ref,
+      point,
+      this.geometry,
+    );
+    this.render();
+  }
+
+  finishAutoAlignChildDrag() {
+    if (this.drag?.mode !== 'auto_align_child') return;
+    this.drag = null;
+  }
+
   beginReorderDrag(record, event) {
     const parent = this.reorderOnlyParent(record);
     if (!parent) return;
@@ -1691,9 +1725,9 @@ export class SsvgEditor {
     });
 
     this.canvas.addEventListener('pointermove', event => {
-      if (this.childGroupDrag) {
-        // Child-group dragging is tracked at window scope because render()
-        // replaces the SVG handle subtree during the gesture.
+      if (this.childGroupDrag || this.drag?.mode === 'auto_align_child') {
+        // These gestures are tracked at window scope because render() replaces
+        // their SVG subtrees during the gesture.
         return;
       } else if (this.linkEndpointDrag) {
         this.updateLinkEndpointDrag(event);
@@ -1719,19 +1753,6 @@ export class SsvgEditor {
               this.drag.start_origin_x + point.x - this.drag.start_world_x,
               this.drag.start_origin_y + point.y - this.drag.start_world_y,
             ];
-          }
-        } else if (this.drag.mode === 'auto_align_child') {
-          const projection = this.document.projections.find(candidate => candidate.id === this.drag.projection_ref);
-          const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
-          if (projection && grammar) {
-            AutoAlignDrag.update(
-              this.document,
-              projection,
-              grammar,
-              this.drag.ref,
-              point,
-              this.geometry,
-            );
           }
         } else {
           SsvgModel.moveItem(this.document, this.drag.ref, point.x - this.drag.dx, point.y - this.drag.dy);
@@ -1762,12 +1783,14 @@ export class SsvgEditor {
     // silently terminate the drag.
     window.addEventListener('pointermove', event => {
       if (this.childGroupDrag) this.updateChildGroupDrag(event);
+      else if (this.drag?.mode === 'auto_align_child') this.updateAutoAlignChildDrag(event);
     });
-    const finishWindowChildGroupDrag = () => {
+    const finishWindowReplaceableDrag = () => {
       if (this.childGroupDrag) this.finishChildGroupDrag();
+      if (this.drag?.mode === 'auto_align_child') this.finishAutoAlignChildDrag();
     };
-    window.addEventListener('pointerup', finishWindowChildGroupDrag);
-    window.addEventListener('pointercancel', finishWindowChildGroupDrag);
+    window.addEventListener('pointerup', finishWindowReplaceableDrag);
+    window.addEventListener('pointercancel', finishWindowReplaceableDrag);
     this.canvas.addEventListener('pointerleave', () => {
       if (!this.anchorDrag && !this.linkEndpointDrag && !this.childGroupDrag) {
         this.hoverAnchorId = null;
@@ -2182,7 +2205,9 @@ export class SsvgEditor {
           start_client_y: event.clientY,
           started: false,
         };
-        event.currentTarget.setPointerCapture?.(event.pointerId);
+        // render() replaces the dragged ITEM subtree during auto-align updates.
+        // Pointer capture on that replaceable node is therefore unstable; track
+        // this gesture at window scope just like ChildGroup dragging.
         return;
       }
 
