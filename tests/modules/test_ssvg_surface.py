@@ -470,18 +470,24 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("grammar.node_groups", editor)
         self.assertNotIn("SemanticCommands.addGraphChild(", editor.split("createFromAddControl", 1)[1].split("addFromAnchor", 1)[0])
 
-    def test_single_semantic_leaf_adds_directly_without_opening_menu(self):
+    def test_single_path_add_choices_auto_advance_at_every_level(self):
         add_menu = source("ssvg/editor/add_menu.js")
-        self.assertIn("if (choices.length === 1 && !(choices[0].children?.length))", add_menu)
-        self.assertIn("return this.commitSourceChoice(source, choices[0], context)", add_menu)
-        self.assertIn("commitSourceChoice(source, choice, context)", add_menu)
+        self.assertIn("function collapseUnaryChoice(choice)", add_menu)
+        self.assertIn("function resolveDecision(title, choices)", add_menu)
+        self.assertIn("while (nextChoices.length === 1)", add_menu)
+        self.assertIn("return { leaf: only, title: nextTitle, choices: [] }", add_menu)
+        self.assertIn("return this.openDecision(", add_menu)
+        self.assertIn("choice => this.commitCanvasChoice(choice, origin)", add_menu)
+        self.assertIn("choice => this.commitSourceChoice(source, choice, context)", add_menu)
 
-    def test_add_menu_has_one_root_title_and_flattens_singleton_groups(self):
+    def test_add_menu_has_one_root_title_and_uses_generic_single_path_resolution(self):
         menu = source("webgui/context_menu.js")
         add_menu = source("ssvg/editor/add_menu.js")
         self.assertIn("let columnTitle = ''", menu)
-        self.assertIn("if (types.length === 1)", add_menu)
-        self.assertIn("if (group.candidates.length === 1)", add_menu)
+        self.assertNotIn("if (types.length === 1)", add_menu)
+        self.assertNotIn("if (group.candidates.length === 1)", add_menu)
+        self.assertIn("collapseUnaryChoice", add_menu)
+        self.assertIn("resolveDecision", add_menu)
         self.assertIn("return [...nodeEntries, ...projectionEntries]", add_menu)
 
     def test_context_menu_renders_cascading_choices_as_side_by_side_columns(self):

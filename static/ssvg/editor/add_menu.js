@@ -36,6 +36,55 @@ function candidateChoice(candidate) {
   };
 }
 
+function collapseUnaryChoice(choice) {
+  const children = (choice.children ?? []).map(collapseUnaryChoice);
+  if (children.length !== 1) {
+    return {
+      ...choice,
+      ...(children.length ? { children } : { children: undefined }),
+    };
+  }
+
+  const only = children[0];
+
+  // One child is not a real decision. If it is already a leaf, keep the
+  // parent's display label but inherit the child's action payload.
+  if (!(only.children?.length)) {
+    return {
+      ...choice,
+      ...only,
+      id: choice.id,
+      label: choice.label,
+      children: undefined,
+      childTitle: undefined,
+    };
+  }
+
+  // The only child still contains a real decision. Skip the redundant level
+  // and expose that decision directly.
+  return {
+    ...choice,
+    children: only.children,
+    childTitle: only.childTitle ?? choice.childTitle ?? only.label,
+  };
+}
+
+function resolveDecision(title, choices) {
+  let nextTitle = title;
+  let nextChoices = (choices ?? []).map(collapseUnaryChoice);
+
+  while (nextChoices.length === 1) {
+    const only = nextChoices[0];
+    if (!(only.children?.length)) {
+      return { leaf: only, title: nextTitle, choices: [] };
+    }
+    nextTitle = only.childTitle ?? only.label ?? nextTitle;
+    nextChoices = only.children.map(collapseUnaryChoice);
+  }
+
+  return { leaf: null, title: nextTitle, choices: nextChoices };
+}
+
 export class EditorAddMenu {
   constructor(editor) {
     this.editor = editor;
@@ -54,20 +103,6 @@ export class EditorAddMenu {
             projection.item_types?.[type]?.creatable !== false
           );
           if (!types.length) continue;
-
-          // Singleton groups are already fully resolved at this level. Do not
-          // force a meaningless General -> General (or equivalent) submenu.
-          if (types.length === 1) {
-            const type = types[0];
-            nodeEntries.push({
-              id: `seed:${projection.id}:${type}`,
-              label: cleanGroupLabel(group),
-              kind: 'seed_node',
-              projection_type: projection.id,
-              type,
-            });
-            continue;
-          }
 
           nodeEntries.push({
             id: `node-group:${projection.id}:${group.id}`,
@@ -101,23 +136,43 @@ export class EditorAddMenu {
     return [...nodeEntries, ...projectionEntries];
   }
 
-  openCanvas(clientX, clientY, origin) {
+  openDecision(clientX, clientY, title, choices, commit) {
+    const decision = resolveDecision(title, choices);
+
+    if (decision.leaf) {
+      return commit(decision.leaf);
+    }
+
+    if (!decision.choices.length) return false;
+
     return this.editor.forms.choices(
+      clientX,
+      clientY,
+      decision.title,
+      decision.choices,
+      choice => commit(choice),
+    );
+  }
+
+  commitCanvasChoice(choice, origin) {
+    if (choice.kind === 'projection') {
+      this.editor.addProjection(choice.projection_type, origin);
+      return true;
+    }
+    if (choice.kind === 'seed_node') {
+      this.editor.addProjection(choice.projection_type, origin, { seedType: choice.type });
+      return true;
+    }
+    return false;
+  }
+
+  openCanvas(clientX, clientY, origin) {
+    return this.openDecision(
       clientX,
       clientY,
       'Add new',
       this.rootEntries(),
-      choice => {
-        if (choice.kind === 'projection') {
-          this.editor.addProjection(choice.projection_type, origin);
-          return true;
-        }
-        if (choice.kind === 'seed_node') {
-          this.editor.addProjection(choice.projection_type, origin, { seedType: choice.type });
-          return true;
-        }
-        return false;
-      },
+      choice => this.commitCanvasChoice(choice, origin),
     );
   }
 
@@ -129,18 +184,13 @@ export class EditorAddMenu {
       this.editor.document,
       grammar,
       source,
-    ).map(group => {
-      if (group.candidates.length === 1) {
-        return candidateChoice(group.candidates[0]);
-      }
-      return {
-        id: `group:${group.id}`,
-        label: cleanGroupLabel(group),
-        kind: 'candidate_group',
-        childTitle: cleanGroupLabel(group),
-        children: group.candidates.map(candidateChoice),
-      };
-    });
+    ).map(group => ({
+      id: `group:${group.id}`,
+      label: cleanGroupLabel(group),
+      kind: 'candidate_group',
+      childTitle: cleanGroupLabel(group),
+      children: group.candidates.map(candidateChoice),
+    }));
   }
 
   commitSourceChoice(source, choice, context) {
@@ -181,15 +231,7 @@ export class EditorAddMenu {
 
     const context = { clientX, clientY, world, sourceSide };
 
-    // A menu is only useful when the user has a real decision to make.
-    // A single resolved leaf (for example General -> General) is executed
-    // immediately. If that one choice still has children, the child decision
-    // remains explicit and the menu is shown.
-    if (choices.length === 1 && !(choices[0].children?.length)) {
-      return this.commitSourceChoice(source, choices[0], context);
-    }
-
-    return this.editor.forms.choices(
+    return this.openDecision(
       clientX,
       clientY,
       'Add',
