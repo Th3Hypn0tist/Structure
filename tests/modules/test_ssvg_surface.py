@@ -412,6 +412,20 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_anchor_and_target_acquisition_are_shared_services(self):
+        editor = source("ssvg/editor.js")
+        anchors = source("ssvg/editor/anchors.js")
+        targeting = source("ssvg/editor/targeting.js")
+        self.assertIn("new EditorAnchors(this)", editor)
+        self.assertIn("new EditorTargeting(this, this.anchors)", editor)
+        self.assertIn("return this.anchors.sides(record)", editor)
+        self.assertIn("return this.anchors.rule(record, side)", editor)
+        self.assertIn("return this.targeting.acquireAnchor", editor)
+        self.assertIn("return this.targeting.acquireLinkEndpoint", editor)
+        self.assertIn("DensityAdaptiveTargeting.acquire", targeting)
+        self.assertNotIn("DensityAdaptiveTargeting.acquire", editor)
+        self.assertIn("SsvgAnchors.anchorPoint", anchors)
+
     def test_html_ui_primitives_converge_on_sdom(self):
         editor = source("ssvg/editor.js")
         workspace = source("ssvg/editor/workspace.js")

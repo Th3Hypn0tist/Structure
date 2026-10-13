@@ -12,7 +12,6 @@ import { FloatingPorts } from './core/floating_ports.js';
 import { SemanticCommands } from './core/semantic_commands.js';
 import { CanonicalLinkAdapter } from './core/canonical_link_adapter.js';
 import { ProjectionRegistry } from './projections/index.js';
-import { DensityAdaptiveTargeting } from '../webgui/density_adaptive_targeting.js';
 import { SDOM } from '../webgui/sdom.js';
 import '../webgui/context_menu.js';
 import { downloadCurrentWorkspacePackage } from './core/export.js';
@@ -20,6 +19,8 @@ import { SsvgPackageModel } from './core/package_model.js';
 import { EditorDiagnostics } from './editor/diagnostics.js';
 import { EditorWorkspace } from './editor/workspace.js';
 import * as EditorGeometry from './editor/geometry.js';
+import { EditorAnchors } from './editor/anchors.js';
+import { EditorTargeting } from './editor/targeting.js';
 import '../structure_brand.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -79,6 +80,8 @@ export class SsvgEditor {
     this.activeViewRef = 'all';
     this.parentSelection = new Set();
     this.workspace = new EditorWorkspace(this);
+    this.anchors = new EditorAnchors(this);
+    this.targeting = new EditorTargeting(this, this.anchors);
 
     if (persistedState) this.restorePersistedState(persistedState);
     this.buildUi();
@@ -604,29 +607,19 @@ export class SsvgEditor {
   }
 
   isTopLevelSemanticParent(record) {
-    const projection = this.projectionFor(record);
-    return Boolean(projection && record?.parent_ref === projection.group_ref);
+    return this.anchors.isTopLevelSemanticParent(record);
   }
 
   isBindable(record) {
-    if (!record || record.role === 'cell') return false;
-    return this.isTopLevelSemanticParent(record) || this.definitionFor(record)?.bindable === true;
+    return this.anchors.isBindable(record);
   }
 
   anchorSides(record) {
-    const sides = new Set(record.anchors ?? []);
-    if (this.isBindable(record)) {
-      for (const side of this.definitionFor(record)?.bind_sides ?? SsvgAnchors.SIDES) sides.add(side);
-    }
-    return [...sides];
+    return this.anchors.sides(record);
   }
 
   anchorRule(record, side) {
-    const semantic = this.definitionFor(record)?.anchor_rules?.[side] ?? null;
-    const bind = this.isBindable(record)
-      ? { bind: true, targeting: { minRadius: 4, maxRadius: 14, competitionScale: 0.4 } }
-      : null;
-    return semantic || bind ? { ...(bind ?? {}), ...(semantic ?? {}) } : null;
+    return this.anchors.rule(record, side);
   }
 
   operationsFor(record) {
@@ -1049,58 +1042,12 @@ export class SsvgEditor {
     return result;
   }
 
-  anchorCandidates({ sourceRef = null, sourceRule = null } = {}) {
-    const source = sourceRef ? this.index().get(sourceRef)?.record : null;
-    const result = [];
-
-    for (const record of [...this.document.items, ...this.document.boxes]) {
-      const visual = this.visualRecord(record);
-      if (!visual || !this.geometry.has(record.id)) continue;
-
-      // During an active drag, Schema row/property and VALUE are explicit
-      // semantic hit targets. Their target_kind metadata chooses semantics;
-      // geometry only locates the already-classified target on screen.
-      if (source && record.role === 'field' && record.data?.semantic_targets) {
-        result.push(...this.schemaSemanticTargetCandidates(source, sourceRule, record, visual));
-        continue;
-      }
-
-      for (const side of this.anchorSides(record)) {
-        const targetRule = this.anchorRule(record, side);
-        if (!targetRule) continue;
-        const mode = source ? this.bindingMode(source, record, sourceRule, targetRule, null) : null;
-        if (source && (!mode || !this.isValidCandidate(source, record, sourceRule, targetRule, null))) continue;
-        if (!sourceRule && !(targetRule.link === true || targetRule.bind === true || (Array.isArray(targetRule.add) && targetRule.add.length))) continue;
-
-        const [x, y] = SsvgAnchors.anchorPoint(visual, side);
-        const client = this.worldToClient(x, y);
-        result.push({
-          id: `${record.id}:${side}`,
-          record_ref: record.id,
-          side,
-          mode,
-          target_kind: null,
-          world_x: x,
-          world_y: y,
-          x: client.x,
-          y: client.y,
-        });
-      }
-    }
-
-    return result;
+  anchorCandidates(options = {}) {
+    return this.targeting.anchorCandidates(options);
   }
 
-  acquireAnchor(clientX, clientY, { sourceRef = null, sourceRule = null, targeting = null } = {}) {
-    return DensityAdaptiveTargeting.acquire(
-      { x: clientX, y: clientY },
-      this.anchorCandidates({ sourceRef, sourceRule }),
-      {
-        minRadius: Number(targeting?.minRadius ?? 6),
-        maxRadius: Number(targeting?.maxRadius ?? 30),
-        competitionScale: Number(targeting?.competitionScale ?? 0.5),
-      },
-    );
+  acquireAnchor(clientX, clientY, options = {}) {
+    return this.targeting.acquireAnchor(clientX, clientY, options);
   }
 
   addFromAnchor(record, side, clientX, clientY) {
@@ -1662,61 +1609,11 @@ export class SsvgEditor {
   }
 
   linkEndpointCandidates(drag) {
-    const link = this.document.links.find(candidate => candidate.id === drag.link_ref);
-    const context = this.graphLinkGrammar(link);
-    if (!link || !context) return [];
-
-    const result = [];
-    for (const record of this.document.items.filter(item => item.projection_ref === link.projection_ref)) {
-      const visual = this.visualRecord(record);
-      if (!visual || !this.geometry.has(record.id)) continue;
-
-      for (const side of this.anchorSides(record)) {
-        const patch = drag.endpoint === 'source'
-          ? {
-              source_ref: record.id,
-              source_anchor: side,
-              output_anchor: side,
-            }
-          : {
-              target_ref: record.id,
-              target_anchor: side,
-              output_anchor: link.source_anchor ?? 'right',
-            };
-
-        if (!SemanticCommands.canRewireGraphLink(
-          this.document,
-          context.grammar,
-          link.id,
-          patch,
-        )) continue;
-
-        const [x, y] = SsvgAnchors.anchorPoint(visual, side);
-        const client = this.worldToClient(x, y);
-        result.push({
-          id: `${record.id}:${side}`,
-          record_ref: record.id,
-          side,
-          world_x: x,
-          world_y: y,
-          x: client.x,
-          y: client.y,
-        });
-      }
-    }
-    return result;
+    return this.targeting.linkEndpointCandidates(drag);
   }
 
   acquireLinkEndpoint(clientX, clientY, drag) {
-    return DensityAdaptiveTargeting.acquire(
-      { x: clientX, y: clientY },
-      this.linkEndpointCandidates(drag),
-      {
-        minRadius: 6,
-        maxRadius: 30,
-        competitionScale: 0.5,
-      },
-    );
+    return this.targeting.acquireLinkEndpoint(clientX, clientY, drag);
   }
 
   beginLinkEndpointDrag(link, endpoint, event) {
