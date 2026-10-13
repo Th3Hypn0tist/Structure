@@ -201,4 +201,3 @@ export const SchemaProjection = Object.freeze({
   },
 });
 
-export const RelationalSchemaProjection = SchemaProjection;
