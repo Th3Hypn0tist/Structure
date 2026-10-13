@@ -6,7 +6,6 @@ import { AutoAlignGraph } from './core/auto_align_graph.js';
 import { AutoAlignDrag } from './core/auto_align_drag.js';
 import { DragGesture } from './core/drag.js';
 import { FloatingGraph } from './core/floating_graph.js';
-import { FloatingGraphRuntime } from './core/floating_graph_runtime.js';
 import { FlowReadiness } from './core/flow_readiness.js';
 import { FloatingPorts } from './core/floating_ports.js';
 import { SemanticCommands } from './core/semantic_commands.js';
@@ -61,7 +60,7 @@ export class SsvgEditor {
     this.onPersist = typeof onPersist === 'function' ? onPersist : null;
     this.persistTimer = null;
     this.lastPersistedJson = null;
-    this.flowRuntimeState = FloatingGraphRuntime.createState();
+    this.flowRuntimeState = null;
     this.flowTrace = { nodes: new Set(), links: new Set(), token: null };
     this.diagnostics = new EditorDiagnostics(this, {
       enabled: diagnostics !== false,
@@ -1282,69 +1281,10 @@ export class SsvgEditor {
 
   runFlowSource(record) {
     const projection = this.projectionFor(record);
-    const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
-    if (!projection || projection.type !== 'flowchart' || !grammar?.graph) return null;
-
-    const mode = record.data?.source?.mode ?? null;
-    if (mode === 'toggle') record.data.source.current = record.data.source.current !== true;
-
-    this.flowRuntimeState = FloatingGraphRuntime.createState();
-    const trace = { nodes: new Set(), links: new Set(), state_writes: [] };
-    const queue = [{
-      node_ref: record.id,
-      via_link_ref: null,
-      token: null,
-    }];
-    let steps = 0;
-    let lastStatus = 'idle';
-
-    while (queue.length && steps < 128) {
-      const current = queue.shift();
-      const result = FloatingGraphRuntime.arrive(
-        this.document,
-        projection,
-        grammar,
-        this.flowRuntimeState,
-        current.node_ref,
-        {
-          via_link_ref: current.via_link_ref,
-          token: current.token,
-        },
-      );
-      trace.nodes.add(current.node_ref);
-      if (current.via_link_ref) trace.links.add(current.via_link_ref);
-      for (const write of result.state_writes ?? []) {
-        trace.state_writes.push(structuredClone(write));
-        trace.links.add(write.link_ref);
-      }
-      lastStatus = result.status;
-      steps += 1;
-
-      if (result.status !== 'advanced') continue;
-      for (const next of result.next ?? []) {
-        queue.push({
-          node_ref: next.node_ref,
-          via_link_ref: next.link_ref,
-          token: next.token ?? result.token ?? current.token,
-        });
-      }
-    }
-
-    if (steps >= 128) lastStatus = 'stopped_cycle_guard';
-    this.flowTrace = trace;
-    this.render();
-    if (record.data?.source?.mode === 'button') {
-      this.setStatus(
-        trace.state_writes.length
-          ? `button emitted → ${trace.state_writes.length} VALUE write(s)`
-          : 'button emitted · no StateBind target',
-      );
-    } else {
-      this.setStatus(
-        `flow ${lastStatus} · ${trace.nodes.size} node(s) · ${trace.state_writes.length} VALUE write(s)`,
-      );
-    }
-    return { status: lastStatus, trace };
+    const runtime = projection
+      ? ProjectionRegistry.capability(projection.type, 'runtime')
+      : null;
+    return runtime?.runSource?.(this, record) ?? null;
   }
 
   editSelected() {
@@ -2253,82 +2193,10 @@ export class SsvgEditor {
   openFlowLinkEditor(link, recordMap) {
     const source = recordMap.get(link.source_ref);
     const projection = source ? this.projectionFor(source) : null;
-    if (!source || projection?.type !== 'flowchart') return;
-
-    const canonical = CanonicalLinkAdapter.canonicalLink(this.document, link.id);
-    if (!canonical) return this.setStatus('canonical flow Link does not resolve');
-    const properties = canonical.property.value?.properties ?? {};
-    const condition = properties.condition ?? null;
-    const decisionSource = source.item_type === 'decision';
-    const isDefault = condition?.default === true;
-
-    return this.openContextMenu({
-      id: 'flow-link',
-      kind: 'form',
-      title: decisionSource ? 'Decision branch' : 'Flow link',
-      data: { link_ref: link.id },
-      fields: [
-        { id: 'label', label: 'Label', type: 'text', value: properties.label ?? link.label ?? '' },
-        ...(decisionSource ? [
-          {
-            id: 'branch_name',
-            label: 'Branch name',
-            type: 'text',
-            value: properties.branch_name ?? '',
-          },
-          {
-            id: 'predicate',
-            label: 'Predicate AST (JSON)',
-            type: 'textarea',
-            value: !condition || isDefault ? '' : JSON.stringify(condition, null, 2),
-            rows: 8,
-            enabledWhen: values => values.is_default !== true,
-          },
-          {
-            id: 'is_default',
-            label: 'ELSE / default',
-            type: 'checkbox',
-            value: isDefault,
-          },
-        ] : []),
-      ],
-      submitLabel: 'Save',
-      onSubmit: values => {
-        try {
-          if (decisionSource) {
-            const isDefaultBranch = values.is_default === true;
-            const predicateSource = String(values.predicate ?? '').trim();
-            const predicate = isDefaultBranch
-              ? null
-              : JSON.parse(predicateSource || '{}');
-            SemanticCommands.setDecisionBranch(
-              this.document,
-              source,
-              link.id,
-              {
-                name: values.branch_name,
-                condition: predicate,
-                is_default: isDefaultBranch,
-              },
-            );
-            CanonicalLinkAdapter.updateCanonicalProperties(this.document, link.id, {
-              label: String(values.label ?? ''),
-            });
-          } else {
-            CanonicalLinkAdapter.updateCanonicalProperties(this.document, link.id, {
-              label: String(values.label ?? ''),
-            });
-          }
-          this.render();
-          this.setStatus(decisionSource ? 'decision branch updated' : 'flow Link updated');
-          return true;
-        } catch (error) {
-          this.diagnostics.captureError(error, 'flow_link_editor');
-          this.setStatus(error?.message ?? 'invalid flow Link');
-          return false;
-        }
-      },
-    });
+    const projectionEditor = projection
+      ? ProjectionRegistry.capability(projection.type, 'editor')
+      : null;
+    return projectionEditor?.openLink?.(this, link, recordMap) ?? null;
   }
 
   renderLink(link, recordMap) {

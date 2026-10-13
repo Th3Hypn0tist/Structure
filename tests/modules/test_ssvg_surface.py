@@ -412,6 +412,26 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_projection_registry_supports_optional_capabilities(self):
+        registry = source("ssvg/core/projection_registry.js")
+        projections = source("ssvg/projections/index.js")
+        self.assertIn("function registerPlugin(plugin)", registry)
+        self.assertIn("function capability(id, name)", registry)
+        self.assertIn("ProjectionRegistry.registerPlugin(FlowchartPlugin)", projections)
+
+    def test_flowchart_editor_and_runtime_are_projection_local_capabilities(self):
+        editor = source("ssvg/editor.js")
+        plugin = source("ssvg/projections/flowchart/index.js")
+        flow_editor = source("ssvg/projections/flowchart/editor.js")
+        runtime = source("ssvg/projections/flowchart/runtime.js")
+        self.assertIn("editor: FlowchartEditor", plugin)
+        self.assertIn("runtime: FlowchartRuntime", plugin)
+        self.assertIn("ProjectionRegistry.capability(projection.type, 'runtime')", editor)
+        self.assertIn("ProjectionRegistry.capability(projection.type, 'editor')", editor)
+        self.assertIn("openLink(editor, link, recordMap)", flow_editor)
+        self.assertIn("runSource(editor, record)", runtime)
+        self.assertNotIn("FloatingGraphRuntime.arrive(", editor)
+
     def test_flowchart_projection_is_colocated_as_projection_plugin(self):
         projection = source("ssvg/projections/flowchart/projection.js")
         plugin_index = source("ssvg/projections/flowchart/index.js")

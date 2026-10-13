@@ -1,6 +1,7 @@
 // Projection grammars are data/modules. Editor core remains projection-neutral.
 
 const registry = new Map();
+const plugins = new Map();
 const aliases = new Map();
 
 function validate(descriptor) {
@@ -19,7 +20,26 @@ function register(descriptor) {
     throw new Error(`projection already registered: ${projection.id}`);
   }
   registry.set(projection.id, Object.freeze(projection));
+  plugins.set(projection.id, Object.freeze({ projection: registry.get(projection.id) }));
   return projection;
+}
+
+function registerPlugin(plugin) {
+  if (!plugin || typeof plugin !== 'object') throw new Error('projection plugin must be an object');
+  const projection = validate(plugin.projection);
+  if (registry.has(projection.id) || aliases.has(projection.id)) {
+    throw new Error(`projection already registered: ${projection.id}`);
+  }
+  const frozenProjection = Object.freeze(projection);
+  const frozenPlugin = Object.freeze({
+    projection: frozenProjection,
+    ...(plugin.editor ? { editor: Object.freeze(plugin.editor) } : {}),
+    ...(plugin.runtime ? { runtime: Object.freeze(plugin.runtime) } : {}),
+    ...(plugin.style ? { style: plugin.style } : {}),
+  });
+  registry.set(projection.id, frozenProjection);
+  plugins.set(projection.id, frozenPlugin);
+  return frozenPlugin;
 }
 
 function registerAlias(alias, canonicalId) {
@@ -42,4 +62,24 @@ function list() {
   return [...registry.values()];
 }
 
-export const ProjectionRegistry = Object.freeze({ register, registerAlias, get, list });
+function plugin(id) {
+  const canonicalId = aliases.get(id) ?? id;
+  const value = plugins.get(canonicalId);
+  if (!value) throw new Error(`projection not registered: ${id}`);
+  return value;
+}
+
+function capability(id, name) {
+  if (!id || !name) return null;
+  return plugin(id)?.[name] ?? null;
+}
+
+export const ProjectionRegistry = Object.freeze({
+  register,
+  registerPlugin,
+  registerAlias,
+  get,
+  list,
+  plugin,
+  capability,
+});
