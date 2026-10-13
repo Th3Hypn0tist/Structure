@@ -345,7 +345,8 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("add_field:", schema)
         self.assertIn("reindexSingleColumnTable", model)
         self.assertIn("column.member_refs", schema)
-        self.assertIn("registerAlias('relational_schema', 'schema')", registry)
+        self.assertNotIn("registerAlias", registry)
+        self.assertNotIn("relational_schema", registry)
 
     def test_box_stroke_commands_can_target_reference_boxes(self):
         commands = source("ssvg/core/semantic_commands.js")
@@ -439,14 +440,12 @@ class SsvgSurfaceTests(unittest.TestCase):
         projection = source("ssvg/projections/mindmap/projection.js")
         graph_nodes = source("ssvg/projections/mindmap/nodes/graph.js")
         registry = source("ssvg/projections/index.js")
-        compatibility = source("ssvg/projections/mindmap.js")
         self.assertIn("NodeGroups.compose(GraphNodeGroup)", projection)
         self.assertIn("node_groups: nodes.groups", projection)
         self.assertIn("id: 'graph'", graph_nodes)
         self.assertIn("node_group_ref: 'graph'", graph_nodes)
         self.assertIn("node_class: 'graph'", graph_nodes)
         self.assertIn("from './mindmap/index.js'", registry)
-        self.assertIn("from './mindmap/index.js'", compatibility)
 
     def test_empty_canvas_uses_the_same_cascading_add_menu(self):
         add_menu = source("ssvg/editor/add_menu.js")
@@ -633,11 +632,9 @@ class SsvgSurfaceTests(unittest.TestCase):
         projection = source("ssvg/projections/flowchart/projection.js")
         plugin_index = source("ssvg/projections/flowchart/index.js")
         registry = source("ssvg/projections/index.js")
-        compatibility = source("ssvg/projections/flowchart.js")
         self.assertIn("export const FlowchartProjection", projection)
         self.assertIn("from './projection.js'", plugin_index)
         self.assertIn("from './flowchart/index.js'", registry)
-        self.assertIn("from './flowchart/index.js'", compatibility)
 
     def test_render_orchestration_is_shared_and_atomic(self):
         editor = source("ssvg/editor.js")
@@ -701,13 +698,29 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("manual graph mode", position)
         self.assertNotIn("SsvgModel.moveItem", interaction)
 
-    def test_auto_align_child_drag_keeps_pointer_capture_and_root_fallback(self):
+    def test_auto_align_child_drag_keeps_pointer_capture_and_root_free_drag(self):
         editor = source("ssvg/editor.js")
         block = editor.split("kind: 'auto_align_child'", 1)[1].split("if (record.kind === 'box')", 1)[0]
         self.assertIn("captureTarget: this.canvas", block)
         self.assertIn("if (context)", editor)
         self.assertIn("A disconnected/root ITEM remains a normal free-drag item", editor)
         self.assertNotIn("if (!context) return", block)
+
+    def test_floating_graph_side_authority_has_no_anchor_fallbacks(self):
+        graph = source("ssvg/core/auto_align_graph.js")
+        editor = source("ssvg/editor.js")
+        model = source("ssvg/core/model.js")
+        self.assertIn("throw new Error(\`invalid output_anchor:", graph)
+        self.assertNotIn("SIDES.includes(value) ? value : 'right'", graph)
+        self.assertNotIn("values.layout_side", model)
+        sync = editor.split("syncFloatingGraphAnchors()", 1)[1].split("projectionBounds(", 1)[0]
+        self.assertIn("target.output_anchor", sync)
+        self.assertNotIn("closestAnchorPair", sync)
+        self.assertNotIn("Legacy package compatibility", sync)
+        self.assertNotIn("target.output_anchor ?? link.source_anchor", editor)
+        self.assertIn("junction_x:", editor)
+        self.assertIn("junction_y:", editor)
+        self.assertIn("this.bundledLinkPath(", editor)
 
     def test_all_pointer_gestures_share_one_finish_path(self):
         interaction = source("ssvg/editor/interaction.js")
@@ -970,16 +983,19 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_first_five_projection_modules_exist(self):
         index = source("ssvg/projections/index.js")
-        for projection in ("mindmap", "matrix", "relational_schema", "flowchart", "timeline"):
+        for projection in ("matrix", "schema", "timeline"):
             self.assertTrue((STATIC / "ssvg" / "projections" / f"{projection}.js").exists(), projection)
+        for projection in ("mindmap", "flowchart"):
+            self.assertTrue((STATIC / "ssvg" / "projections" / projection / "index.js").exists(), projection)
         for export_name in (
             "MindmapProjection",
             "MatrixProjection",
-            "RelationalSchemaProjection",
+            "SchemaProjection",
             "FlowchartProjection",
             "TimelineProjection",
         ):
             self.assertIn(export_name, index)
+        self.assertNotIn("RelationalSchemaProjection", index)
 
     def test_3d_surface_is_frozen_and_hidden(self):
         surface = source("surfaces/cw3d.js")
