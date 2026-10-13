@@ -470,6 +470,12 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("grammar.node_groups", editor)
         self.assertNotIn("SemanticCommands.addGraphChild(", editor.split("createFromAddControl", 1)[1].split("addFromAnchor", 1)[0])
 
+    def test_single_semantic_leaf_adds_directly_without_opening_menu(self):
+        add_menu = source("ssvg/editor/add_menu.js")
+        self.assertIn("if (choices.length === 1 && !(choices[0].children?.length))", add_menu)
+        self.assertIn("return this.commitSourceChoice(source, choices[0], context)", add_menu)
+        self.assertIn("commitSourceChoice(source, choice, context)", add_menu)
+
     def test_add_menu_has_one_root_title_and_flattens_singleton_groups(self):
         menu = source("webgui/context_menu.js")
         add_menu = source("ssvg/editor/add_menu.js")

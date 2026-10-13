@@ -143,6 +143,30 @@ export class EditorAddMenu {
     });
   }
 
+  commitSourceChoice(source, choice, context) {
+    if (choice.kind === 'bind_point') {
+      this.editor.createNodeCandidateFromAnchor(
+        source,
+        choice.candidate,
+        choice.point,
+        context,
+      );
+      return true;
+    }
+
+    if (choice.kind === 'node_candidate') {
+      this.editor.createNodeCandidateFromAnchor(
+        source,
+        choice.candidate,
+        null,
+        context,
+      );
+      return true;
+    }
+
+    return false;
+  }
+
   openForSource(source, {
     clientX,
     clientY,
@@ -155,34 +179,22 @@ export class EditorAddMenu {
       return false;
     }
 
+    const context = { clientX, clientY, world, sourceSide };
+
+    // A menu is only useful when the user has a real decision to make.
+    // A single resolved leaf (for example General -> General) is executed
+    // immediately. If that one choice still has children, the child decision
+    // remains explicit and the menu is shown.
+    if (choices.length === 1 && !(choices[0].children?.length)) {
+      return this.commitSourceChoice(source, choices[0], context);
+    }
+
     return this.editor.forms.choices(
       clientX,
       clientY,
       'Add',
       choices,
-      choice => {
-        if (choice.kind === 'bind_point') {
-          this.editor.createNodeCandidateFromAnchor(
-            source,
-            choice.candidate,
-            choice.point,
-            { clientX, clientY, world, sourceSide },
-          );
-          return true;
-        }
-
-        if (choice.kind === 'node_candidate') {
-          this.editor.createNodeCandidateFromAnchor(
-            source,
-            choice.candidate,
-            null,
-            { clientX, clientY, world, sourceSide },
-          );
-          return true;
-        }
-
-        return false;
-      },
+      choice => this.commitSourceChoice(source, choice, context),
     );
   }
 }
