@@ -273,6 +273,18 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("topology_link_type: 'flow'", flowchart)
         self.assertIn("SemanticCommands.connectGraphNodes", editor)
 
+    def test_schema_reorder_handles_belong_to_rows_not_reference_column(self):
+        schema = source("ssvg/projections/schema.js")
+        editor = source("ssvg/editor.js")
+        css = source("ssvg/editor.css")
+        self.assertIn("movement: 'reorder_only'", schema)
+        self.assertIn("reference: true", schema)
+        self.assertIn("record.layout?.reference === true", editor)
+        self.assertIn("ssvg-reorder-handle-hit", editor)
+        self.assertIn("ssvg-reorder-handle-bg", editor)
+        self.assertIn(".ssvg-reorder-handle-hit", css)
+        self.assertIn(".ssvg-reorder-handle-bg", css)
+
     def test_schema_relation_candidates_are_filtered_by_structural_scope(self):
         schema = source("ssvg/projections/schema.js")
         editor = source("ssvg/editor.js")

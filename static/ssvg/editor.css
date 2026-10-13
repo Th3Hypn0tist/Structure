@@ -33,8 +33,11 @@
 .ssvg-status{position:absolute;left:12px;bottom:12px;z-index:5;padding:6px 8px;border-radius:5px;background:#0c111acc;color:#8190a4}
 .ssvg-reorder-handle{cursor:grab}
 .ssvg-reorder-handle:active{cursor:grabbing}
-.ssvg-reorder-handle rect{fill:#0a0d12;stroke:#40516a;stroke-width:1;vector-effect:non-scaling-stroke}
-.ssvg-reorder-handle circle{fill:#7f91aa;stroke:none}
+.ssvg-reorder-handle-hit{fill:transparent;stroke:none;pointer-events:all}
+.ssvg-reorder-handle-bg{fill:#0a0d12;stroke:#40516a;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+.ssvg-reorder-handle-dot{fill:#7f91aa;stroke:none;pointer-events:none}
+.ssvg-reorder-handle:hover>.ssvg-reorder-handle-bg{stroke:#67adff}
+.ssvg-reorder-handle:hover>.ssvg-reorder-handle-dot{fill:#b9d9ff}
 .ssvg-add-control{cursor:pointer}
 .ssvg-add-control-bg{fill:#0a0d12;stroke:#51627a;stroke-width:1.2;vector-effect:non-scaling-stroke}
 .ssvg-add-control-mark{fill:none;stroke:#9bb7d8;stroke-width:1.6;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}

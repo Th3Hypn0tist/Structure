@@ -847,6 +847,10 @@ export class SsvgEditor {
 
   reorderOnlyParent(record) {
     if (!record?.parent_ref) return null;
+    // Reference BOXes are projection selectors (for example Schema/Matrix
+    // columns whose geometry is the union of member cells). They are not
+    // authored reorder units and must never receive a drag handle.
+    if (record.layout?.reference === true) return null;
     const parent = this.index().get(record.parent_ref)?.record;
     if (parent?.kind !== 'box') return null;
     return parent.layout?.movement === 'reorder_only' ? parent : null;
@@ -3105,19 +3109,38 @@ export class SsvgEditor {
 
   renderReorderHandle(group, record, rect) {
     if (!this.reorderOnlyParent(record)) return;
-    const handle = svg('g', { class: 'ssvg-reorder-handle', 'data-record-ref': record.id });
-    const handleWidth = 14;
+    const handle = svg('g', {
+      class: 'ssvg-reorder-handle',
+      'data-record-ref': record.id,
+    });
+    const hitWidth = 16;
+    const visualWidth = 10;
+    const visualHeight = Math.max(16, Math.min(22, rect.h - 8));
+    const left = -rect.w / 2;
+    const centerX = left + hitWidth / 2;
+
+    // Keep the hit target comfortably large, but render a shorter visual pill
+    // so adjacent zero-gap rows remain visibly separate reorder handles.
     handle.append(svg('rect', {
-      x: -rect.w / 2,
+      class: 'ssvg-reorder-handle-hit',
+      x: left,
       y: -rect.h / 2,
-      width: handleWidth,
+      width: hitWidth,
       height: rect.h,
+    }));
+    handle.append(svg('rect', {
+      class: 'ssvg-reorder-handle-bg',
+      x: centerX - visualWidth / 2,
+      y: -visualHeight / 2,
+      width: visualWidth,
+      height: visualHeight,
       rx: 4,
       ry: 4,
     }));
     for (const offset of [-3, 0, 3]) {
       handle.append(svg('circle', {
-        cx: -rect.w / 2 + handleWidth / 2,
+        class: 'ssvg-reorder-handle-dot',
+        cx: centerX,
         cy: offset,
         r: 1,
       }));
