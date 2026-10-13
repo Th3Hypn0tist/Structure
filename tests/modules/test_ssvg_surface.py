@@ -69,7 +69,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_mindmap_and_flowchart_support_side_aware_auto_align(self):
         mindmap = source("ssvg/projections/mindmap.js")
-        flowchart = source("ssvg/projections/flowchart.js")
+        flowchart = source("ssvg/projections/flowchart/projection.js")
         editor = source("ssvg/editor.js")
         layout = source("ssvg/core/auto_align_layout.js")
         self.assertIn("topology_link_type: 'parent'", mindmap)
@@ -268,7 +268,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn(".ssvg-link-cross-projection>.ssvg-link", css)
 
     def test_flowchart_keeps_explicit_semantic_links(self):
-        flowchart = source("ssvg/projections/flowchart.js")
+        flowchart = source("ssvg/projections/flowchart/projection.js")
         editor = source("ssvg/editor.js")
         self.assertIn("topology_link_type: 'flow'", flowchart)
         self.assertIn("SemanticCommands.connectGraphNodes", editor)
@@ -372,7 +372,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("Connector geometry remains", css)
 
     def test_flowchart_input_output_use_normal_floating_graph_flow_profiles(self):
-        flowchart = source("ssvg/projections/flowchart.js")
+        flowchart = source("ssvg/projections/flowchart/nodes/flow.js")
         input_block = flowchart.split("input: profile('input',", 1)[1].split("output: profile('output',", 1)[0]
         output_block = flowchart.split("output: profile('output',", 1)[1].split("subprocess: profile('subprocess',", 1)[0]
 
@@ -419,6 +419,27 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("function capability(id, name)", registry)
         self.assertIn("ProjectionRegistry.registerPlugin(FlowchartPlugin)", projections)
 
+    def test_flowchart_nodes_are_split_into_flow_and_state_groups(self):
+        projection = source("ssvg/projections/flowchart/projection.js")
+        flow_nodes = source("ssvg/projections/flowchart/nodes/flow.js")
+        state_nodes = source("ssvg/projections/flowchart/nodes/state.js")
+        catalog = source("ssvg/projections/flowchart/nodes/catalog.js")
+        groups = source("ssvg/core/node_groups.js")
+        self.assertIn("NodeGroups.compose", projection)
+        self.assertIn("FlowNodeGroup", projection)
+        self.assertIn("StateNodeGroup", projection)
+        self.assertIn("id: 'flow'", flow_nodes)
+        self.assertIn("id: 'state'", state_nodes)
+        self.assertIn("node_group_ref: 'flow'", flow_nodes)
+        self.assertIn("node_group_ref: 'state'", state_nodes)
+        for node_type in ("general", "process", "decision", "fork", "merge", "join", "start", "end", "delay", "input", "output", "subprocess"):
+            self.assertIn(f"{node_type}:", flow_nodes)
+        for node_type in ("button", "constant", "toggle", "slider"):
+            self.assertIn(f"{node_type}:", state_nodes)
+        self.assertIn("FLOWCHART_NODE_TYPES", catalog)
+        self.assertIn("duplicate node group", groups)
+        self.assertIn("belongs to both", groups)
+
     def test_flowchart_dynamic_port_settings_are_projection_local(self):
         editor = source("ssvg/editor.js")
         flow_editor = source("ssvg/projections/flowchart/editor.js")
@@ -459,7 +480,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         projection = source("ssvg/projections/flowchart/projection.js")
         plugin_index = source("ssvg/projections/flowchart/index.js")
         registry = source("ssvg/projections/index.js")
-        compatibility = source("ssvg/projections/flowchart.js")
+        compatibility = source("ssvg/projections/flowchart/projection.js")
         self.assertIn("export const FlowchartProjection", projection)
         self.assertIn("from './projection.js'", plugin_index)
         self.assertIn("from './flowchart/index.js'", registry)
