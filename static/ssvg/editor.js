@@ -27,6 +27,7 @@ import { EditorForms } from './editor/forms.js';
 import { EditorCommands } from './editor/commands.js';
 import { EditorControls } from './editor/controls.js';
 import { svg } from './editor/svg.js';
+import { EditorInteraction } from './editor/interaction.js';
 import '../structure_brand.js';
 
 function sideOffset(record, side) {
@@ -83,6 +84,7 @@ export class SsvgEditor {
     this.forms = new EditorForms(this);
     this.commands = new EditorCommands(this);
     this.controls = new EditorControls(this);
+    this.interaction = new EditorInteraction(this);
 
     if (persistedState) this.restorePersistedState(persistedState);
     this.buildUi();
@@ -2227,154 +2229,7 @@ export class SsvgEditor {
   }
 
   bindCanvas() {
-    this.canvas.addEventListener('dblclick', event => {
-      if (event.target !== this.canvas) return;
-      event.preventDefault();
-      if (this.activeViewRef !== 'all') {
-        this.setStatus('New Parents are created in All');
-        return;
-      }
-      const origin = this.clientToWorld(event.clientX, event.clientY);
-      this.showPalette(
-        event.clientX,
-        event.clientY,
-        'New Parent',
-        ProjectionRegistry.list().map(projection => ({ id: projection.id, label: projection.label })),
-        choice => this.addProjection(choice.id, origin),
-      );
-    });
-
-    this.canvas.addEventListener('wheel', event => {
-      event.preventDefault();
-      const rect = this.canvas.getBoundingClientRect();
-      const before = this.clientToWorld(event.clientX, event.clientY);
-      const factor = Math.exp(-event.deltaY * 0.0012);
-      this.view.zoom = Math.max(0.2, Math.min(4, this.view.zoom * factor));
-      const afterScreenX = before.x * this.view.zoom + this.view.x;
-      const afterScreenY = before.y * this.view.zoom + this.view.y;
-      this.view.x += event.clientX - rect.left - afterScreenX;
-      this.view.y += event.clientY - rect.top - afterScreenY;
-      this.render();
-    }, { passive: false });
-
-    this.canvas.addEventListener('pointerdown', event => {
-      if (
-        event.target.closest?.('.ssvg-item')
-        || event.target.closest?.('.ssvg-box')
-        || event.target.closest?.('.ssvg-anchor')
-        || event.target.closest?.('.ssvg-link-hit')
-        || event.target.closest?.('.ssvg-link-endpoint')
-        || event.target.closest?.('.ssvg-child-group-handle')
-        || event.target.closest?.('.ssvg-projection-label')
-      ) return;
-      this.closePalette();
-      const point = this.clientToWorld(event.clientX, event.clientY);
-      this.panDrag = {
-        startX: this.view.x,
-        startY: this.view.y,
-        gesture: DragGesture.beginPointer({
-          ref: 'viewport',
-          kind: 'pan',
-          event,
-          world: point,
-          captureTarget: this.canvas,
-        }),
-      };
-      if (!event.ctrlKey && !event.shiftKey) {
-        this.selection.clearRecords();
-        this.selection.clearLink();
-      }
-      this.hoverAnchorId = null;
-      this.render();
-    });
-
-    this.canvas.addEventListener('pointermove', event => {
-      if (this.childGroupDrag || this.drag?.mode === 'auto_align_child') {
-        // These gestures are tracked at window scope because render() replaces
-        // their SVG subtrees during the gesture.
-        return;
-      } else if (this.linkEndpointDrag) {
-        this.updateLinkEndpointDrag(event);
-      } else if (this.anchorDrag) {
-        this.updateAnchorDrag(event);
-      } else if (this.reorderDrag) {
-        this.updateReorderDrag(event);
-      } else if (this.drag) {
-        const point = this.clientToWorld(event.clientX, event.clientY);
-        const wasStarted = this.drag.started;
-        const move = DragGesture.movementPointer(this.drag.gesture, event, { world: point });
-        if (!move) return;
-        this.drag.started = this.drag.gesture.started;
-        if (!wasStarted && this.drag.started) {
-          this.closePalette();
-          this.selection.replaceRecords([this.drag.ref]);
-        }
-
-        if (this.drag.mode === 'projection') {
-          const projection = this.document.projections.find(candidate => candidate.id === this.drag.projection_ref);
-          if (projection) {
-            projection.origin = [
-              this.drag.start_origin_x + move.delta.x,
-              this.drag.start_origin_y + move.delta.y,
-            ];
-          }
-        } else {
-          const target = DragGesture.targetPoint(move);
-          SsvgModel.moveItem(this.document, this.drag.ref, target.x, target.y);
-        }
-        this.render();
-      } else if (this.panDrag) {
-        const point = this.clientToWorld(event.clientX, event.clientY);
-        const move = DragGesture.movementPointer(this.panDrag.gesture, event, {
-          world: point,
-          threshold: 0,
-        });
-        if (!move) return;
-        this.view.x = this.panDrag.startX + move.client_delta.x;
-        this.view.y = this.panDrag.startY + move.client_delta.y;
-        this.render();
-      } else {
-        this.updatePassiveAnchorHover(event);
-      }
-    });
-
-    const end = () => {
-      if (this.linkEndpointDrag) this.finishLinkEndpointDrag();
-      if (this.anchorDrag) this.finishAnchorDrag();
-      if (this.drag?.mode === 'projection') this.persistActiveViewPlacements();
-      this.drag = null;
-      this.reorderDrag = null;
-      this.panDrag = null;
-    };
-    this.canvas.addEventListener('pointerup', end);
-    this.canvas.addEventListener('pointercancel', end);
-
-    // Child-group handles are re-rendered while they move. Track this gesture
-    // outside the replaceable SVG subtree so pointer capture/retargeting cannot
-    // silently terminate the drag.
-    window.addEventListener('pointermove', event => {
-      if (this.childGroupDrag) this.updateChildGroupDrag(event);
-      else if (this.drag?.mode === 'auto_align_child') this.updateAutoAlignChildDrag(event);
-    });
-    const finishWindowReplaceableDrag = () => {
-      if (this.childGroupDrag) this.finishChildGroupDrag();
-      if (this.drag?.mode === 'auto_align_child') this.finishAutoAlignChildDrag();
-    };
-    window.addEventListener('pointerup', finishWindowReplaceableDrag);
-    window.addEventListener('pointercancel', finishWindowReplaceableDrag);
-    this.canvas.addEventListener('pointerleave', () => {
-      if (!this.anchorDrag && !this.linkEndpointDrag && !this.childGroupDrag) {
-        this.hoverAnchorId = null;
-        this.render();
-      }
-    });
-
-    this.canvas.addEventListener('keydown', event => {
-      this.commands.handleKeydown(event);
-    });
-    window.addEventListener('keyup', event => {
-      this.commands.handleKeyup(event);
-    });
+    return this.interaction.bind();
   }
 
   clientToWorld(clientX, clientY) {

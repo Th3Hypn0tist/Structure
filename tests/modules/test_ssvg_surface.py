@@ -412,6 +412,19 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_canvas_and_window_interaction_lifecycle_is_shared(self):
+        editor = source("ssvg/editor.js")
+        interaction = source("ssvg/editor/interaction.js")
+        self.assertIn("new EditorInteraction(this)", editor)
+        self.assertIn("return this.interaction.bind()", editor)
+        self.assertIn("canvas.addEventListener('pointermove'", interaction)
+        self.assertIn("canvas.addEventListener('pointerdown'", interaction)
+        self.assertIn("window.addEventListener('pointermove'", interaction)
+        self.assertIn("editor.commands.handleKeydown(event)", interaction)
+        self.assertIn("DragGesture.movementPointer", interaction)
+        self.assertIn("SsvgModel.moveItem", interaction)
+        self.assertNotIn("canvas.addEventListener('pointermove'", editor)
+
     def test_render_controls_and_svg_factory_are_shared(self):
         editor = source("ssvg/editor.js")
         controls = source("ssvg/editor/controls.js")
