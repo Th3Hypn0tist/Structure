@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
+import threading
 from typing import Any
 
 
@@ -19,33 +19,46 @@ class SsvgStateStore:
 
     def __init__(self, path: str):
         self.path = path
+        self._lock = threading.RLock()
 
     def load(self) -> dict[str, Any] | None:
-        if not os.path.exists(self.path):
-            return None
-        with open(self.path, "r", encoding="utf-8") as fh:
-            return self._validate(json.load(fh))
+        with self._lock:
+            if not os.path.exists(self.path):
+                return None
+            with open(self.path, "r", encoding="utf-8") as fh:
+                return self._validate(json.load(fh))
 
     def save(self, state: dict[str, Any]) -> dict[str, Any]:
         state = self._validate(state)
         directory = os.path.dirname(self.path) or "."
         os.makedirs(directory, exist_ok=True)
-        fd, temp_path = tempfile.mkstemp(prefix="structure-ssvg-", suffix=".json", dir=directory)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                json.dump(state, fh, ensure_ascii=False, indent=2, sort_keys=True)
-                fh.write("\n")
-            os.replace(temp_path, self.path)
-        finally:
-            if os.path.exists(temp_path):
-                os.unlink(temp_path)
+        temp_path = f"{self.path}.{os.getpid()}.tmp"
+
+        # ThreadingHTTPServer may receive several persist requests while the UI
+        # is actively rendering. A single store instance therefore owns one
+        # serialized write path. The sibling temp file is deterministic for
+        # this process and replaced atomically into the authoritative state file.
+        with self._lock:
+            try:
+                with open(temp_path, "w", encoding="utf-8") as fh:
+                    json.dump(state, fh, ensure_ascii=False, indent=2, sort_keys=True)
+                    fh.write("\n")
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                os.replace(temp_path, self.path)
+            finally:
+                try:
+                    os.unlink(temp_path)
+                except FileNotFoundError:
+                    pass
         return state
 
     def reset(self) -> None:
-        try:
-            os.unlink(self.path)
-        except FileNotFoundError:
-            pass
+        with self._lock:
+            try:
+                os.unlink(self.path)
+            except FileNotFoundError:
+                pass
 
     def _validate(self, state: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(state, dict):
