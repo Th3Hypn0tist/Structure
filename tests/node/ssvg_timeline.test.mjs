@@ -30,8 +30,8 @@ test('Timeline root and lanes are projection primitives, not a canonical Timelin
   const { document, timeline, lane } = setupTimeline();
 
   assert.equal(document.cw.entities.length, 0);
-  assert.equal(timeline.entity_ref, undefined);
-  assert.equal(lane.entity_ref, undefined);
+  assert.equal(timeline.entity_ref, null);
+  assert.equal(lane.entity_ref, null);
   assert.equal(timeline.data.timeline_model, 'entity_placement');
 });
 
@@ -43,8 +43,8 @@ test('Timeline items represent real canonical Entities with projection-only plac
   assert.equal(document.cw.entities.length, 2);
   assert.ok(SemanticCommands.timelineEntity(document, event.entity_ref));
   assert.ok(SemanticCommands.timelineEntity(document, milestone.entity_ref));
-  assert.equal(event.property_ref, undefined);
-  assert.equal(milestone.property_ref, undefined);
+  assert.equal(event.property_ref, null);
+  assert.equal(milestone.property_ref, null);
 
   assert.deepEqual(SemanticCommands.timelinePlacement(event), {
     entity_ref: event.entity_ref,
@@ -148,6 +148,14 @@ test('Deleting Timeline placement leaves canonical Entity and its Links intact',
   SemanticCommands.removeTimelineItem(document, event.id);
 
   assert.ok(document.cw.entities.some(entity => entity.id === entityRef));
-  assert.equal(document.links.length, 1);
+  assert.equal(document.links.length, 0);
+  const canonicalLinks = document.cw.entities.flatMap(entity =>
+    (entity.properties ?? []).filter(property =>
+      property.property_type_ref === 'link'
+      && property.value?.parent_ref === entityRef
+      && property.value?.child_ref === 'EXTERNAL_ENTITY'
+    )
+  );
+  assert.equal(canonicalLinks.length, 1);
   assert.equal(SsvgModel.index(document).has(event.id), false);
 });
