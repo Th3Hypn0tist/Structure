@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { SsvgModel } from '../../static/ssvg/core/model.js';
 import { NodeCreation } from '../../static/ssvg/core/node_creation.js';
 import { SemanticCommands } from '../../static/ssvg/core/semantic_commands.js';
-import { FlowchartProjection } from '../../static/ssvg/projections/flowchart.js';
+import { FlowchartProjection } from '../../static/ssvg/projections/flowchart/index.js';
 
 function setup(type) {
   const document = SsvgModel.createDocument();
