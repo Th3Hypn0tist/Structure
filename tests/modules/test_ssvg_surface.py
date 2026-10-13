@@ -645,6 +645,20 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("editor.renderAnchorPreview(recordMap)", renderer)
         self.assertNotIn("this.world.replaceChildren()", editor)
 
+    def test_shared_auto_align_uses_declared_topology_link_types(self):
+        graph = source("ssvg/core/auto_align_graph.js")
+        editor = source("ssvg/editor.js")
+        general = source("ssvg/projections/flowchart/nodes/general.js")
+        flow = source("ssvg/projections/flowchart/nodes/flow.js")
+        state = source("ssvg/projections/flowchart/nodes/state.js")
+        self.assertIn("function topologyLinkTypes(grammar)", graph)
+        self.assertIn("route?.layout_topology === true", graph)
+        self.assertIn("AutoAlignGraph.topologyLinks(", editor)
+        self.assertIn("layout_topology: true", general)
+        self.assertGreaterEqual(flow.count("layout_topology: true"), 2)
+        self.assertIn("layout_topology: false", flow)
+        self.assertIn("layout_topology: false", state)
+
     def test_disconnected_roots_keep_authored_positions_and_group_handles_ignore_auto_align_toggle(self):
         layout = source("ssvg/core/auto_align_layout.js")
         editor = source("ssvg/editor.js")

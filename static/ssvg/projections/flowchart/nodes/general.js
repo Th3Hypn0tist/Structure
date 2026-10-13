@@ -18,6 +18,7 @@ export const GeneralNodeGroup = Object.freeze({
         target_group: 'general',
         relation: 'parent',
         direction: 'outgoing',
+        layout_topology: true,
       },
     ],
   },

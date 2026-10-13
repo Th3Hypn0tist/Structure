@@ -100,11 +100,26 @@ function topologyLinkType(grammar) {
   return grammar?.graph?.topology_link_type ?? grammar?.graph?.link_type ?? null;
 }
 
+function topologyLinkTypes(grammar) {
+  const types = new Set();
+  const primary = topologyLinkType(grammar);
+  if (primary) types.add(primary);
+
+  for (const group of grammar?.node_groups ?? []) {
+    for (const route of group?.creation?.routes ?? []) {
+      if (route?.layout_topology === true && route.relation) {
+        types.add(route.relation);
+      }
+    }
+  }
+  return [...types];
+}
+
 function topologyLinks(document, projection, grammar) {
-  const linkType = topologyLinkType(grammar);
-  if (!linkType) return [];
+  const linkTypes = new Set(topologyLinkTypes(grammar));
+  if (!linkTypes.size) return [];
   return document.links
-    .filter(link => link.projection_ref === projection.id && link.link_type === linkType)
+    .filter(link => projection.id === link.projection_ref && linkTypes.has(link.link_type))
     .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 }
 
@@ -195,6 +210,7 @@ export const AutoAlignGraph = Object.freeze({
   childGroupSettings,
   setChildGroupSettings,
   topologyLinkType,
+  topologyLinkTypes,
   topologyLinks,
   compareItems,
   parentMap,

@@ -644,11 +644,10 @@ export class SsvgEditor {
     for (const projection of this.document.projections) {
       const grammar = ProjectionRegistry.get(projection.type);
       if (!grammar?.graph) continue;
-      const linkType = SemanticCommands.graphLinkType(grammar);
-
-      for (const link of this.document.links.filter(candidate =>
-        candidate.projection_ref === projection.id
-        && candidate.link_type === linkType
+      for (const link of AutoAlignGraph.topologyLinks(
+        this.document,
+        projection,
+        grammar,
       )) {
         const source = this.index().get(link.source_ref)?.record ?? null;
         const target = this.index().get(link.target_ref)?.record ?? null;

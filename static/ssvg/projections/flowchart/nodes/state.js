@@ -54,6 +54,7 @@ export const StateNodeGroup = Object.freeze({
         target_group: 'flow',
         relation: 'state_bind',
         direction: 'outgoing',
+        layout_topology: false,
         requires_target_bind_points: true,
       },
     ],
