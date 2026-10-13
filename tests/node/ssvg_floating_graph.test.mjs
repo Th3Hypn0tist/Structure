@@ -11,8 +11,8 @@ import { SsvgCwSvgCodec } from '../../static/ssvg/core/cw_svg_codec.js';
 import { FloatingGraphRuntime } from '../../static/ssvg/core/floating_graph_runtime.js';
 import { FlowReadiness } from '../../static/ssvg/core/flow_readiness.js';
 import { FloatingPorts } from '../../static/ssvg/core/floating_ports.js';
-import { MindmapProjection } from '../../static/ssvg/projections/mindmap.js';
-import { FlowchartProjection } from '../../static/ssvg/projections/flowchart.js';
+import { MindmapProjection } from '../../static/ssvg/projections/mindmap/index.js';
+import { FlowchartProjection } from '../../static/ssvg/projections/flowchart/index.js';
 import { SchemaProjection } from '../../static/ssvg/projections/schema.js';
 
 function setup(grammar, type = grammar.id) {
