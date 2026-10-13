@@ -2,7 +2,7 @@
 //
 // CW Entity/Property/Link data is canonical authority.
 // SVG/editor records and geometry are explicit noncanonical projection state.
-// Version 0.2 remains readable for previously exported experimental packages.
+// Only the current codec version is accepted; older formats require explicit migration.
 
 import { SsvgModel } from './model.js';
 import { CanonicalLinkAdapter } from './canonical_link_adapter.js';
@@ -178,103 +178,11 @@ function decodeV03(payload) {
   return document;
 }
 
-// Legacy v0.2 reader. This imports old embedded SSVG-shaped semantics into the
-// current editor model; subsequent canonical mutations lazily adopt those Links.
-function propertyValue(entity, propertyType) {
-  return entity.properties?.find(property => property.property_type_ref === propertyType) ?? null;
-}
-
-function decodeV02(payload) {
-  if (!Array.isArray(payload.entities)) throw new Error('SSVG CW parent entities must be an array');
-
-  const document = SsvgModel.createDocument();
-  const known = new Set();
-
-  for (const entity of payload.entities) {
-    if (!entity?.id || known.has(entity.id)) throw new Error(`invalid or duplicate CW entity id: ${entity?.id}`);
-    known.add(entity.id);
-    const kind = entity.ssvg_kind;
-    if (!['frame', 'group', 'box', 'item'].includes(kind)) throw new Error(`unsupported SSVG CW entity kind: ${kind}`);
-
-    const data = propertyValue(entity, 'data');
-    if (!data?.value?.value || typeof data.value.value !== 'object') {
-      throw new Error(`CW entity ${entity.id} is missing SSVG data Property`);
-    }
-
-    const parent = entity.properties?.find(property =>
-      property.property_type_ref === 'link'
-      && property.value?.child_ref === entity.id
-      && property.id === `PARENT:${entity.id}`
-    ) ?? null;
-
-    const record = {
-      id: entity.id,
-      kind,
-      projection_ref: payload.parent_ref,
-      parent_ref: parent?.value?.parent_ref ?? null,
-      ...clone(data.value.value),
-    };
-
-    if (kind === 'frame') {
-      delete record.projection_ref;
-      document.frames.push(record);
-    } else if (kind === 'group') {
-      document.groups.push(record);
-    } else if (kind === 'box') {
-      document.boxes.push(record);
-    } else {
-      const state = payload.projection_state?.items?.[entity.id] ?? {};
-      record.output_anchor = state.output_anchor ?? record.output_anchor ?? record.layout_side ?? 'right';
-      record.order = Number(state.order ?? record.order ?? 0);
-      delete record.layout_side;
-      document.items.push(record);
-    }
-  }
-
-  for (const entity of payload.entities) {
-    for (const property of entity.properties ?? []) {
-      if (property.property_type_ref !== 'link') continue;
-      if (property.id === `PARENT:${entity.id}`) continue;
-      const sourceRef = property.value?.parent_ref;
-      const targetRef = property.value?.child_ref;
-      if (!known.has(sourceRef) || !known.has(targetRef)) {
-        throw new Error(`internal CW Link does not resolve: ${property.id}`);
-      }
-      const state = payload.projection_state?.links?.[property.id] ?? {};
-      SsvgModel.addLink(document, {
-        id: property.id,
-        projection_ref: payload.parent_ref,
-        source_ref: sourceRef,
-        target_ref: targetRef,
-        link_type: property.value?.link_type_ref ?? 'relation',
-        label: property.value?.properties?.label ?? '',
-        source_anchor: state.source_anchor ?? null,
-        target_anchor: state.target_anchor ?? null,
-        order: Number(state.order ?? 0),
-      });
-    }
-  }
-
-  document.projections.push({
-    id: payload.parent_ref,
-    type: payload.projection_type,
-    frame_ref: document.frames[0]?.id ?? null,
-    group_ref: payload.root_entity_ref,
-    root_ref: payload.projection_state?.root_ref ?? null,
-    origin: [0, 0],
-    child_group_positions: clone(payload.projection_state?.child_group_positions ?? {}),
-    child_group_settings: clone(payload.projection_state?.child_group_settings ?? {}),
-    auto_align_enabled: true,
-  });
-
-  return document;
-}
 
 export function decodeParent(payload) {
   if (!payload || payload.format !== FORMAT) throw new Error('SVG metadata is not a CW-backed Structure parent');
   if (!payload.parent_ref || !payload.projection_type) throw new Error('CW-backed parent requires parent_ref and projection_type');
 
-  if (payload.version === '0.2') return decodeV02(payload);
   if (payload.version !== VERSION) throw new Error(`unsupported CW-backed parent version: ${payload.version}`);
   return decodeV03(payload);
 }
