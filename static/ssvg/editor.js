@@ -16,6 +16,7 @@ import '../webgui/context_menu.js';
 import { downloadCurrentWorkspacePackage } from './core/export.js';
 import { SsvgPackageModel } from './core/package_model.js';
 import { EditorDiagnostics } from './editor/diagnostics.js';
+import { EditorWorkspace } from './editor/workspace.js';
 import '../structure_brand.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -82,6 +83,7 @@ export class SsvgEditor {
     this.allView = SsvgPackageModel.createAllView();
     this.activeViewRef = 'all';
     this.parentSelection = new Set();
+    this.workspace = new EditorWorkspace(this);
 
     if (persistedState) this.restorePersistedState(persistedState);
     this.buildUi();
@@ -91,67 +93,15 @@ export class SsvgEditor {
   }
 
   persistedState() {
-    this.persistActiveViewPlacements();
-    return {
-      version: '1.0.0',
-      document: structuredClone(this.document),
-      workspace_manifest: structuredClone(this.workspaceManifest),
-      workspace_frames: [...this.workspaceFrames.values()].map(frame => structuredClone(frame)),
-      all_view: structuredClone(this.allView),
-      active_view_ref: this.activeViewRef,
-      view: { x: Number(this.view.x), y: Number(this.view.y), zoom: Number(this.view.zoom) },
-      projection_sequence: Number(this.projectionSequence),
-      auto_align_enabled: this.autoAlignEnabled === true,
-    };
+    return this.workspace.persistedState();
   }
 
   restorePersistedState(state) {
-    if (!state || state.version !== '1.0.0') throw new Error('unsupported persisted SSVG state');
-    this.document = structuredClone(state.document);
-    this.workspaceManifest = structuredClone(state.workspace_manifest);
-    this.workspaceFrames = new Map((state.workspace_frames ?? []).map(frame => [frame.id, structuredClone(frame)]));
-    this.allView = structuredClone(state.all_view);
-    this.activeViewRef = typeof state.active_view_ref === 'string' ? state.active_view_ref : 'all';
-    this.view = {
-      x: Number(state.view?.x ?? 0),
-      y: Number(state.view?.y ?? 0),
-      zoom: Number(state.view?.zoom ?? 1),
-    };
-    this.projectionSequence = Number(state.projection_sequence ?? 0);
-    this.autoAlignEnabled = state.auto_align_enabled !== false;
-
-    if (this.activeViewRef !== 'all' && !this.workspaceFrames.has(this.activeViewRef)) {
-      this.activeViewRef = 'all';
-    }
-    CanonicalLinkAdapter.rebuildDerivedLinks(this.document);
-
-    // Explicitly transient: never restored from persisted state.
-    this.selected.clear();
-    this.selectedLinkRef = null;
-    this.hoverAnchorId = null;
-    this.drag = null;
-    this.reorderDrag = null;
-    this.panDrag = null;
-    this.anchorDrag = null;
-    this.linkEndpointDrag = null;
-    this.childGroupDrag = null;
+    return this.workspace.restorePersistedState(state);
   }
 
   schedulePersist() {
-    if (!this.onPersist) return;
-    const state = this.persistedState();
-    const serialized = JSON.stringify(state);
-    if (serialized === this.lastPersistedJson) return;
-    clearTimeout(this.persistTimer);
-    this.persistTimer = setTimeout(async () => {
-      try {
-        await this.onPersist(state);
-        this.lastPersistedJson = serialized;
-      } catch (error) {
-        this.diagnostics.captureError(error, 'persist');
-        this.setStatus(`persist failed: ${error?.message ?? error}`);
-      }
-    }, 120);
+    return this.workspace.schedulePersist();
   }
 
   buildUi() {
@@ -242,154 +192,43 @@ export class SsvgEditor {
   }
 
   renderViewTabs() {
-    if (!this.viewTabs) return;
-    this.viewTabs.replaceChildren();
-
-    const appendTab = (ref, label) => {
-      const tab = button(label, () => this.switchView(ref), {
-        'data-view-ref': ref,
-        'aria-pressed': String(this.activeViewRef === ref),
-      });
-      tab.className = `ssvg-view-tab${this.activeViewRef === ref ? ' active' : ''}`;
-      this.viewTabs.append(tab);
-    };
-
-    appendTab('all', this.workspaceManifest.all_view?.label ?? 'All');
-    for (const descriptor of this.workspaceManifest.frames) appendTab(descriptor.id, descriptor.label);
+    return this.workspace.renderViewTabs();
   }
 
   activeFrame() {
-    return this.activeViewRef === 'all'
-      ? null
-      : this.workspaceFrames.get(this.activeViewRef) ?? null;
+    return this.workspace.activeFrame();
   }
 
   visibleProjectionRefs() {
-    if (this.activeViewRef === 'all') {
-      return new Set(this.document.projections.map(projection => projection.id));
-    }
-    const frame = this.activeFrame();
-    return new Set(
-      (frame?.instances ?? [])
-        .filter(instance => instance.visible !== false)
-        .map(instance => instance.parent_ref),
-    );
+    return this.workspace.visibleProjectionRefs();
   }
 
   isProjectionVisible(projectionRef) {
-    return this.visibleProjectionRefs().has(projectionRef);
+    return this.workspace.isProjectionVisible(projectionRef);
   }
 
   persistActiveViewPlacements() {
-    if (this.activeViewRef === 'all') {
-      for (const projection of this.document.projections) {
-        SsvgPackageModel.setAllPlacement(this.allView, projection.id, {
-          x: Number(projection.origin?.[0] ?? 0),
-          y: Number(projection.origin?.[1] ?? 0),
-          scale: 1,
-        });
-      }
-      return;
-    }
-
-    const frame = this.activeFrame();
-    if (!frame) return;
-    const projectionMap = new Map(this.document.projections.map(projection => [projection.id, projection]));
-    for (const instance of frame.instances) {
-      const projection = projectionMap.get(instance.parent_ref);
-      if (!projection) continue;
-      instance.placement = {
-        x: Number(projection.origin?.[0] ?? 0),
-        y: Number(projection.origin?.[1] ?? 0),
-        scale: Number(instance.placement?.scale ?? 1),
-      };
-    }
+    return this.workspace.persistActiveViewPlacements();
   }
 
   applyViewPlacements(viewRef) {
-    const projectionMap = new Map(this.document.projections.map(projection => [projection.id, projection]));
-
-    if (viewRef === 'all') {
-      for (const [parentRef, projection] of projectionMap) {
-        const placement = this.allView.placements?.[parentRef];
-        if (!placement) continue;
-        projection.origin = [Number(placement.x ?? 0), Number(placement.y ?? 0)];
-      }
-      return;
-    }
-
-    const frame = this.workspaceFrames.get(viewRef);
-    for (const instance of frame?.instances ?? []) {
-      const projection = projectionMap.get(instance.parent_ref);
-      if (!projection) continue;
-      projection.origin = [
-        Number(instance.placement?.x ?? 0),
-        Number(instance.placement?.y ?? 0),
-      ];
-    }
+    return this.workspace.applyViewPlacements(viewRef);
   }
 
   switchView(viewRef) {
-    if (viewRef !== 'all' && !this.workspaceFrames.has(viewRef)) return;
-    if (this.activeViewRef === viewRef) return;
-
-    this.persistActiveViewPlacements();
-    this.activeViewRef = viewRef;
-    this.parentSelection.clear();
-    this.selected.clear();
-    this.applyViewPlacements(viewRef);
-    this.renderViewTabs();
-    this.render();
-
-    const label = viewRef === 'all'
-      ? (this.workspaceManifest.all_view?.label ?? 'All')
-      : (this.workspaceManifest.frames.find(frame => frame.id === viewRef)?.label ?? viewRef);
-    this.setStatus(`view: ${label}`);
+    return this.workspace.switchView(viewRef);
   }
 
   parentProjectionForRecord(record) {
-    return this.projectionFor(record);
+    return this.workspace.parentProjectionForRecord(record);
   }
 
   toggleAllParentSelection(record) {
-    if (this.activeViewRef !== 'all') return false;
-    const projection = this.parentProjectionForRecord(record);
-    if (!projection) return false;
-
-    if (this.parentSelection.has(projection.id)) this.parentSelection.delete(projection.id);
-    else this.parentSelection.add(projection.id);
-
-    this.selected.clear();
-    this.render();
-    this.setStatus(
-      this.parentSelection.size
-        ? `${this.parentSelection.size} Parent${this.parentSelection.size === 1 ? '' : 's'} selected · release Shift`
-        : 'Parent selection cleared',
-    );
-    return true;
+    return this.workspace.toggleAllParentSelection(record);
   }
 
   finishAllParentSelection() {
-    if (this.activeViewRef !== 'all' || this.parentSelection.size < 2) {
-      if (this.parentSelection.size) {
-        this.parentSelection.clear();
-        this.render();
-      }
-      return;
-    }
-
-    this.persistActiveViewPlacements();
-    const refs = [...this.parentSelection];
-    const result = SsvgPackageModel.createFrameForParentSet(
-      this.workspaceManifest,
-      this.workspaceFrames,
-      refs,
-    );
-
-    this.parentSelection.clear();
-    this.renderViewTabs();
-    this.switchView(result.frame.id);
-    this.setStatus(result.created ? `created Frame: ${result.frame.label}` : `opened Frame: ${result.frame.label}`);
+    return this.workspace.finishAllParentSelection();
   }
 
   projectionAutoAlignEnabled(projection) {

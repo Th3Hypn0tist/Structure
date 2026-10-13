@@ -412,6 +412,17 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_workspace_view_and_persistence_logic_is_extracted_from_editor(self):
+        editor = source("ssvg/editor.js")
+        workspace = source("ssvg/editor/workspace.js")
+        self.assertIn("new EditorWorkspace(this)", editor)
+        self.assertIn("return this.workspace.persistedState()", editor)
+        self.assertIn("return this.workspace.switchView(viewRef)", editor)
+        self.assertIn("workspace_frames:", workspace)
+        self.assertIn("SsvgPackageModel.createFrameForParentSet", workspace)
+        self.assertIn("CanonicalLinkAdapter.rebuildDerivedLinks", workspace)
+        self.assertNotIn("SsvgPackageModel.createFrameForParentSet(", editor)
+
     def test_browser_diagnostics_capture_and_copy_reports(self):
         editor = source("ssvg/editor.js")
         diagnostics = source("ssvg/editor/diagnostics.js")
