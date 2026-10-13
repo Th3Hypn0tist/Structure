@@ -710,7 +710,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         graph = source("ssvg/core/auto_align_graph.js")
         editor = source("ssvg/editor.js")
         model = source("ssvg/core/model.js")
-        self.assertIn("throw new Error(\`invalid output_anchor:", graph)
+        self.assertIn("throw new Error(`invalid output_anchor:", graph)
         self.assertNotIn("SIDES.includes(value) ? value : 'right'", graph)
         self.assertNotIn("values.layout_side", model)
         sync = editor.split("syncFloatingGraphAnchors()", 1)[1].split("projectionBounds(", 1)[0]
