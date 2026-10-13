@@ -445,6 +445,16 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("options.item_type ?? 'start'", flowchart)
         self.assertIn("add_menu: false", mindmap)
 
+    def test_active_flowchart_node_groups_have_no_parallel_creation_lists(self):
+        general = source("ssvg/projections/flowchart/nodes/general.js")
+        flow = source("ssvg/projections/flowchart/nodes/flow.js")
+        self.assertNotIn("drag_empty_create", general)
+        self.assertNotIn("drag_empty_title", general)
+        self.assertNotIn("drag_empty_create", flow)
+        self.assertNotIn("drag_empty_title", flow)
+        self.assertIn("creation:", general)
+        self.assertIn("creation:", flow)
+
     def test_graph_add_control_uses_the_same_cascading_add_menu(self):
         editor = source("ssvg/editor.js")
         self.assertIn("return this.addMenu.openForSource(parent", editor)

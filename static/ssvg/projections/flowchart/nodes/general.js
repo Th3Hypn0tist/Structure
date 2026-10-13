@@ -5,8 +5,6 @@ const generalRules = Object.freeze(Object.fromEntries(
     link: true,
     link_type: 'parent',
     accept_link_types: ['parent'],
-    drag_empty_create: ['general'],
-    drag_empty_title: 'General node',
     targeting: { minRadius: 3, maxRadius: 7, competitionScale: 0.25 },
   }]),
 ));

@@ -9,8 +9,6 @@ const flowRules = Object.freeze(Object.fromEntries(
     link: true,
     link_type: 'flow',
     accept_link_types: ['flow'],
-    drag_empty_create: [...FLOWCHART_NODE_TYPES],
-    drag_empty_title: 'Flowchart node',
     targeting: { minRadius: 3, maxRadius: 7, competitionScale: 0.25 },
   }]),
 ));
