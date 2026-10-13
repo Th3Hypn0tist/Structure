@@ -35,6 +35,7 @@ class WebGuiContextMenuElement extends HTMLElement {
     super();
     this.context = null;
     this.controls = new Map();
+    this.choicePath = [];
 
     const root = this.attachShadow({ mode: 'open' });
     root.innerHTML = `
@@ -57,8 +58,14 @@ class WebGuiContextMenuElement extends HTMLElement {
         .choices{display:grid;gap:4px;min-width:170px}
         .choice{text-align:left;width:100%}
         .choice-detail{display:block;margin-top:2px;color:#8190a4;font-size:11px}
-        .choice-panel{min-width:180px;padding:7px}
-        .choice-panel h3{padding:3px 5px;margin:0 0 4px;color:#71839b;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+        .choice-panel{min-width:180px;padding:7px;max-width:calc(100vw - 24px);overflow:auto}
+        .choice-panel>h3{padding:3px 5px;margin:0 0 4px;color:#71839b;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+        .choice-columns{display:flex;align-items:flex-start;gap:7px}
+        .choice-column{min-width:180px;max-width:280px;padding-left:7px;border-left:1px solid #243247}
+        .choice-column:first-child{padding-left:0;border-left:0}
+        .choice-column h4{margin:0 0 5px;padding:3px 5px;color:#71839b;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+        .choice.has-children::after{content:'›';float:right;color:#71839b;font-weight:900}
+        .choice.selected{background:#2b3c57}
       </style>
       <div class="overlay" part="overlay"></div>
       <section class="panel center" part="panel" role="dialog" aria-modal="true">
@@ -159,28 +166,78 @@ class WebGuiContextMenuElement extends HTMLElement {
       this.panel.style.transform = '';
     }
 
-    const choices = document.createElement('div');
-    choices.className = 'choices';
-    for (const choice of asArray(context.choices)) {
-      const entry = SDOM.button(String(choice.label ?? choice.id ?? ''), {
-        className: 'choice',
-        dataset: { choiceId: String(choice.id ?? '') },
-      });
-      if (choice.detail) {
-        const detail = document.createElement('span');
-        detail.className = 'choice-detail';
-        detail.textContent = String(choice.detail);
-        entry.append(detail);
+    this.choicePath = [];
+
+    const renderColumns = () => {
+      const columns = document.createElement('div');
+      columns.className = 'choice-columns';
+
+      let choices = asArray(context.choices);
+      let columnTitle = context.title || '';
+      let level = 0;
+
+      while (choices.length) {
+        const column = document.createElement('div');
+        column.className = 'choice-column';
+
+        if (columnTitle) {
+          const title = document.createElement('h4');
+          title.textContent = String(columnTitle);
+          column.append(title);
+        }
+
+        const list = document.createElement('div');
+        list.className = 'choices';
+
+        for (const choice of choices) {
+          const children = asArray(choice.children);
+          const selected = this.choicePath[level] === choice;
+          const entry = SDOM.button(String(choice.label ?? choice.id ?? ''), {
+            className: `choice${children.length ? ' has-children' : ''}${selected ? ' selected' : ''}`,
+            dataset: { choiceId: String(choice.id ?? '') },
+          });
+
+          if (choice.detail) {
+            const detail = document.createElement('span');
+            detail.className = 'choice-detail';
+            detail.textContent = String(choice.detail);
+            entry.append(detail);
+          }
+
+          entry.addEventListener('click', () => {
+            if (children.length) {
+              this.choicePath = this.choicePath.slice(0, level);
+              this.choicePath[level] = choice;
+              renderColumns();
+              return;
+            }
+
+            const activeContext = this.context;
+            const path = [...this.choicePath.slice(0, level), choice];
+            const result = context.onChoose?.(choice, context, { level, path });
+            if (result === false || this.context !== activeContext) return;
+            this.close('choose');
+          });
+
+          list.append(entry);
+        }
+
+        column.append(list);
+        columns.append(column);
+
+        const selected = this.choicePath[level];
+        const children = asArray(selected?.children);
+        if (!children.length) break;
+
+        choices = children;
+        columnTitle = selected.childTitle ?? selected.label ?? '';
+        level += 1;
       }
-      entry.addEventListener('click', () => {
-        const activeContext = this.context;
-        const result = context.onChoose?.(choice, context);
-        if (result === false || this.context !== activeContext) return;
-        this.close('choose');
-      });
-      choices.append(entry);
-    }
-    this.body.replaceChildren(choices);
+
+      this.body.replaceChildren(columns);
+    };
+
+    renderColumns();
   }
 
   renderForm(context) {
@@ -261,6 +318,7 @@ class WebGuiContextMenuElement extends HTMLElement {
     this.removeAttribute('open');
     this.body.replaceChildren();
     this.controls.clear();
+    this.choicePath = [];
     this.context = null;
     context?.onClose?.(reason, context);
     this.dispatchEvent(new CustomEvent('contextclose', { detail: { reason } }));
