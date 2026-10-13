@@ -422,55 +422,19 @@ function attach(document, ownerRef, propertyRef, {
   });
 }
 
-function adopt(document, link) {
-  if (!link) throw new Error('canonical Link adoption requires a derived link');
+function requireCanonicalLink(document, link) {
+  if (!link) throw new Error('canonical Link resolution requires a derived link');
   ensureWorkingSet(document);
-
-  if (link.canonical_owner_ref && link.canonical_property_ref) {
-    const found = propertyAt(document, link.canonical_owner_ref, link.canonical_property_ref);
-    if (found) return { link, ...found };
+  if (!link.canonical_owner_ref || !link.canonical_property_ref) {
+    throw new Error(`derived Link has no canonical Property authority: ${link.id}`);
   }
-
-  const map = SsvgModel.index(document);
-  const sourceRecord = map.get(link.source_ref)?.record ?? null;
-  const targetRecord = map.get(link.target_ref)?.record ?? null;
-  if (!sourceRecord || !targetRecord) {
-    throw new Error(`cannot adopt derived Link with unresolved endpoints: ${link.id}`);
+  const found = propertyAt(document, link.canonical_owner_ref, link.canonical_property_ref);
+  if (!found || found.property.property_type_ref !== 'link') {
+    throw new Error(
+      `canonical Link Property does not resolve: ${link.canonical_owner_ref}/${link.canonical_property_ref}`,
+    );
   }
-
-  const sourceEndpoint = endpointForRecord(document, sourceRecord);
-  const targetEndpoint = endpointForRecord(document, targetRecord);
-  const owner = sourceEndpoint.owner;
-  let propertyId = link.id;
-  if (owner.properties.some(property => property.id === propertyId)) {
-    propertyId = nextLinkId(document, owner.id);
-  }
-
-  const property = {
-    id: propertyId,
-    property_type_ref: 'link',
-    ruleset_ref: 'RULESET_LINK',
-    status: 'unlocked',
-    value: {
-      link_type_ref: link.link_type ?? 'relation',
-      parent_ref: clone(sourceEndpoint.ref),
-      child_ref: clone(targetEndpoint.ref),
-      properties: link.label ? { label: link.label } : {},
-    },
-  };
-  owner.properties.push(property);
-
-  link.canonical_owner_ref = owner.id;
-  link.canonical_property_ref = property.id;
-  writeProjectionState(document, owner.id, property.id, link.projection_ref ?? null, {
-    runtime_id: link.id,
-    source_record_ref: sourceRecord.id,
-    target_record_ref: targetRecord.id,
-    source_anchor: link.source_anchor ?? null,
-    target_anchor: link.target_anchor ?? null,
-    order: Number(link.order ?? 0),
-  });
-  return { link, owner, property };
+  return { link, ...found };
 }
 
 function updateCanonicalProperties(document, linkRef, patch = {}) {
@@ -497,7 +461,7 @@ function updateCanonicalProperties(document, linkRef, patch = {}) {
 function updateProjectionState(document, linkRef, patch = {}) {
   const link = document.links.find(candidate => candidate.id === linkRef);
   if (!link) throw new Error(`derived Link not found: ${linkRef}`);
-  const adopted = adopt(document, link);
+  const resolved = requireCanonicalLink(document, link);
 
   const oldProjectionRef = link.projection_ref ?? null;
   const nextProjectionRef = Object.prototype.hasOwnProperty.call(patch, 'projection_ref')
@@ -505,23 +469,23 @@ function updateProjectionState(document, linkRef, patch = {}) {
     : oldProjectionRef;
 
   if (nextProjectionRef !== oldProjectionRef) {
-    const oldKey = stateKey(adopted.owner.id, adopted.property.id, oldProjectionRef);
+    const oldKey = stateKey(resolved.owner.id, resolved.property.id, oldProjectionRef);
     const oldState = clone(document.link_projection_state?.[oldKey] ?? {});
     delete document.link_projection_state?.[oldKey];
-    writeProjectionState(document, adopted.owner.id, adopted.property.id, nextProjectionRef, {
+    writeProjectionState(document, resolved.owner.id, resolved.property.id, nextProjectionRef, {
       ...oldState,
       ...patch,
     });
     link.projection_ref = nextProjectionRef;
-    link.id = runtimeId(adopted.owner.id, adopted.property.id, nextProjectionRef);
+    link.id = runtimeId(resolved.owner.id, resolved.property.id, nextProjectionRef);
   } else {
-    writeProjectionState(document, adopted.owner.id, adopted.property.id, oldProjectionRef, patch);
+    writeProjectionState(document, resolved.owner.id, resolved.property.id, oldProjectionRef, patch);
   }
 
   if ('source_anchor' in patch) link.source_anchor = patch.source_anchor;
   if ('target_anchor' in patch) link.target_anchor = patch.target_anchor;
   if ('order' in patch) link.order = Number(patch.order ?? 0);
-  return projectionState(document, adopted.owner.id, adopted.property.id, nextProjectionRef, false);
+  return projectionState(document, resolved.owner.id, resolved.property.id, nextProjectionRef, false);
 }
 
 function rewire(document, linkRef, {
@@ -530,7 +494,7 @@ function rewire(document, linkRef, {
 } = {}) {
   const link = document.links.find(candidate => candidate.id === linkRef);
   if (!link) throw new Error(`derived Link not found: ${linkRef}`);
-  const adopted = adopt(document, link);
+  const resolved = requireCanonicalLink(document, link);
 
   const map = SsvgModel.index(document);
   const sourceRecord = source_record ?? map.get(link.source_ref)?.record ?? null;
@@ -539,10 +503,10 @@ function rewire(document, linkRef, {
 
   const sourceEndpoint = endpointForRecord(document, sourceRecord);
   const targetEndpoint = endpointForRecord(document, targetRecord);
-  adopted.property.value.parent_ref = clone(sourceEndpoint.ref);
-  adopted.property.value.child_ref = clone(targetEndpoint.ref);
+  resolved.property.value.parent_ref = clone(sourceEndpoint.ref);
+  resolved.property.value.child_ref = clone(targetEndpoint.ref);
 
-  for (const stateEntry of projectionStatesForAddress(document, adopted.owner.id, adopted.property.id)) {
+  for (const stateEntry of projectionStatesForAddress(document, resolved.owner.id, resolved.property.id)) {
     const projectionRef = stateEntry.projection_ref;
     const sourceCandidate = runtimeRecordForEndpoint(document, sourceEndpoint.ref, null, projectionRef);
     const targetCandidate = runtimeRecordForEndpoint(document, targetEndpoint.ref, null, projectionRef);
@@ -562,14 +526,14 @@ function rewire(document, linkRef, {
 
   document.links = document.links.filter(candidate => {
     if (
-      candidate.canonical_owner_ref !== adopted.owner.id
-      || candidate.canonical_property_ref !== adopted.property.id
+      candidate.canonical_owner_ref !== resolved.owner.id
+      || candidate.canonical_property_ref !== resolved.property.id
     ) return true;
     if (candidate.id === link.id) return true;
     return Boolean(projectionState(
       document,
-      adopted.owner.id,
-      adopted.property.id,
+      resolved.owner.id,
+      resolved.property.id,
       candidate.projection_ref ?? null,
       false,
     ));
@@ -595,8 +559,8 @@ function removeCanonical(document, ownerRef, propertyRef) {
 function remove(document, linkRef) {
   const link = document.links.find(candidate => candidate.id === linkRef);
   if (!link) return false;
-  const adopted = adopt(document, link);
-  return removeCanonical(document, adopted.owner.id, adopted.property.id);
+  const resolved = requireCanonicalLink(document, link);
+  return removeCanonical(document, resolved.owner.id, resolved.property.id);
 }
 
 function removeIncident(document, recordRefs) {
@@ -671,17 +635,16 @@ function detachProjection(document, projectionRef) {
 function rebuildDerivedLinks(document) {
   ensureWorkingSet(document);
 
-  const legacy = [];
   const preferredByState = new Map();
   for (const link of document.links ?? []) {
-    if (link.canonical_owner_ref && link.canonical_property_ref) {
-      preferredByState.set(
-        stateKey(link.canonical_owner_ref, link.canonical_property_ref, link.projection_ref ?? null),
-        clone(link),
-      );
-    } else {
-      legacy.push(link);
+    if (!link.canonical_owner_ref || !link.canonical_property_ref) {
+      throw new Error(`derived Link has no canonical Property authority: ${link.id}`);
     }
+    requireCanonicalLink(document, link);
+    preferredByState.set(
+      stateKey(link.canonical_owner_ref, link.canonical_property_ref, link.projection_ref ?? null),
+      clone(link),
+    );
   }
 
   const rebuilt = [];
@@ -709,18 +672,18 @@ function rebuildDerivedLinks(document) {
     }
   }
 
-  document.links = [...rebuilt, ...legacy];
+  document.links = rebuilt;
   return document.links;
 }
 
 function canonicalLink(document, linkRef) {
   const link = document.links.find(candidate => candidate.id === linkRef);
   if (!link) return null;
-  const adopted = adopt(document, link);
+  const resolved = requireCanonicalLink(document, link);
   return {
-    address: propertyAddress(adopted.owner.id, adopted.property.id),
-    owner: adopted.owner,
-    property: adopted.property,
+    address: propertyAddress(resolved.owner.id, resolved.property.id),
+    owner: resolved.owner,
+    property: resolved.property,
   };
 }
 
@@ -756,7 +719,7 @@ export const CanonicalLinkAdapter = Object.freeze({
   createCanonical,
   create,
   attach,
-  adopt,
+  requireCanonicalLink,
   rewire,
   removeCanonical,
   remove,
