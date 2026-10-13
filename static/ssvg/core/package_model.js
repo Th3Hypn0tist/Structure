@@ -3,7 +3,7 @@
 //
 // Parent = reusable CW-backed projection encoded in one SVG + derived outgoing-Link index.
 // Frame  = clarity/projection context over selected existing Parents. It owns no semantic Links.
-// Link sidecars are compatibility/view indexes only; canonical Link truth lives in CW Properties.
+// Link sidecars are derived view indexes only; canonical Link truth lives in CW Properties.
 // All    = built-in full compilation over every Parent and every matching canonical Link.
 //          Parents are created/removed here. It is always available and stores only
 //          its own Parent placement state.
@@ -296,7 +296,7 @@ function validateAllView(allView, pkg) {
 }
 
 function validateParentLinks(sidecar, descriptor) {
-  if (!sidecar || !['STRUCTURE_DERIVED_LINK_INDEX', 'SSVG_CW_LINKS'].includes(sidecar.format)) throw new Error(`invalid Link sidecar for ${descriptor.id}`);
+  if (!sidecar || sidecar.format !== 'STRUCTURE_DERIVED_LINK_INDEX') throw new Error(`invalid Link sidecar for ${descriptor.id}`);
   if (sidecar.parent_ref !== descriptor.id) throw new Error(`Link sidecar parent_ref mismatch for ${descriptor.id}`);
   if (!Array.isArray(sidecar.links)) throw new Error(`Link sidecar ${descriptor.id} links must be an array`);
   const ids = new Set();
