@@ -35,6 +35,31 @@ class SsvgStateStoreTests(unittest.TestCase):
             self.assertEqual(store.load(), state)
             self.assertEqual(store.load(), state)
 
+    def test_concurrent_saves_are_serialized_and_leave_valid_state(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            errors = []
+
+            def writer(index):
+                state = sample_state()
+                state["projection_sequence"] = index
+                try:
+                    store.save(state)
+                except Exception as exc:
+                    errors.append(exc)
+
+            threads = [threading.Thread(target=writer, args=(index,)) for index in range(24)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+
+            self.assertEqual(errors, [])
+            persisted = store.load()
+            self.assertIsNotNone(persisted)
+            self.assertIn(persisted["projection_sequence"], range(24))
+            self.assertFalse(Path(f"{store.path}.{os.getpid()}.tmp").exists())
+
     def test_reset_is_explicit(self):
         state = sample_state()
         with tempfile.TemporaryDirectory() as directory:
