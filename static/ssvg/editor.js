@@ -27,6 +27,7 @@ import { svg } from './editor/svg.js';
 import { EditorInteraction } from './editor/interaction.js';
 import { EditorRenderer } from './editor/render.js';
 import { EditorAddMenu } from './editor/add_menu.js';
+import { EditorPosition } from './editor/position.js';
 import '../structure_brand.js';
 
 function sideOffset(record, side) {
@@ -86,6 +87,7 @@ export class SsvgEditor {
     this.interaction = new EditorInteraction(this);
     this.renderer = new EditorRenderer(this);
     this.addMenu = new EditorAddMenu(this);
+    this.position = new EditorPosition(this);
 
     if (persistedState) this.restorePersistedState(persistedState);
     this.buildUi();
@@ -252,32 +254,11 @@ export class SsvgEditor {
   }
 
   snapshotAutoAlignedGeometry() {
-    for (const projection of this.document.projections) {
-      if (!this.isProjectionVisible(projection.id)) continue;
-      const grammar = ProjectionRegistry.get(projection.type);
-      if (!grammar.auto_align) continue;
-      for (const item of this.document.items.filter(candidate => candidate.projection_ref === projection.id)) {
-        const rect = this.geometry.get(item.id);
-        if (!rect) continue;
-        item.x = rect.x;
-        item.y = rect.y;
-      }
-    }
+    return this.position.snapshotAutoAlignedGeometry();
   }
 
   toggleAutoAlign() {
-    if (this.autoAlignEnabled) {
-      this.computeGeometry();
-      this.snapshotAutoAlignedGeometry();
-    }
-    this.autoAlignEnabled = !this.autoAlignEnabled;
-    for (const projection of this.document.projections) {
-      const grammar = ProjectionRegistry.get(projection.type);
-      if (grammar.auto_align) projection.auto_align_enabled = this.autoAlignEnabled;
-    }
-    this.updateAutoAlignButton();
-    this.render();
-    this.setStatus(`auto align ${this.autoAlignEnabled ? 'enabled' : 'disabled'}`);
+    return this.position.toggleAutoAlign();
   }
 
 
@@ -2484,22 +2465,24 @@ export class SsvgEditor {
       const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
 
       if (projection && this.isMasterNode(record)) {
-        this.drag = {
-          mode: 'projection',
-          ref: record.id,
-          projection_ref: projection.id,
-          start_origin_x: projection.origin?.[0] ?? 0,
-          start_origin_y: projection.origin?.[1] ?? 0,
-          gesture: DragGesture.beginPointer({
+        const masterMode = this.position.masterDragMode(record, projection, grammar);
+        if (masterMode === 'projection') {
+          this.drag = {
+            mode: 'projection',
             ref: record.id,
-            kind: 'projection',
-            event,
-            world: point,
-            captureTarget: this.canvas,
-          }),
-          started: false,
-        };
-        return;
+            projection_ref: projection.id,
+            ...this.position.beginProjectionDrag(projection),
+            gesture: DragGesture.beginPointer({
+              ref: record.id,
+              kind: 'projection',
+              event,
+              world: point,
+              captureTarget: this.canvas,
+            }),
+            started: false,
+          };
+          return;
+        }
       }
 
       if (record.kind === 'item' && projection && grammar?.auto_align && this.projectionAutoAlignEnabled(projection)) {
@@ -2530,8 +2513,7 @@ export class SsvgEditor {
           mode: 'projection',
           ref: record.id,
           projection_ref: projection.id,
-          start_origin_x: projection.origin?.[0] ?? 0,
-          start_origin_y: projection.origin?.[1] ?? 0,
+          ...this.position.beginProjectionDrag(projection),
           gesture: DragGesture.beginPointer({
             ref: record.id,
             kind: 'projection',

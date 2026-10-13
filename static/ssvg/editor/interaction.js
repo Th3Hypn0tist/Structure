@@ -5,7 +5,6 @@
 // browser gestures into shared editor operations.
 
 import { DragGesture } from '../core/drag.js';
-import { SsvgModel } from '../core/model.js';
 
 export class EditorInteraction {
   constructor(editor) {
@@ -155,18 +154,9 @@ export class EditorInteraction {
     }
 
     if (editor.drag.mode === 'projection') {
-      const projection = editor.document.projections.find(
-        candidate => candidate.id === editor.drag.projection_ref,
-      );
-      if (projection) {
-        projection.origin = [
-          editor.drag.start_origin_x + move.delta.x,
-          editor.drag.start_origin_y + move.delta.y,
-        ];
-      }
+      editor.position.updateProjectionDrag(editor.drag, move);
     } else {
-      const target = DragGesture.targetPoint(move);
-      SsvgModel.moveItem(editor.document, editor.drag.ref, target.x, target.y);
+      editor.position.updateItemDrag(editor.drag, move);
     }
     editor.render();
   }

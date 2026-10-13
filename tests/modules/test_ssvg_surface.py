@@ -645,6 +645,20 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("editor.renderAnchorPreview(recordMap)", renderer)
         self.assertNotIn("this.world.replaceChildren()", editor)
 
+    def test_position_policy_owns_drag_and_auto_align_state_transitions(self):
+        editor = source("ssvg/editor.js")
+        interaction = source("ssvg/editor/interaction.js")
+        position = source("ssvg/editor/position.js")
+        self.assertIn("new EditorPosition(this)", editor)
+        self.assertIn("return this.position.toggleAutoAlign()", editor)
+        self.assertIn("this.position.masterDragMode(record, projection, grammar)", editor)
+        self.assertIn("this.position.beginProjectionDrag(projection)", editor)
+        self.assertIn("editor.position.updateProjectionDrag(editor.drag, move)", interaction)
+        self.assertIn("editor.position.updateItemDrag(editor.drag, move)", interaction)
+        self.assertIn("syncOriginsFromManualGeometry()", position)
+        self.assertIn("manual graph mode", position)
+        self.assertNotIn("SsvgModel.moveItem", interaction)
+
     def test_canvas_and_window_interaction_lifecycle_is_shared(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")
