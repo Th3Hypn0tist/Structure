@@ -412,6 +412,21 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_selection_mutation_is_owned_by_one_service(self):
+        editor = source("ssvg/editor.js")
+        workspace = source("ssvg/editor/workspace.js")
+        selection = source("ssvg/editor/selection.js")
+        self.assertIn("new EditorSelection()", editor)
+        self.assertIn("return this.selection.records", editor)
+        self.assertIn("return this.selection.linkRef", editor)
+        self.assertIn("this.selection.toggleRecord(record.id)", editor)
+        self.assertIn("this.selection.remapRecords(refMap)", editor)
+        self.assertIn("editor.selection.clearRecords()", workspace)
+        self.assertNotIn("this.selected = new Set", editor)
+        self.assertNotIn("this.selected.add(", editor)
+        self.assertNotIn("this.selected.delete(", editor)
+        self.assertIn("selectLink(ref)", selection)
+
     def test_anchor_and_target_acquisition_are_shared_services(self):
         editor = source("ssvg/editor.js")
         anchors = source("ssvg/editor/anchors.js")

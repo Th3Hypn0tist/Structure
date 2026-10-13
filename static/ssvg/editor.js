@@ -21,6 +21,7 @@ import { EditorWorkspace } from './editor/workspace.js';
 import * as EditorGeometry from './editor/geometry.js';
 import { EditorAnchors } from './editor/anchors.js';
 import { EditorTargeting } from './editor/targeting.js';
+import { EditorSelection } from './editor/selection.js';
 import '../structure_brand.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -45,14 +46,13 @@ export class SsvgEditor {
     this.root = root;
     this.document = SsvgModel.createDocument();
     this.geometry = new Map();
-    this.selected = new Set();
+    this.selection = new EditorSelection();
     this.drag = null;
     this.reorderDrag = null;
     this.panDrag = null;
     this.anchorDrag = null;
     this.linkEndpointDrag = null;
     this.childGroupDrag = null;
-    this.selectedLinkRef = null;
     this.hoverAnchorId = null;
     this.view = { x: 0, y: 0, zoom: 1 };
     this.projectionSequence = 0;
@@ -88,6 +88,14 @@ export class SsvgEditor {
     this.diagnostics.installGlobalErrorCapture();
     this.render();
     this.lastPersistedJson = JSON.stringify(this.persistedState());
+  }
+
+  get selected() {
+    return this.selection.records;
+  }
+
+  get selectedLinkRef() {
+    return this.selection.linkRef;
   }
 
   persistedState() {
@@ -337,7 +345,7 @@ export class SsvgEditor {
     });
     const rootRef = descriptor.seed(this.document, projection);
     projection.root_ref = rootRef ?? null;
-    this.selected = new Set(rootRef ? [rootRef] : []);
+    this.selection.replaceRecords(rootRef ? [rootRef] : []);
     this.hoverAnchorId = null;
     this.render();
     this.renderViewTabs();
@@ -363,13 +371,13 @@ export class SsvgEditor {
   reset() {
     this.document = SsvgModel.createDocument();
     this.geometry = new Map();
-    this.selected.clear();
+    this.selection.clearRecords();
     this.drag = null;
     this.reorderDrag = null;
     this.anchorDrag = null;
     this.linkEndpointDrag = null;
     this.childGroupDrag = null;
-    this.selectedLinkRef = null;
+    this.selection.clearLink();
     this.hoverLinkRef = null;
     this.hoverAnchorId = null;
     this.projectionSequence = 0;
@@ -390,9 +398,8 @@ export class SsvgEditor {
   }
 
   selectedElement() {
-    if (this.selected.size !== 1) return null;
-    const ref = [...this.selected][0];
-    return this.index().get(ref)?.record ?? null;
+    const ref = this.selection.singleRecordRef();
+    return ref ? this.index().get(ref)?.record ?? null : null;
   }
 
   projectionFor(record) {
@@ -497,8 +504,8 @@ export class SsvgEditor {
     }
 
     this.parentSelection.delete(projectionRef);
-    this.selected.clear();
-    this.selectedLinkRef = null;
+    this.selection.clearRecords();
+    this.selection.clearLink();
     this.renderViewTabs();
     this.render();
     this.setStatus('projection deleted');
@@ -707,7 +714,7 @@ export class SsvgEditor {
 
   applyRefMap(refMap) {
     if (!(refMap instanceof Map) || !refMap.size) return;
-    this.selected = new Set([...this.selected].map(ref => refMap.get(ref) ?? ref));
+    this.selection.remapRecords(refMap);
 
     const remapAnchorId = value => {
       if (!value) return value;
@@ -751,7 +758,7 @@ export class SsvgEditor {
     if (record.kind === 'box' && record.role === 'matrix' && operationId === 'add_row') {
       const result = SemanticCommands.addMatrixRow(this.document, grammar, record);
       this.applyRefMap(result.refMap);
-      if (result.row) this.selected = new Set([result.row.id]);
+      if (result.row) this.selection.replaceRecords([result.row.id]);
       this.render();
       return this.setStatus('row added');
     }
@@ -759,7 +766,7 @@ export class SsvgEditor {
     if (record.kind === 'box' && record.role === 'matrix' && operationId === 'add_col') {
       const result = SemanticCommands.addMatrixColumn(this.document, grammar, record);
       this.applyRefMap(result.refMap);
-      if (result.column) this.selected = new Set([result.column.id]);
+      if (result.column) this.selection.replaceRecords([result.column.id]);
       this.render();
       return this.setStatus('column added');
     }
@@ -771,7 +778,7 @@ export class SsvgEditor {
     ) {
       const result = SemanticCommands.addSchemaField(this.document, grammar, record);
       this.applyRefMap(result.refMap);
-      if (result.field) this.selected = new Set([result.field.id]);
+      if (result.field) this.selection.replaceRecords([result.field.id]);
       this.render();
       return this.setStatus('field added');
     }
@@ -779,7 +786,7 @@ export class SsvgEditor {
     if (record.kind === 'box' && record.role === 'timeline' && operationId === 'add_lane') {
       const result = SemanticCommands.addTimelineLane(this.document, grammar, record);
       this.applyRefMap(result.refMap);
-      if (result.lane) this.selected = new Set([result.lane.id]);
+      if (result.lane) this.selection.replaceRecords([result.lane.id]);
       this.render();
       return this.setStatus('timeline line added');
     }
@@ -796,7 +803,7 @@ export class SsvgEditor {
     const create = role => {
       if (parent.kind === 'box' && parent.role === 'lane') {
         const child = SemanticCommands.addTimelineItem(this.document, grammar, parent, role);
-        this.selected = new Set([child.id]);
+        this.selection.replaceRecords([child.id]);
         this.render();
         return this.setStatus(`added ${role}`);
       }
@@ -812,7 +819,7 @@ export class SsvgEditor {
           outputAnchor,
           { x: visual.x + dx, y: visual.y + dy },
         );
-        this.selected = new Set([child.id]);
+        this.selection.replaceRecords([child.id]);
         this.render();
         return this.setStatus(`added ${role}`);
       }
@@ -1551,14 +1558,14 @@ export class SsvgEditor {
     const record = this.selectedElement();
     if (record?.kind !== 'item') return this.setStatus('Duplicate currently applies to ITEM trees');
     const result = SsvgModel.duplicateItemTree(this.document, record.id);
-    if (result.root) this.selected = new Set([result.root.id]);
+    if (result.root) this.selection.replaceRecords([result.root.id]);
     this.render();
   }
 
   deleteSelected() {
     if (this.selectedLinkRef) {
       CanonicalLinkAdapter.remove(this.document, this.selectedLinkRef);
-      this.selectedLinkRef = null;
+      this.selection.clearLink();
       this.render();
       return;
     }
@@ -1593,7 +1600,7 @@ export class SsvgEditor {
       CanonicalLinkAdapter.removeIncident(this.document, refs);
       SsvgModel.remove(this.document, ref);
     }
-    this.selected.clear();
+    this.selection.clearRecords();
     this.hoverAnchorId = null;
     this.normalizePositionalRefs();
     this.render();
@@ -1623,8 +1630,8 @@ export class SsvgEditor {
     event.preventDefault();
     event.stopPropagation();
     this.closePalette();
-    this.selected.clear();
-    this.selectedLinkRef = link.id;
+    this.selection.clearRecords();
+    this.selection.selectLink(link.id);
 
     const point = this.clientToWorld(event.clientX, event.clientY);
     this.linkEndpointDrag = {
@@ -1708,7 +1715,7 @@ export class SsvgEditor {
     if (!(rule?.link === true || rule?.bind === true)) return;
     event.stopPropagation();
 
-    this.selectedLinkRef = null;
+    this.selection.clearLink();
     const point = this.clientToWorld(event.clientX, event.clientY);
     this.anchorDrag = {
       source_ref: record.id,
@@ -1740,7 +1747,7 @@ export class SsvgEditor {
     drag.started = drag.gesture.started;
     if (!wasStarted && drag.started) {
       this.closePalette();
-      this.selected = new Set([drag.source_ref]);
+      this.selection.replaceRecords([drag.source_ref]);
     }
 
     drag.client_x = event.clientX;
@@ -1771,7 +1778,7 @@ export class SsvgEditor {
       outputAnchor,
       { x, y },
     );
-    this.selected = new Set([child.id]);
+    this.selection.replaceRecords([child.id]);
     return child;
   }
 
@@ -1849,7 +1856,7 @@ export class SsvgEditor {
             drag.target.side,
           );
           if (link) {
-            this.selected = new Set([target.id]);
+            this.selection.replaceRecords([target.id]);
             this.setStatus(`${grammar.graph.topology_link_type} link created`);
           }
         } else {
@@ -1876,7 +1883,7 @@ export class SsvgEditor {
             )
           : null;
         if (link) {
-          this.selected = new Set([source.id]);
+          this.selection.replaceRecords([source.id]);
           this.setStatus('StateBind created');
         }
       } else if (target && drag.target.mode === 'matrix_axis_bind') {
@@ -1886,7 +1893,7 @@ export class SsvgEditor {
         const endpointRecord = sourceAxis ? target : source;
         try {
           SemanticCommands.bindMatrixAxis(this.document, axis, endpointRecord);
-          this.selected = new Set([axis.id]);
+          this.selection.replaceRecords([axis.id]);
           this.setStatus(`Matrix ${axis.role} bound to canonical endpoint`);
         } catch (error) {
           this.diagnostics.captureError(error, 'matrix_axis_binding');
@@ -1948,7 +1955,7 @@ export class SsvgEditor {
     drag.started = drag.gesture.started;
     if (!wasStarted && drag.started) {
       this.closePalette();
-      this.selected = new Set([drag.ref]);
+      this.selection.replaceRecords([drag.ref]);
     }
 
     const projection = this.document.projections.find(candidate => candidate.id === drag.projection_ref);
@@ -1976,7 +1983,7 @@ export class SsvgEditor {
     event.preventDefault();
     event.stopPropagation();
     this.closePalette();
-    this.selected = new Set([record.id]);
+    this.selection.replaceRecords([record.id]);
     const point = this.clientToWorld(event.clientX, event.clientY);
     this.reorderDrag = {
       ref: record.id,
@@ -2064,7 +2071,7 @@ export class SsvgEditor {
       return true;
     }
 
-    this.selected = new Set([candidates[0].node_ref]);
+    this.selection.replaceRecords([candidates[0].node_ref]);
     this.refreshSelectionVisual();
     this.setStatus(`graph ${direction}`);
     return true;
@@ -2227,8 +2234,8 @@ export class SsvgEditor {
     event.stopPropagation();
     const point = this.clientToWorld(event.clientX, event.clientY);
     this.closePalette();
-    this.selected.clear();
-    this.selectedLinkRef = null;
+    this.selection.clearRecords();
+    this.selection.clearLink();
     this.childGroupDrag = {
       projection_ref: projection.id,
       grammar_id: grammar.id,
@@ -2391,8 +2398,8 @@ export class SsvgEditor {
         }),
       };
       if (!event.ctrlKey && !event.shiftKey) {
-        this.selected.clear();
-        this.selectedLinkRef = null;
+        this.selection.clearRecords();
+        this.selection.clearLink();
       }
       this.hoverAnchorId = null;
       this.render();
@@ -2417,7 +2424,7 @@ export class SsvgEditor {
         this.drag.started = this.drag.gesture.started;
         if (!wasStarted && this.drag.started) {
           this.closePalette();
-          this.selected = new Set([this.drag.ref]);
+          this.selection.replaceRecords([this.drag.ref]);
         }
 
         if (this.drag.mode === 'projection') {
@@ -2687,12 +2694,12 @@ export class SsvgEditor {
     hit.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
-      this.selected.clear();
+      this.selection.clearRecords();
       if (link.aggregate) {
-        this.selectedLinkRef = null;
+        this.selection.clearLink();
         this.setStatus('Entity-level relation is aggregated · zoom in to edit exact Links');
       } else {
-        this.selectedLinkRef = link.id;
+        this.selection.selectLink(link.id);
       }
       this.render();
     });
@@ -2700,8 +2707,8 @@ export class SsvgEditor {
       event.preventDefault();
       event.stopPropagation();
       if (link.aggregate) return;
-      this.selected.clear();
-      this.selectedLinkRef = link.id;
+      this.selection.clearRecords();
+      this.selection.selectLink(link.id);
       this.openFlowLinkEditor(link, recordMap);
     });
     group.append(hit);
@@ -2882,8 +2889,8 @@ export class SsvgEditor {
         && this.projectionFor(record)?.type === 'flowchart'
         && (this.definitionFor(record)?.behavior ?? record.data?.behavior) === 'state_source'
       ) {
-        this.selectedLinkRef = null;
-        this.selected = new Set([record.id]);
+        this.selection.clearLink();
+        this.selection.replaceRecords([record.id]);
         this.runFlowSource(record);
         return;
       }
@@ -2894,17 +2901,16 @@ export class SsvgEditor {
           record.id,
           this.matrixLinkTypeForRecord(record),
         );
-        this.selected = new Set([record.id]);
+        this.selection.replaceRecords([record.id]);
         this.render();
         this.setStatus(toggled.value ? 'canonical Link exists' : 'canonical Link removed');
         return;
       }
-      this.selectedLinkRef = null;
+      this.selection.clearLink();
       if (event.ctrlKey || event.shiftKey) {
-        if (this.selected.has(record.id)) this.selected.delete(record.id);
-        else this.selected.add(record.id);
+        this.selection.toggleRecord(record.id);
       } else {
-        this.selected = new Set([record.id]);
+        this.selection.replaceRecords([record.id]);
       }
       this.refreshSelectionVisual();
     });
@@ -2917,7 +2923,7 @@ export class SsvgEditor {
       const definition = this.definitionFor(record);
       if (record.kind === 'box' && definition?.defaults?.layout?.label_position === 'outside' && !event.target.closest?.('.ssvg-box-label') && !this.isMasterNode(record)) return;
 
-      this.selected = new Set([record.id]);
+      this.selection.replaceRecords([record.id]);
       this.refreshSelectionVisual();
 
       if (this.isMasterNode(record)) {
@@ -3417,8 +3423,8 @@ export class SsvgEditor {
       event.preventDefault();
       event.stopPropagation();
       if (!root) return;
-      this.selectedLinkRef = null;
-      this.selected = new Set([root.id]);
+      this.selection.clearLink();
+      this.selection.replaceRecords([root.id]);
       this.refreshSelectionVisual();
     });
 
@@ -3429,7 +3435,7 @@ export class SsvgEditor {
         this.setStatus('projection label has no explicit root node');
         return;
       }
-      this.selected = new Set([root.id]);
+      this.selection.replaceRecords([root.id]);
       this.refreshSelectionVisual();
       this.editSelected();
     });

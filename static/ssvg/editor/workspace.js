@@ -60,8 +60,8 @@ export class EditorWorkspace {
     CanonicalLinkAdapter.rebuildDerivedLinks(editor.document);
 
     // Interaction state is explicitly transient and must never be restored.
-    editor.selected.clear();
-    editor.selectedLinkRef = null;
+    editor.selection.clearRecords();
+    editor.selection.clearLink();
     editor.hoverAnchorId = null;
     editor.drag = null;
     editor.reorderDrag = null;
@@ -200,7 +200,7 @@ export class EditorWorkspace {
     this.persistActiveViewPlacements();
     editor.activeViewRef = viewRef;
     editor.parentSelection.clear();
-    editor.selected.clear();
+    editor.selection.clearRecords();
     this.applyViewPlacements(viewRef);
     this.renderViewTabs();
     editor.render();
@@ -224,7 +224,7 @@ export class EditorWorkspace {
     if (editor.parentSelection.has(projection.id)) editor.parentSelection.delete(projection.id);
     else editor.parentSelection.add(projection.id);
 
-    editor.selected.clear();
+    editor.selection.clearRecords();
     editor.render();
     editor.setStatus(
       editor.parentSelection.size
