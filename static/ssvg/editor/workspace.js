@@ -11,6 +11,8 @@ import { SDOM } from '../../webgui/sdom.js';
 export class EditorWorkspace {
   constructor(editor) {
     this.editor = editor;
+    this.persistInFlight = false;
+    this.pendingPersist = null;
   }
 
   persistedState() {
@@ -76,18 +78,41 @@ export class EditorWorkspace {
     if (!editor.onPersist) return;
     const state = this.persistedState();
     const serialized = JSON.stringify(state);
-    if (serialized === editor.lastPersistedJson) return;
+    if (
+      serialized === editor.lastPersistedJson
+      || serialized === this.pendingPersist?.serialized
+    ) return;
 
     clearTimeout(editor.persistTimer);
-    editor.persistTimer = setTimeout(async () => {
-      try {
-        await editor.onPersist(state);
-        editor.lastPersistedJson = serialized;
-      } catch (error) {
-        editor.diagnostics.captureError(error, 'persist');
-        editor.setStatus(`persist failed: ${error?.message ?? error}`);
-      }
+    editor.persistTimer = setTimeout(() => {
+      this.pendingPersist = { state, serialized };
+      void this.drainPersistQueue();
     }, 120);
+  }
+
+  async drainPersistQueue() {
+    const editor = this.editor;
+    if (this.persistInFlight || !editor.onPersist) return;
+
+    this.persistInFlight = true;
+    try {
+      while (this.pendingPersist) {
+        const current = this.pendingPersist;
+        this.pendingPersist = null;
+        if (current.serialized === editor.lastPersistedJson) continue;
+
+        try {
+          await editor.onPersist(current.state);
+          editor.lastPersistedJson = current.serialized;
+        } catch (error) {
+          editor.diagnostics.captureError(error, 'persist');
+          editor.setStatus(`persist failed: ${error?.message ?? error}`);
+        }
+      }
+    } finally {
+      this.persistInFlight = false;
+      if (this.pendingPersist) void this.drainPersistQueue();
+    }
   }
 
   renderViewTabs() {
