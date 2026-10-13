@@ -69,46 +69,26 @@ function showReport() {
 
 async function copyReport() {
   reportArea.value = errorReportText();
-  let copied = false;
 
   if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(reportArea.value);
-      copied = true;
+      copyState.textContent = `Copied ${StructureErrorLog.length} captured error(s).`;
+      return;
     } catch (_) {
-      // Clipboard permission/security failures are UI capability failures, not
-      // Structure runtime errors. Fall through to the legacy selection path.
+      // Clipboard access is optional UI capability; report selection remains available.
     }
-  }
-
-  if (!copied) {
-    selectReport();
-    try {
-      copied = typeof document.execCommand === 'function' && document.execCommand('copy') === true;
-    } catch (_) {
-      copied = false;
-    }
-  }
-
-  if (copied) {
-    copyState.textContent = `Copied ${StructureErrorLog.length} captured error(s).`;
-    return;
   }
 
   selectReport();
   copyState.textContent = 'Clipboard unavailable. Report selected: press Ctrl+C.';
 }
 
-// ui_shell.js historically attached a clipboard-only click listener to this
-// button. Capture-phase interception prevents that legacy listener from
-// masking the original Structure error while preserving the same visible
-// counter element updated by StructureErrorLog.
 errorButton.title = 'Open captured Structure errors';
 errorButton.addEventListener('click', event => {
   event.preventDefault();
-  event.stopImmediatePropagation();
   showReport();
-}, { capture: true });
+});
 
 copyButton.addEventListener('click', () => {
   copyReport();
