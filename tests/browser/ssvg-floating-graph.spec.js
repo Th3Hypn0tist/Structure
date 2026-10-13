@@ -3,8 +3,8 @@ import { SsvgModel } from '../../static/ssvg/core/model.js';
 import { SemanticCommands } from '../../static/ssvg/core/semantic_commands.js';
 import { AutoAlignGraph } from '../../static/ssvg/core/auto_align_graph.js';
 import { FloatingGraph } from '../../static/ssvg/core/floating_graph.js';
-import { MindmapProjection } from '../../static/ssvg/projections/mindmap.js';
-import { FlowchartProjection } from '../../static/ssvg/projections/flowchart.js';
+import { MindmapProjection } from '../../static/ssvg/projections/mindmap/index.js';
+import { FlowchartProjection } from '../../static/ssvg/projections/flowchart/index.js';
 
 function setup(grammar, type = grammar.id) {
   const document = SsvgModel.createDocument();
