@@ -16,7 +16,7 @@ const gizmoLabels = h('div', { id: 'gizmoLabels', attrs: { 'aria-hidden': 'true'
 ]);
 
 const brand = h('structure-brand');
-const errorButton = button('ERRORS 0', { id: 'errorReportButton', className: 'error-report-button', title: 'Copy captured errors to clipboard', attrs: { 'aria-live': 'polite' } });
+const errorButton = button('ERRORS 0', { id: 'errorReportButton', className: 'error-report-button', title: 'Open captured Structure errors', attrs: { 'aria-live': 'polite' } });
 const toolbar = h('header', { id: 'toolbar' }, [
   brand,
   button('New', { id: 'newWorkspace' }),
@@ -104,15 +104,6 @@ window.addEventListener('error', event => {
   else if (event.target?.src || event.target?.href) recordError({ type: 'resource_error', message: `Failed to load resource: ${event.target.src || event.target.href}`, source: event.target.src || event.target.href });
 }, true);
 window.addEventListener('unhandledrejection', event => recordError({ type: 'unhandled_rejection', ...normalizeError(event.reason) }));
-function errorReportText() {
-  return ['STRUCTURE ERROR REPORT', `generated: ${new Date().toISOString()}`, `url: ${location.href}`, `user_agent: ${navigator.userAgent}`, `error_count: ${errors.length}`, '', ...errors.flatMap((error, index) => [`[${index + 1}] ${error.timestamp} ${error.type}`, `message: ${error.message}`, error.source ? `source: ${error.source}:${error.line ?? 0}:${error.column ?? 0}` : '', error.stack ? `stack:\n${error.stack}` : '', ''])].join('\n');
-}
-errorButton.addEventListener('click', async () => {
-  if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
-  await navigator.clipboard.writeText(errorReportText());
-  errorButton.textContent = `COPIED ${errors.length}`;
-  setTimeout(refreshErrorButton, 900);
-});
 refreshErrorButton();
 
 export const StructureUiShell = Object.freeze({ toolbar, rightControls, entityEditor, settings });
