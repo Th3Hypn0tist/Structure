@@ -276,10 +276,7 @@ export class SsvgEditor {
   }
 
   openContextMenu(context) {
-    if (!this.contextMenu) {
-      this.contextMenu = document.createElement('webgui-context-menu');
-      this.root.append(this.contextMenu);
-    }
+    if (!this.contextMenu) throw new Error('editor context menu is not mounted');
     this.palette = this.contextMenu;
     this.contextMenu.open({
       ...context,

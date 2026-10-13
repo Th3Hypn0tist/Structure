@@ -438,6 +438,11 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("captureTarget.setPointerCapture", drag)
         self.assertIn("client_delta", drag)
 
+    def test_editor_mounts_exactly_one_context_menu_instance(self):
+        editor = source("ssvg/editor.js")
+        self.assertEqual(editor.count("document.createElement('webgui-context-menu')"), 1)
+        self.assertIn("editor context menu is not mounted", editor)
+
     def test_editor_has_one_context_menu_implementation(self):
         editor = source("ssvg/editor.js")
         menu = source("webgui/context_menu.js")
