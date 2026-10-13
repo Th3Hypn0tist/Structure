@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { SsvgModel } from '../../static/ssvg/core/model.js';
 import { AutoAlignGraph } from '../../static/ssvg/core/auto_align_graph.js';
-import { FlowchartProjection } from '../../static/ssvg/projections/flowchart.js';
+import { FlowchartProjection } from '../../static/ssvg/projections/flowchart/index.js';
 
 test('Flowchart layout topology includes flow and parent but excludes state_bind', () => {
   assert.deepEqual(
