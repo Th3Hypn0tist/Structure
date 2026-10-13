@@ -780,10 +780,22 @@ export class SsvgEditor {
   }
 
   createFromAddControl(parent, control, clientX, clientY, outputAnchor = 'right') {
-    const types = Array.isArray(control?.add) ? control.add : [];
-    if (!types.length) return;
     const grammar = this.grammarFor(parent);
     if (!grammar) return;
+
+    if (parent.kind === 'item' && grammar.node_groups) {
+      const visual = this.visualRecord(parent);
+      const [dx, dy] = sideOffset(visual, outputAnchor);
+      return this.addMenu.openForSource(parent, {
+        clientX,
+        clientY,
+        sourceSide: outputAnchor,
+        world: { x: visual.x + dx, y: visual.y + dy },
+      });
+    }
+
+    const types = Array.isArray(control?.add) ? control.add : [];
+    if (!types.length) return;
 
     const create = role => {
       if (parent.kind === 'box' && parent.role === 'lane') {
@@ -792,23 +804,7 @@ export class SsvgEditor {
         this.render();
         return this.setStatus(`added ${role}`);
       }
-
-      if (parent.kind === 'item' && grammar.graph) {
-        const visual = this.visualRecord(parent);
-        const [dx, dy] = sideOffset(visual, outputAnchor);
-        const child = SemanticCommands.addGraphChild(
-          this.document,
-          grammar,
-          parent,
-          role,
-          outputAnchor,
-          { x: visual.x + dx, y: visual.y + dy },
-        );
-        this.selection.replaceRecords([child.id]);
-        this.render();
-        return this.setStatus(`added ${role}`);
-      }
-
+      return null;
     };
 
     if (types.length === 1) return create(types[0]);

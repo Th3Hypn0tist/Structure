@@ -445,6 +445,12 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("options.item_type ?? 'start'", flowchart)
         self.assertIn("add_menu: false", mindmap)
 
+    def test_graph_add_control_uses_the_same_cascading_add_menu(self):
+        editor = source("ssvg/editor.js")
+        self.assertIn("return this.addMenu.openForSource(parent", editor)
+        self.assertIn("grammar.node_groups", editor)
+        self.assertNotIn("SemanticCommands.addGraphChild(", editor.split("createFromAddControl", 1)[1].split("addFromAnchor", 1)[0])
+
     def test_anchor_drag_uses_the_same_cascading_add_menu(self):
         editor = source("ssvg/editor.js")
         add_menu = source("ssvg/editor/add_menu.js")
