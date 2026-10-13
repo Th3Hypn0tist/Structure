@@ -103,28 +103,31 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("AutoAlignGraph.parentMap", layout)
         self.assertIn("AutoAlignGraph.parentMap", drag)
 
+
     def test_floating_graph_links_persist_anchor_navigation_state(self):
         model = source("ssvg/core/model.js")
         graph = source("ssvg/core/floating_graph.js")
-        editor = source("ssvg/editor.js")
+        commands = source("ssvg/editor/commands.js")
         self.assertIn("source_anchor:", model)
         self.assertIn("target_anchor:", model)
         self.assertIn("directionalNeighbors", graph)
-        self.assertIn("ArrowLeft", editor)
-        self.assertIn("ArrowRight", editor)
-        self.assertIn("ArrowUp", editor)
-        self.assertIn("ArrowDown", editor)
+        self.assertIn("ArrowLeft", commands)
+        self.assertIn("ArrowRight", commands)
+        self.assertIn("ArrowUp", commands)
+        self.assertIn("ArrowDown", commands)
         self.assertIn("Geometry/proximity is deliberately not consulted", graph)
+
 
     def test_floating_graph_link_endpoint_drag_rewires_existing_link(self):
         editor = source("ssvg/editor.js")
+        targeting = source("ssvg/editor/targeting.js")
         commands = source("ssvg/core/semantic_commands.js")
         css = source("ssvg/editor.css")
         self.assertIn("beginLinkEndpointDrag", editor)
         self.assertIn("updateLinkEndpointDrag", editor)
         self.assertIn("finishLinkEndpointDrag", editor)
         self.assertIn("SemanticCommands.rewireGraphLink", editor)
-        self.assertIn("SemanticCommands.canRewireGraphLink", editor)
+        self.assertIn("SemanticCommands.canRewireGraphLink", targeting)
         self.assertIn("renderLinkEndpointPreview", editor)
         self.assertIn("ssvg-link-endpoint", editor)
         self.assertIn("function graphRewirePlan", commands)
@@ -273,15 +276,17 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("topology_link_type: 'flow'", flowchart)
         self.assertIn("SemanticCommands.connectGraphNodes", editor)
 
+
     def test_schema_reorder_handles_belong_to_rows_not_reference_column(self):
         schema = source("ssvg/projections/schema.js")
         editor = source("ssvg/editor.js")
+        controls = source("ssvg/editor/controls.js")
         css = source("ssvg/editor.css")
         self.assertIn("movement: 'reorder_only'", schema)
         self.assertIn("reference: true", schema)
         self.assertIn("record.layout?.reference === true", editor)
-        self.assertIn("ssvg-reorder-handle-hit", editor)
-        self.assertIn("ssvg-reorder-handle-bg", editor)
+        self.assertIn("ssvg-reorder-handle-hit", controls)
+        self.assertIn("ssvg-reorder-handle-bg", controls)
         self.assertIn(".ssvg-reorder-handle-hit", css)
         self.assertIn(".ssvg-reorder-handle-bg", css)
 
@@ -353,8 +358,10 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("nextLineNumber", commands)
         self.assertIn("add: ['event', 'milestone']", timeline)
 
+
     def test_flowchart_reference_style_does_not_own_connector_geometry(self):
         editor = source("ssvg/editor.js")
+        flow_editor = source("ssvg/projections/flowchart/editor.js")
         css = source("ssvg/editor.css")
         graph = source("ssvg/core/auto_align_graph.js")
         self.assertIn("orthogonalLinkPath", editor)
@@ -365,7 +372,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("'angular'", graph)
         self.assertIn("marker-end", editor)
         self.assertIn("ssvg-flow-arrow", editor)
-        self.assertIn("ssvg-link-flowchart", editor)
+        self.assertIn("ssvg-link-flowchart", flow_editor)
         self.assertIn('.ssvg-item[data-projection-type="flowchart"]', css)
         self.assertIn(".ssvg-link-flowchart>.ssvg-link", css)
         self.assertIn(".ssvg-flow-arrowhead", css)
@@ -393,11 +400,13 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("record.item_type === 'decision'", editor)
         self.assertIn("['start', 'end', 'terminal'].includes(record.item_type)", editor)
 
+
     def test_state_source_detail_and_button_runtime_use_current_state_source_behavior(self):
-        editor = source("ssvg/editor.js")
+        flow_editor = source("ssvg/projections/flowchart/editor.js")
+        flow_runtime = source("ssvg/projections/flowchart/runtime.js")
         runtime = source("ssvg/core/floating_graph_runtime.js")
-        self.assertIn("=== 'state_source'", editor)
-        self.assertIn("button emitted", editor)
+        self.assertIn("=== 'state_source'", flow_editor)
+        self.assertIn("button emitted", flow_runtime)
         self.assertIn("function coerceStateSourceValue", runtime)
         self.assertIn("source.value_type", runtime)
 
@@ -472,6 +481,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("childTitle: 'Bind point'", add_menu)
         self.assertIn("children: group.candidates.map(candidateChoice)", add_menu)
 
+
     def test_anchor_drag_uses_the_same_cascading_add_menu(self):
         editor = source("ssvg/editor.js")
         add_menu = source("ssvg/editor/add_menu.js")
@@ -479,10 +489,12 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("new EditorAddMenu(this)", editor)
         self.assertIn("this.addMenu.openForSource(source", editor)
         self.assertNotIn("rule?.drag_empty_create", editor)
-        self.assertIn("NodeCreation.groupedCandidates(grammar, source)", add_menu)
-        self.assertIn("'Bind point'", add_menu)
+        self.assertIn("NodeCreation.groupedCandidates(", add_menu)
+        self.assertIn("this.editor.document", add_menu)
+        self.assertIn("childTitle: 'Bind point'", add_menu)
         self.assertIn("createNodeCandidateFromAnchor", add_menu)
-        self.assertIn("result === false || this.context !== activeContext", menu)
+        self.assertIn("choice.children", menu)
+
 
     def test_node_creation_candidates_use_live_document_capacity(self):
         resolver = source("ssvg/core/node_creation.js")
@@ -491,7 +503,9 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("availableBindPoints(", resolver)
         self.assertIn("CanonicalLinkAdapter.canonicalLink", resolver)
         self.assertIn("point.max_bindings ?? 1", resolver)
-        self.assertIn("NodeCreation.groupedCandidates(this.editor.document, grammar, source)", add_menu)
+        self.assertIn("NodeCreation.groupedCandidates(", add_menu)
+        self.assertIn("this.editor.document", add_menu)
+
 
     def test_node_creation_candidates_are_generic_and_group_driven(self):
         resolver = source("ssvg/core/node_creation.js")
@@ -499,9 +513,9 @@ class SsvgSurfaceTests(unittest.TestCase):
         flow = source("ssvg/projections/flowchart/nodes/flow.js")
         state = source("ssvg/projections/flowchart/nodes/state.js")
         projection = source("ssvg/projections/flowchart/projection.js")
-        self.assertIn("function candidates(grammar, source)", resolver)
-        self.assertIn("function groupedCandidates(grammar, source)", resolver)
-        self.assertIn("routeAllows(sourceDef, targetDef, route)", resolver)
+        self.assertIn("function candidates(document, grammar, source)", resolver)
+        self.assertIn("function groupedCandidates(document, grammar, source)", resolver)
+        self.assertIn("routeAllows(document, source, sourceDef, targetDef, route)", resolver)
         self.assertIn("target_group: 'general'", general)
         self.assertIn("target_group: 'general'", flow)
         self.assertIn("target_group: 'flow'", flow)
@@ -524,20 +538,26 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("id: 'duration'", flow)
         self.assertIn("creatable: false", flow)
 
-    def test_flowchart_nodes_are_split_into_flow_and_state_groups(self):
+
+    def test_flowchart_nodes_are_split_into_general_flow_and_state_groups(self):
         projection = source("ssvg/projections/flowchart/projection.js")
+        general_nodes = source("ssvg/projections/flowchart/nodes/general.js")
         flow_nodes = source("ssvg/projections/flowchart/nodes/flow.js")
         state_nodes = source("ssvg/projections/flowchart/nodes/state.js")
         catalog = source("ssvg/projections/flowchart/nodes/catalog.js")
         groups = source("ssvg/core/node_groups.js")
         self.assertIn("NodeGroups.compose", projection)
+        self.assertIn("GeneralNodeGroup", projection)
         self.assertIn("FlowNodeGroup", projection)
         self.assertIn("StateNodeGroup", projection)
+        self.assertIn("id: 'general'", general_nodes)
         self.assertIn("id: 'flow'", flow_nodes)
         self.assertIn("id: 'state'", state_nodes)
+        self.assertIn("node_group_ref: 'general'", general_nodes)
         self.assertIn("node_group_ref: 'flow'", flow_nodes)
         self.assertIn("node_group_ref: 'state'", state_nodes)
-        for node_type in ("general", "process", "decision", "fork", "merge", "join", "start", "end", "delay", "input", "output", "subprocess"):
+        self.assertIn("general:", general_nodes)
+        for node_type in ("process", "decision", "fork", "merge", "join", "start", "end", "delay", "input", "output", "subprocess"):
             self.assertIn(f"{node_type}:", flow_nodes)
         for node_type in ("button", "constant", "toggle", "slider"):
             self.assertIn(f"{node_type}:", state_nodes)
@@ -581,11 +601,12 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("runSource(editor, record)", runtime)
         self.assertNotIn("FloatingGraphRuntime.arrive(", editor)
 
+
     def test_flowchart_projection_is_colocated_as_projection_plugin(self):
         projection = source("ssvg/projections/flowchart/projection.js")
         plugin_index = source("ssvg/projections/flowchart/index.js")
         registry = source("ssvg/projections/index.js")
-        compatibility = source("ssvg/projections/flowchart/projection.js")
+        compatibility = source("ssvg/projections/flowchart.js")
         self.assertIn("export const FlowchartProjection", projection)
         self.assertIn("from './projection.js'", plugin_index)
         self.assertIn("from './flowchart/index.js'", registry)
@@ -633,12 +654,14 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("ssvg-add-control", controls)
         self.assertIn("ssvg-reorder-handle", controls)
 
+
     def test_keyboard_commands_are_owned_by_one_dispatcher(self):
         editor = source("ssvg/editor.js")
+        interaction = source("ssvg/editor/interaction.js")
         commands = source("ssvg/editor/commands.js")
         self.assertIn("new EditorCommands(this)", editor)
-        self.assertIn("this.commands.handleKeydown(event)", editor)
-        self.assertIn("this.commands.handleKeyup(event)", editor)
+        self.assertIn("editor.commands.handleKeydown(event)", interaction)
+        self.assertIn("editor.commands.handleKeyup(event)", interaction)
         self.assertIn("ArrowLeft", commands)
         self.assertIn("editor.deleteSelected()", commands)
         self.assertIn("editor.duplicateSelected()", commands)
@@ -715,21 +738,25 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("SDOM.input", menu)
         self.assertIn("SDOM.textarea", menu)
 
+
     def test_editor_uses_one_shared_drag_gesture_implementation(self):
         editor = source("ssvg/editor.js")
+        interaction = source("ssvg/editor/interaction.js")
         drag = source("ssvg/core/drag.js")
         self.assertIn("DragGesture.beginPointer", editor)
-        self.assertIn("DragGesture.movementPointer", editor)
-        self.assertIn("DragGesture.targetPoint", editor)
+        self.assertIn("DragGesture.movementPointer", interaction)
+        self.assertIn("DragGesture.targetPoint", interaction)
         self.assertNotIn("Math.hypot(dx, dy) < 4", editor)
         self.assertNotIn("setPointerCapture", editor)
         self.assertIn("captureTarget.setPointerCapture", drag)
         self.assertIn("client_delta", drag)
 
+
     def test_editor_mounts_exactly_one_context_menu_instance(self):
         editor = source("ssvg/editor.js")
+        forms = source("ssvg/editor/forms.js")
         self.assertEqual(editor.count("document.createElement('webgui-context-menu')"), 1)
-        self.assertIn("editor context menu is not mounted", editor)
+        self.assertIn("editor context menu is not mounted", forms)
 
     def test_editor_has_one_context_menu_implementation(self):
         editor = source("ssvg/editor.js")
@@ -820,16 +847,17 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("serializeParentSvg", exporter)
         self.assertIn("ssvg.json", exporter)
 
+
     def test_explicit_links_render_above_semantic_elements(self):
+        renderer = source("ssvg/editor/render.js")
         editor = source("ssvg/editor.js")
-        self.assertIn("// Explicit semantic LINKs render above semantic elements.", editor)
         self.assertLess(
-            editor.index("for (const item of this.document.items.filter"),
-            editor.index("// Explicit semantic LINKs render above semantic elements."),
+            renderer.index("const rendered = editor.renderItem(item)"),
+            renderer.index("const rendered = editor.renderLink(link, recordMap)"),
         )
         self.assertLess(
-            editor.index("// Explicit semantic LINKs render above semantic elements."),
-            editor.index("// Interaction handles must stay above the wide transparent Link hit paths."),
+            renderer.index("const rendered = editor.renderLink(link, recordMap)"),
+            renderer.index("const handles = editor.renderChildGroupHandles"),
         )
         self.assertIn("CanonicalLinkAdapter", editor)
 
