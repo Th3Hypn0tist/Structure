@@ -432,6 +432,18 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("from './mindmap/index.js'", registry)
         self.assertIn("from './mindmap/index.js'", compatibility)
 
+    def test_anchor_drag_uses_the_same_cascading_add_menu(self):
+        editor = source("ssvg/editor.js")
+        add_menu = source("ssvg/editor/add_menu.js")
+        menu = source("webgui/context_menu.js")
+        self.assertIn("new EditorAddMenu(this)", editor)
+        self.assertIn("this.addMenu.openForSource(source", editor)
+        self.assertNotIn("rule?.drag_empty_create", editor)
+        self.assertIn("NodeCreation.groupedCandidates(grammar, source)", add_menu)
+        self.assertIn("'Bind point'", add_menu)
+        self.assertIn("createNodeCandidateFromAnchor", add_menu)
+        self.assertIn("result === false || this.context !== activeContext", menu)
+
     def test_node_creation_candidates_are_generic_and_group_driven(self):
         resolver = source("ssvg/core/node_creation.js")
         general = source("ssvg/projections/flowchart/nodes/general.js")

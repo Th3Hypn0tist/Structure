@@ -26,6 +26,7 @@ import { EditorControls } from './editor/controls.js';
 import { svg } from './editor/svg.js';
 import { EditorInteraction } from './editor/interaction.js';
 import { EditorRenderer } from './editor/render.js';
+import { EditorAddMenu } from './editor/add_menu.js';
 import '../structure_brand.js';
 
 function sideOffset(record, side) {
@@ -84,6 +85,7 @@ export class SsvgEditor {
     this.controls = new EditorControls(this);
     this.interaction = new EditorInteraction(this);
     this.renderer = new EditorRenderer(this);
+    this.addMenu = new EditorAddMenu(this);
 
     if (persistedState) this.restorePersistedState(persistedState);
     this.buildUi();
@@ -1711,6 +1713,74 @@ export class SsvgEditor {
     );
   }
 
+  createNodeCandidateFromAnchor(source, candidate, bindPoint, context) {
+    const grammar = this.grammarFor(source);
+    const definition = grammar?.item_types?.[candidate.type];
+    if (!grammar || !definition) return null;
+
+    const projection = this.projectionFor(source);
+    if (!projection) return null;
+
+    const point = context.world ?? this.visualRecord(source);
+    const defaults = structuredClone(definition.defaults ?? {});
+    let child = null;
+    let link = null;
+
+    if (candidate.relation === grammar.graph?.topology_link_type) {
+      child = SemanticCommands.addGraphChild(
+        this.document,
+        grammar,
+        source,
+        candidate.type,
+        context.sourceSide ?? 'right',
+        { x: point.x, y: point.y },
+      );
+    } else {
+      child = SsvgModel.addItem(this.document, {
+        ...defaults,
+        projection_ref: projection.id,
+        parent_ref: projection.group_ref,
+        item_type: candidate.type,
+        label: defaults.label ?? candidate.type,
+        anchors: definition.anchors,
+        output_anchor: context.sourceSide ?? 'right',
+        x: Number(point.x ?? 0),
+        y: Number(point.y ?? 0),
+        data: structuredClone(defaults.data ?? { behavior: definition.behavior ?? 'general' }),
+      });
+
+      if (candidate.relation === 'parent') {
+        link = CanonicalLinkAdapter.create(this.document, {
+          projection_ref: projection.id,
+          source_record: source,
+          target_record: child,
+          link_type: 'parent',
+          source_anchor: context.sourceSide ?? 'right',
+        });
+      } else if (candidate.relation === 'state_bind') {
+        const stateSource = candidate.direction === 'incoming' ? child : source;
+        const flowTarget = candidate.direction === 'incoming' ? source : child;
+        link = CanonicalLinkAdapter.create(this.document, {
+          projection_ref: projection.id,
+          source_record: stateSource,
+          target_record: flowTarget,
+          link_type: 'state_bind',
+          source_anchor: context.sourceSide ?? 'right',
+        });
+        CanonicalLinkAdapter.updateCanonicalProperties(this.document, link.id, {
+          bind_point_ref: bindPoint?.id ?? null,
+          bind_point_kind: bindPoint?.target_kind ?? null,
+        });
+      }
+    }
+
+    if (!child) return null;
+    this.selection.replaceRecords([child.id]);
+    this.setStatus(`added ${candidate.label ?? candidate.type}`);
+    this.render();
+    return { child, link };
+  }
+
   finishAnchorDrag() {
     const drag = this.anchorDrag;
     if (!drag) return;
@@ -1783,32 +1853,13 @@ export class SsvgEditor {
       } else if (target && drag.target.mode === 'cross_parent') {
         this.chooseCrossParentLinkType(source, target, drag.client_x, drag.client_y);
       }
-    } else if (source && rule?.drag_empty_create) {
-      const types = Array.isArray(rule.drag_empty_create) ? rule.drag_empty_create : [rule.drag_empty_create];
-
-      const create = childType => {
-        this.createGraphNodeAt(
-          source,
-          childType,
-          drag.pointer.x,
-          drag.pointer.y,
-          drag.source_side,
-        );
-        this.setStatus(`added ${childType}`);
-        this.render();
-      };
-
-      if (types.length === 1) {
-        create(types[0]);
-      } else {
-        this.showPalette(
-          drag.client_x,
-          drag.client_y,
-          rule.drag_empty_title ?? 'Add',
-          types.map(type => ({ id: type, label: type })),
-          choice => create(choice.id),
-        );
-      }
+    } else if (source && rule) {
+      this.addMenu.openForSource(source, {
+        clientX: drag.client_x,
+        clientY: drag.client_y,
+        world: drag.pointer,
+        sourceSide: drag.source_side,
+      });
     }
 
     this.anchorDrag = null;

@@ -173,7 +173,9 @@ class WebGuiContextMenuElement extends HTMLElement {
         entry.append(detail);
       }
       entry.addEventListener('click', () => {
-        context.onChoose?.(choice, context);
+        const activeContext = this.context;
+        const result = context.onChoose?.(choice, context);
+        if (result === false || this.context !== activeContext) return;
         this.close('choose');
       });
       choices.append(entry);
