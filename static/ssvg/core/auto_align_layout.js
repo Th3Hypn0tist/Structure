@@ -282,10 +282,9 @@ function layoutProjection(document, projection, grammar, options = {}) {
   }));
   const geometry = placeRootTrees(rootTrees, projection);
 
-  // Defensive fallback only. A proper spanning forest should cover every item.
   for (const item of items) {
     if (!geometry.has(item.id)) {
-      geometry.set(item.id, itemRect(item, Number(item.x ?? 0), Number(item.y ?? 0)));
+      throw new Error(`Auto Align spanning forest did not place item: ${item.id}`);
     }
   }
 
