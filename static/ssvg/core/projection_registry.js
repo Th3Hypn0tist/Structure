@@ -2,7 +2,6 @@
 
 const registry = new Map();
 const plugins = new Map();
-const aliases = new Map();
 
 function validate(descriptor) {
   if (!descriptor || typeof descriptor !== 'object') throw new Error('projection descriptor must be an object');
@@ -16,7 +15,7 @@ function validate(descriptor) {
 
 function register(descriptor) {
   const projection = validate(descriptor);
-  if (registry.has(projection.id) || aliases.has(projection.id)) {
+  if (registry.has(projection.id)) {
     throw new Error(`projection already registered: ${projection.id}`);
   }
   registry.set(projection.id, Object.freeze(projection));
@@ -27,7 +26,7 @@ function register(descriptor) {
 function registerPlugin(plugin) {
   if (!plugin || typeof plugin !== 'object') throw new Error('projection plugin must be an object');
   const projection = validate(plugin.projection);
-  if (registry.has(projection.id) || aliases.has(projection.id)) {
+  if (registry.has(projection.id)) {
     throw new Error(`projection already registered: ${projection.id}`);
   }
   const frozenProjection = Object.freeze(projection);
@@ -42,18 +41,9 @@ function registerPlugin(plugin) {
   return frozenPlugin;
 }
 
-function registerAlias(alias, canonicalId) {
-  if (typeof alias !== 'string' || !alias) throw new Error('projection alias requires id');
-  if (typeof canonicalId !== 'string' || !canonicalId) throw new Error('projection alias requires canonical id');
-  if (!registry.has(canonicalId)) throw new Error(`projection alias target not registered: ${canonicalId}`);
-  if (registry.has(alias) || aliases.has(alias)) throw new Error(`projection already registered: ${alias}`);
-  aliases.set(alias, canonicalId);
-  return canonicalId;
-}
 
 function get(id) {
-  const canonicalId = aliases.get(id) ?? id;
-  const projection = registry.get(canonicalId);
+  const projection = registry.get(id);
   if (!projection) throw new Error(`projection not registered: ${id}`);
   return projection;
 }
@@ -63,8 +53,7 @@ function list() {
 }
 
 function plugin(id) {
-  const canonicalId = aliases.get(id) ?? id;
-  const value = plugins.get(canonicalId);
+  const value = plugins.get(id);
   if (!value) throw new Error(`projection not registered: ${id}`);
   return value;
 }
@@ -77,7 +66,6 @@ function capability(id, name) {
 export const ProjectionRegistry = Object.freeze({
   register,
   registerPlugin,
-  registerAlias,
   get,
   list,
   plugin,
