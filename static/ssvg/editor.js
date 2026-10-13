@@ -2008,6 +2008,8 @@ export class SsvgEditor {
           side,
           child_refs: members.map(child => child.id),
           subtree_refs: [...subtreeRefs],
+          junction_x: handleBaseX,
+          junction_y: handleBaseY,
           handle_x: handleBaseX + (side === 'top' || side === 'bottom' ? perpendicularOffset : 0),
           handle_y: handleBaseY + (side === 'left' || side === 'right' ? -perpendicularOffset : 0),
         });
@@ -2237,6 +2239,17 @@ export class SsvgEditor {
     return EditorGeometry.orthogonalLinkPath(source, target, sourceSide, targetSide);
   }
 
+  bundledLinkPath(source, junction, target, sourceSide = null, targetSide = null, angular = false) {
+    return EditorGeometry.bundledLinkPath(
+      source,
+      junction,
+      target,
+      sourceSide,
+      targetSide,
+      angular,
+    );
+  }
+
   openFlowLinkEditor(link, recordMap) {
     const source = recordMap.get(link.source_ref);
     const projection = source ? this.projectionFor(source) : null;
@@ -2253,6 +2266,10 @@ export class SsvgEditor {
 
     const sourceVisual = this.visualRecord(source);
     const targetVisual = this.visualRecord(target);
+    const graphContext = this.graphLinkGrammar(link);
+    if (graphContext && (!link.source_anchor || !link.target_anchor)) {
+      throw new Error(`FloatingGraph topology Link lacks explicit anchor state: ${link.id}`);
+    }
     const fallbackPair = link.source_anchor && link.target_anchor
       ? {
           sourceSide: link.source_anchor,
@@ -2284,7 +2301,6 @@ export class SsvgEditor {
 
     // Connector geometry is shared FloatType projection state. Both Mindmap and
     // Flowchart default to curved; a child group may explicitly opt into angular.
-    const graphContext = this.graphLinkGrammar(link);
     const groupSide = graphContext
       ? AutoAlignGraph.normalizeOutputAnchor(target.output_anchor)
       : null;
@@ -2294,9 +2310,30 @@ export class SsvgEditor {
     const angularConnector = connectorType === 'angular';
 
     const linkStyle = SsvgModel.linkType(link.link_type);
-    const pathData = angularConnector
-      ? this.orthogonalLinkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide)
-      : this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide);
+    let bundle = null;
+    if (graphContext && !crossProjection) {
+      bundle = this.childGroupsForProjection(
+        graphContext.projection,
+        graphContext.grammar,
+      ).find(groupState =>
+        groupState.parent_ref === source.id
+        && groupState.side === groupSide
+        && groupState.child_refs.includes(target.id)
+      ) ?? null;
+    }
+
+    const pathData = bundle
+      ? this.bundledLinkPath(
+          pair.source,
+          [bundle.junction_x, bundle.junction_y],
+          pair.target,
+          pair.sourceSide,
+          pair.targetSide,
+          angularConnector,
+        )
+      : angularConnector
+        ? this.orthogonalLinkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide)
+        : this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide);
 
     const group = svg('g', {
       class: `ssvg-link-group${(linkPresentation?.classes ?? []).map(name => ` ${name}`).join('')}${angularConnector ? ' ssvg-link-angular' : ''}${crossProjection ? ' ssvg-link-cross-projection' : ''}${link.aggregate ? ' ssvg-link-aggregate' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}${this.flowTrace?.links?.has(link.id) ? ' ssvg-flow-active' : ''}`,
