@@ -412,6 +412,19 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_reorder_is_owned_by_one_shared_service(self):
+        editor = source("ssvg/editor.js")
+        reorder = source("ssvg/editor/reorder.js")
+        self.assertIn("new EditorReorder(this)", editor)
+        self.assertIn("return this.reorder.parentFor(record)", editor)
+        self.assertIn("return this.reorder.begin(record, event)", editor)
+        self.assertIn("return this.reorder.update(event)", editor)
+        self.assertIn("SsvgModel.reorderBox", reorder)
+        self.assertIn("SsvgModel.reorderItem", reorder)
+        self.assertIn("SsvgModel.reindexMatrix", reorder)
+        self.assertIn("SsvgModel.reindexSingleColumnTable", reorder)
+        self.assertIn("SsvgModel.reindexLinearBoxes", reorder)
+
     def test_selection_mutation_is_owned_by_one_service(self):
         editor = source("ssvg/editor.js")
         workspace = source("ssvg/editor/workspace.js")

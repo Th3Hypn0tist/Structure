@@ -22,6 +22,7 @@ import * as EditorGeometry from './editor/geometry.js';
 import { EditorAnchors } from './editor/anchors.js';
 import { EditorTargeting } from './editor/targeting.js';
 import { EditorSelection } from './editor/selection.js';
+import { EditorReorder } from './editor/reorder.js';
 import '../structure_brand.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -82,6 +83,7 @@ export class SsvgEditor {
     this.workspace = new EditorWorkspace(this);
     this.anchors = new EditorAnchors(this);
     this.targeting = new EditorTargeting(this, this.anchors);
+    this.reorder = new EditorReorder(this);
 
     if (persistedState) this.restorePersistedState(persistedState);
     this.buildUi();
@@ -702,14 +704,7 @@ export class SsvgEditor {
   }
 
   reorderOnlyParent(record) {
-    if (!record?.parent_ref) return null;
-    // Reference BOXes are projection selectors (for example Schema/Matrix
-    // columns whose geometry is the union of member cells). They are not
-    // authored reorder units and must never receive a drag handle.
-    if (record.layout?.reference === true) return null;
-    const parent = this.index().get(record.parent_ref)?.record;
-    if (parent?.kind !== 'box') return null;
-    return parent.layout?.movement === 'reorder_only' ? parent : null;
+    return this.reorder.parentFor(record);
   }
 
   applyRefMap(refMap) {
@@ -1978,71 +1973,11 @@ export class SsvgEditor {
   }
 
   beginReorderDrag(record, event) {
-    const parent = this.reorderOnlyParent(record);
-    if (!parent) return;
-    event.preventDefault();
-    event.stopPropagation();
-    this.closePalette();
-    this.selection.replaceRecords([record.id]);
-    const point = this.clientToWorld(event.clientX, event.clientY);
-    this.reorderDrag = {
-      ref: record.id,
-      parent_ref: parent.id,
-      gesture: DragGesture.beginPointer({
-        ref: record.id,
-        kind: 'reorder',
-        event,
-        world: point,
-        context: { parent_ref: parent.id },
-        captureTarget: this.canvas,
-      }),
-    };
-    this.render();
+    return this.reorder.begin(record, event);
   }
 
   updateReorderDrag(event) {
-    const drag = this.reorderDrag;
-    if (!drag) return;
-
-    const map = this.index();
-    const parent = map.get(drag.parent_ref)?.record;
-    const record = map.get(drag.ref)?.record;
-    if (!parent || !record) return;
-
-    const point = this.clientToWorld(event.clientX, event.clientY);
-    DragGesture.movementPointer(drag.gesture, event, { world: point, threshold: 0 });
-    const axis = parent.layout?.direction === 'row' ? 'x' : 'y';
-    const siblings = SsvgModel.childrenOf(this.document, parent.id)
-      .map(ref => map.get(ref)?.record)
-      .filter(candidate => candidate?.kind === record.kind && candidate.id !== record.id)
-      .filter(candidate => !candidate.layout?.reference);
-
-    let targetIndex = siblings.length;
-    for (let i = 0; i < siblings.length; i += 1) {
-      const rect = this.geometry.get(siblings[i].id);
-      if (!rect) continue;
-      const midpoint = axis === 'x' ? rect.x : rect.y;
-      const value = axis === 'x' ? point.x : point.y;
-      if (value < midpoint) {
-        targetIndex = i;
-        break;
-      }
-    }
-
-    if (record.kind === 'box') SsvgModel.reorderBox(this.document, record.id, targetIndex);
-    else SsvgModel.reorderItem(this.document, record.id, targetIndex);
-
-    let refMap = new Map();
-    if (parent.role === 'matrix' && record.role === 'row') {
-      refMap = SsvgModel.reindexMatrix(this.document, parent.id);
-    } else if (parent.role === 'table' && record.role === 'row') {
-      refMap = SsvgModel.reindexSingleColumnTable(this.document, parent.id);
-    } else if (parent.role === 'timeline' && record.role === 'lane') {
-      refMap = SsvgModel.reindexLinearBoxes(this.document, parent.id, { role: 'lane', prefix: 'r' });
-    }
-
-    this.applyRefMap(refMap);
-    this.render();
+    return this.reorder.update(event);
   }
 
   navigateSelected(direction) {
