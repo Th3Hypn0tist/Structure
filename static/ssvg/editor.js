@@ -23,6 +23,7 @@ import { EditorAnchors } from './editor/anchors.js';
 import { EditorTargeting } from './editor/targeting.js';
 import { EditorSelection } from './editor/selection.js';
 import { EditorReorder } from './editor/reorder.js';
+import { EditorForms } from './editor/forms.js';
 import '../structure_brand.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -84,6 +85,7 @@ export class SsvgEditor {
     this.anchors = new EditorAnchors(this);
     this.targeting = new EditorTargeting(this, this.anchors);
     this.reorder = new EditorReorder(this);
+    this.forms = new EditorForms(this);
 
     if (persistedState) this.restorePersistedState(persistedState);
     this.buildUi();
@@ -289,27 +291,11 @@ export class SsvgEditor {
   }
 
   openContextMenu(context) {
-    if (!this.contextMenu) throw new Error('editor context menu is not mounted');
-    this.palette = this.contextMenu;
-    this.contextMenu.open({
-      ...context,
-      onClose: (reason, resolvedContext) => {
-        this.palette = null;
-        context.onClose?.(reason, resolvedContext);
-      },
-    });
-    return this.contextMenu;
+    return this.forms.open(context);
   }
 
   showPalette(clientX, clientY, title, choices, choose) {
-    return this.openContextMenu({
-      id: 'choices',
-      kind: 'choices',
-      title,
-      position: { x: clientX, y: clientY },
-      choices,
-      onChoose: choice => choose(choice),
-    });
+    return this.forms.choices(clientX, clientY, title, choices, choose);
   }
 
   addProjection(type, origin) {
@@ -1072,54 +1058,19 @@ export class SsvgEditor {
   }
 
   nodeDataValue(record, path) {
-    let value = record?.data ?? {};
-    for (const part of String(path).split('.')) {
-      if (value == null || typeof value !== 'object') return undefined;
-      value = value[part];
-    }
-    return value;
+    return this.forms.valueAt(record, path);
   }
 
   setNodeDataValue(record, path, value) {
-    if (!record.data || typeof record.data !== 'object') record.data = {};
-    const parts = String(path).split('.');
-    let target = record.data;
-    for (const part of parts.slice(0, -1)) {
-      if (!target[part] || typeof target[part] !== 'object' || Array.isArray(target[part])) {
-        target[part] = {};
-      }
-      target = target[part];
-    }
-    target[parts.at(-1)] = value;
+    return this.forms.setValueAt(record, path, value);
   }
 
   editorFieldValue(record, field) {
-    const value = this.nodeDataValue(record, field.id);
-    if (field.codec === 'number_list') {
-      return Array.isArray(value) ? value.join(', ') : '';
-    }
-    return value ?? '';
+    return this.forms.fieldValue(record, field);
   }
 
   decodeEditorField(field, rawValue) {
-    if (field.codec === 'number_list') {
-      const values = String(rawValue ?? '')
-        .split(',')
-        .map(value => value.trim())
-        .filter(Boolean)
-        .map(Number);
-      if (values.some(value => !Number.isFinite(value))) throw new Error(`${field.label} requires comma-separated numbers`);
-      return values;
-    }
-    if (field.type === 'number') {
-      const value = Number(rawValue);
-      if (!Number.isFinite(value)) throw new Error(`${field.label} must be numeric`);
-      if (field.min != null && value < Number(field.min)) throw new Error(`${field.label} must be >= ${field.min}`);
-      if (field.max != null && value > Number(field.max)) throw new Error(`${field.label} must be <= ${field.max}`);
-      return value;
-    }
-    if (field.type === 'checkbox') return rawValue === true;
-    return rawValue;
+    return this.forms.decodeField(field, rawValue);
   }
 
   openNodeEditor(record) {

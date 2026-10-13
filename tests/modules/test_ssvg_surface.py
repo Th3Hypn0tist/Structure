@@ -412,6 +412,19 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_forms_and_field_codecs_are_owned_by_one_service(self):
+        editor = source("ssvg/editor.js")
+        forms = source("ssvg/editor/forms.js")
+        self.assertIn("new EditorForms(this)", editor)
+        self.assertIn("return this.forms.open(context)", editor)
+        self.assertIn("return this.forms.choices", editor)
+        self.assertIn("return this.forms.valueAt(record, path)", editor)
+        self.assertIn("return this.forms.setValueAt(record, path, value)", editor)
+        self.assertIn("return this.forms.fieldValue(record, field)", editor)
+        self.assertIn("return this.forms.decodeField(field, rawValue)", editor)
+        self.assertIn("requires comma-separated numbers", forms)
+        self.assertIn("editor context menu is not mounted", forms)
+
     def test_reorder_is_owned_by_one_shared_service(self):
         editor = source("ssvg/editor.js")
         reorder = source("ssvg/editor/reorder.js")
