@@ -343,10 +343,6 @@ function arrive(
       };
     }
 
-    // Backward-compatible/manual fallback for old unconfigured Decision nodes.
-    if (outgoing.length === 1) {
-      return { status: 'advanced', node_ref: nodeRef, behavior, token: activeToken, next: nextFromLinks(outgoing, activeToken) };
-    }
     if (!select_link_ref) {
       return {
         status: 'waiting_select',
