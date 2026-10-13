@@ -7,6 +7,22 @@ import { FloatingPorts } from '../../core/floating_ports.js';
 import { svg } from '../../editor/svg.js';
 
 export const FlowchartEditor = Object.freeze({
+  nodePortSettings(editor, record) {
+    if (record?.item_type !== 'decision') return null;
+    const projection = editor.projectionFor(record);
+    return projection ? FloatingPorts.settings(projection, record.id) : null;
+  },
+
+  setNodePortSettings(editor, record, values) {
+    if (record?.item_type !== 'decision') return;
+    const projection = editor.projectionFor(record);
+    if (!projection) return;
+    FloatingPorts.setSettings(projection, record.id, {
+      orientation_mode: values.port_orientation_mode,
+      angle_deg: values.port_angle_deg,
+    });
+  },
+
   activateRecord(editor, record) {
     const behavior = editor.definitionFor(record)?.behavior ?? record.data?.behavior;
     if (behavior !== 'state_source') return false;

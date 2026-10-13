@@ -419,6 +419,15 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("function capability(id, name)", registry)
         self.assertIn("ProjectionRegistry.registerPlugin(FlowchartPlugin)", projections)
 
+    def test_flowchart_dynamic_port_settings_are_projection_local(self):
+        editor = source("ssvg/editor.js")
+        flow_editor = source("ssvg/projections/flowchart/editor.js")
+        self.assertIn("nodePortSettings(editor, record)", flow_editor)
+        self.assertIn("setNodePortSettings(editor, record, values)", flow_editor)
+        self.assertIn("projectionEditor?.nodePortSettings?.(this, record)", editor)
+        self.assertIn("projectionEditor?.setNodePortSettings?.(this, record, values)", editor)
+        self.assertNotIn("FloatingPorts.", editor)
+
     def test_flowchart_presentation_is_projection_local(self):
         editor = source("ssvg/editor.js")
         flow_editor = source("ssvg/projections/flowchart/editor.js")

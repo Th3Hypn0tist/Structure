@@ -1080,9 +1080,10 @@ export class SsvgEditor {
       value: this.editorFieldValue(record, field),
     }));
     const projection = this.projectionFor(record);
-    const portSettings = record.item_type === 'decision' && projection
-      ? FloatingPorts.settings(projection, record.id)
+    const projectionEditor = projection
+      ? ProjectionRegistry.capability(projection.type, 'editor')
       : null;
+    const portSettings = projectionEditor?.nodePortSettings?.(this, record) ?? null;
     const portFields = portSettings ? [
       {
         id: 'port_orientation_mode',
@@ -1218,12 +1219,7 @@ export class SsvgEditor {
 
           record.item_type = nextType;
           record.label = values.label;
-          if (record.item_type === 'decision' && projection) {
-            FloatingPorts.setSettings(projection, record.id, {
-              orientation_mode: values.port_orientation_mode,
-              angle_deg: values.port_angle_deg,
-            });
-          }
+          projectionEditor?.setNodePortSettings?.(this, record, values);
           record.data.flow = {
             min_inputs: this.parseCardinalityField(values.min_inputs),
             max_inputs: this.parseCardinalityField(values.max_inputs),
