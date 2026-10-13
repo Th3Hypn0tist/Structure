@@ -283,15 +283,22 @@ test('Schema is the canonical projection name and field rows can author cross-Sc
     );
 
     editor.render();
+    let obsoleteSchemaRejected = false;
+    try {
+      ProjectionRegistry.get('relational_schema');
+    } catch {
+      obsoleteSchemaRejected = true;
+    }
     return {
       leftField: leftField.id,
       rightField: rightField.id,
+      obsoleteSchemaRejected,
       paletteIds: ProjectionRegistry.list().map(projection => projection.id),
     };
   });
 
   expect(refs.paletteIds).toContain('schema');
-  expect(() => refs.paletteIds.includes('relational_schema')).not.toThrow();
+  expect(refs.obsoleteSchemaRejected).toBe(true);
   expect(refs.paletteIds).not.toContain('relational_schema');
 
   const source = page.locator(
