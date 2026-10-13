@@ -9,7 +9,6 @@ export const MindmapProjection = Object.freeze({
   label: 'Mindmap',
   authoring: {
     add_menu: false,
-    legacy: true,
   },
   layout_class: 'float',
   auto_align: { default: true },
@@ -29,7 +28,7 @@ export const MindmapProjection = Object.freeze({
       item_type: 'node',
       label: 'Mindmap',
       anchors: ['top', 'right', 'bottom', 'left'],
-      output_anchor: 'center',
+      output_anchor: 'right',
       w: 170,
       h: 54,
     }).id;
