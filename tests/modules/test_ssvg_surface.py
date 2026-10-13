@@ -414,20 +414,22 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_browser_diagnostics_capture_and_copy_reports(self):
         editor = source("ssvg/editor.js")
-        self.assertIn("window.addEventListener('error'", editor)
-        self.assertIn("window.addEventListener('unhandledrejection'", editor)
-        self.assertIn("captureError(error", editor)
-        self.assertIn("STRUCTURE ERROR REPORT", editor)
-        self.assertIn("STRUCTURE BROWSER TEST REPORT", editor)
-        self.assertIn("Copy report", editor)
-        self.assertIn("navigator.clipboard.writeText", editor)
+        diagnostics = source("ssvg/editor/diagnostics.js")
+        self.assertIn("new EditorDiagnostics", editor)
+        self.assertIn("window.addEventListener('error'", diagnostics)
+        self.assertIn("window.addEventListener('unhandledrejection'", diagnostics)
+        self.assertIn("captureError(error", diagnostics)
+        self.assertIn("STRUCTURE ERROR REPORT", diagnostics)
+        self.assertIn("STRUCTURE BROWSER TEST REPORT", diagnostics)
+        self.assertIn("Copy report", diagnostics)
+        self.assertIn("navigator.clipboard.writeText", diagnostics)
 
     def test_browser_smoke_tests_cover_every_registered_projection_and_combined_workspace(self):
-        editor = source("ssvg/editor.js")
-        self.assertIn("for (const descriptor of ProjectionRegistry.list())", editor)
-        self.assertIn("isolatedProjectionSmokeTest", editor)
-        self.assertIn("combined_workspace", editor)
-        self.assertIn("render produced no semantic elements", editor)
+        diagnostics = source("ssvg/editor/diagnostics.js")
+        self.assertIn("for (const descriptor of this.projectionRegistry.list())", diagnostics)
+        self.assertIn("isolatedProjectionSmokeTest", diagnostics)
+        self.assertIn("combined_workspace", diagnostics)
+        self.assertIn("render produced no semantic elements", diagnostics)
 
     def test_flowchart_node_types_have_semantic_color_palette(self):
         css = source("ssvg/editor.css")

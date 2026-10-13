@@ -15,6 +15,7 @@ import { DensityAdaptiveTargeting } from '../webgui/density_adaptive_targeting.j
 import '../webgui/context_menu.js';
 import { downloadCurrentWorkspacePackage } from './core/export.js';
 import { SsvgPackageModel } from './core/package_model.js';
+import { EditorDiagnostics } from './editor/diagnostics.js';
 import '../structure_brand.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -45,11 +46,6 @@ function sideOffset(record, side) {
 export class SsvgEditor {
   constructor(root, { persistedState = null, onPersist = null, diagnostics = true } = {}) {
     this.root = root;
-    this.diagnosticsEnabled = diagnostics !== false;
-    this.errorLog = [];
-    this.errorButton = null;
-    this.browserTestsButton = null;
-    this.globalErrorHandlers = null;
     this.document = SsvgModel.createDocument();
     this.geometry = new Map();
     this.selected = new Set();
@@ -71,6 +67,12 @@ export class SsvgEditor {
     this.lastPersistedJson = null;
     this.flowRuntimeState = FloatingGraphRuntime.createState();
     this.flowTrace = { nodes: new Set(), links: new Set(), token: null };
+    this.diagnostics = new EditorDiagnostics(this, {
+      enabled: diagnostics !== false,
+      createTestEditor: host => new SsvgEditor(host, { diagnostics: false }),
+      projectionRegistry: ProjectionRegistry,
+      model: SsvgModel,
+    });
 
     // Workspace projection state. Canonical semantics remain in this.document.
     // All is always available; user Frames are clarity/link-authoring views over
@@ -83,7 +85,7 @@ export class SsvgEditor {
 
     if (persistedState) this.restorePersistedState(persistedState);
     this.buildUi();
-    if (this.diagnosticsEnabled) this.installGlobalErrorCapture();
+    this.diagnostics.installGlobalErrorCapture();
     this.render();
     this.lastPersistedJson = JSON.stringify(this.persistedState());
   }
@@ -146,7 +148,7 @@ export class SsvgEditor {
         await this.onPersist(state);
         this.lastPersistedJson = serialized;
       } catch (error) {
-        this.captureError(error, 'persist');
+        this.diagnostics.captureError(error, 'persist');
         this.setStatus(`persist failed: ${error?.message ?? error}`);
       }
     }, 120);
@@ -210,18 +212,19 @@ export class SsvgEditor {
     this.diagnosticDock.className = 'ssvg-diagnostic-dock';
 
     this.browserTestsButton = button('Browser tests', () => {
-      this.runBrowserTests();
+      this.diagnostics.runBrowserTests();
     }, {
       title: 'Run isolated browser smoke tests for all registered projections',
     });
     this.browserTestsButton.className = 'ssvg-diagnostic-button';
 
     this.errorButton = button('Errors (0)', () => {
-      this.openErrorReport();
+      this.diagnostics.openErrorReport();
     }, {
       title: 'Open all captured Structure browser/runtime errors',
     });
     this.errorButton.className = 'ssvg-diagnostic-button ssvg-error-button';
+    this.diagnostics.attachErrorButton(this.errorButton);
 
     // Deliberately vertical: Browser tests above Errors in the bottom-right corner.
     this.diagnosticDock.append(this.browserTestsButton, this.errorButton);
@@ -430,269 +433,6 @@ export class SsvgEditor {
     this.setStatus(`auto align ${this.autoAlignEnabled ? 'enabled' : 'disabled'}`);
   }
 
-  installGlobalErrorCapture() {
-    if (this.globalErrorHandlers) return;
-
-    const onError = event => {
-      this.captureError(
-        event.error ?? new Error(event.message || 'window error'),
-        'window.error',
-        {
-          filename: event.filename ?? null,
-          lineno: event.lineno ?? null,
-          colno: event.colno ?? null,
-        },
-      );
-    };
-    const onUnhandledRejection = event => {
-      const reason = event.reason instanceof Error
-        ? event.reason
-        : new Error(typeof event.reason === 'string'
-          ? event.reason
-          : JSON.stringify(event.reason ?? null));
-      this.captureError(reason, 'unhandledrejection');
-    };
-
-    window.addEventListener('error', onError);
-    window.addEventListener('unhandledrejection', onUnhandledRejection);
-    this.globalErrorHandlers = { onError, onUnhandledRejection };
-  }
-
-  captureError(error, context = 'runtime', details = {}) {
-    if (!this.diagnosticsEnabled) return null;
-    const normalized = error instanceof Error ? error : new Error(String(error ?? 'Unknown error'));
-    const entry = {
-      timestamp: new Date().toISOString(),
-      context: String(context),
-      message: normalized.message || String(normalized),
-      stack: normalized.stack ?? null,
-      details: structuredClone(details ?? {}),
-    };
-    this.errorLog.push(entry);
-    // Keep the report bounded while preserving enough history for a useful diagnosis.
-    if (this.errorLog.length > 200) this.errorLog.splice(0, this.errorLog.length - 200);
-    this.updateErrorButton();
-    return entry;
-  }
-
-  updateErrorButton() {
-    if (!this.errorButton) return;
-    const count = this.errorLog.length;
-    this.errorButton.textContent = `Errors (${count})`;
-    this.errorButton.classList.toggle('has-errors', count > 0);
-  }
-
-  formatErrorReport() {
-    const lines = [
-      'STRUCTURE ERROR REPORT',
-      `generated: ${new Date().toISOString()}`,
-      `url: ${window.location.href}`,
-      `user_agent: ${navigator.userAgent}`,
-      `error_count: ${this.errorLog.length}`,
-      '',
-    ];
-
-    if (!this.errorLog.length) {
-      lines.push('No captured errors.');
-      return lines.join('\n');
-    }
-
-    this.errorLog.forEach((entry, index) => {
-      lines.push(
-        `[${index + 1}] ${entry.timestamp} ${entry.context}`,
-        `message: ${entry.message}`,
-      );
-      const detailEntries = Object.entries(entry.details ?? {})
-        .filter(([, value]) => value != null && value !== '');
-      for (const [key, value] of detailEntries) lines.push(`${key}: ${value}`);
-      if (entry.stack) lines.push('', entry.stack);
-      lines.push('', '');
-    });
-    return lines.join('\n').trimEnd();
-  }
-
-  async copyText(text) {
-    const value = String(text ?? '');
-    try {
-      await navigator.clipboard.writeText(value);
-      this.setStatus('report copied to clipboard');
-      return true;
-    } catch {
-      const fallback = document.createElement('textarea');
-      fallback.value = value;
-      fallback.setAttribute('readonly', '');
-      fallback.style.position = 'fixed';
-      fallback.style.left = '-10000px';
-      document.body.append(fallback);
-      fallback.select();
-      const copied = document.execCommand?.('copy') === true;
-      fallback.remove();
-      this.setStatus(copied ? 'report copied to clipboard' : 'copy failed · select report manually');
-      return copied;
-    }
-  }
-
-  openTextReport(title, report) {
-    const text = String(report ?? '');
-    this.openContextMenu({
-      id: 'diagnostic-report',
-      kind: 'form',
-      title,
-      fields: [{
-        id: 'report',
-        label: 'Report',
-        type: 'textarea',
-        value: text,
-        rows: 24,
-      }],
-      submitLabel: 'Copy report',
-      cancelLabel: 'Close',
-      onSubmit: values => {
-        void this.copyText(values.report);
-        return true;
-      },
-    });
-  }
-
-  openErrorReport() {
-    this.openTextReport(
-      `Structure errors (${this.errorLog.length})`,
-      this.formatErrorReport(),
-    );
-  }
-
-  isolatedProjectionSmokeTest(descriptor) {
-    const host = document.createElement('div');
-    host.className = 'ssvg-browser-test-host';
-    host.setAttribute('aria-hidden', 'true');
-    document.body.append(host);
-
-    try {
-      const testEditor = new SsvgEditor(host, { diagnostics: false });
-      const projection = testEditor.addProjection(descriptor.id, { x: 0, y: 0 });
-      if (!projection) throw new Error('addProjection returned null');
-      if (!projection.root_ref) throw new Error('projection.root_ref missing');
-      if (!SsvgModel.index(testEditor.document).has(projection.root_ref)) {
-        throw new Error(`root_ref does not resolve: ${projection.root_ref}`);
-      }
-
-      testEditor.computeGeometry();
-      testEditor.render();
-
-      const renderedRecords = testEditor.world.querySelectorAll(
-        '[data-item-ref],[data-box-ref]',
-      ).length;
-      if (renderedRecords < 1) {
-        throw new Error('render produced no semantic elements');
-      }
-
-      return {
-        id: descriptor.id,
-        ok: true,
-        rendered_records: renderedRecords,
-      };
-    } finally {
-      host.remove();
-    }
-  }
-
-  runBrowserTests() {
-    const started = performance.now();
-    const results = [];
-
-    for (const descriptor of ProjectionRegistry.list()) {
-      try {
-        results.push(this.isolatedProjectionSmokeTest(descriptor));
-      } catch (error) {
-        this.captureError(error, `browser_test:${descriptor.id}`);
-        results.push({
-          id: descriptor.id,
-          ok: false,
-          message: error?.message ?? String(error),
-          stack: error?.stack ?? null,
-        });
-      }
-    }
-
-    // One combined smoke test catches cross-projection render collisions.
-    try {
-      const host = document.createElement('div');
-      host.className = 'ssvg-browser-test-host';
-      host.setAttribute('aria-hidden', 'true');
-      document.body.append(host);
-      try {
-        const testEditor = new SsvgEditor(host, { diagnostics: false });
-        ProjectionRegistry.list().forEach((descriptor, index) => {
-          testEditor.addProjection(descriptor.id, {
-            x: (index % 3) * 520,
-            y: Math.floor(index / 3) * 360,
-          });
-        });
-        testEditor.computeGeometry();
-        testEditor.render();
-        if (testEditor.document.projections.length !== ProjectionRegistry.list().length) {
-          throw new Error('combined workspace lost one or more projections');
-        }
-        results.push({
-          id: 'combined_workspace',
-          ok: true,
-          rendered_records: testEditor.world.querySelectorAll(
-            '[data-item-ref],[data-box-ref]',
-          ).length,
-        });
-      } finally {
-        host.remove();
-      }
-    } catch (error) {
-      this.captureError(error, 'browser_test:combined_workspace');
-      results.push({
-        id: 'combined_workspace',
-        ok: false,
-        message: error?.message ?? String(error),
-        stack: error?.stack ?? null,
-      });
-    }
-
-    const passed = results.filter(result => result.ok).length;
-    const failed = results.length - passed;
-    const duration = Math.round(performance.now() - started);
-
-    const lines = [
-      'STRUCTURE BROWSER TEST REPORT',
-      `generated: ${new Date().toISOString()}`,
-      `url: ${window.location.href}`,
-      `user_agent: ${navigator.userAgent}`,
-      `result: ${failed === 0 ? 'PASS' : 'FAIL'}`,
-      `passed: ${passed}`,
-      `failed: ${failed}`,
-      `duration_ms: ${duration}`,
-      '',
-    ];
-
-    for (const result of results) {
-      lines.push(
-        `[${result.ok ? 'PASS' : 'FAIL'}] ${result.id}`
-        + (result.rendered_records != null ? ` · rendered=${result.rendered_records}` : ''),
-      );
-      if (!result.ok) {
-        lines.push(`message: ${result.message}`);
-        if (result.stack) lines.push(result.stack);
-      }
-      lines.push('');
-    }
-
-    const report = lines.join('\n').trimEnd();
-    this.openTextReport(
-      `Browser tests · ${passed}/${results.length} passed`,
-      report,
-    );
-    this.setStatus(
-      failed === 0
-        ? `browser tests passed · ${passed}/${results.length}`
-        : `browser tests failed · ${failed} failure(s) · open Errors for details`,
-    );
-    return { passed, failed, results, report };
-  }
 
   setStatus(text) {
     this.status.textContent = text;
@@ -895,7 +635,7 @@ export class SsvgEditor {
           this.setStatus('projection settings updated');
           return true;
         } catch (error) {
-          this.captureError(error, 'projection_settings');
+          this.diagnostics.captureError(error, 'projection_settings');
           this.setStatus(error?.message ?? 'invalid projection settings');
           return false;
         }
@@ -1814,7 +1554,7 @@ export class SsvgEditor {
           this.setStatus(typeChanged ? 'node type changed · reopen to edit type-specific properties' : 'node data updated');
           return true;
         } catch (error) {
-          this.captureError(error, 'node_editor');
+          this.diagnostics.captureError(error, 'node_editor');
           this.setStatus(error?.message ?? 'invalid node data');
           return false;
         }
@@ -1948,7 +1688,7 @@ export class SsvgEditor {
             this.setStatus('Timeline Entity placement updated');
             return true;
           } catch (error) {
-            this.captureError(error, 'timeline_editor');
+            this.diagnostics.captureError(error, 'timeline_editor');
             this.setStatus(error?.message ?? 'invalid Timeline Entity placement');
             return false;
           }
@@ -2016,7 +1756,7 @@ export class SsvgEditor {
             this.setStatus('Schema Property updated');
             return true;
           } catch (error) {
-            this.captureError(error, 'schema_editor');
+            this.diagnostics.captureError(error, 'schema_editor');
             this.setStatus(error?.message ?? 'invalid Schema Property');
             return false;
           }
@@ -2236,7 +1976,7 @@ export class SsvgEditor {
         );
         this.setStatus(`${link.link_type} link rewired`);
       } catch (error) {
-        this.captureError(error, 'link_rewire');
+        this.diagnostics.captureError(error, 'link_rewire');
         this.setStatus(error?.message ?? 'link rewire rejected');
       }
     }
@@ -2425,7 +2165,7 @@ export class SsvgEditor {
           this.selected = new Set([axis.id]);
           this.setStatus(`Matrix ${axis.role} bound to canonical endpoint`);
         } catch (error) {
-          this.captureError(error, 'matrix_axis_binding');
+          this.diagnostics.captureError(error, 'matrix_axis_binding');
           this.setStatus(error?.message ?? 'Matrix axis binding rejected');
         }
       } else if (target && drag.target.mode === 'cross_parent') {
@@ -2731,7 +2471,7 @@ export class SsvgEditor {
           this.setStatus(`group ${groupState.side}: ${label}`);
           return true;
         } catch (error) {
-          this.captureError(error, 'child_group_settings');
+          this.diagnostics.captureError(error, 'child_group_settings');
           this.setStatus(error?.message ?? 'group settings rejected');
           return false;
         }
@@ -3196,7 +2936,7 @@ export class SsvgEditor {
           this.setStatus(decisionSource ? 'decision branch updated' : 'flow Link updated');
           return true;
         } catch (error) {
-          this.captureError(error, 'flow_link_editor');
+          this.diagnostics.captureError(error, 'flow_link_editor');
           this.setStatus(error?.message ?? 'invalid flow Link');
           return false;
         }
