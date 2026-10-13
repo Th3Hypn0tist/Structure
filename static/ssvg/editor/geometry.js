@@ -75,6 +75,44 @@ function vector(side) {
   return [0, 0];
 }
 
+export function bundledLinkPath(
+  source,
+  junction,
+  target,
+  sourceSide = null,
+  targetSide = null,
+  angular = false,
+) {
+  const [sx, sy] = source;
+  const [jx, jy] = junction;
+  const [tx, ty] = target;
+
+  if (angular) {
+    return `M ${sx} ${sy} L ${jx} ${jy} L ${tx} ${ty}`;
+  }
+
+  const sourceDirection = direction(sourceSide);
+  const targetDirection = direction(targetSide);
+  if (!sourceDirection || !targetDirection) {
+    throw new Error('bundled link path requires explicit source and target sides');
+  }
+
+  const firstDistance = Math.max(18, Math.hypot(jx - sx, jy - sy) * 0.45);
+  const secondDistance = Math.max(18, Math.hypot(tx - jx, ty - jy) * 0.35);
+
+  const c1x = sx + sourceDirection[0] * firstDistance;
+  const c1y = sy + sourceDirection[1] * firstDistance;
+  const c2x = jx - sourceDirection[0] * firstDistance * 0.45;
+  const c2y = jy - sourceDirection[1] * firstDistance * 0.45;
+
+  const c3x = jx + sourceDirection[0] * secondDistance * 0.45;
+  const c3y = jy + sourceDirection[1] * secondDistance * 0.45;
+  const c4x = tx + targetDirection[0] * secondDistance;
+  const c4y = ty + targetDirection[1] * secondDistance;
+
+  return `M ${sx} ${sy} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${jx} ${jy} C ${c3x} ${c3y}, ${c4x} ${c4y}, ${tx} ${ty}`;
+}
+
 export function orthogonalLinkPath(source, target, sourceSide = null, targetSide = null) {
   const [sx, sy] = source;
   const [tx, ty] = target;
