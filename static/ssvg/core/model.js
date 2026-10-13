@@ -46,7 +46,7 @@ function createDocument() {
     format: 'SSVG',
     version: '0.3',
     // Canonical CW working set. Entity/Property/Link truth lives here.
-    // The legacy-shaped editor collections below are derived interaction/render state.
+    // Editor collections below are derived interaction/render state.
     cw: {
       entities: [],
     },
@@ -187,7 +187,7 @@ function addItem(document, values = {}) {
     entity_ref: values.entity_ref ?? null,
     property_ref: values.property_ref ?? null,
     // Projection-only auto-align group selector. Never semantic topology.
-    output_anchor: values.output_anchor ?? values.layout_side ?? 'right',
+    output_anchor: values.output_anchor ?? 'right',
     parent_link_type: values.parent_link_type ?? 'parent',
   };
   document.items.push(item);
