@@ -80,9 +80,47 @@ function movement(state, { world, client, threshold = 4 } = {}) {
       x: nextWorld.x - Number(state.start_world?.x ?? 0),
       y: nextWorld.y - Number(state.start_world?.y ?? 0),
     },
+    client_delta: {
+      x: nextClient.x - Number(state.start_client?.x ?? 0),
+      y: nextClient.y - Number(state.start_client?.y ?? 0),
+    },
     offset: state.offset ? { ...state.offset } : null,
     context: state.context,
   };
+}
+
+function beginPointer({
+  ref,
+  kind = 'generic',
+  event,
+  world,
+  offset = null,
+  context = null,
+  captureTarget = null,
+} = {}) {
+  if (!event) throw new Error('pointer drag event is required');
+  const state = begin({
+    ref,
+    kind,
+    world,
+    client: { x: event.clientX, y: event.clientY },
+    offset,
+    context,
+  });
+  state.pointer_id = event.pointerId ?? null;
+  if (captureTarget && state.pointer_id != null) {
+    captureTarget.setPointerCapture?.(state.pointer_id);
+  }
+  return state;
+}
+
+function movementPointer(state, event, { world, threshold = 4 } = {}) {
+  if (!event) return null;
+  return movement(state, {
+    world,
+    client: { x: event.clientX, y: event.clientY },
+    threshold,
+  });
 }
 
 function targetPoint(move) {
@@ -97,6 +135,8 @@ function targetPoint(move) {
 
 export const DragGesture = Object.freeze({
   begin,
+  beginPointer,
   movement,
+  movementPointer,
   targetPoint,
 });

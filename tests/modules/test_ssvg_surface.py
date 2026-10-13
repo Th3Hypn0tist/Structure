@@ -412,6 +412,24 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_editor_uses_one_shared_drag_gesture_implementation(self):
+        editor = source("ssvg/editor.js")
+        drag = source("ssvg/core/drag.js")
+        self.assertIn("DragGesture.beginPointer", editor)
+        self.assertIn("DragGesture.movementPointer", editor)
+        self.assertIn("DragGesture.targetPoint", editor)
+        self.assertNotIn("Math.hypot(dx, dy) < 4", editor)
+        self.assertNotIn("setPointerCapture", editor)
+        self.assertIn("captureTarget.setPointerCapture", drag)
+        self.assertIn("client_delta", drag)
+
+    def test_editor_has_one_context_menu_implementation(self):
+        editor = source("ssvg/editor.js")
+        menu = source("webgui/context_menu.js")
+        self.assertEqual(editor.count("document.createElement('webgui-context-menu')"), 1)
+        self.assertIn("customElements.define(TAG, WebGuiContextMenuElement)", menu)
+        self.assertNotIn("class WebGuiContextMenuElement", editor)
+
     def test_editor_geometry_and_link_paths_are_extracted(self):
         editor = source("ssvg/editor.js")
         geometry = source("ssvg/editor/geometry.js")

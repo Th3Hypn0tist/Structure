@@ -4,6 +4,7 @@ import { BoxLayout } from './core/box_layout.js';
 import { AutoAlignLayout } from './core/auto_align_layout.js';
 import { AutoAlignGraph } from './core/auto_align_graph.js';
 import { AutoAlignDrag } from './core/auto_align_drag.js';
+import { DragGesture } from './core/drag.js';
 import { FloatingGraph } from './core/floating_graph.js';
 import { FloatingGraphRuntime } from './core/floating_graph_runtime.js';
 import { FlowReadiness } from './core/flow_readiness.js';
@@ -1740,18 +1741,24 @@ export class SsvgEditor {
     this.selected.clear();
     this.selectedLinkRef = link.id;
 
+    const point = this.clientToWorld(event.clientX, event.clientY);
     this.linkEndpointDrag = {
       link_ref: link.id,
       endpoint,
-      start_client_x: event.clientX,
-      start_client_y: event.clientY,
+      gesture: DragGesture.beginPointer({
+        ref: link.id,
+        kind: 'link_endpoint',
+        event,
+        world: point,
+        context: { endpoint },
+        captureTarget: this.canvas,
+      }),
       client_x: event.clientX,
       client_y: event.clientY,
-      pointer: this.clientToWorld(event.clientX, event.clientY),
+      pointer: point,
       started: false,
       target: null,
     };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
     this.render();
   }
 
@@ -1759,16 +1766,13 @@ export class SsvgEditor {
     const drag = this.linkEndpointDrag;
     if (!drag) return;
 
-    if (!drag.started) {
-      const dx = event.clientX - drag.start_client_x;
-      const dy = event.clientY - drag.start_client_y;
-      if (Math.hypot(dx, dy) < 4) return;
-      drag.started = true;
-    }
-
+    const point = this.clientToWorld(event.clientX, event.clientY);
+    const move = DragGesture.movementPointer(drag.gesture, event, { world: point });
+    if (!move) return;
+    drag.started = drag.gesture.started;
     drag.client_x = event.clientX;
     drag.client_y = event.clientY;
-    drag.pointer = this.clientToWorld(event.clientX, event.clientY);
+    drag.pointer = point;
 
     const acquired = this.acquireLinkEndpoint(event.clientX, event.clientY, drag);
     drag.target = acquired?.candidate ?? null;
@@ -1820,36 +1824,43 @@ export class SsvgEditor {
     event.stopPropagation();
 
     this.selectedLinkRef = null;
+    const point = this.clientToWorld(event.clientX, event.clientY);
     this.anchorDrag = {
       source_ref: record.id,
       source_side: side,
-      start_client_x: event.clientX,
-      start_client_y: event.clientY,
+      gesture: DragGesture.beginPointer({
+        ref: record.id,
+        kind: 'anchor',
+        event,
+        world: point,
+        context: { side },
+        captureTarget: this.canvas,
+      }),
       client_x: event.clientX,
       client_y: event.clientY,
       started: false,
-      pointer: this.clientToWorld(event.clientX, event.clientY),
+      pointer: point,
       target: null,
     };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
   }
 
   updateAnchorDrag(event) {
     const drag = this.anchorDrag;
     if (!drag) return;
 
-    if (!drag.started) {
-      const dx = event.clientX - drag.start_client_x;
-      const dy = event.clientY - drag.start_client_y;
-      if (Math.hypot(dx, dy) < 4) return;
-      drag.started = true;
+    const point = this.clientToWorld(event.clientX, event.clientY);
+    const wasStarted = drag.started;
+    const move = DragGesture.movementPointer(drag.gesture, event, { world: point });
+    if (!move) return;
+    drag.started = drag.gesture.started;
+    if (!wasStarted && drag.started) {
       this.closePalette();
       this.selected = new Set([drag.source_ref]);
     }
 
     drag.client_x = event.clientX;
     drag.client_y = event.clientY;
-    drag.pointer = this.clientToWorld(event.clientX, event.clientY);
+    drag.pointer = point;
 
     const source = this.index().get(drag.source_ref)?.record;
     const rule = source ? this.anchorRule(source, drag.source_side) : null;
@@ -2045,11 +2056,12 @@ export class SsvgEditor {
     const drag = this.drag;
     if (!drag || drag.mode !== 'auto_align_child') return;
 
-    if (!drag.started) {
-      const dx = event.clientX - drag.start_client_x;
-      const dy = event.clientY - drag.start_client_y;
-      if (Math.hypot(dx, dy) < 4) return;
-      drag.started = true;
+    const point = this.clientToWorld(event.clientX, event.clientY);
+    const wasStarted = drag.started;
+    const move = DragGesture.movementPointer(drag.gesture, event, { world: point });
+    if (!move) return;
+    drag.started = drag.gesture.started;
+    if (!wasStarted && drag.started) {
       this.closePalette();
       this.selected = new Set([drag.ref]);
     }
@@ -2057,8 +2069,6 @@ export class SsvgEditor {
     const projection = this.document.projections.find(candidate => candidate.id === drag.projection_ref);
     const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
     if (!projection || !grammar) return;
-
-    const point = this.clientToWorld(event.clientX, event.clientY);
     AutoAlignDrag.update(
       this.document,
       projection,
@@ -2082,8 +2092,19 @@ export class SsvgEditor {
     event.stopPropagation();
     this.closePalette();
     this.selected = new Set([record.id]);
-    this.reorderDrag = { ref: record.id, parent_ref: parent.id };
-    this.canvas.setPointerCapture(event.pointerId);
+    const point = this.clientToWorld(event.clientX, event.clientY);
+    this.reorderDrag = {
+      ref: record.id,
+      parent_ref: parent.id,
+      gesture: DragGesture.beginPointer({
+        ref: record.id,
+        kind: 'reorder',
+        event,
+        world: point,
+        context: { parent_ref: parent.id },
+        captureTarget: this.canvas,
+      }),
+    };
     this.render();
   }
 
@@ -2097,6 +2118,7 @@ export class SsvgEditor {
     if (!parent || !record) return;
 
     const point = this.clientToWorld(event.clientX, event.clientY);
+    DragGesture.movementPointer(drag.gesture, event, { world: point, threshold: 0 });
     const axis = parent.layout?.direction === 'row' ? 'x' : 'y';
     const siblings = SsvgModel.childrenOf(this.document, parent.id)
       .map(ref => map.get(ref)?.record)
@@ -2328,10 +2350,13 @@ export class SsvgEditor {
       parent_ref: groupState.parent_ref,
       side: groupState.side,
       context,
-      start_world_x: point.x,
-      start_world_y: point.y,
-      start_client_x: event.clientX,
-      start_client_y: event.clientY,
+      gesture: DragGesture.beginPointer({
+        ref: groupState.parent_ref,
+        kind: 'child_group',
+        event,
+        world: point,
+        context: { side: groupState.side },
+      }),
       started: false,
     };
     // Do not capture the pointer to the canvas here. Child-group drag is
@@ -2343,23 +2368,17 @@ export class SsvgEditor {
     const drag = this.childGroupDrag;
     if (!drag) return;
 
-    if (!drag.started) {
-      const dx = event.clientX - drag.start_client_x;
-      const dy = event.clientY - drag.start_client_y;
-      if (Math.hypot(dx, dy) < 4) return;
-      drag.started = true;
-    }
+    const point = this.clientToWorld(event.clientX, event.clientY);
+    const move = DragGesture.movementPointer(drag.gesture, event, { world: point });
+    if (!move) return;
+    drag.started = drag.gesture.started;
 
     const projection = this.document.projections.find(candidate => candidate.id === drag.projection_ref);
     if (!projection) return;
-    const point = this.clientToWorld(event.clientX, event.clientY);
     AutoAlignDrag.updateChildGroup(
       projection,
       drag.context,
-      {
-        x: point.x - drag.start_world_x,
-        y: point.y - drag.start_world_y,
-      },
+      move.delta,
     );
     this.render();
   }
@@ -2474,8 +2493,18 @@ export class SsvgEditor {
         || event.target.closest?.('.ssvg-projection-label')
       ) return;
       this.closePalette();
-      this.panDrag = { x: event.clientX, y: event.clientY, startX: this.view.x, startY: this.view.y };
-      this.canvas.setPointerCapture(event.pointerId);
+      const point = this.clientToWorld(event.clientX, event.clientY);
+      this.panDrag = {
+        startX: this.view.x,
+        startY: this.view.y,
+        gesture: DragGesture.beginPointer({
+          ref: 'viewport',
+          kind: 'pan',
+          event,
+          world: point,
+          captureTarget: this.canvas,
+        }),
+      };
       if (!event.ctrlKey && !event.shiftKey) {
         this.selected.clear();
         this.selectedLinkRef = null;
@@ -2496,31 +2525,38 @@ export class SsvgEditor {
       } else if (this.reorderDrag) {
         this.updateReorderDrag(event);
       } else if (this.drag) {
-        if (!this.drag.started) {
-          const dx = event.clientX - this.drag.start_client_x;
-          const dy = event.clientY - this.drag.start_client_y;
-          if (Math.hypot(dx, dy) < 4) return;
-          this.drag.started = true;
+        const point = this.clientToWorld(event.clientX, event.clientY);
+        const wasStarted = this.drag.started;
+        const move = DragGesture.movementPointer(this.drag.gesture, event, { world: point });
+        if (!move) return;
+        this.drag.started = this.drag.gesture.started;
+        if (!wasStarted && this.drag.started) {
           this.closePalette();
           this.selected = new Set([this.drag.ref]);
         }
 
-        const point = this.clientToWorld(event.clientX, event.clientY);
         if (this.drag.mode === 'projection') {
           const projection = this.document.projections.find(candidate => candidate.id === this.drag.projection_ref);
           if (projection) {
             projection.origin = [
-              this.drag.start_origin_x + point.x - this.drag.start_world_x,
-              this.drag.start_origin_y + point.y - this.drag.start_world_y,
+              this.drag.start_origin_x + move.delta.x,
+              this.drag.start_origin_y + move.delta.y,
             ];
           }
         } else {
-          SsvgModel.moveItem(this.document, this.drag.ref, point.x - this.drag.dx, point.y - this.drag.dy);
+          const target = DragGesture.targetPoint(move);
+          SsvgModel.moveItem(this.document, this.drag.ref, target.x, target.y);
         }
         this.render();
       } else if (this.panDrag) {
-        this.view.x = this.panDrag.startX + event.clientX - this.panDrag.x;
-        this.view.y = this.panDrag.startY + event.clientY - this.panDrag.y;
+        const point = this.clientToWorld(event.clientX, event.clientY);
+        const move = DragGesture.movementPointer(this.panDrag.gesture, event, {
+          world: point,
+          threshold: 0,
+        });
+        if (!move) return;
+        this.view.x = this.panDrag.startX + move.client_delta.x;
+        this.view.y = this.panDrag.startY + move.client_delta.y;
         this.render();
       } else {
         this.updatePassiveAnchorHover(event);
@@ -3028,13 +3064,15 @@ export class SsvgEditor {
           projection_ref: projection.id,
           start_origin_x: projection.origin?.[0] ?? 0,
           start_origin_y: projection.origin?.[1] ?? 0,
-          start_world_x: point.x,
-          start_world_y: point.y,
-          start_client_x: event.clientX,
-          start_client_y: event.clientY,
+          gesture: DragGesture.beginPointer({
+            ref: record.id,
+            kind: 'projection',
+            event,
+            world: point,
+            captureTarget: this.canvas,
+          }),
           started: false,
         };
-        event.currentTarget.setPointerCapture?.(event.pointerId);
         return;
       }
 
@@ -3045,8 +3083,12 @@ export class SsvgEditor {
           mode: 'auto_align_child',
           ref: record.id,
           projection_ref: projection.id,
-          start_client_x: event.clientX,
-          start_client_y: event.clientY,
+          gesture: DragGesture.beginPointer({
+            ref: record.id,
+            kind: 'auto_align_child',
+            event,
+            world: point,
+          }),
           started: false,
         };
         // render() replaces the dragged ITEM subtree during auto-align updates.
@@ -3064,24 +3106,33 @@ export class SsvgEditor {
           projection_ref: projection.id,
           start_origin_x: projection.origin?.[0] ?? 0,
           start_origin_y: projection.origin?.[1] ?? 0,
-          start_world_x: point.x,
-          start_world_y: point.y,
-          start_client_x: event.clientX,
-          start_client_y: event.clientY,
+          gesture: DragGesture.beginPointer({
+            ref: record.id,
+            kind: 'projection',
+            event,
+            world: point,
+            captureTarget: this.canvas,
+          }),
           started: false,
         };
       } else {
         this.drag = {
           mode: 'item',
           ref: record.id,
-          dx: point.x - rect.x,
-          dy: point.y - rect.y,
-          start_client_x: event.clientX,
-          start_client_y: event.clientY,
+          gesture: DragGesture.beginPointer({
+            ref: record.id,
+            kind: 'item',
+            event,
+            world: point,
+            offset: {
+              x: point.x - rect.x,
+              y: point.y - rect.y,
+            },
+            captureTarget: this.canvas,
+          }),
           started: false,
         };
       }
-      event.currentTarget.setPointerCapture?.(event.pointerId);
     });
   }
 
@@ -3466,13 +3517,15 @@ export class SsvgEditor {
         projection_ref: projection.id,
         start_origin_x: projection.origin?.[0] ?? 0,
         start_origin_y: projection.origin?.[1] ?? 0,
-        start_world_x: point.x,
-        start_world_y: point.y,
-        start_client_x: event.clientX,
-        start_client_y: event.clientY,
+        gesture: DragGesture.beginPointer({
+          ref: root?.id ?? projection.id,
+          kind: 'projection',
+          event,
+          world: point,
+          captureTarget: this.canvas,
+        }),
         started: false,
       };
-      event.currentTarget.setPointerCapture?.(event.pointerId);
     });
 
     label.addEventListener('click', event => {
