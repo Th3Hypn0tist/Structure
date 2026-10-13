@@ -6,14 +6,7 @@
 
 import { SsvgPackageModel } from '../core/package_model.js';
 import { CanonicalLinkAdapter } from '../core/canonical_link_adapter.js';
-
-function makeButton(text, onClick, attrs = {}) {
-  const node = document.createElement('button');
-  node.textContent = text;
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
-  node.addEventListener('click', onClick);
-  return node;
-}
+import { SDOM } from '../../webgui/sdom.js';
 
 export class EditorWorkspace {
   constructor(editor) {
@@ -103,9 +96,12 @@ export class EditorWorkspace {
     editor.viewTabs.replaceChildren();
 
     const appendTab = (ref, label) => {
-      const tab = makeButton(label, () => this.switchView(ref), {
-        'data-view-ref': ref,
-        'aria-pressed': String(editor.activeViewRef === ref),
+      const tab = SDOM.button(label, {
+        attrs: {
+          'data-view-ref': ref,
+          'aria-pressed': String(editor.activeViewRef === ref),
+        },
+        on: { click: () => this.switchView(ref) },
       });
       tab.className = `ssvg-view-tab${editor.activeViewRef === ref ? ' active' : ''}`;
       editor.viewTabs.append(tab);

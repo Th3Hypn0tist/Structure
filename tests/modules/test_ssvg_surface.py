@@ -412,6 +412,21 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_html_ui_primitives_converge_on_sdom(self):
+        editor = source("ssvg/editor.js")
+        workspace = source("ssvg/editor/workspace.js")
+        diagnostics = source("ssvg/editor/diagnostics.js")
+        menu = source("webgui/context_menu.js")
+        for content in (editor, workspace, diagnostics, menu):
+            for tag in ("button", "input", "select", "textarea", "option"):
+                self.assertNotIn(f"document.createElement('{tag}')", content)
+        self.assertIn("SDOM.button", editor)
+        self.assertIn("SDOM.button", workspace)
+        self.assertIn("SDOM.textarea", diagnostics)
+        self.assertIn("SDOM.select", menu)
+        self.assertIn("SDOM.input", menu)
+        self.assertIn("SDOM.textarea", menu)
+
     def test_editor_uses_one_shared_drag_gesture_implementation(self):
         editor = source("ssvg/editor.js")
         drag = source("ssvg/core/drag.js")

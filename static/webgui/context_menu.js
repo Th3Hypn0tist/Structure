@@ -1,3 +1,5 @@
+import { SDOM } from './sdom.js';
+
 // Host-neutral contextual menu/editor element.
 //
 // One element, many contexts. The host provides only a declarative context:
@@ -115,23 +117,21 @@ class WebGuiContextMenuElement extends HTMLElement {
   makeControl(field) {
     let control;
     if (field.type === 'select') {
-      control = document.createElement('select');
+      control = SDOM.select();
       for (const option of field.options) {
-        const node = document.createElement('option');
         const value = typeof option === 'object' ? option.value : option;
         const label = typeof option === 'object' ? option.label : option;
-        node.value = String(value);
-        node.textContent = String(label);
+        const node = SDOM.option(String(value), String(label));
         node.selected = String(value) === String(field.value);
         control.append(node);
       }
     } else if (field.type === 'textarea') {
-      control = document.createElement('textarea');
-      if (field.rows != null) control.rows = Number(field.rows);
-      control.value = String(field.value ?? '');
+      control = SDOM.textarea({
+        rows: field.rows != null ? Number(field.rows) : undefined,
+        value: String(field.value ?? ''),
+      });
     } else {
-      control = document.createElement('input');
-      control.type = field.type;
+      control = SDOM.input({ type: field.type });
       if (field.min != null) control.min = String(field.min);
       if (field.max != null) control.max = String(field.max);
       if (field.step != null) control.step = String(field.step);
@@ -162,11 +162,10 @@ class WebGuiContextMenuElement extends HTMLElement {
     const choices = document.createElement('div');
     choices.className = 'choices';
     for (const choice of asArray(context.choices)) {
-      const entry = document.createElement('button');
-      entry.type = 'button';
-      entry.className = 'choice';
-      entry.dataset.choiceId = String(choice.id ?? '');
-      entry.textContent = String(choice.label ?? choice.id ?? '');
+      const entry = SDOM.button(String(choice.label ?? choice.id ?? ''), {
+        className: 'choice',
+        dataset: { choiceId: String(choice.id ?? '') },
+      });
       if (choice.detail) {
         const detail = document.createElement('span');
         detail.className = 'choice-detail';
@@ -203,14 +202,13 @@ class WebGuiContextMenuElement extends HTMLElement {
 
     const actions = document.createElement('div');
     actions.className = 'actions';
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.textContent = context.cancelLabel ?? 'Cancel';
-    cancel.addEventListener('click', () => this.close('cancel'));
+    const cancel = SDOM.button(context.cancelLabel ?? 'Cancel', {
+      on: { click: () => this.close('cancel') },
+    });
 
-    const submit = document.createElement('button');
-    submit.type = 'submit';
-    submit.textContent = context.submitLabel ?? 'Apply';
+    const submit = SDOM.button(context.submitLabel ?? 'Apply', {
+      type: 'submit',
+    });
     actions.append(cancel, submit);
 
     form.append(fields, actions);

@@ -13,6 +13,7 @@ import { SemanticCommands } from './core/semantic_commands.js';
 import { CanonicalLinkAdapter } from './core/canonical_link_adapter.js';
 import { ProjectionRegistry } from './projections/index.js';
 import { DensityAdaptiveTargeting } from '../webgui/density_adaptive_targeting.js';
+import { SDOM } from '../webgui/sdom.js';
 import '../webgui/context_menu.js';
 import { downloadCurrentWorkspacePackage } from './core/export.js';
 import { SsvgPackageModel } from './core/package_model.js';
@@ -26,14 +27,6 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 function svg(tag, attrs = {}) {
   const node = document.createElementNS(SVG_NS, tag);
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
-  return node;
-}
-
-function button(text, onClick, attrs = {}) {
-  const node = document.createElement('button');
-  node.textContent = text;
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
-  node.addEventListener('click', onClick);
   return node;
 }
 
@@ -116,13 +109,13 @@ export class SsvgEditor {
     const spacer = document.createElement('span');
     spacer.className = 'spacer';
     this.toolbar.append(spacer);
-    this.autoAlignButton = button('Auto align: ON', () => this.toggleAutoAlign());
+    this.autoAlignButton = SDOM.button('Auto align: ON', { on: { click: () => this.toggleAutoAlign() } });
     this.toolbar.append(
       this.autoAlignButton,
-      button('Export', () => this.exportSsvg()),
-      button('Duplicate', () => this.duplicateSelected()),
-      button('Delete', () => this.deleteSelected()),
-      button('Clear', () => this.reset()),
+      SDOM.button('Export', { on: { click: () => this.exportSsvg() } }),
+      SDOM.button('Duplicate', { on: { click: () => this.duplicateSelected() } }),
+      SDOM.button('Delete', { on: { click: () => this.deleteSelected() } }),
+      SDOM.button('Clear', { on: { click: () => this.reset() } }),
     );
 
     const hint = document.createElement('span');
@@ -163,17 +156,15 @@ export class SsvgEditor {
     this.diagnosticDock = document.createElement('div');
     this.diagnosticDock.className = 'ssvg-diagnostic-dock';
 
-    this.browserTestsButton = button('Browser tests', () => {
-      this.diagnostics.runBrowserTests();
-    }, {
+    this.browserTestsButton = SDOM.button('Browser tests', {
       title: 'Run isolated browser smoke tests for all registered projections',
+      on: { click: () => this.diagnostics.runBrowserTests() },
     });
     this.browserTestsButton.className = 'ssvg-diagnostic-button';
 
-    this.errorButton = button('Errors (0)', () => {
-      this.diagnostics.openErrorReport();
-    }, {
+    this.errorButton = SDOM.button('Errors (0)', {
       title: 'Open all captured Structure browser/runtime errors',
+      on: { click: () => this.diagnostics.openErrorReport() },
     });
     this.errorButton.className = 'ssvg-diagnostic-button ssvg-error-button';
     this.diagnostics.attachErrorButton(this.errorButton);

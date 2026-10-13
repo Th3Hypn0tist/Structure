@@ -1,3 +1,5 @@
+import { SDOM } from '../../webgui/sdom.js';
+
 // Structure editor diagnostics and in-browser smoke tests.
 //
 // This module is deliberately projection-neutral. It observes editor failures,
@@ -113,9 +115,10 @@ export class EditorDiagnostics {
       this.editor.setStatus('report copied to clipboard');
       return true;
     } catch {
-      const fallback = document.createElement('textarea');
-      fallback.value = value;
-      fallback.setAttribute('readonly', '');
+      const fallback = SDOM.textarea({
+        value,
+        attrs: { readonly: '' },
+      });
       fallback.style.position = 'fixed';
       fallback.style.left = '-10000px';
       document.body.append(fallback);
