@@ -228,11 +228,15 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertNotIn("output_anchor: link.", codec)
         self.assertNotIn("output_anchor", adapter.split("const property = {", 1)[1].split("owner.properties.push(property)", 1)[0])
 
+
     def test_auto_align_off_snapshots_derived_geometry_for_free_edit(self):
         editor = source("ssvg/editor.js")
+        position = source("ssvg/editor/position.js")
         self.assertIn("snapshotAutoAlignedGeometry", editor)
-        self.assertIn("item.x = rect.x", editor)
-        self.assertIn("item.y = rect.y", editor)
+        self.assertIn("return this.position.snapshotAutoAlignedGeometry()", editor)
+        self.assertIn("item.x = Number(rect.x)", position)
+        self.assertIn("item.y = Number(rect.y)", position)
+
     def test_mindmap_is_explicit_parent_link_floating_graph(self):
         mindmap = source("ssvg/projections/mindmap/projection.js")
         commands = source("ssvg/core/semantic_commands.js")
@@ -704,9 +708,11 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertGreaterEqual(interaction.count("addEventListener('pointerup', finishPointerGesture)"), 2)
         self.assertGreaterEqual(interaction.count("addEventListener('pointercancel', finishPointerGesture)"), 2)
 
+
     def test_canvas_and_window_interaction_lifecycle_is_shared(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")
+        position = source("ssvg/editor/position.js")
         self.assertIn("new EditorInteraction(this)", editor)
         self.assertIn("return this.interaction.bind()", editor)
         self.assertIn("canvas.addEventListener('pointermove'", interaction)
@@ -714,7 +720,8 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("window.addEventListener('pointermove'", interaction)
         self.assertIn("editor.commands.handleKeydown(event)", interaction)
         self.assertIn("DragGesture.movementPointer", interaction)
-        self.assertIn("SsvgModel.moveItem", interaction)
+        self.assertIn("editor.position.updateItemDrag(editor.drag, move)", interaction)
+        self.assertIn("SsvgModel.moveItem", position)
         self.assertNotIn("canvas.addEventListener('pointermove'", editor)
 
     def test_render_controls_and_svg_factory_are_shared(self):
@@ -818,18 +825,20 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("SDOM.textarea", menu)
 
 
+
     def test_editor_uses_one_shared_drag_gesture_implementation(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")
+        position = source("ssvg/editor/position.js")
         drag = source("ssvg/core/drag.js")
         self.assertIn("DragGesture.beginPointer", editor)
         self.assertIn("DragGesture.movementPointer", interaction)
-        self.assertIn("DragGesture.targetPoint", interaction)
+        self.assertIn("editor.position.updateItemDrag(editor.drag, move)", interaction)
+        self.assertIn("SsvgModel.moveItem", position)
         self.assertNotIn("Math.hypot(dx, dy) < 4", editor)
         self.assertNotIn("setPointerCapture", editor)
         self.assertIn("captureTarget.setPointerCapture", drag)
         self.assertIn("client_delta", drag)
-
 
     def test_editor_mounts_exactly_one_context_menu_instance(self):
         editor = source("ssvg/editor.js")
