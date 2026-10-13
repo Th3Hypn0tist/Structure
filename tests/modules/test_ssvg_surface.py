@@ -401,6 +401,34 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("function coerceStateSourceValue", runtime)
         self.assertIn("source.value_type", runtime)
 
+    def test_browser_diagnostics_buttons_stack_in_bottom_right(self):
+        editor = source("ssvg/editor.js")
+        css = source("ssvg/editor.css")
+        self.assertIn("Browser tests", editor)
+        self.assertIn("Errors (0)", editor)
+        self.assertIn("this.diagnosticDock.append(this.browserTestsButton, this.errorButton)", editor)
+        self.assertIn(".ssvg-diagnostic-dock", css)
+        self.assertIn("right:12px", css)
+        self.assertIn("bottom:12px", css)
+        self.assertIn("flex-direction:column", css)
+
+    def test_browser_diagnostics_capture_and_copy_reports(self):
+        editor = source("ssvg/editor.js")
+        self.assertIn("window.addEventListener('error'", editor)
+        self.assertIn("window.addEventListener('unhandledrejection'", editor)
+        self.assertIn("captureError(error", editor)
+        self.assertIn("STRUCTURE ERROR REPORT", editor)
+        self.assertIn("STRUCTURE BROWSER TEST REPORT", editor)
+        self.assertIn("Copy report", editor)
+        self.assertIn("navigator.clipboard.writeText", editor)
+
+    def test_browser_smoke_tests_cover_every_registered_projection_and_combined_workspace(self):
+        editor = source("ssvg/editor.js")
+        self.assertIn("for (const descriptor of ProjectionRegistry.list())", editor)
+        self.assertIn("isolatedProjectionSmokeTest", editor)
+        self.assertIn("combined_workspace", editor)
+        self.assertIn("render produced no semantic elements", editor)
+
     def test_flowchart_node_types_have_semantic_color_palette(self):
         css = source("ssvg/editor.css")
         exporter = source("ssvg/core/export.js")
