@@ -412,6 +412,16 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_flowchart_projection_is_colocated_as_projection_plugin(self):
+        projection = source("ssvg/projections/flowchart/projection.js")
+        plugin_index = source("ssvg/projections/flowchart/index.js")
+        registry = source("ssvg/projections/index.js")
+        compatibility = source("ssvg/projections/flowchart.js")
+        self.assertIn("export const FlowchartProjection", projection)
+        self.assertIn("from './projection.js'", plugin_index)
+        self.assertIn("from './flowchart/index.js'", registry)
+        self.assertIn("from './flowchart/index.js'", compatibility)
+
     def test_render_orchestration_is_shared_and_atomic(self):
         editor = source("ssvg/editor.js")
         renderer = source("ssvg/editor/render.js")

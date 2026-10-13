@@ -2,7 +2,7 @@ import { ProjectionRegistry } from '../core/projection_registry.js';
 import { MindmapProjection } from './mindmap.js';
 import { MatrixProjection } from './matrix.js';
 import { SchemaProjection } from './schema.js';
-import { FlowchartProjection } from './flowchart.js';
+import { FlowchartProjection } from './flowchart/index.js';
 import { TimelineProjection } from './timeline.js';
 
 for (const projection of [
