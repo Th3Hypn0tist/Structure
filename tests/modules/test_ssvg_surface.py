@@ -68,7 +68,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("function reindexMatrix(document, matrixRef)", model)
 
     def test_mindmap_and_flowchart_support_side_aware_auto_align(self):
-        mindmap = source("ssvg/projections/mindmap.js")
+        mindmap = source("ssvg/projections/mindmap/projection.js")
         flowchart = source("ssvg/projections/flowchart/projection.js")
         editor = source("ssvg/editor.js")
         layout = source("ssvg/core/auto_align_layout.js")
@@ -231,7 +231,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("item.x = rect.x", editor)
         self.assertIn("item.y = rect.y", editor)
     def test_mindmap_is_explicit_parent_link_floating_graph(self):
-        mindmap = source("ssvg/projections/mindmap.js")
+        mindmap = source("ssvg/projections/mindmap/projection.js")
         commands = source("ssvg/core/semantic_commands.js")
         editor = source("ssvg/editor.js")
         self.assertIn("topology_link_type: 'parent'", mindmap)
@@ -418,6 +418,19 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("function registerPlugin(plugin)", registry)
         self.assertIn("function capability(id, name)", registry)
         self.assertIn("ProjectionRegistry.registerPlugin(FlowchartPlugin)", projections)
+
+    def test_mindmap_nodes_are_a_separate_graph_node_group(self):
+        projection = source("ssvg/projections/mindmap/projection.js")
+        graph_nodes = source("ssvg/projections/mindmap/nodes/graph.js")
+        registry = source("ssvg/projections/index.js")
+        compatibility = source("ssvg/projections/mindmap.js")
+        self.assertIn("NodeGroups.compose(GraphNodeGroup)", projection)
+        self.assertIn("node_groups: nodes.groups", projection)
+        self.assertIn("id: 'graph'", graph_nodes)
+        self.assertIn("node_group_ref: 'graph'", graph_nodes)
+        self.assertIn("node_class: 'graph'", graph_nodes)
+        self.assertIn("from './mindmap/index.js'", registry)
+        self.assertIn("from './mindmap/index.js'", compatibility)
 
     def test_flowchart_nodes_are_split_into_flow_and_state_groups(self):
         projection = source("ssvg/projections/flowchart/projection.js")
