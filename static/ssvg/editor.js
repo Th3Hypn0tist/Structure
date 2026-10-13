@@ -24,6 +24,7 @@ import { EditorTargeting } from './editor/targeting.js';
 import { EditorSelection } from './editor/selection.js';
 import { EditorReorder } from './editor/reorder.js';
 import { EditorForms } from './editor/forms.js';
+import { EditorCommands } from './editor/commands.js';
 import '../structure_brand.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -86,6 +87,7 @@ export class SsvgEditor {
     this.targeting = new EditorTargeting(this, this.anchors);
     this.reorder = new EditorReorder(this);
     this.forms = new EditorForms(this);
+    this.commands = new EditorCommands(this);
 
     if (persistedState) this.restorePersistedState(persistedState);
     this.buildUi();
@@ -2373,30 +2375,10 @@ export class SsvgEditor {
     });
 
     this.canvas.addEventListener('keydown', event => {
-      const directionByKey = {
-        ArrowLeft: 'left',
-        ArrowRight: 'right',
-        ArrowUp: 'top',
-        ArrowDown: 'bottom',
-      };
-      const direction = directionByKey[event.key];
-      if (direction && this.navigateSelected(direction)) {
-        event.preventDefault();
-        return;
-      }
-
-      if (event.key === 'Delete' || event.key === 'Backspace') {
-        event.preventDefault();
-        this.deleteSelected();
-        return;
-      }
-      if ((event.key === 'd' || event.key === 'D') && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        this.duplicateSelected();
-      }
+      this.commands.handleKeydown(event);
     });
     window.addEventListener('keyup', event => {
-      if (event.key === 'Shift') this.finishAllParentSelection();
+      this.commands.handleKeyup(event);
     });
   }
 

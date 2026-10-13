@@ -412,6 +412,18 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_keyboard_commands_are_owned_by_one_dispatcher(self):
+        editor = source("ssvg/editor.js")
+        commands = source("ssvg/editor/commands.js")
+        self.assertIn("new EditorCommands(this)", editor)
+        self.assertIn("this.commands.handleKeydown(event)", editor)
+        self.assertIn("this.commands.handleKeyup(event)", editor)
+        self.assertIn("ArrowLeft", commands)
+        self.assertIn("editor.deleteSelected()", commands)
+        self.assertIn("editor.duplicateSelected()", commands)
+        self.assertIn("editor.finishAllParentSelection()", commands)
+        self.assertNotIn("const directionByKey = {", editor)
+
     def test_forms_and_field_codecs_are_owned_by_one_service(self):
         editor = source("ssvg/editor.js")
         forms = source("ssvg/editor/forms.js")
