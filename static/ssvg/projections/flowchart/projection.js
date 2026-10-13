@@ -1,11 +1,13 @@
 import { SsvgModel } from '../../core/model.js';
 import { NodeGroups } from '../../core/node_groups.js';
 import {
+  GeneralNodeGroup,
   FlowNodeGroup,
   StateNodeGroup,
 } from './nodes/index.js';
 
 const nodes = NodeGroups.compose(
+  GeneralNodeGroup,
   FlowNodeGroup,
   StateNodeGroup,
 );

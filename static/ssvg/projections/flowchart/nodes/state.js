@@ -48,6 +48,16 @@ const valueTypeField = Object.freeze({
 export const StateNodeGroup = Object.freeze({
   id: 'state',
   label: 'State nodes',
+  creation: {
+    routes: [
+      {
+        target_group: 'flow',
+        relation: 'state_bind',
+        direction: 'outgoing',
+        requires_target_bind_points: true,
+      },
+    ],
+  },
   types: STATE_NODE_TYPES,
   item_types: {
     button: stateProfile('button', {

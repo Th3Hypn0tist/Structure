@@ -432,6 +432,37 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("from './mindmap/index.js'", registry)
         self.assertIn("from './mindmap/index.js'", compatibility)
 
+    def test_node_creation_candidates_are_generic_and_group_driven(self):
+        resolver = source("ssvg/core/node_creation.js")
+        general = source("ssvg/projections/flowchart/nodes/general.js")
+        flow = source("ssvg/projections/flowchart/nodes/flow.js")
+        state = source("ssvg/projections/flowchart/nodes/state.js")
+        projection = source("ssvg/projections/flowchart/projection.js")
+        self.assertIn("function candidates(grammar, source)", resolver)
+        self.assertIn("function groupedCandidates(grammar, source)", resolver)
+        self.assertIn("routeAllows(sourceDef, targetDef, route)", resolver)
+        self.assertIn("target_group: 'general'", general)
+        self.assertIn("target_group: 'general'", flow)
+        self.assertIn("target_group: 'flow'", flow)
+        self.assertIn("target_group: 'state'", flow)
+        self.assertIn("requires_source_bind_points: true", flow)
+        self.assertIn("target_group: 'flow'", state)
+        self.assertIn("requires_target_bind_points: true", state)
+        self.assertIn("GeneralNodeGroup", projection)
+
+    def test_general_is_its_own_node_group_and_flow_state_bind_points_are_explicit(self):
+        general = source("ssvg/projections/flowchart/nodes/general.js")
+        flow = source("ssvg/projections/flowchart/nodes/flow.js")
+        catalog = source("ssvg/projections/flowchart/nodes/catalog.js")
+        self.assertIn("id: 'general'", general)
+        self.assertIn("node_group_ref: 'general'", general)
+        self.assertIn("link_type: 'parent'", general)
+        self.assertIn("GENERAL_NODE_TYPES", catalog)
+        self.assertNotIn("general: profile('general')", flow)
+        self.assertIn("id: 'condition'", flow)
+        self.assertIn("id: 'duration'", flow)
+        self.assertIn("creatable: false", flow)
+
     def test_flowchart_nodes_are_split_into_flow_and_state_groups(self):
         projection = source("ssvg/projections/flowchart/projection.js")
         flow_nodes = source("ssvg/projections/flowchart/nodes/flow.js")

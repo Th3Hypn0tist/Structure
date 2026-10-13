@@ -1,5 +1,8 @@
-export const FLOW_NODE_TYPES = Object.freeze([
+export const GENERAL_NODE_TYPES = Object.freeze([
   'general',
+]);
+
+export const FLOW_NODE_TYPES = Object.freeze([
   'process',
   'decision',
   'fork',
@@ -22,6 +25,7 @@ export const STATE_NODE_TYPES = Object.freeze([
 ]);
 
 export const FLOWCHART_NODE_TYPES = Object.freeze([
+  ...GENERAL_NODE_TYPES,
   ...FLOW_NODE_TYPES,
   ...STATE_NODE_TYPES,
 ]);

@@ -40,9 +40,30 @@ function profile(behavior, flow = manyMany, defaults = {}, extra = {}) {
 export const FlowNodeGroup = Object.freeze({
   id: 'flow',
   label: 'Flow nodes',
+  creation: {
+    routes: [
+      {
+        target_group: 'general',
+        relation: 'parent',
+        direction: 'outgoing',
+      },
+      {
+        target_group: 'flow',
+        relation: 'flow',
+        direction: 'outgoing',
+        requires_source_flow_output: true,
+        requires_target_flow_input: true,
+      },
+      {
+        target_group: 'state',
+        relation: 'state_bind',
+        direction: 'incoming',
+        requires_source_bind_points: true,
+      },
+    ],
+  },
   types: FLOW_NODE_TYPES,
   item_types: {
-    general: profile('general'),
     process: profile('process', {
       min_inputs: 1,
       max_inputs: 1,
@@ -71,6 +92,13 @@ export const FlowNodeGroup = Object.freeze({
         center_angle_delta: 180,
         orientation_modes: ['automatic', 'fixed'],
       },
+      state_bind_points: [
+        {
+          id: 'condition',
+          label: 'Condition',
+          target_kind: 'state_input',
+        },
+      ],
       branch_semantics: {
         authority: 'canonical outgoing flow Link Property value.properties',
         branch_name_field: 'branch_name',
@@ -135,6 +163,8 @@ export const FlowNodeGroup = Object.freeze({
     }, {
       label: 'End',
       data: { behavior: 'end', terminal_role: 'end' },
+    }, {
+      creatable: false,
     }),
     delay: profile('delay', {
       min_inputs: 1,
@@ -145,6 +175,13 @@ export const FlowNodeGroup = Object.freeze({
       label: 'Delay',
       data: { behavior: 'delay', delay: { duration: 1, unit: 's' } },
     }, {
+      state_bind_points: [
+        {
+          id: 'duration',
+          label: 'Duration',
+          target_kind: 'state_input',
+        },
+      ],
       editor_fields: [
         { id: 'delay.duration', label: 'Duration', type: 'number', min: 0, step: 'any' },
         {
