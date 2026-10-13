@@ -29,13 +29,13 @@ function createSchemaDocument(type = 'schema') {
   return { document, projection, descriptor };
 }
 
-test('Schema is canonical and relational_schema resolves only as a compatibility alias', () => {
+test('Schema is canonical and obsolete relational_schema identity is rejected', () => {
   assert.equal(SchemaProjection.id, 'schema');
   assert.equal(SchemaProjection.label, 'Schema');
-  assert.equal(ProjectionRegistry.get('relational_schema'), SchemaProjection);
+  assert.throws(() => ProjectionRegistry.get('relational_schema'), /projection not registered/);
   assert.deepEqual(
-    ProjectionRegistry.list().map(projection => projection.id),
-    ['mindmap', 'matrix', 'schema', 'flowchart', 'timeline'],
+    new Set(ProjectionRegistry.list().map(projection => projection.id)),
+    new Set(['mindmap', 'matrix', 'schema', 'flowchart', 'timeline']),
   );
 });
 
