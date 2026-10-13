@@ -50,14 +50,8 @@ function pointUsage(document, record, relation, direction) {
       : link.source_ref === record.id;
     if (!matches) continue;
 
-    let pointRef = link.bind_point_ref ?? null;
-    try {
-      const canonical = CanonicalLinkAdapter.canonicalLink(document, link.id);
-      pointRef = canonical?.property?.value?.properties?.bind_point_ref ?? pointRef;
-    } catch {
-      // Legacy/noncanonical working links may not resolve canonically. They
-      // still participate when they expose bind_point_ref directly.
-    }
+    const canonical = CanonicalLinkAdapter.canonicalLink(document, link.id);
+    const pointRef = canonical?.property?.value?.properties?.bind_point_ref ?? null;
     if (!pointRef) continue;
     usage.set(pointRef, (usage.get(pointRef) ?? 0) + 1);
   }
