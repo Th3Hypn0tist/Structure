@@ -316,7 +316,7 @@ test('Schema TYPE edits canonical Property semantics without creating runtime VA
 
   assert.equal(SemanticCommands.schemaPropertyType(property), 'number');
   assert.equal(property.value.value, null);
-  assert.equal(Object.prototype.hasOwnProperty.call(document, 'runtime_values'), false);
+  assert.deepEqual(document.runtime_values, {});
 });
 
 
