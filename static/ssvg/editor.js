@@ -6,8 +6,6 @@ import { AutoAlignGraph } from './core/auto_align_graph.js';
 import { AutoAlignDrag } from './core/auto_align_drag.js';
 import { DragGesture } from './core/drag.js';
 import { FloatingGraph } from './core/floating_graph.js';
-import { FlowReadiness } from './core/flow_readiness.js';
-import { FloatingPorts } from './core/floating_ports.js';
 import { SemanticCommands } from './core/semantic_commands.js';
 import { CanonicalLinkAdapter } from './core/canonical_link_adapter.js';
 import { ProjectionRegistry } from './projections/index.js';
@@ -2218,27 +2216,22 @@ export class SsvgEditor {
     const crossProjection = source.projection_ref !== target.projection_ref;
     const sourceProjection = this.projectionFor(source);
     const targetProjection = this.projectionFor(target);
-    const flowchartFlow = !crossProjection
-      && link.link_type === 'flow'
-      && sourceProjection?.type === 'flowchart'
-      && targetProjection?.type === 'flowchart';
-    const flowGrammar = flowchartFlow ? ProjectionRegistry.get('flowchart') : null;
-    const pair = flowchartFlow
-      ? FloatingPorts.linkEndpointPair(
-          this.document,
-          sourceProjection,
-          flowGrammar,
+    const sourceProjectionEditor = sourceProjection
+      ? ProjectionRegistry.capability(sourceProjection.type, 'editor')
+      : null;
+    const linkPresentation = !crossProjection
+      ? sourceProjectionEditor?.linkPresentation?.(this, {
           link,
+          source,
+          target,
+          sourceProjection,
+          targetProjection,
           sourceVisual,
           targetVisual,
-          this.geometry,
           fallbackPair,
-        )
-      : fallbackPair;
-    const flowchartState = !crossProjection
-      && link.link_type === 'state_bind'
-      && sourceProjection?.type === 'flowchart'
-      && targetProjection?.type === 'flowchart';
+        }) ?? null
+      : null;
+    const pair = linkPresentation?.pair ?? fallbackPair;
 
     // Connector geometry is shared FloatType projection state. Both Mindmap and
     // Flowchart default to curved; a child group may explicitly opt into angular.
@@ -2256,7 +2249,7 @@ export class SsvgEditor {
       : this.linkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide);
 
     const group = svg('g', {
-      class: `ssvg-link-group${flowchartFlow ? ' ssvg-link-flowchart' : ''}${flowchartState ? ' ssvg-link-state' : ''}${angularConnector ? ' ssvg-link-angular' : ''}${crossProjection ? ' ssvg-link-cross-projection' : ''}${link.aggregate ? ' ssvg-link-aggregate' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}${this.flowTrace?.links?.has(link.id) ? ' ssvg-flow-active' : ''}`,
+      class: `ssvg-link-group${(linkPresentation?.classes ?? []).map(name => ` ${name}`).join('')}${angularConnector ? ' ssvg-link-angular' : ''}${crossProjection ? ' ssvg-link-cross-projection' : ''}${link.aggregate ? ' ssvg-link-aggregate' : ''}${this.selectedLinkRef === link.id ? ' selected' : ''}${this.flowTrace?.links?.has(link.id) ? ' ssvg-flow-active' : ''}`,
       'data-link-ref': link.id,
       'data-link-type': link.link_type ?? 'relation',
       'data-source-projection-ref': source.projection_ref ?? '',
@@ -2268,7 +2261,7 @@ export class SsvgEditor {
         class: 'ssvg-link',
         d: pathData,
         stroke: crossProjection ? (linkStyle?.color ?? '#9fb2ca') : '',
-        'marker-end': flowchartFlow || flowchartState ? 'url(#ssvg-flow-arrow)' : '',
+        'marker-end': linkPresentation?.markerEnd ?? '',
         'data-source-anchor': pair.sourceSide ?? '',
         'data-target-anchor': pair.targetSide ?? '',
       }),
@@ -2378,15 +2371,16 @@ export class SsvgEditor {
         return;
       }
 
-      if (
-        record.kind === 'item'
-        && this.projectionFor(record)?.type === 'flowchart'
-        && (this.definitionFor(record)?.behavior ?? record.data?.behavior) === 'state_source'
-      ) {
-        this.selection.clearLink();
-        this.selection.replaceRecords([record.id]);
-        this.runFlowSource(record);
-        return;
+      if (record.kind === 'item') {
+        const projection = this.projectionFor(record);
+        const projectionEditor = projection
+          ? ProjectionRegistry.capability(projection.type, 'editor')
+          : null;
+        if (projectionEditor?.activateRecord?.(this, record) === true) {
+          this.selection.clearLink();
+          this.selection.replaceRecords([record.id]);
+          return;
+        }
       }
 
       if (record.kind === 'box' && record.role === 'cell' && this.matrixCellIsSelectable(record)) {
@@ -2691,9 +2685,11 @@ export class SsvgEditor {
     const master = this.isMasterNode(record);
     const projection = this.projectionFor(record);
     const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
-    const readiness = grammar?.graph
-      ? FlowReadiness.evaluateNode(this.document, grammar, record)
+    const projectionEditor = projection
+      ? ProjectionRegistry.capability(projection.type, 'editor')
       : null;
+    const itemPresentation = projectionEditor?.itemPresentation?.(this, record, rect) ?? null;
+    const readiness = itemPresentation?.readiness ?? null;
     const group = svg('g', {
       class: `ssvg-item${this.selected.has(record.id) ? ' selected' : ''}${master ? ' ssvg-master-node' : ''}${this.flowTrace?.nodes?.has(record.id) ? ' ssvg-flow-active' : ''}`,
       'data-item-ref': record.id,
@@ -2739,41 +2735,6 @@ export class SsvgEditor {
 
     group.append(itemShape());
 
-    const portModel = projection && grammar?.graph
-      ? FloatingPorts.model(this.document, projection, grammar, record, this.geometry)
-      : null;
-    if (portModel) {
-      for (const port of [...portModel.input_ports, ...portModel.output_ports]) {
-        const portDot = svg('circle', {
-          class: `ssvg-dynamic-port ssvg-dynamic-port-${port.direction}`,
-          cx: port.point[0] - rect.x,
-          cy: port.point[1] - rect.y,
-          r: 3,
-          'data-link-ref': port.link_ref,
-          'data-port-direction': port.direction,
-          'data-port-angle': port.angle_deg,
-        });
-        group.append(portDot);
-      }
-    }
-
-    if (readiness) {
-      const indicator = svg('circle', {
-        class: `ssvg-readiness-indicator ssvg-readiness-${readiness.status}`,
-        cx: rect.w / 2 - 8,
-        cy: -rect.h / 2 + 8,
-        r: 4,
-        'data-readiness': readiness.status,
-        'aria-label': readiness.ready ? 'Execution ready' : 'Execution incomplete',
-      });
-      const title = svg('title');
-      title.textContent = readiness.ready
-        ? 'Execution ready'
-        : `Execution incomplete: ${readiness.diagnostics.join('; ')}`;
-      indicator.append(title);
-      group.append(indicator);
-    }
-
     const label = svg('text', {
       class: 'ssvg-label',
       x: 0,
@@ -2783,31 +2744,7 @@ export class SsvgEditor {
     label.textContent = record.label;
     group.append(label);
 
-    if (
-      this.projectionFor(record)?.type === 'flowchart'
-      && (this.definitionFor(record)?.behavior ?? record.data?.behavior) === 'state_source'
-    ) {
-      const source = record.data?.source ?? {};
-      let detail = '';
-      if (source.mode === 'button') detail = `emit: ${String(source.value ?? '')}`;
-      else if (source.mode === 'constant') detail = (source.values ?? []).map(value => String(value)).join('  ');
-      else if (source.mode === 'toggle') detail = source.current === true
-        ? `ON → ${String(source.on_value ?? '')}`
-        : `OFF → ${String(source.off_value ?? '')}`;
-      else if (source.mode === 'slider') detail = `${String(source.value ?? 0)}  [${String(source.min ?? 0)}…${String(source.max ?? 1)}]`;
-
-      if (detail) {
-        label.setAttribute('y', '-5');
-        const detailNode = svg('text', {
-          class: 'ssvg-source-detail',
-          x: 0,
-          y: 13,
-          'data-source-detail-ref': record.id,
-        });
-        detailNode.textContent = detail;
-        group.append(detailNode);
-      }
-    }
+    itemPresentation?.decorate?.({ group, label, record, rect });
 
     if (this.selected.has(record.id)) {
       // Selection must preserve the semantic item's rendered shape. A rectangular
