@@ -470,6 +470,14 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("grammar.node_groups", editor)
         self.assertNotIn("SemanticCommands.addGraphChild(", editor.split("createFromAddControl", 1)[1].split("addFromAnchor", 1)[0])
 
+    def test_add_menu_has_one_root_title_and_flattens_singleton_groups(self):
+        menu = source("webgui/context_menu.js")
+        add_menu = source("ssvg/editor/add_menu.js")
+        self.assertIn("let columnTitle = ''", menu)
+        self.assertIn("if (types.length === 1)", add_menu)
+        self.assertIn("if (group.candidates.length === 1)", add_menu)
+        self.assertIn("return [...nodeEntries, ...projectionEntries]", add_menu)
+
     def test_context_menu_renders_cascading_choices_as_side_by_side_columns(self):
         menu = source("webgui/context_menu.js")
         add_menu = source("ssvg/editor/add_menu.js")

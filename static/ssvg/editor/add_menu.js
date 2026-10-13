@@ -42,7 +42,8 @@ export class EditorAddMenu {
   }
 
   rootEntries() {
-    const entries = [];
+    const nodeEntries = [];
+    const projectionEntries = [];
 
     for (const projection of ProjectionRegistry.list()) {
       if (projection.authoring?.add_menu === false) continue;
@@ -54,7 +55,21 @@ export class EditorAddMenu {
           );
           if (!types.length) continue;
 
-          entries.push({
+          // Singleton groups are already fully resolved at this level. Do not
+          // force a meaningless General -> General (or equivalent) submenu.
+          if (types.length === 1) {
+            const type = types[0];
+            nodeEntries.push({
+              id: `seed:${projection.id}:${type}`,
+              label: cleanGroupLabel(group),
+              kind: 'seed_node',
+              projection_type: projection.id,
+              type,
+            });
+            continue;
+          }
+
+          nodeEntries.push({
             id: `node-group:${projection.id}:${group.id}`,
             label: cleanGroupLabel(group),
             kind: 'node_group',
@@ -73,7 +88,7 @@ export class EditorAddMenu {
         continue;
       }
 
-      entries.push({
+      projectionEntries.push({
         id: `projection:${projection.id}`,
         label: projection.label,
         kind: 'projection',
@@ -81,7 +96,9 @@ export class EditorAddMenu {
       });
     }
 
-    return entries;
+    // Node families are the primary creation vocabulary; whole-projection
+    // authoring choices follow them.
+    return [...nodeEntries, ...projectionEntries];
   }
 
   openCanvas(clientX, clientY, origin) {
@@ -112,13 +129,18 @@ export class EditorAddMenu {
       this.editor.document,
       grammar,
       source,
-    ).map(group => ({
-      id: `group:${group.id}`,
-      label: cleanGroupLabel(group),
-      kind: 'candidate_group',
-      childTitle: cleanGroupLabel(group),
-      children: group.candidates.map(candidateChoice),
-    }));
+    ).map(group => {
+      if (group.candidates.length === 1) {
+        return candidateChoice(group.candidates[0]);
+      }
+      return {
+        id: `group:${group.id}`,
+        label: cleanGroupLabel(group),
+        kind: 'candidate_group',
+        childTitle: cleanGroupLabel(group),
+        children: group.candidates.map(candidateChoice),
+      };
+    });
   }
 
   openForSource(source, {

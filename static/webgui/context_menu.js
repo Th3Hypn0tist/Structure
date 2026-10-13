@@ -173,7 +173,9 @@ class WebGuiContextMenuElement extends HTMLElement {
       columns.className = 'choice-columns';
 
       let choices = asArray(context.choices);
-      let columnTitle = context.title || '';
+      // The panel heading already renders context.title. Root choices therefore
+      // start without a duplicate column heading; only child columns get titles.
+      let columnTitle = '';
       let level = 0;
 
       while (choices.length) {
