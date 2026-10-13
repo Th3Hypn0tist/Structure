@@ -701,6 +701,14 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("manual graph mode", position)
         self.assertNotIn("SsvgModel.moveItem", interaction)
 
+    def test_auto_align_child_drag_keeps_pointer_capture_and_root_fallback(self):
+        editor = source("ssvg/editor.js")
+        block = editor.split("kind: 'auto_align_child'", 1)[1].split("if (record.kind === 'box')", 1)[0]
+        self.assertIn("captureTarget: this.canvas", block)
+        self.assertIn("if (context)", editor)
+        self.assertIn("A disconnected/root ITEM remains a normal free-drag item", editor)
+        self.assertNotIn("if (!context) return", block)
+
     def test_all_pointer_gestures_share_one_finish_path(self):
         interaction = source("ssvg/editor/interaction.js")
         self.assertIn("finishPointerGesture()", interaction)

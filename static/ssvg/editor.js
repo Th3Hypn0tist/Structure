@@ -2488,23 +2488,27 @@ export class SsvgEditor {
 
       if (record.kind === 'item' && projection && grammar?.auto_align && this.projectionAutoAlignEnabled(projection)) {
         const context = AutoAlignDrag.dragContext(this.document, projection, grammar, record.id);
-        if (!context) return;
-        this.drag = {
-          mode: 'auto_align_child',
-          ref: record.id,
-          projection_ref: projection.id,
-          gesture: DragGesture.beginPointer({
+        if (context) {
+          this.drag = {
+            mode: 'auto_align_child',
             ref: record.id,
-            kind: 'auto_align_child',
-            event,
-            world: point,
-          }),
-          started: false,
-        };
-        // render() replaces the dragged ITEM subtree during auto-align updates.
-        // Pointer capture on that replaceable node is therefore unstable; track
-        // this gesture at window scope just like ChildGroup dragging.
-        return;
+            projection_ref: projection.id,
+            gesture: DragGesture.beginPointer({
+              ref: record.id,
+              kind: 'auto_align_child',
+              event,
+              world: point,
+              // Capture on the stable canvas, never on the replaceable ITEM DOM.
+              // The node may re-render while it moves between the four host
+              // output-anchor groups, but the pointer gesture must stay alive.
+              captureTarget: this.canvas,
+            }),
+            started: false,
+          };
+          return;
+        }
+        // Auto Align only constrains nodes that actually have a topology host.
+        // A disconnected/root ITEM remains a normal free-drag item.
       }
 
       if (record.kind === 'box') {
