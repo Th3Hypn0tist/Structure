@@ -457,6 +457,15 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("createNodeCandidateFromAnchor", add_menu)
         self.assertIn("result === false || this.context !== activeContext", menu)
 
+    def test_node_creation_candidates_use_live_document_capacity(self):
+        resolver = source("ssvg/core/node_creation.js")
+        add_menu = source("ssvg/editor/add_menu.js")
+        self.assertIn("incidentCount(document, source, relation, 'outgoing')", resolver)
+        self.assertIn("availableBindPoints(", resolver)
+        self.assertIn("CanonicalLinkAdapter.canonicalLink", resolver)
+        self.assertIn("point.max_bindings ?? 1", resolver)
+        self.assertIn("NodeCreation.groupedCandidates(this.editor.document, grammar, source)", add_menu)
+
     def test_node_creation_candidates_are_generic_and_group_driven(self):
         resolver = source("ssvg/core/node_creation.js")
         general = source("ssvg/projections/flowchart/nodes/general.js")

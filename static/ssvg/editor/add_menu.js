@@ -106,7 +106,7 @@ export class EditorAddMenu {
     const grammar = this.editor.grammarFor(source);
     if (!grammar?.node_groups) return false;
 
-    const groups = NodeCreation.groupedCandidates(grammar, source);
+    const groups = NodeCreation.groupedCandidates(this.editor.document, grammar, source);
     if (!groups.length) {
       this.editor.setStatus('no semantically valid node can be added here');
       return false;
