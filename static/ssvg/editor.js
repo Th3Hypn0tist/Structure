@@ -2765,6 +2765,12 @@ export class SsvgEditor {
 
     group.append(itemShape());
 
+    if (this.selected.has(record.id)) {
+      // Keep selection chrome below semantic content. Labels and projection
+      // decorations must remain visible regardless of selection state.
+      group.append(itemShape('ssvg-selection-outline'));
+    }
+
     const label = svg('text', {
       class: 'ssvg-label',
       x: 0,
@@ -2775,13 +2781,6 @@ export class SsvgEditor {
     group.append(label);
 
     itemPresentation?.decorate?.({ group, label, record, rect });
-
-    if (this.selected.has(record.id)) {
-      // Selection must preserve the semantic item's rendered shape. A rectangular
-      // outline made freshly created decision/terminal nodes look like generic nodes
-      // until selection changed.
-      group.append(itemShape('ssvg-selection-outline'));
-    }
 
     for (const side of this.anchorSides(record)) this.renderAnchor(group, record, side, rect);
     this.renderReorderHandle(group, record, rect);

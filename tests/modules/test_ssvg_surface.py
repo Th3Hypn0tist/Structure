@@ -398,9 +398,12 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertNotIn("boundary_socket", input_block)
         self.assertNotIn("boundary_socket", output_block)
 
-    def test_selected_flowchart_nodes_keep_their_semantic_shape(self):
+    def test_selected_flowchart_nodes_keep_their_semantic_shape_and_label_z_order(self):
         editor = source("ssvg/editor.js")
-        self.assertIn("group.append(itemShape('ssvg-selection-outline'))", editor)
+        outline = "group.append(itemShape('ssvg-selection-outline'))"
+        label = "const label = svg('text',"
+        self.assertIn(outline, editor)
+        self.assertLess(editor.index(outline), editor.index(label, editor.index("renderItem(record)")))
         self.assertIn("record.item_type === 'decision'", editor)
         self.assertIn("['start', 'end', 'terminal'].includes(record.item_type)", editor)
 
@@ -911,6 +914,9 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_selection_outline_never_inherits_item_fill(self):
         css = source("ssvg/editor.css")
         self.assertIn(".ssvg-item>.ssvg-selection-outline,.ssvg-box>.ssvg-selection-outline{fill:none", css)
+        self.assertIn('.ssvg-item[data-projection-type="flowchart"][data-type]>.ssvg-selection-outline', css)
+        override = css.split('.ssvg-item[data-projection-type="flowchart"][data-type]>.ssvg-selection-outline', 1)[1]
+        self.assertIn("fill:none", override.split("}", 1)[0])
 
     def test_parent_labels_render_outside_upper_left_in_caps(self):
         editor = source("ssvg/editor.js")

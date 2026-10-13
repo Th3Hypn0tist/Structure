@@ -128,6 +128,16 @@
 .ssvg-item[data-projection-type="flowchart"][data-type="toggle"]>rect{fill:#315980;stroke:#8ebfe8}
 .ssvg-item[data-projection-type="flowchart"][data-type="slider"]>rect{fill:#28506c;stroke:#82b7d4}
 
+/* Selection chrome is presentation-only. Flowchart semantic palette selectors
+   must never recolor/fill it; otherwise a selected outline can cover labels. */
+.ssvg-item[data-projection-type="flowchart"][data-type]>.ssvg-selection-outline{
+  fill:none;
+  stroke:#67adff;
+  stroke-width:3;
+  vector-effect:non-scaling-stroke;
+  pointer-events:none;
+}
+
 .ssvg-link-flowchart>.ssvg-link{
   stroke:#78a6d8;
   stroke-width:1.6;
