@@ -14,14 +14,11 @@ for (const projection of [
 
 ProjectionRegistry.registerPlugin(FlowchartPlugin);
 
-ProjectionRegistry.registerAlias('relational_schema', 'schema');
-
 export {
   ProjectionRegistry,
   MindmapProjection,
   MatrixProjection,
   SchemaProjection,
-  SchemaProjection as RelationalSchemaProjection,
   FlowchartProjection,
   TimelineProjection,
 };
