@@ -37,26 +37,24 @@ export const FlowchartProjection = Object.freeze({
     },
   },
   item_types: nodes.item_types,
-  seed(document, projection) {
+  seed(document, projection, options = {}) {
+    const itemType = options.item_type ?? 'start';
+    const definition = nodes.item_types[itemType];
+    if (!definition) throw new Error(`Flowchart seed type is not defined: ${itemType}`);
+    const defaults = structuredClone(definition.defaults ?? {});
     return SsvgModel.addItem(document, {
+      ...defaults,
       projection_ref: projection.id,
       parent_ref: projection.group_ref,
-      item_type: 'start',
-      label: 'Start',
+      item_type: itemType,
+      label: defaults.label ?? itemType,
+      anchors: definition.anchors,
       output_anchor: 'center',
       x: projection.origin[0],
       y: projection.origin[1],
-      w: 140,
-      h: 46,
-      data: {
-        behavior: 'start',
-        flow: {
-          min_inputs: 0,
-          max_inputs: 0,
-          min_outputs: 1,
-          max_outputs: 1,
-        },
-      },
+      w: Number(defaults.w ?? 140),
+      h: Number(defaults.h ?? 46),
+      data: structuredClone(defaults.data ?? { behavior: definition.behavior ?? 'general' }),
     }).id;
   },
 });

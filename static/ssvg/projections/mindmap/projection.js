@@ -7,6 +7,10 @@ const nodes = NodeGroups.compose(GraphNodeGroup);
 export const MindmapProjection = Object.freeze({
   id: 'mindmap',
   label: 'Mindmap',
+  authoring: {
+    add_menu: false,
+    legacy: true,
+  },
   layout_class: 'float',
   auto_align: { default: true },
   node_groups: nodes.groups,

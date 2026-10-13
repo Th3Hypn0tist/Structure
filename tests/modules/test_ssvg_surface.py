@@ -432,6 +432,19 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("from './mindmap/index.js'", registry)
         self.assertIn("from './mindmap/index.js'", compatibility)
 
+    def test_empty_canvas_uses_the_same_cascading_add_menu(self):
+        add_menu = source("ssvg/editor/add_menu.js")
+        interaction = source("ssvg/editor/interaction.js")
+        editor = source("ssvg/editor.js")
+        flowchart = source("ssvg/projections/flowchart/projection.js")
+        mindmap = source("ssvg/projections/mindmap/projection.js")
+        self.assertIn("'Add new'", add_menu)
+        self.assertIn("rootEntries()", add_menu)
+        self.assertIn("editor.addMenu.openCanvas", interaction)
+        self.assertIn("{ seedType = null }", editor)
+        self.assertIn("options.item_type ?? 'start'", flowchart)
+        self.assertIn("add_menu: false", mindmap)
+
     def test_anchor_drag_uses_the_same_cascading_add_menu(self):
         editor = source("ssvg/editor.js")
         add_menu = source("ssvg/editor/add_menu.js")

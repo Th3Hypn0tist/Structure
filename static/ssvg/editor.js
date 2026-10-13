@@ -298,7 +298,7 @@ export class SsvgEditor {
     return this.forms.choices(clientX, clientY, title, choices, choose);
   }
 
-  addProjection(type, origin) {
+  addProjection(type, origin, { seedType = null } = {}) {
     if (this.activeViewRef !== 'all') {
       this.setStatus('Parents can be created only in All');
       return null;
@@ -331,13 +331,17 @@ export class SsvgEditor {
       y: projection.origin[1],
       scale: 1,
     });
-    const rootRef = descriptor.seed(this.document, projection);
+    const rootRef = descriptor.seed(
+      this.document,
+      projection,
+      seedType ? { item_type: seedType } : {},
+    );
     projection.root_ref = rootRef ?? null;
     this.selection.replaceRecords(rootRef ? [rootRef] : []);
     this.hoverAnchorId = null;
     this.render();
     this.renderViewTabs();
-    this.setStatus(`added ${descriptor.label}`);
+    this.setStatus(`added ${seedType ?? descriptor.label}`);
     return projection;
   }
 

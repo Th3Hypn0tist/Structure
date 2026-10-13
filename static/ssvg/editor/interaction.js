@@ -6,7 +6,6 @@
 
 import { DragGesture } from '../core/drag.js';
 import { SsvgModel } from '../core/model.js';
-import { ProjectionRegistry } from '../projections/index.js';
 
 export class EditorInteraction {
   constructor(editor) {
@@ -29,16 +28,7 @@ export class EditorInteraction {
         return;
       }
       const origin = editor.clientToWorld(event.clientX, event.clientY);
-      editor.showPalette(
-        event.clientX,
-        event.clientY,
-        'New Parent',
-        ProjectionRegistry.list().map(projection => ({
-          id: projection.id,
-          label: projection.label,
-        })),
-        choice => editor.addProjection(choice.id, origin),
-      );
+      editor.addMenu.openCanvas(event.clientX, event.clientY, origin);
     });
 
     canvas.addEventListener('wheel', event => {
