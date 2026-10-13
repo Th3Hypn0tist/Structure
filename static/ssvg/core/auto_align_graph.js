@@ -15,7 +15,10 @@ const GROUP_LAYOUT_MODES = Object.freeze([
 const CONNECTOR_TYPES = Object.freeze(['curved', 'angular']);
 
 function normalizeOutputAnchor(value) {
-  return SIDES.includes(value) ? value : 'right';
+  if (!SIDES.includes(value)) {
+    throw new Error(`invalid output_anchor: ${String(value)}`);
+  }
+  return value;
 }
 
 function projectionItems(document, projection) {
