@@ -39,6 +39,14 @@ function sideOffset(record, side) {
   return [0, vertical];
 }
 
+function oppositeAnchorSide(side) {
+  const resolved = AutoAlignGraph.normalizeOutputAnchor(side);
+  if (resolved === 'left') return 'right';
+  if (resolved === 'right') return 'left';
+  if (resolved === 'top') return 'bottom';
+  return 'top';
+}
+
 export class SsvgEditor {
   constructor(root, { persistedState = null, onPersist = null, diagnostics = true } = {}) {
     this.root = root;
@@ -639,32 +647,44 @@ export class SsvgEditor {
   }
 
   syncFloatingGraphAnchors() {
-    // FloatType visual attachment is geometry-adaptive. The canonical Link does
-    // not change; only projection attachment state follows the current positions.
+    // Child grouping owns topology attachment side through the child's explicit
+    // output_anchor. Geometry never chooses or repairs FloatingGraph anchor state.
     for (const projection of this.document.projections) {
       const grammar = ProjectionRegistry.get(projection.type);
       if (!grammar?.graph) continue;
+
+      const items = AutoAlignGraph.projectionItems(this.document, projection);
+      const parentByChild = AutoAlignGraph.parentMap(
+        this.document,
+        projection,
+        grammar,
+        items,
+      );
+
       for (const link of AutoAlignGraph.topologyLinks(
         this.document,
         projection,
         grammar,
       )) {
-        const source = this.index().get(link.source_ref)?.record ?? null;
-        const target = this.index().get(link.target_ref)?.record ?? null;
-        if (!source || !target) continue;
-        const pair = SsvgAnchors.closestAnchorPair(this.visualRecord(source), this.visualRecord(target));
-        if (link.source_anchor === pair.sourceSide && link.target_anchor === pair.targetSide) continue;
+        // Only the visual spanning-tree parent relation owns a ChildGroup.
+        // Secondary graph Links keep their explicitly authored projection
+        // attachment; they are never geometry-derived here.
+        if (parentByChild.get(link.target_ref) !== link.source_ref) continue;
 
-        if (link.canonical_owner_ref && link.canonical_property_ref) {
-          CanonicalLinkAdapter.updateProjectionState(this.document, link.id, {
-            source_anchor: pair.sourceSide,
-            target_anchor: pair.targetSide,
-          });
-        } else {
-          // Legacy package compatibility: projection-only state until adopted.
-          link.source_anchor = pair.sourceSide;
-          link.target_anchor = pair.targetSide;
+        const target = this.index().get(link.target_ref)?.record ?? null;
+        if (!target) throw new Error(`FloatingGraph target does not resolve: ${link.target_ref}`);
+        const sourceSide = AutoAlignGraph.normalizeOutputAnchor(target.output_anchor);
+        const targetSide = oppositeAnchorSide(sourceSide);
+
+        if (!link.canonical_owner_ref || !link.canonical_property_ref) {
+          throw new Error(`FloatingGraph topology Link lacks canonical projection authority: ${link.id}`);
         }
+        if (link.source_anchor === sourceSide && link.target_anchor === targetSide) continue;
+
+        CanonicalLinkAdapter.updateProjectionState(this.document, link.id, {
+          source_anchor: sourceSide,
+          target_anchor: targetSide,
+        });
       }
     }
   }
@@ -1551,7 +1571,7 @@ export class SsvgEditor {
         : {
             target_ref: drag.target.record_ref,
             target_anchor: drag.target.side,
-            output_anchor: link.source_anchor ?? 'right',
+            output_anchor: AutoAlignGraph.normalizeOutputAnchor(link.source_anchor),
           };
 
       try {
@@ -2264,10 +2284,11 @@ export class SsvgEditor {
 
     // Connector geometry is shared FloatType projection state. Both Mindmap and
     // Flowchart default to curved; a child group may explicitly opt into angular.
-    const groupSide = AutoAlignGraph.normalizeOutputAnchor(
-      target.output_anchor ?? link.source_anchor ?? pair.sourceSide ?? 'right'
-    );
-    const connectorType = !crossProjection && sourceProjection
+    const graphContext = this.graphLinkGrammar(link);
+    const groupSide = graphContext
+      ? AutoAlignGraph.normalizeOutputAnchor(target.output_anchor)
+      : null;
+    const connectorType = !crossProjection && sourceProjection && groupSide
       ? AutoAlignGraph.childGroupSettings(sourceProjection, source.id, groupSide).connector_type
       : 'curved';
     const angularConnector = connectorType === 'angular';
