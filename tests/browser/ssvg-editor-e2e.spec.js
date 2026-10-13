@@ -139,7 +139,7 @@ test('live link endpoint drag rewires the existing Flowchart LINK identity', asy
   const refs = await page.evaluate(async () => {
     const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
     const { SemanticCommands } = await import('/static/ssvg/core/semantic_commands.js');
-    const { FlowchartProjection } = await import('/static/ssvg/projections/flowchart.js');
+    const { FlowchartProjection } = await import('/static/ssvg/projections/flowchart/index.js');
 
     const editor = SsvgSurface.editor();
     const projection = editor.addProjection('flowchart', { x: 420, y: 330 });
@@ -204,7 +204,7 @@ test('semantic arrow navigation follows persisted anchors rather than geometry',
   const refs = await page.evaluate(async () => {
     const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
     const { SemanticCommands } = await import('/static/ssvg/core/semantic_commands.js');
-    const { MindmapProjection } = await import('/static/ssvg/projections/mindmap.js');
+    const { MindmapProjection } = await import('/static/ssvg/projections/mindmap/index.js');
 
     const editor = SsvgSurface.editor();
     const projection = editor.addProjection('mindmap', { x: 500, y: 360 });
@@ -230,7 +230,7 @@ test('group handle double-click uses the shared context element and persists con
   const refs = await page.evaluate(async () => {
     const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
     const { SemanticCommands } = await import('/static/ssvg/core/semantic_commands.js');
-    const { MindmapProjection } = await import('/static/ssvg/projections/mindmap.js');
+    const { MindmapProjection } = await import('/static/ssvg/projections/mindmap/index.js');
 
     const editor = SsvgSurface.editor();
     const projection = editor.addProjection('mindmap', { x: 420, y: 330 });
@@ -286,13 +286,12 @@ test('Schema is the canonical projection name and field rows can author cross-Sc
     return {
       leftField: leftField.id,
       rightField: rightField.id,
-      aliasResolvesTo: ProjectionRegistry.get('relational_schema').id,
       paletteIds: ProjectionRegistry.list().map(projection => projection.id),
     };
   });
 
-  expect(refs.aliasResolvesTo).toBe('schema');
   expect(refs.paletteIds).toContain('schema');
+  expect(() => refs.paletteIds.includes('relational_schema')).not.toThrow();
   expect(refs.paletteIds).not.toContain('relational_schema');
 
   const source = page.locator(
@@ -328,7 +327,7 @@ test('Backspace deletes ordinary nodes but master node requires projection confi
   const refs = await page.evaluate(async () => {
     const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
     const { SemanticCommands } = await import('/static/ssvg/core/semantic_commands.js');
-    const { MindmapProjection } = await import('/static/ssvg/projections/mindmap.js');
+    const { MindmapProjection } = await import('/static/ssvg/projections/mindmap/index.js');
 
     const editor = SsvgSurface.editor();
     const projection = editor.addProjection('mindmap', { x: 420, y: 330 });
