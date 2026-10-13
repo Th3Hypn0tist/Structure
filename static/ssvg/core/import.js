@@ -1,10 +1,8 @@
 // SSVG package importer.
-// Current dogfood model:
-// - Parent semantic truth is encoded inside Semantic SVG as CW-shaped Entity/Property/Link metadata.
-// - Frame JSON composes parent instances and cross-parent links.
-// - SVG geometry is never interpreted as semantics.
-//
-// Legacy dual packages remain readable during migration.
+// Parent semantic truth is encoded inside Semantic SVG as CW-shaped Entity/Property/Link metadata.
+// Frame JSON composes parent instances and cross-parent links.
+// SVG geometry is never interpreted as semantics.
+// Unsupported package formats fail explicitly; this importer has no legacy fallback.
 
 import { readZipEntries } from './zip_reader.js';
 import { SsvgModel } from './model.js';
@@ -67,7 +65,7 @@ function semanticRefOwners(parentUnits) {
   return owners;
 }
 
-function collectCanonicalLinks(parentUnits) { // compatibility name: sidecars are derived indexes
+function collectCanonicalLinks(parentUnits) {
   const links = new Map();
   const owners = semanticRefOwners(parentUnits);
 
@@ -201,18 +199,9 @@ function materializeInstances(packageData, instances, visibility = {}) {
       continue;
     }
 
-    // Legacy package fallback: preserve old derived edge until a canonical
-    // mutation lazily adopts it. It is never treated as a second authority.
-    if (!document.links.some(candidate => candidate.id === link.id)) {
-      SsvgModel.addLink(document, {
-        id: link.id,
-        projection_ref: null,
-        source_ref: link.source_ref,
-        target_ref: link.target_ref,
-        link_type: link.link_type_ref,
-        label: link.label ?? '',
-      });
-    }
+    throw new Error(
+      `derived Link index lacks canonical Property authority: ${link.id}`,
+    );
   }
 
   return document;
@@ -308,58 +297,16 @@ async function readParentFramePackage(entries, manifest) {
   return packageData;
 }
 
-// Previous experimental package reader retained until the CW parent/frame format
-// has completed roundtrip dogfooding.
-function validateLegacyManifest(manifest) {
-  if (!Array.isArray(manifest.duals) || manifest.duals.length === 0) throw new Error('SSVG manifest requires parents/frames or legacy duals');
-  const ids = new Set();
-  const paths = new Set(['ssvg.json']);
-  for (const dual of manifest.duals) {
-    if (!dual?.id || ids.has(dual.id)) throw new Error(`invalid or duplicate legacy dual id: ${dual?.id}`);
-    ids.add(dual.id);
-    for (const path of [dual.semantic, dual.svg]) {
-      if (!path || paths.has(path)) throw new Error(`invalid or duplicate legacy dual path: ${path}`);
-      paths.add(path);
-    }
-  }
-  const defaultId = manifest.default_dual_ref ?? manifest.duals[0].id;
-  if (!ids.has(defaultId)) throw new Error(`default_dual_ref does not resolve: ${defaultId}`);
-  return defaultId;
-}
-
-function readLegacyPackage(entries, manifest) {
-  const defaultDualId = validateLegacyManifest(manifest);
-  const units = new Map();
-  for (const dual of manifest.duals) {
-    if (!entries.has(dual.semantic)) throw new Error(`SSVG semantic member missing: ${dual.semantic}`);
-    if (!entries.has(dual.svg)) throw new Error(`SSVG SVG member missing: ${dual.svg}`);
-    units.set(dual.id, {
-      id: dual.id,
-      descriptor: structuredClone(dual),
-      semantic: validateSemantic(parseJson(entries, dual.semantic), dual.id),
-      svg: text(entries, dual.svg),
-    });
-  }
-  return {
-    mode: 'legacy_dual',
-    manifest: structuredClone(manifest),
-    defaultDualId,
-    activeDualId: defaultDualId,
-    units,
-  };
-}
-
 export async function readSsvgPackage(input) {
   const entries = await readZipEntries(input);
   if (!entries.has('ssvg.json')) throw new Error('SSVG package is missing ssvg.json');
 
   const manifest = parseJson(entries, 'ssvg.json');
   if (!manifest || manifest.format !== 'SSVG') throw new Error('ssvg.json is not an SSVG manifest');
-
-  if (Array.isArray(manifest.parents) && Array.isArray(manifest.frames)) {
-    return readParentFramePackage(entries, manifest);
+  if (!Array.isArray(manifest.parents) || !Array.isArray(manifest.frames)) {
+    throw new Error('unsupported SSVG package format: parents and frames are required');
   }
-  return readLegacyPackage(entries, manifest);
+  return readParentFramePackage(entries, manifest);
 }
 
 export const SsvgImport = Object.freeze({
