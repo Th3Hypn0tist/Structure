@@ -103,27 +103,16 @@ export class EditorInteraction {
       editor.updatePassiveAnchorHover(event);
     });
 
-    const end = () => {
-      if (editor.linkEndpointDrag) editor.finishLinkEndpointDrag();
-      if (editor.anchorDrag) editor.finishAnchorDrag();
-      if (editor.drag?.mode === 'projection') editor.persistActiveViewPlacements();
-      editor.drag = null;
-      editor.reorderDrag = null;
-      editor.panDrag = null;
-    };
-    canvas.addEventListener('pointerup', end);
-    canvas.addEventListener('pointercancel', end);
+    const finishPointerGesture = () => this.finishPointerGesture();
+    canvas.addEventListener('pointerup', finishPointerGesture);
+    canvas.addEventListener('pointercancel', finishPointerGesture);
 
     window.addEventListener('pointermove', event => {
       if (editor.childGroupDrag) editor.updateChildGroupDrag(event);
       else if (editor.drag?.mode === 'auto_align_child') editor.updateAutoAlignChildDrag(event);
     });
-    const finishWindowReplaceableDrag = () => {
-      if (editor.childGroupDrag) editor.finishChildGroupDrag();
-      if (editor.drag?.mode === 'auto_align_child') editor.finishAutoAlignChildDrag();
-    };
-    window.addEventListener('pointerup', finishWindowReplaceableDrag);
-    window.addEventListener('pointercancel', finishWindowReplaceableDrag);
+    window.addEventListener('pointerup', finishPointerGesture);
+    window.addEventListener('pointercancel', finishPointerGesture);
 
     canvas.addEventListener('pointerleave', () => {
       if (!editor.anchorDrag && !editor.linkEndpointDrag && !editor.childGroupDrag) {
@@ -138,6 +127,23 @@ export class EditorInteraction {
     window.addEventListener('keyup', event => {
       editor.commands.handleKeyup(event);
     });
+  }
+
+  finishPointerGesture() {
+    const editor = this.editor;
+    if (editor.linkEndpointDrag) editor.finishLinkEndpointDrag();
+    if (editor.anchorDrag) editor.finishAnchorDrag();
+    if (editor.childGroupDrag) editor.finishChildGroupDrag();
+
+    if (editor.drag?.mode === 'auto_align_child') {
+      editor.finishAutoAlignChildDrag();
+    } else {
+      if (editor.drag?.mode === 'projection') editor.persistActiveViewPlacements();
+      editor.drag = null;
+    }
+
+    editor.reorderDrag = null;
+    editor.panDrag = null;
   }
 
   updateRecordOrProjectionDrag(event) {
