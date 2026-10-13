@@ -412,6 +412,19 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_render_orchestration_is_shared_and_atomic(self):
+        editor = source("ssvg/editor.js")
+        renderer = source("ssvg/editor/render.js")
+        self.assertIn("new EditorRenderer(this)", editor)
+        self.assertIn("return this.renderer.render()", editor)
+        self.assertIn("document.createDocumentFragment()", renderer)
+        self.assertIn("editor.world.replaceChildren(fragment)", renderer)
+        self.assertIn("editor.renderBox(box)", renderer)
+        self.assertIn("editor.renderItem(item)", renderer)
+        self.assertIn("editor.renderLink(link, recordMap)", renderer)
+        self.assertIn("editor.renderAnchorPreview(recordMap)", renderer)
+        self.assertNotIn("this.world.replaceChildren()", editor)
+
     def test_canvas_and_window_interaction_lifecycle_is_shared(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")

@@ -28,6 +28,7 @@ import { EditorCommands } from './editor/commands.js';
 import { EditorControls } from './editor/controls.js';
 import { svg } from './editor/svg.js';
 import { EditorInteraction } from './editor/interaction.js';
+import { EditorRenderer } from './editor/render.js';
 import '../structure_brand.js';
 
 function sideOffset(record, side) {
@@ -85,6 +86,7 @@ export class SsvgEditor {
     this.commands = new EditorCommands(this);
     this.controls = new EditorControls(this);
     this.interaction = new EditorInteraction(this);
+    this.renderer = new EditorRenderer(this);
 
     if (persistedState) this.restorePersistedState(persistedState);
     this.buildUi();
@@ -3068,55 +3070,7 @@ export class SsvgEditor {
   }
 
   render() {
-    this.computeGeometry();
-    this.world.setAttribute('transform', `translate(${this.view.x} ${this.view.y}) scale(${this.view.zoom})`);
-    this.world.replaceChildren();
-
-    const visibleProjectionRefs = this.visibleProjectionRefs();
-
-    const recordMap = new Map([
-      ...this.document.items.filter(record => visibleProjectionRefs.has(record.projection_ref)).map(record => [record.id, record]),
-      ...this.document.boxes.filter(record => visibleProjectionRefs.has(record.projection_ref)).map(record => [record.id, record]),
-    ]);
-
-    for (const box of this.document.boxes.filter(record => visibleProjectionRefs.has(record.projection_ref) && record.layout?.reference !== true)) {
-      const rendered = this.renderBox(box);
-      if (rendered) this.world.append(rendered);
-    }
-    for (const item of this.document.items.filter(record => visibleProjectionRefs.has(record.projection_ref))) {
-      const rendered = this.renderItem(item);
-      if (rendered) this.world.append(rendered);
-    }
-
-    // Reference BOXes (for example MATRIX:c1) render after contents so an enabled
-    // per-side stroke can deliberately highlight a whole semantic row/column.
-    for (const box of this.document.boxes.filter(record => visibleProjectionRefs.has(record.projection_ref) && record.layout?.reference === true)) {
-      const rendered = this.renderBox(box);
-      if (rendered) this.world.append(rendered);
-    }
-
-    // Explicit semantic LINKs render above semantic elements. At Entity semantic
-    // zoom, exact Property Links collapse to one existence edge per directed
-    // Entity pair + link_type_ref; the canonical Links themselves stay unchanged.
-    for (const link of this.semanticZoomLinks(recordMap)) {
-      const rendered = this.renderLink(link, recordMap);
-      if (rendered) this.world.append(rendered);
-    }
-
-    // Interaction handles must stay above the wide transparent Link hit paths.
-    // Otherwise the Link hit target steals pointerdown from the group handle.
-    for (const projection of this.document.projections) {
-      if (!visibleProjectionRefs.has(projection.id)) continue;
-      const grammar = ProjectionRegistry.get(projection.type);
-      const handles = this.renderChildGroupHandles(projection, grammar);
-      if (handles) this.world.append(handles);
-    }
-
-    const preview = this.renderAnchorPreview(recordMap);
-    if (preview) this.world.append(preview);
-    const endpointPreview = this.renderLinkEndpointPreview(recordMap);
-    if (endpointPreview) this.world.append(endpointPreview);
-    this.schedulePersist();
+    return this.renderer.render();
   }
 
   snapshot() {
