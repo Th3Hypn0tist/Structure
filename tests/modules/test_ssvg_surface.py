@@ -645,6 +645,16 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("editor.renderAnchorPreview(recordMap)", renderer)
         self.assertNotIn("this.world.replaceChildren()", editor)
 
+    def test_child_group_drag_stays_visible_with_auto_align_off(self):
+        editor = source("ssvg/editor.js")
+        position = source("ssvg/editor/position.js")
+        self.assertIn("this.position.beginChildGroupDrag(projection, groupState)", editor)
+        self.assertIn("this.position.updateChildGroupDrag(drag, move)", editor)
+        self.assertIn("if (this.editor.projectionAutoAlignEnabled(projection))", position)
+        self.assertIn("groupState.subtree_refs", position)
+        self.assertIn("record.x = start.x + move.delta.x", position)
+        self.assertIn("record.y = start.y + move.delta.y", position)
+
     def test_shared_auto_align_uses_declared_topology_link_types(self):
         graph = source("ssvg/core/auto_align_graph.js")
         editor = source("ssvg/editor.js")

@@ -121,6 +121,35 @@ export class EditorPosition {
     return true;
   }
 
+  beginChildGroupDrag(projection, groupState) {
+    if (this.editor.projectionAutoAlignEnabled(projection)) {
+      return { manual_items: null };
+    }
+
+    const map = this.editor.index();
+    return {
+      manual_items: (groupState.subtree_refs ?? [])
+        .map(ref => map.get(ref)?.record)
+        .filter(record => record?.kind === 'item')
+        .map(record => ({
+          ref: record.id,
+          x: Number(record.x ?? 0),
+          y: Number(record.y ?? 0),
+        })),
+    };
+  }
+
+  updateChildGroupDrag(drag, move) {
+    if (!Array.isArray(drag?.manual_items)) return;
+    const map = this.editor.index();
+    for (const start of drag.manual_items) {
+      const record = map.get(start.ref)?.record;
+      if (record?.kind !== 'item') continue;
+      record.x = start.x + move.delta.x;
+      record.y = start.y + move.delta.y;
+    }
+  }
+
   updateItemDrag(drag, move) {
     const target = move
       ? {

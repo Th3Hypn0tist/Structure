@@ -2094,6 +2094,7 @@ export class SsvgEditor {
       parent_ref: groupState.parent_ref,
       side: groupState.side,
       context,
+      ...this.position.beginChildGroupDrag(projection, groupState),
       gesture: DragGesture.beginPointer({
         ref: groupState.parent_ref,
         kind: 'child_group',
@@ -2124,6 +2125,7 @@ export class SsvgEditor {
       drag.context,
       move.delta,
     );
+    this.position.updateChildGroupDrag(drag, move);
     this.render();
   }
 
