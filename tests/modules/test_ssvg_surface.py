@@ -645,6 +645,17 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("editor.renderAnchorPreview(recordMap)", renderer)
         self.assertNotIn("this.world.replaceChildren()", editor)
 
+    def test_disconnected_roots_keep_authored_positions_and_group_handles_ignore_auto_align_toggle(self):
+        layout = source("ssvg/core/auto_align_layout.js")
+        editor = source("ssvg/editor.js")
+        self.assertIn("item.id === projection?.root_ref", layout)
+        self.assertIn("Number(item.x ?? 0)", layout)
+        self.assertIn("Number(item.y ?? 0)", layout)
+        self.assertNotIn("previousRight + rootGap", layout)
+        child_group_block = editor.split("childGroupsForProjection(projection, grammar)", 1)[1].split("openChildGroupSettings", 1)[0]
+        self.assertIn("if (!grammar?.graph) return []", child_group_block)
+        self.assertNotIn("projectionAutoAlignEnabled", child_group_block)
+
     def test_position_policy_owns_drag_and_auto_align_state_transitions(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")

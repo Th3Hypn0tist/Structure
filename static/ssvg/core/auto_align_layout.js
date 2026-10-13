@@ -248,26 +248,22 @@ function measureTree(item, childrenByParent, projection, options, stack = new Se
   return { positions, bounds: normalizedBounds(bounds) };
 }
 
-function placeRootTrees(rootTrees, origin, options = {}) {
+function placeRootTrees(rootTrees, projection) {
   const geometry = new Map();
   if (!rootTrees.length) return geometry;
 
-  const rootGap = Number(options.rootGap ?? 90);
-  let previousRight = null;
+  const origin = Array.isArray(projection?.origin) ? projection.origin : [0, 0];
 
-  rootTrees.forEach(({ item, tree }, index) => {
-    let rootX = Number(origin[0] ?? 0);
-    const rootY = Number(origin[1] ?? 0);
-
-    if (index > 0) {
-      // Keep each root's own center stable while spacing complete subtree bounds,
-      // not just root node rectangles.
-      rootX = previousRight + rootGap - tree.bounds.left;
-    }
-
+  for (const { item, tree } of rootTrees) {
+    // Auto-align may arrange descendants of a root, but it must not invent a
+    // relationship between disconnected roots. The projection master follows
+    // projection.origin; every other disconnected root keeps its authored
+    // projection position.
+    const isMaster = item.id === projection?.root_ref;
+    const rootX = isMaster ? Number(origin[0] ?? 0) : Number(item.x ?? 0);
+    const rootY = isMaster ? Number(origin[1] ?? 0) : Number(item.y ?? 0);
     shiftTreeInto(geometry, tree, rootX, rootY);
-    previousRight = tree.bounds.right + rootX;
-  });
+  }
 
   return geometry;
 }
@@ -284,8 +280,7 @@ function layoutProjection(document, projection, grammar, options = {}) {
     item,
     tree: measureTree(item, childrenByParent, projection, options),
   }));
-  const origin = Array.isArray(projection.origin) ? projection.origin : [0, 0];
-  const geometry = placeRootTrees(rootTrees, origin, options);
+  const geometry = placeRootTrees(rootTrees, projection);
 
   // Defensive fallback only. A proper spanning forest should cover every item.
   for (const item of items) {

@@ -1931,7 +1931,7 @@ export class SsvgEditor {
   }
 
   childGroupsForProjection(projection, grammar) {
-    if (!grammar?.graph || !this.projectionAutoAlignEnabled(projection)) return [];
+    if (!grammar?.graph) return [];
 
     const items = AutoAlignGraph.projectionItems(this.document, projection);
     const byId = new Map(items.map(item => [item.id, item]));
