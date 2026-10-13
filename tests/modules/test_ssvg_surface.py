@@ -412,6 +412,18 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_editor_geometry_and_link_paths_are_extracted(self):
+        editor = source("ssvg/editor.js")
+        geometry = source("ssvg/editor/geometry.js")
+        self.assertIn("EditorGeometry.visualRecord", editor)
+        self.assertIn("EditorGeometry.projectionBounds", editor)
+        self.assertIn("EditorGeometry.clientToWorld", editor)
+        self.assertIn("EditorGeometry.worldToClient", editor)
+        self.assertIn("EditorGeometry.linkPath", editor)
+        self.assertIn("EditorGeometry.orthogonalLinkPath", editor)
+        self.assertIn("export function orthogonalLinkPath", geometry)
+        self.assertNotIn("const bend = Math.max(40", editor)
+
     def test_workspace_view_and_persistence_logic_is_extracted_from_editor(self):
         editor = source("ssvg/editor.js")
         workspace = source("ssvg/editor/workspace.js")

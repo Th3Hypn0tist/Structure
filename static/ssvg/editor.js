@@ -17,6 +17,7 @@ import { downloadCurrentWorkspacePackage } from './core/export.js';
 import { SsvgPackageModel } from './core/package_model.js';
 import { EditorDiagnostics } from './editor/diagnostics.js';
 import { EditorWorkspace } from './editor/workspace.js';
+import * as EditorGeometry from './editor/geometry.js';
 import '../structure_brand.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -648,9 +649,7 @@ export class SsvgEditor {
   }
 
   visualRecord(record) {
-    const rect = this.geometry.get(record.id);
-    if (!rect) return record;
-    return { ...record, ...rect };
+    return EditorGeometry.visualRecord(this.geometry, record);
   }
 
   computeGeometry() {
@@ -710,17 +709,7 @@ export class SsvgEditor {
   }
 
   projectionBounds(projectionId) {
-    const records = [
-      ...this.document.boxes.filter(record => record.projection_ref === projectionId),
-      ...this.document.items.filter(record => record.projection_ref === projectionId),
-    ];
-    const rects = records.map(record => this.geometry.get(record.id)).filter(Boolean);
-    if (!rects.length) return { x: 0, y: 0, w: 0, h: 0 };
-    const left = Math.min(...rects.map(rect => rect.x - rect.w / 2)) - 36;
-    const right = Math.max(...rects.map(rect => rect.x + rect.w / 2)) + 36;
-    const top = Math.min(...rects.map(rect => rect.y - rect.h / 2)) - 36;
-    const bottom = Math.max(...rects.map(rect => rect.y + rect.h / 2)) + 36;
-    return { x: left, y: top, w: right - left, h: bottom - top };
+    return EditorGeometry.projectionBounds(this.document, this.geometry, projectionId);
   }
 
   reorderOnlyParent(record) {
@@ -2598,108 +2587,19 @@ export class SsvgEditor {
   }
 
   clientToWorld(clientX, clientY) {
-    const rect = this.canvas.getBoundingClientRect();
-    return {
-      x: (clientX - rect.left - this.view.x) / this.view.zoom,
-      y: (clientY - rect.top - this.view.y) / this.view.zoom,
-    };
+    return EditorGeometry.clientToWorld(this.canvas, this.view, clientX, clientY);
   }
 
   worldToClient(x, y) {
-    const rect = this.canvas.getBoundingClientRect();
-    return {
-      x: rect.left + this.view.x + x * this.view.zoom,
-      y: rect.top + this.view.y + y * this.view.zoom,
-    };
+    return EditorGeometry.worldToClient(this.canvas, this.view, x, y);
   }
 
   linkPath(source, target, sourceSide = null, targetSide = null) {
-    const [sx, sy] = source;
-    const [tx, ty] = target;
-    const distance = Math.max(40, Math.hypot(tx - sx, ty - sy) * 0.35);
-    const direction = side => {
-      if (side === 'left') return [-1, 0];
-      if (side === 'right') return [1, 0];
-      if (side === 'top') return [0, -1];
-      if (side === 'bottom') return [0, 1];
-      return null;
-    };
-    const sourceDirection = direction(sourceSide);
-    const targetDirection = direction(targetSide);
-
-    if (sourceDirection && targetDirection) {
-      const c1x = sx + sourceDirection[0] * distance;
-      const c1y = sy + sourceDirection[1] * distance;
-      const c2x = tx + targetDirection[0] * distance;
-      const c2y = ty + targetDirection[1] * distance;
-      return `M ${sx} ${sy} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${tx} ${ty}`;
-    }
-
-    const bend = Math.max(40, Math.abs(tx - sx) * 0.45);
-    const sign = Math.sign(tx - sx || 1);
-    return `M ${sx} ${sy} C ${sx + sign * bend} ${sy}, ${tx - sign * bend} ${ty}, ${tx} ${ty}`;
+    return EditorGeometry.linkPath(source, target, sourceSide, targetSide);
   }
 
   orthogonalLinkPath(source, target, sourceSide = null, targetSide = null) {
-    const [sx, sy] = source;
-    const [tx, ty] = target;
-    const vector = side => {
-      if (side === 'left') return [-1, 0];
-      if (side === 'right') return [1, 0];
-      if (side === 'top') return [0, -1];
-      if (side === 'bottom') return [0, 1];
-      return [0, 0];
-    };
-    const [sdx, sdy] = vector(sourceSide);
-    const [tdx, tdy] = vector(targetSide);
-    const sourceHorizontal = Math.abs(sdx) === 1;
-    const targetHorizontal = Math.abs(tdx) === 1;
-
-    // Facing stubs must fit inside the available gap. Fixed 26px stubs crossed
-    // each other on short links and produced visible backtracking.
-    let sourceStub = 26;
-    let targetStub = 26;
-    if (sourceHorizontal && targetHorizontal && sdx === -tdx && sdx !== 0) {
-      const towardTarget = Math.sign(tx - sx || sdx) === sdx;
-      if (towardTarget) {
-        const fitted = Math.max(0, Math.abs(tx - sx) / 2 - 1);
-        sourceStub = Math.min(sourceStub, fitted);
-        targetStub = Math.min(targetStub, fitted);
-      }
-    } else if (!sourceHorizontal && !targetHorizontal && sdy === -tdy && sdy !== 0) {
-      const towardTarget = Math.sign(ty - sy || sdy) === sdy;
-      if (towardTarget) {
-        const fitted = Math.max(0, Math.abs(ty - sy) / 2 - 1);
-        sourceStub = Math.min(sourceStub, fitted);
-        targetStub = Math.min(targetStub, fitted);
-      }
-    }
-
-    const s1 = [sx + sdx * sourceStub, sy + sdy * sourceStub];
-    const t1 = [tx + tdx * targetStub, ty + tdy * targetStub];
-
-    const points = [[sx, sy], s1];
-
-    if (sourceHorizontal && targetHorizontal) {
-      const midX = (s1[0] + t1[0]) / 2;
-      points.push([midX, s1[1]], [midX, t1[1]]);
-    } else if (!sourceHorizontal && !targetHorizontal) {
-      const midY = (s1[1] + t1[1]) / 2;
-      points.push([s1[0], midY], [t1[0], midY]);
-    } else if (sourceHorizontal) {
-      points.push([t1[0], s1[1]]);
-    } else {
-      points.push([s1[0], t1[1]]);
-    }
-
-    points.push(t1, [tx, ty]);
-
-    const deduped = points.filter((point, index, list) =>
-      index === 0 || point[0] !== list[index - 1][0] || point[1] !== list[index - 1][1]
-    );
-    return deduped.map((point, index) =>
-      `${index === 0 ? 'M' : 'L'} ${point[0]} ${point[1]}`
-    ).join(' ');
+    return EditorGeometry.orthogonalLinkPath(source, target, sourceSide, targetSide);
   }
 
   openFlowLinkEditor(link, recordMap) {
