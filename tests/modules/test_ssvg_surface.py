@@ -694,6 +694,16 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("manual graph mode", position)
         self.assertNotIn("SsvgModel.moveItem", interaction)
 
+    def test_all_pointer_gestures_share_one_finish_path(self):
+        interaction = source("ssvg/editor/interaction.js")
+        self.assertIn("finishPointerGesture()", interaction)
+        self.assertIn("if (editor.linkEndpointDrag) editor.finishLinkEndpointDrag()", interaction)
+        self.assertIn("if (editor.anchorDrag) editor.finishAnchorDrag()", interaction)
+        self.assertIn("if (editor.childGroupDrag) editor.finishChildGroupDrag()", interaction)
+        self.assertIn("editor.finishAutoAlignChildDrag()", interaction)
+        self.assertGreaterEqual(interaction.count("addEventListener('pointerup', finishPointerGesture)"), 2)
+        self.assertGreaterEqual(interaction.count("addEventListener('pointercancel', finishPointerGesture)"), 2)
+
     def test_canvas_and_window_interaction_lifecycle_is_shared(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")
