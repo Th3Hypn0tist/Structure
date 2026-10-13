@@ -412,6 +412,22 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("bottom:12px", css)
         self.assertIn("flex-direction:column", css)
 
+    def test_render_controls_and_svg_factory_are_shared(self):
+        editor = source("ssvg/editor.js")
+        controls = source("ssvg/editor/controls.js")
+        svg_primitive = source("ssvg/editor/svg.js")
+        self.assertIn("new EditorControls(this)", editor)
+        self.assertIn("return this.controls.renderOperationControls", editor)
+        self.assertIn("return this.controls.renderAddControl", editor)
+        self.assertIn("return this.controls.renderReorderHandle", editor)
+        self.assertIn("from './editor/svg.js'", editor)
+        self.assertIn("from './svg.js'", controls)
+        self.assertIn("document.createElementNS", svg_primitive)
+        self.assertNotIn("document.createElementNS", editor)
+        self.assertIn("ssvg-operation-control", controls)
+        self.assertIn("ssvg-add-control", controls)
+        self.assertIn("ssvg-reorder-handle", controls)
+
     def test_keyboard_commands_are_owned_by_one_dispatcher(self):
         editor = source("ssvg/editor.js")
         commands = source("ssvg/editor/commands.js")
