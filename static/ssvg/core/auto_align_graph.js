@@ -99,13 +99,18 @@ function setChildGroupSettings(projection, parentRef, side, values = {}) {
   return projection.child_group_settings[parentRef][side];
 }
 
-function topologyLinkType(grammar) {
+function topologyLinkType(grammar, projection = null) {
+  const explicit = projection?.primary_link_type_ref;
+  if (typeof explicit === 'string' && explicit) return explicit;
   return grammar?.graph?.topology_link_type ?? grammar?.graph?.link_type ?? null;
 }
 
-function topologyLinkTypes(grammar) {
+function topologyLinkTypes(grammar, projection = null) {
+  const explicit = projection?.primary_link_type_ref;
+  if (typeof explicit === 'string' && explicit) return [explicit];
+
   const types = new Set();
-  const primary = topologyLinkType(grammar);
+  const primary = topologyLinkType(grammar, projection);
   if (primary) types.add(primary);
 
   for (const group of grammar?.node_groups ?? []) {
@@ -119,7 +124,7 @@ function topologyLinkTypes(grammar) {
 }
 
 function topologyLinks(document, projection, grammar) {
-  const linkTypes = new Set(topologyLinkTypes(grammar));
+  const linkTypes = new Set(topologyLinkTypes(grammar, projection));
   if (!linkTypes.size) return [];
   return document.links
     .filter(link => projection.id === link.projection_ref && linkTypes.has(link.link_type))
