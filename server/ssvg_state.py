@@ -6,7 +6,7 @@ import threading
 from typing import Any
 
 
-SSVG_STATE_VERSION = "1.1.0"
+SSVG_STATE_VERSION = "1.2.0"
 
 
 class SsvgStateStore:
@@ -72,6 +72,7 @@ class SsvgStateStore:
             "active_view_ref",
             "view",
             "projection_sequence",
+            "cw_source",
         }
         extra = set(state) - allowed
         if extra:
@@ -81,6 +82,17 @@ class SsvgStateStore:
             raise ValueError(f"SSVG state missing required fields: {sorted(missing)}")
         if state.get("version") != SSVG_STATE_VERSION:
             raise ValueError(f"SSVG state version must be exactly {SSVG_STATE_VERSION}")
+
+        cw_source = state["cw_source"]
+        if cw_source is not None:
+            if not isinstance(cw_source, dict):
+                raise ValueError("SSVG state cw_source must be null or an object")
+            if set(cw_source) != {"source_id", "name"}:
+                raise ValueError("SSVG state cw_source requires exactly source_id and name")
+            if not isinstance(cw_source["source_id"], str) or not cw_source["source_id"]:
+                raise ValueError("SSVG state cw_source.source_id must be a non-empty string")
+            if not isinstance(cw_source["name"], str):
+                raise ValueError("SSVG state cw_source.name must be a string")
 
         if not isinstance(state["document"], dict):
             raise ValueError("SSVG state document must be an object")
