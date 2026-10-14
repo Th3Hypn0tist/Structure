@@ -146,11 +146,12 @@
                 },
                 "off_node": "fixed authored anchor on solver axis; remains in the same ordered sibling sequence",
                 "on_node": "solver-controlled only on solver axis",
-                "between_fixed_anchors": "equal-interval interpolation in sibling order",
+                "between_fixed_anchors": "Piecewise equal-interval interpolation between every adjacent OFF-anchor pair in sibling order; all OFF anchors participate.",
                 "all_on": "one evenly spaced row or column for the whole sibling sequence",
                 "subgroup_creation_from_auto_align": false,
                 "layout_handle": "translate one complete parent_ref + side child group through child_group_position",
-                "geometry_changes_canonical_semantics": false
+                "geometry_changes_canonical_semantics": false,
+                "outer_runs": "Leading/trailing ON runs continue the spacing of the nearest OFF-to-OFF interval outward when two or more OFF anchors exist; with one OFF anchor use normal sibling spacing from that anchor; with zero OFF anchors use the all-ON rule."
               }
             },
             "properties": {}
@@ -741,7 +742,7 @@
       },
       {
         "id": "PROJ_AUTO_ALIGN_EQUAL_INTERVALS",
-        "rule": "ON siblings bounded by OFF siblings MUST be interpolated at equal intervals in order. If all siblings are ON, the complete ordered sequence forms one evenly spaced row or column."
+        "rule": "The solver MUST use every OFF sibling as a fixed anchor. For each adjacent OFF-anchor pair, ON siblings between them are interpolated at equal intervals over that exact span. Leading/trailing ON runs extend the nearest fixed-anchor interval spacing outward; one-OFF and zero-OFF cases use deterministic normal/all-ON spacing respectively."
       },
       {
         "id": "PROJ_LAYOUT_HANDLE_TRANSLATES_GROUP",
@@ -753,11 +754,9 @@
     "STRUCTURE_STATE_CONTRACT@1.0.0",
     "STRUCTURE_2D_EDITOR_CONTRACT@1.6.0"
   ],
-  "gaps": [
-    "Deterministic spacing for Auto Align ON runs outside the first/last fixed OFF anchor remains projection-policy-defined; those nodes remain in the same sibling sequence."
-  ],
+  "gaps": [],
   "prose": {
-    "summary": "Projection remains presentation over one CW truth. FloatingGraph Auto Align is node-local and axis-bounded; OFF siblings are fixed anchors inside one ordered sequence, ON siblings interpolate between them, and the layout handle translates the whole parent-side child group.",
+    "summary": "Projection remains presentation over one CW truth. FloatingGraph Auto Align is node-local and axis-bounded; every OFF sibling is a fixed anchor in one ordered sequence, ON siblings are solved piecewise between all adjacent fixed anchors with deterministic outer continuation, and the layout handle translates the whole parent-side child group.",
     "notes": "Successor of v1.12.0. Adds current FloatType layout authority without changing canonical semantics."
   },
   "architecture": {
