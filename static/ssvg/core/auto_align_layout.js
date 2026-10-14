@@ -238,8 +238,34 @@ function measureTree(item, childrenByParent, projection, options, stack = new Se
     const groupY = defaultOffset.y + manualY;
 
     for (const placement of packed.placements) {
-      const dx = groupX + placement.x;
-      const dy = groupY + placement.y;
+      const child = placement.item;
+      const authored = Array.isArray(child.auto_align_position)
+        && child.auto_align_position.length >= 2
+        ? [Number(child.auto_align_position[0]), Number(child.auto_align_position[1])]
+        : null;
+      const hasChildren = (childrenByParent.get(child.id) ?? []).length > 0;
+
+      let dx = groupX + placement.x;
+      let dy = groupY + placement.y;
+
+      if (authored) {
+        if (hasChildren) {
+          // A branch node anchors a whole subtree. Auto Align owns only sibling
+          // order; both positional axes remain authored so branches can be
+          // pulled apart without snapping back together.
+          dx = authored[0] + manualX;
+          dy = authored[1] + manualY;
+        } else if (side === 'left' || side === 'right') {
+          // Leaf nodes stay aligned on the radial X axis while retaining their
+          // authored Y position inside the ordered sibling group.
+          dy = authored[1] + manualY;
+        } else {
+          // Top/bottom groups mirror the policy: radial Y stays aligned and the
+          // authored X position remains free.
+          dx = authored[0] + manualX;
+        }
+      }
+
       shiftTreeInto(positions, placement.tree, dx, dy);
       includeBounds(bounds, placement.tree.bounds, dx, dy);
     }
