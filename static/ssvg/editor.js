@@ -9,6 +9,7 @@ import { FloatingGraph } from './core/floating_graph.js';
 import { SemanticCommands } from './core/semantic_commands.js';
 import { CanonicalLinkAdapter } from './core/canonical_link_adapter.js';
 import { ProjectionRegistry } from './projections/index.js';
+import { FlowchartProjection } from './projections/flowchart/index.js';
 import { SDOM } from '../webgui/sdom.js';
 import '../webgui/context_menu.js';
 import { downloadCurrentWorkspacePackage } from './core/export.js';
