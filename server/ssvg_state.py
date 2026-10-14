@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 import threading
 from typing import Any
 
@@ -31,16 +32,23 @@ class SsvgStateStore:
     def save(self, state: dict[str, Any]) -> dict[str, Any]:
         state = self._validate(state)
         directory = os.path.dirname(self.path) or "."
-        os.makedirs(directory, exist_ok=True)
-        temp_path = f"{self.path}.{os.getpid()}.tmp"
 
-        # ThreadingHTTPServer may receive several persist requests while the UI
-        # is actively rendering. A single store instance therefore owns one
-        # serialized write path. The sibling temp file is deterministic for
-        # this process and replaced atomically into the authoritative state file.
+        # The state path may live on a mounted filesystem (for example /mnt/d).
+        # Never reuse a deterministic PID temp filename: another store/process
+        # writing the same state file could otherwise replace/unlink that temp
+        # between close() and os.replace(). A unique sibling temp file preserves
+        # the same-filesystem atomic replace guarantee without cross-writer
+        # filename collisions.
         with self._lock:
+            os.makedirs(directory, exist_ok=True)
+            fd, temp_path = tempfile.mkstemp(
+                prefix=f".{os.path.basename(self.path)}.",
+                suffix=".tmp",
+                dir=directory,
+                text=True,
+            )
             try:
-                with open(temp_path, "w", encoding="utf-8") as fh:
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
                     json.dump(state, fh, ensure_ascii=False, indent=2, sort_keys=True)
                     fh.write("\n")
                     fh.flush()
