@@ -485,10 +485,11 @@ export class SsvgEditor {
     const chooseOrientation = linkType =>
       this.chooseHierarchyOrientation(root, projection, linkType, x, y);
 
-    // Topology is always an explicit Solve Hierarchy choice, even when only one
-    // Link type currently leaves the selected root. This keeps the command
-    // deterministic and makes the chosen topology visible to the user before
-    // orientation/layout is applied.
+    if (types.length === 1) {
+      chooseOrientation(types[0]);
+      return true;
+    }
+
     this.showPalette(
       x,
       y,
