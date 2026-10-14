@@ -64,7 +64,6 @@ export class SsvgEditor {
     this.projectionSequence = 0;
     this.palette = null;
     this.contextMenu = null;
-    this.autoAlignEnabled = true;
     this.onPersist = typeof onPersist === 'function' ? onPersist : null;
     this.persistTimer = null;
     this.lastPersistedJson = null;
@@ -134,9 +133,7 @@ export class SsvgEditor {
     const spacer = document.createElement('span');
     spacer.className = 'spacer';
     this.toolbar.append(spacer);
-    this.autoAlignButton = SDOM.button('Auto align: ON', { on: { click: () => this.toggleAutoAlign() } });
     this.toolbar.append(
-      this.autoAlignButton,
       SDOM.button('Export', { on: { click: () => this.exportSsvg() } }),
       SDOM.button('Duplicate', { on: { click: () => this.duplicateSelected() } }),
       SDOM.button('Delete', { on: { click: () => this.deleteSelected() } }),
@@ -249,27 +246,6 @@ export class SsvgEditor {
     return this.workspace.finishAllParentSelection();
   }
 
-  projectionAutoAlignEnabled(projection) {
-    const grammar = ProjectionRegistry.get(projection.type);
-    if (!grammar.auto_align) return false;
-    return projection.auto_align_enabled !== false;
-  }
-
-  updateAutoAlignButton() {
-    if (!this.autoAlignButton) return;
-    this.autoAlignButton.textContent = `Auto align: ${this.autoAlignEnabled ? 'ON' : 'OFF'}`;
-    this.autoAlignButton.setAttribute('aria-pressed', String(this.autoAlignEnabled));
-  }
-
-  snapshotAutoAlignedGeometry() {
-    return this.position.snapshotAutoAlignedGeometry();
-  }
-
-  toggleAutoAlign() {
-    return this.position.toggleAutoAlign();
-  }
-
-
   setStatus(text) {
     this.status.textContent = text;
   }
@@ -304,7 +280,6 @@ export class SsvgEditor {
       origin: [origin?.x ?? 0, origin?.y ?? 0],
       child_group_positions: {},
       child_group_settings: {},
-      auto_align_enabled: descriptor.auto_align ? this.autoAlignEnabled : false,
       ...(descriptor.matrix ? {
         matrix_link_type_ref: descriptor.matrix.default_link_type ?? 'relation',
       } : {}),
@@ -424,12 +399,6 @@ export class SsvgEditor {
           type: 'text',
           value: projection.matrix_link_type_ref ?? grammar.matrix.default_link_type ?? 'relation',
         }] : []),
-        ...(grammar.auto_align ? [{
-          id: 'auto_align_enabled',
-          label: 'Auto align',
-          type: 'checkbox',
-          value: projection.auto_align_enabled !== false,
-        }] : []),
       ],
       submitLabel: 'Apply',
       onSubmit: values => {
@@ -449,7 +418,6 @@ export class SsvgEditor {
           if (grammar.matrix) {
             projection.matrix_link_type_ref = SsvgModel.assertLinkType(values.matrix_link_type_ref);
           }
-          if (grammar.auto_align) projection.auto_align_enabled = values.auto_align_enabled === true;
           this.render();
           this.renderViewTabs();
           this.setStatus('projection settings updated');
@@ -632,7 +600,7 @@ export class SsvgEditor {
         for (const [ref, rect] of BoxLayout.layoutProjection(this.document, projection)) geometry.set(ref, rect);
       }
 
-      if (grammar.auto_align && this.projectionAutoAlignEnabled(projection)) {
+      if (grammar.auto_align) {
         for (const [ref, rect] of AutoAlignLayout.layoutProjection(this.document, projection, grammar)) geometry.set(ref, rect);
       }
 
@@ -1997,24 +1965,31 @@ export class SsvgEditor {
         const groupCenterX = (groupBounds.left + groupBounds.right) / 2;
         const groupCenterY = (groupBounds.top + groupBounds.bottom) / 2;
 
+        let junctionX = groupCenterX;
+        let junctionY = groupCenterY;
+        if (side === 'right') junctionX = (parentBounds.right + groupBounds.left) / 2;
+        if (side === 'left') junctionX = (parentBounds.left + groupBounds.right) / 2;
+        if (side === 'bottom') junctionY = (parentBounds.bottom + groupBounds.top) / 2;
+        if (side === 'top') junctionY = (parentBounds.top + groupBounds.bottom) / 2;
+
+        // The routing junction may be a parent/group midpoint. The layout
+        // handle may not: it must be attached to the moving group envelope so
+        // its visible motion is exactly the pointer delta on both axes.
         let handleBaseX = groupCenterX;
         let handleBaseY = groupCenterY;
-        if (side === 'right') handleBaseX = (parentBounds.right + groupBounds.left) / 2;
-        if (side === 'left') handleBaseX = (parentBounds.left + groupBounds.right) / 2;
-        if (side === 'bottom') handleBaseY = (parentBounds.bottom + groupBounds.top) / 2;
-        if (side === 'top') handleBaseY = (parentBounds.top + groupBounds.bottom) / 2;
+        if (side === 'right') handleBaseX = groupBounds.left;
+        if (side === 'left') handleBaseX = groupBounds.right;
+        if (side === 'bottom') handleBaseY = groupBounds.top;
+        if (side === 'top') handleBaseY = groupBounds.bottom;
 
-        // Keep the group handle close to the actual group envelope but not
-        // directly on the Link hit path. The handle represents the complete
-        // child subtree group, not merely the immediate-child centroid.
         const perpendicularOffset = 16;
         groups.push({
           parent_ref: parentRef,
           side,
           child_refs: members.map(child => child.id),
           subtree_refs: [...subtreeRefs],
-          junction_x: handleBaseX,
-          junction_y: handleBaseY,
+          junction_x: junctionX,
+          junction_y: junctionY,
           handle_x: handleBaseX + (side === 'top' || side === 'bottom' ? perpendicularOffset : 0),
           handle_y: handleBaseY + (side === 'left' || side === 'right' ? -perpendicularOffset : 0),
         });
@@ -2496,7 +2471,7 @@ export class SsvgEditor {
     });
 
     group.addEventListener('dblclick', event => {
-      if (event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-add-control') || event.target.closest?.('.ssvg-operation-control')) return;
+      if (event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-add-control') || event.target.closest?.('.ssvg-operation-control') || event.target.closest?.('.ssvg-auto-align-control')) return;
       event.preventDefault();
       event.stopPropagation();
 
@@ -2519,7 +2494,7 @@ export class SsvgEditor {
         event.stopPropagation();
         return;
       }
-      if (event.button !== 0 || event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-reorder-handle') || event.target.closest?.('.ssvg-add-control') || event.target.closest?.('.ssvg-operation-control')) return;
+      if (event.button !== 0 || event.target.closest?.('.ssvg-anchor') || event.target.closest?.('.ssvg-reorder-handle') || event.target.closest?.('.ssvg-add-control') || event.target.closest?.('.ssvg-operation-control') || event.target.closest?.('.ssvg-auto-align-control')) return;
       event.stopPropagation();
 
       if (this.reorderOnlyParent(record)) return;
@@ -2549,7 +2524,7 @@ export class SsvgEditor {
         }
       }
 
-      if (record.kind === 'item' && projection && grammar?.auto_align && this.projectionAutoAlignEnabled(projection)) {
+      if (record.kind === 'item' && projection && grammar?.auto_align) {
         const context = AutoAlignDrag.dragContext(this.document, projection, grammar, record.id);
         if (context) {
           this.drag = {
@@ -2850,6 +2825,7 @@ export class SsvgEditor {
 
     itemPresentation?.decorate?.({ group, label, record, rect });
 
+    if (grammar?.auto_align) this.controls.renderAutoAlignControl(group, record, rect);
     for (const side of this.anchorSides(record)) this.renderAnchor(group, record, side, rect);
     this.renderReorderHandle(group, record, rect);
     this.bindRecordInteraction(group, record, rect);
