@@ -1,6 +1,7 @@
 import { SemanticCommands } from './semantic_commands.js';
 import { CanonicalLinkAdapter } from './canonical_link_adapter.js';
 import { RuntimeState } from './runtime_state.js';
+import { NodeFlowCompatibility } from './node_flow_compatibility.js';
 
 function maxValue(value) {
   if (value == null || value === 'many') return Infinity;
@@ -37,28 +38,21 @@ function collectStateRefs(expression, result = []) {
 
 function nodeFlowTypeDiagnostics(document, grammar, record) {
   const diagnostics = [];
-  const definition = grammar?.item_types?.[record?.item_type] ?? null;
-  const contract = definition?.node_flow_type ?? null;
-  if (!contract) return diagnostics;
-
-  const managed = new Set(grammar?.graph?.managed_node_flow_link_types ?? ['flow', 'state_bind']);
-  const links = document.links.filter(link =>
-    link.projection_ref === record.projection_ref
-    && managed.has(link.link_type)
-    && (link.source_ref === record.id || link.target_ref === record.id)
-  );
-
-  for (const link of links) {
+  const managed = NodeFlowCompatibility.managedLinkTypes(grammar);
+  for (const link of document.links ?? []) {
+    if (
+      link.projection_ref !== record?.projection_ref
+      || !managed.has(link.link_type)
+      || (link.source_ref !== record?.id && link.target_ref !== record?.id)
+    ) continue;
     const direction = link.source_ref === record.id ? 'outgoing' : 'incoming';
-    const accepted = (contract.accepts ?? []).some(rule =>
-      rule?.link_type_ref === link.link_type
-      && (rule.direction === direction || rule.direction === 'both')
+    const mismatch = NodeFlowCompatibility.mismatch(
+      grammar,
+      record,
+      link.link_type,
+      direction,
     );
-    if (!accepted) {
-      diagnostics.push(
-        `NODE_FLOW_TYPE_MISMATCH: ${contract.type_ref ?? record.item_type} does not accept ${direction} ${link.link_type}`,
-      );
-    }
+    if (mismatch) diagnostics.push(mismatch);
   }
   return diagnostics;
 }
