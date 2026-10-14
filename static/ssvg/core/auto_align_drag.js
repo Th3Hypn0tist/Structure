@@ -174,7 +174,12 @@ function update(document, projection, grammar, childRef, point, geometry) {
   }
 
   try {
-    AutoAlignLayout.layoutProjection(document, projection, grammar);
+    AutoAlignLayout.layoutProjection(
+      document,
+      projection,
+      grammar,
+      { transientFreeRef: childRef },
+    );
   } catch {
     context.child.output_anchor = before.output_anchor;
     context.child.auto_align_position = before.auto_align_position;
