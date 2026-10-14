@@ -1117,7 +1117,17 @@ export class SsvgEditor {
       }
 
       if (grammar.auto_align) {
-        for (const [ref, rect] of AutoAlignLayout.layoutProjection(this.document, projection, grammar)) geometry.set(ref, rect);
+        const transientFreeRef = this.drag?.mode === 'auto_align_child'
+          && this.drag.projection_ref === projection.id
+          && this.drag.started
+          ? this.drag.ref
+          : null;
+        for (const [ref, rect] of AutoAlignLayout.layoutProjection(
+          this.document,
+          projection,
+          grammar,
+          { transientFreeRef },
+        )) geometry.set(ref, rect);
       }
 
       for (const item of this.document.items.filter(item => item.projection_ref === projection.id)) {
@@ -2395,7 +2405,9 @@ export class SsvgEditor {
 
   finishAutoAlignChildDrag() {
     if (this.drag?.mode !== 'auto_align_child') return;
+    const started = this.drag.started === true;
     this.drag = null;
+    if (started) this.render();
   }
 
   beginReorderDrag(record, event) {
