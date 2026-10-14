@@ -567,17 +567,18 @@ export class SsvgEditor {
         const linkType = property.value.link_type_ref;
         const sourceAnchor = linkType === 'parent' ? 'right' : null;
         const targetAnchor = linkType === 'parent' ? 'left' : null;
-        SsvgModel.addLink(document, {
-          id: `cwlink:${encodeURIComponent(owner.id)}:${encodeURIComponent(property.id)}`,
+
+        // Imported canonical Link Properties must be attached through the
+        // canonical adapter. This writes projection attachment state as well as
+        // the derived runtime Link. A raw SsvgModel.addLink() would render only
+        // until the next rebuildDerivedLinks(), after which the missing
+        // projection state makes the Link disappear.
+        CanonicalLinkAdapter.attach(document, owner.id, property.id, {
           projection_ref: projection.id,
-          source_ref: sourceRecord.id,
-          target_ref: targetRecord.id,
-          link_type: linkType,
-          label: property.value.properties?.label ?? '',
+          source_record: sourceRecord,
+          target_record: targetRecord,
           source_anchor: sourceAnchor,
           target_anchor: targetAnchor,
-          canonical_owner_ref: owner.id,
-          canonical_property_ref: property.id,
         });
         if (linkType === 'parent') incomingParent.add(targetRecord.id);
       }
