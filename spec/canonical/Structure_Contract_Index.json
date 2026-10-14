@@ -1,23 +1,23 @@
 {
   "document_type": "structure_contract_index",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "status": "locked",
   "canonical_authority": {
-    "application_architecture": "Structure_Application_CW_v1.11.0.json",
-    "interaction": "Structure_Interaction_CW_v1.15.0.json",
-    "projection": "Structure_Projection_CW_v1.13.0.json",
+    "application_architecture": "Structure_Application_CW_v1.12.0.json",
+    "interaction": "Structure_Interaction_CW_v1.16.0.json",
+    "projection": "Structure_Projection_CW_v1.14.0.json",
     "runtime_view": "Structure_Runtime_View_CW_v1.11.0.json",
     "reader": "Structure_Reader_CW_v1.7.0.json",
     "code_import": "Structure_Code_Import_CW_v1.0.0.json",
     "cw_sharding": "Structure_CW_Sharding_CW_v1.1.0.json",
     "solver": "Structure_Solver_CW_v1.0.0.json",
-    "hierarchy": "Structure_Hierarchy_CW_v1.5.0.json",
+    "hierarchy": "Structure_Hierarchy_CW_v1.6.0.json",
     "implementation_correspondence": "Structure_Implementation_Correspondence_CW_v1.3.0.json",
     "structuretree_comparison": "Structure_StructureTree_Comparison_CW_v1.0.0.json",
     "specification_set": "Structure_CW_Specification_Set_v1.4.0.json",
     "pipeline": "Structure_Canonicalization_Pipeline_CW_v1.0.0.json",
     "ui_primitives": "Structure_UI_Primitives_CW_v1.0.0.json",
-    "2d_editor": "Structure_2D_Editor_CW_v1.6.0.json",
+    "2d_editor": "Structure_2D_Editor_CW_v1.7.0.json",
     "export": "Structure_Export_CW_v1.1.0.json",
     "state": "Structure_State_CW_v1.0.0.json"
   },
@@ -57,13 +57,14 @@
   },
   "migration": {
     "contract_set": {
-      "from_index_version": "1.24.0",
-      "to_index_version": "1.25.0",
-      "mode": "node_local_axis_auto_align_and_layout_handle",
+      "from_index_version": "1.25.0",
+      "to_index_version": "1.26.0",
+      "mode": "explicit_node_flow_type_compatibility",
       "updated_scopes": [
         "application_architecture",
         "interaction",
         "projection",
+        "hierarchy",
         "2d_editor"
       ],
       "unchanged_scopes": [
@@ -72,7 +73,6 @@
         "code_import",
         "cw_sharding",
         "solver",
-        "hierarchy",
         "implementation_correspondence",
         "structuretree_comparison",
         "specification_set",
@@ -82,13 +82,13 @@
         "state"
       ],
       "historical_rewrite": false,
-      "reason": "Replace projection/global Auto Align semantics with node-local sibling-axis participation; use every OFF sibling as a fixed anchor in one spacing sequence with deterministic piecewise interpolation and outer continuation; standardize one layout handle for whole-group translation; make non-overlap the only hard node-geometry constraint."
+      "reason": "Declare node_flow_type compatibility on Flowchart node profiles; detect general + flow as NODE_FLOW_TYPE_MISMATCH; keep primary_link_type_ref/master link strictly as primary hierarchy/topology selection."
     },
     "specification_set": {
       "from": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "to": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "changed": false,
-      "reason": "The change is projection/editor state only and does not alter canonical CW interpretation or validation."
+      "reason": "The change is Structure projection/editor compatibility semantics only and does not alter canonical CW interpretation or validation."
     }
   },
   "invariants": [
@@ -157,7 +157,10 @@
     "Schema row/property and VALUE are explicit drag-target classes; Relation versus StateBind semantics are never inferred solely from geometry or proximity.",
     "Flowchart and other projections reuse exact Schema Property variable definitions rather than creating duplicate per-node variable truth.",
     "Renaming an authored Schema variable row changes Property.id/logical variable name and requires atomic reference/state-key migration or rejection.",
-    "Target adapters may transform variable identifiers for backend syntax only with explicit provenance to the source Schema Property."
+    "Target adapters may transform variable identifiers for backend syntax only with explicit provenance to the source Schema Property.",
+    "Every registered Flowchart item profile declares node_flow_type with explicit accepted managed Link contexts.",
+    "general + flow is NODE_FLOW_TYPE_MISMATCH; Structure does not silently coerce General into a Flow node.",
+    "primary_link_type_ref/master link selects only the primary hierarchy/topology and never acts as node-flow semantic authority."
   ],
   "superseded_contracts": {
     "Structure_SSVG_Editor_CW_v1.3.0.json": {
@@ -189,6 +192,31 @@
       "authority": false,
       "replacement": "Structure_Application_CW_v1.11.0.json",
       "rule": "Superseded composition closure; current application references the node-local Auto Align contract set."
+    },
+    "Structure_2D_Editor_CW_v1.6.0.json": {
+      "authority": false,
+      "replacement": "Structure_2D_Editor_CW_v1.7.0.json",
+      "rule": "Superseded editor contract. Current Flowchart profiles explicitly declare node_flow_type compatibility."
+    },
+    "Structure_Interaction_CW_v1.15.0.json": {
+      "authority": false,
+      "replacement": "Structure_Interaction_CW_v1.16.0.json",
+      "rule": "Superseded interaction contract. Current interaction filters managed Flowchart Link contexts through endpoint node_flow_type declarations."
+    },
+    "Structure_Projection_CW_v1.13.0.json": {
+      "authority": false,
+      "replacement": "Structure_Projection_CW_v1.14.0.json",
+      "rule": "Superseded projection contract. Current projection defines explicit node_flow_type compatibility and hierarchy-only master-link semantics."
+    },
+    "Structure_Hierarchy_CW_v1.5.0.json": {
+      "authority": false,
+      "replacement": "Structure_Hierarchy_CW_v1.6.0.json",
+      "rule": "Superseded hierarchy contract. Current hierarchy contract explicitly limits primary_link_type_ref/master link to hierarchy/topology selection."
+    },
+    "Structure_Application_CW_v1.11.0.json": {
+      "authority": false,
+      "replacement": "Structure_Application_CW_v1.12.0.json",
+      "rule": "Superseded application closure; current application references the node_flow_type compatibility contract set."
     }
   }
 }
