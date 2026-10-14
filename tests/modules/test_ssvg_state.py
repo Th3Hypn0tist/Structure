@@ -76,6 +76,14 @@ class SsvgStateStoreTests(unittest.TestCase):
                 self.assertEqual(store.save(state), state)
             self.assertEqual(store.load(), state)
 
+    def test_save_falls_back_when_tempfile_creation_reports_missing_path(self):
+        state = sample_state()
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            with mock.patch("server.ssvg_state.tempfile.mkstemp", side_effect=FileNotFoundError(2, "missing")):
+                self.assertEqual(store.save(state), state)
+            self.assertEqual(store.load(), state)
+
     def test_direct_write_retries_transient_missing_path(self):
         state = sample_state()
         with tempfile.TemporaryDirectory() as directory:
