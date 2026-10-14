@@ -226,7 +226,7 @@ export class SsvgEditor {
 
     const hint = document.createElement('span');
     hint.className = 'muted';
-    hint.textContent = 'All: dblclick empty = new Parent · Shift-select 2+ Parents = open/create Frame · Frames: author links';
+    hint.textContent = 'Shift = multiselect · All: dblclick empty = new Parent · Ctrl+Shift-select 2+ Parents = open/create Frame · Frames: author links';
     this.toolbar.append(hint);
 
     this.viewTabs = document.createElement('div');
@@ -2991,7 +2991,7 @@ export class SsvgEditor {
     group.addEventListener('click', event => {
       event.stopPropagation();
 
-      if (event.shiftKey && this.activeViewRef === 'all') {
+      if (event.ctrlKey && event.shiftKey && this.activeViewRef === 'all') {
         this.toggleAllParentSelection(record);
         return;
       }
@@ -3048,7 +3048,7 @@ export class SsvgEditor {
     });
 
     group.addEventListener('pointerdown', event => {
-      if (event.shiftKey && this.activeViewRef === 'all') {
+      if (event.ctrlKey && event.shiftKey && this.activeViewRef === 'all') {
         event.stopPropagation();
         return;
       }
