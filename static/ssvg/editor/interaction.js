@@ -156,7 +156,9 @@ export class EditorInteraction {
     editor.drag.started = editor.drag.gesture.started;
     if (!wasStarted && editor.drag.started) {
       editor.closePalette();
-      editor.selection.replaceRecords([editor.drag.ref]);
+      if (!editor.selection.hasRecord(editor.drag.ref)) {
+        editor.selection.replaceRecords([editor.drag.ref]);
+      }
     }
 
     if (editor.drag.mode === 'projection') {
