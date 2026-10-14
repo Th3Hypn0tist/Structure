@@ -1024,6 +1024,15 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("this.workspace.pendingPersist = null", reset)
         self.assertIn("clearTimeout(this.persistTimer)", reset)
 
+    def test_cw_io_supports_cwpgk_and_zip_packages(self):
+        surface = source("surfaces/ssvg2d.js")
+        app = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertIn("cwPicker.accept = '.cwpgk,.zip,application/zip'", surface)
+        self.assertIn("Supported: .cwpgk, .zip", surface)
+        self.assertIn("file.name.replace(/\\.(?:cwpgk|zip)$/i", surface)
+        self.assertIn(".cwpgk", surface)
+        self.assertIn('endswith((".cwpgk", ".zip"))', app)
+
     def test_ssvg_surface_imports_and_exports_canonical_cw_packages(self):
         surface = source("surfaces/ssvg2d.js")
         editor = source("ssvg/editor.js")
