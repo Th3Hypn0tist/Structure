@@ -1977,8 +1977,13 @@ export class SsvgEditor {
           for (const child of childrenByParent.get(ref) ?? []) queue.push(child.id);
         }
 
-        const memberRects = [...subtreeRefs]
-          .map(ref => this.geometry.get(ref))
+        // The layout handle belongs to this exact parent node and its
+        // immediate child group. Descendant subtrees move with the group, but
+        // must not participate in calculating the handle/junction parent
+        // geometry; otherwise a nested group's extent can pull this handle
+        // toward the previous/nested handle instead of its owning node.
+        const memberRects = members
+          .map(child => this.geometry.get(child.id))
           .filter(Boolean);
         if (!memberRects.length) continue;
 
