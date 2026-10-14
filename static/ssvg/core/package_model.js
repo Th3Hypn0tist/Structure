@@ -28,7 +28,7 @@ function layoutClassForProjection(projectionType) {
 function createPackage(values = {}) {
   return {
     format: 'SSVG',
-    version: 'experimental-cw-frame-0.3',
+    version: 'experimental-cw-frame-0.4',
     status: 'experimental',
     semantic_model: 'CW',
     default_frame_ref: values.default_frame_ref ?? null,
@@ -77,7 +77,7 @@ function createFrameDocument(values = {}) {
   if (!values.id) throw new Error('frame document requires id');
   return {
     format: 'SSVG_FRAME',
-    version: '0.3',
+    version: '0.4',
     id: values.id,
     label: values.label ?? values.id,
     instances: [],
@@ -94,7 +94,7 @@ function createFrameDocument(values = {}) {
 function createAllView(values = {}) {
   return {
     format: 'SSVG_ALL_VIEW',
-    version: '0.1',
+    version: '0.2',
     id: 'all',
     label: 'All',
     placements: clone(values.placements ?? {}),
@@ -139,7 +139,7 @@ function createParentLinks(values = {}) {
   if (!values.parent_ref) throw new Error('parent link sidecar requires parent_ref');
   return {
     format: 'STRUCTURE_DERIVED_LINK_INDEX',
-    version: '0.1',
+    version: '0.2',
     parent_ref: values.parent_ref,
     links: [],
   };
@@ -148,16 +148,20 @@ function createParentLinks(values = {}) {
 function addOutgoingLink(sidecar, values = {}) {
   if (!values.id) throw new Error('derived Link index entry requires id');
   if (!values.source_ref || !values.target_ref) throw new Error('derived Link index entry requires source_ref and target_ref');
+  if (!values.link_type_ref) throw new Error('derived Link index entry requires link_type_ref');
+  if (!values.canonical_owner_ref || !values.canonical_property_ref) {
+    throw new Error('derived Link index entry requires canonical Link Property authority');
+  }
   if (sidecar.links.some(link => link.id === values.id)) throw new Error(`duplicate derived Link index id: ${values.id}`);
 
   const link = {
     id: values.id,
     source_ref: values.source_ref,
     target_ref: values.target_ref,
-    link_type_ref: values.link_type_ref ?? 'relation',
+    link_type_ref: values.link_type_ref,
     label: values.label ?? '',
-    canonical_owner_ref: values.canonical_owner_ref ?? null,
-    canonical_property_ref: values.canonical_property_ref ?? null,
+    canonical_owner_ref: values.canonical_owner_ref,
+    canonical_property_ref: values.canonical_property_ref,
   };
   sidecar.links.push(link);
   return link;
@@ -232,6 +236,8 @@ function frameMap(pkg) {
 
 function validatePackageIndex(pkg) {
   if (!pkg || pkg.format !== 'SSVG') throw new Error('invalid SSVG package index');
+  if (pkg.version !== 'experimental-cw-frame-0.4') throw new Error(`unsupported SSVG package version: ${pkg.version}`);
+  if (pkg.semantic_model !== 'CW') throw new Error('SSVG package semantic_model must be CW');
   if (!Array.isArray(pkg.parents)) throw new Error('SSVG package parents must be an array');
   if (!Array.isArray(pkg.frames)) throw new Error('SSVG package frames must be an array');
   if (!pkg.all_view?.file) throw new Error('SSVG package requires built-in All view');
@@ -267,6 +273,7 @@ function validatePackageIndex(pkg) {
 
 function validateFrameDocument(frame, pkg) {
   if (!frame || frame.format !== 'SSVG_FRAME') throw new Error('invalid SSVG frame document');
+  if (frame.version !== '0.4') throw new Error(`unsupported SSVG frame version: ${frame.version}`);
   if (!Array.isArray(frame.instances)) throw new Error(`frame ${frame.id} instances must be an array`);
   if ('links' in frame) throw new Error(`frame ${frame.id} MUST NOT own semantic links`);
 
@@ -288,6 +295,7 @@ function validateAllView(allView, pkg) {
   if (!allView || allView.format !== 'SSVG_ALL_VIEW' || allView.id !== 'all') {
     throw new Error('invalid built-in All view');
   }
+  if (allView.version !== '0.2') throw new Error(`unsupported All view version: ${allView.version}`);
   const parents = parentMap(pkg);
   for (const parentRef of Object.keys(allView.placements ?? {})) {
     if (!parents.has(parentRef)) throw new Error(`All view unresolved parent_ref: ${parentRef}`);
@@ -297,12 +305,16 @@ function validateAllView(allView, pkg) {
 
 function validateParentLinks(sidecar, descriptor) {
   if (!sidecar || sidecar.format !== 'STRUCTURE_DERIVED_LINK_INDEX') throw new Error(`invalid Link sidecar for ${descriptor.id}`);
+  if (sidecar.version !== '0.2') throw new Error(`unsupported Link sidecar version: ${sidecar.version}`);
   if (sidecar.parent_ref !== descriptor.id) throw new Error(`Link sidecar parent_ref mismatch for ${descriptor.id}`);
   if (!Array.isArray(sidecar.links)) throw new Error(`Link sidecar ${descriptor.id} links must be an array`);
   const ids = new Set();
   for (const link of sidecar.links) {
     if (!link.id || ids.has(link.id)) throw new Error(`invalid or duplicate derived Link index id: ${link.id}`);
     if (!link.source_ref || !link.target_ref || !link.link_type_ref) throw new Error(`invalid derived Link index entry ${link.id}`);
+    if (!link.canonical_owner_ref || !link.canonical_property_ref) {
+      throw new Error(`derived Link index lacks canonical Property authority: ${link.id}`);
+    }
     ids.add(link.id);
   }
   return sidecar;
