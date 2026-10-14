@@ -616,6 +616,22 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("duplicate node group", groups)
         self.assertIn("belongs to both", groups)
 
+    def test_decision_dynamic_ports_follow_explicit_output_anchor(self):
+        ports = source("ssvg/core/floating_ports.js")
+        self.assertIn("function outputAnchorAngle(record)", ports)
+        self.assertIn("record?.output_anchor", ports)
+        self.assertIn("return outputAnchorAngle(record)", ports)
+        self.assertNotIn("target.x - recordRect.x", ports)
+        self.assertNotIn("recordRect.x - source.x", ports)
+
+    def test_shift_is_record_multiselect_and_frame_parent_pick_requires_ctrl_shift(self):
+        editor = source("ssvg/editor.js")
+        interaction = source("ssvg/editor/interaction.js")
+        self.assertIn("Shift = multiselect", editor)
+        self.assertIn("event.ctrlKey && event.shiftKey && this.activeViewRef === 'all'", editor)
+        self.assertIn("this.selection.toggleRecord(record.id)", editor)
+        self.assertIn("editor.selection.hasRecord(editor.drag.ref)", interaction)
+
     def test_flowchart_dynamic_port_settings_are_projection_local(self):
         editor = source("ssvg/editor.js")
         flow_editor = source("ssvg/projections/flowchart/editor.js")
