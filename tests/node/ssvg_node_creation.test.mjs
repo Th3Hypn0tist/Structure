@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { SsvgModel } from '../../static/ssvg/core/model.js';
 import { NodeCreation } from '../../static/ssvg/core/node_creation.js';
 import { SemanticCommands } from '../../static/ssvg/core/semantic_commands.js';
+import { FlowReadiness } from '../../static/ssvg/core/flow_readiness.js';
 import { FlowchartProjection } from '../../static/ssvg/projections/flowchart/index.js';
 
 function setup(type) {
@@ -132,5 +133,63 @@ test('State sources only offer Flow nodes that expose bind points', () => {
   assert.deepEqual(
     flowGroup.candidates.map(item => item.bind_points.map(point => point.id)),
     [['condition'], ['duration']],
+  );
+});
+
+
+test('Every Flowchart item profile declares explicit node_flow_type', () => {
+  for (const [type, definition] of Object.entries(FlowchartProjection.item_types)) {
+    assert.equal(definition.node_flow_type?.type_ref, type);
+    assert.ok(Array.isArray(definition.node_flow_type?.accepts));
+  }
+});
+
+test('General plus Flow is a deterministic NODE_FLOW_TYPE_MISMATCH', () => {
+  const { document, projection, source } = setup('general');
+  const target = SsvgModel.addItem(document, {
+    projection_ref: projection.id,
+    parent_ref: projection.group_ref,
+    item_type: 'process',
+    label: 'Process',
+    anchors: ['top', 'right', 'bottom', 'left'],
+    x: 300,
+    y: 100,
+    data: { behavior: 'process' },
+  });
+  document.links.push({
+    id: 'invalid_general_flow',
+    projection_ref: projection.id,
+    source_ref: source.id,
+    target_ref: target.id,
+    link_type: 'flow',
+  });
+
+  const diagnostics = FlowReadiness.nodeFlowTypeDiagnostics(
+    document,
+    FlowchartProjection,
+    source,
+  );
+  assert.ok(diagnostics.some(item => item.startsWith('NODE_FLOW_TYPE_MISMATCH:')));
+});
+
+test('Canonical Flowchart import hint resolves every creatable Flow node type', () => {
+  const creatable = [
+    'process', 'decision', 'fork', 'merge', 'join',
+    'start', 'end', 'delay', 'input', 'output', 'subprocess',
+  ];
+  for (const type of creatable) {
+    assert.equal(
+      FlowchartProjection.canonicalItemType({
+        metadata: { structure: { node_flow_type_ref: type } },
+      }),
+      type,
+    );
+  }
+  assert.equal(FlowchartProjection.canonicalItemType({}), 'general');
+  assert.throws(
+    () => FlowchartProjection.canonicalItemType({
+      metadata: { structure: { node_flow_type_ref: 'not-a-flow-node' } },
+    }),
+    /NODE_FLOW_TYPE_MISMATCH/,
   );
 });
