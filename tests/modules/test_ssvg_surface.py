@@ -944,6 +944,13 @@ class SsvgSurfaceTests(unittest.TestCase):
             self.assertIn(selector, exporter)
         self.assertIn("State sources share a blue family", css)
 
+    def test_camera_zoom_does_not_change_semantic_link_projection(self):
+        editor = source("ssvg/editor.js")
+        block = editor.split("  semanticZoomLevelForProjection(projection) {", 1)[1].split("\n  entityRepresentation(", 1)[0]
+        self.assertIn("return 'property'", block)
+        self.assertNotIn("this.view.zoom <", block)
+        self.assertIn("mode === 'entity' || mode === 'property'", block)
+
     def test_item_labels_wrap_shrink_and_clip_inside_node(self):
         editor = source("ssvg/editor.js")
         self.assertIn("function wrapNodeLabel(", editor)
