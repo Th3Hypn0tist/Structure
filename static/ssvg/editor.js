@@ -590,6 +590,44 @@ export class SsvgEditor {
     return EditorGeometry.visualRecord(this.geometry, record);
   }
 
+  toggleNodeAutoAlign(record) {
+    if (record?.kind !== 'item') return false;
+    const projection = this.projectionFor(record);
+    const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
+    if (!projection || !grammar?.auto_align) return false;
+
+    const enabling = record.auto_align_enabled !== true;
+    if (!enabling) {
+      const items = AutoAlignGraph.projectionItems(this.document, projection);
+      const parentByChild = AutoAlignGraph.parentMap(
+        this.document,
+        projection,
+        grammar,
+        items,
+      );
+      const parentRef = parentByChild.get(record.id);
+      const parentRect = parentRef ? this.geometry.get(parentRef) : null;
+      const rect = this.geometry.get(record.id);
+      if (parentRef && parentRect && rect) {
+        const side = AutoAlignGraph.normalizeOutputAnchor(record.output_anchor);
+        const [groupX, groupY] = AutoAlignGraph.childGroupPosition(
+          projection,
+          parentRef,
+          side,
+        );
+        record.auto_align_position = [
+          Number(rect.x) - Number(parentRect.x) - groupX,
+          Number(rect.y) - Number(parentRect.y) - groupY,
+        ];
+      }
+    }
+
+    record.auto_align_enabled = enabling;
+    this.render();
+    this.setStatus(`Auto Align ${enabling ? 'ON' : 'OFF'} · ${record.label}`);
+    return enabling;
+  }
+
   computeGeometry() {
     const geometry = new Map();
 
