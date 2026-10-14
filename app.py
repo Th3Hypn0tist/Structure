@@ -163,12 +163,15 @@ class Handler(BaseHTTPRequestHandler):
                 })
             if path == "/api/cw/projection":
                 payload = self._body()
+                source_id = payload.get("source_id")
+                projection = CW_EDITOR.project(
+                    payload.get("files"),
+                    source_id=source_id,
+                )
                 return self._json({
                     "ok": True,
-                    "projection": CW_EDITOR.project(
-                        payload.get("files"),
-                        source_id=payload.get("source_id"),
-                    ),
+                    "projection": projection,
+                    "document": CW_EDITOR.document(source_id=source_id),
                 })
             if path == "/api/cw/entity":
                 payload = self._body()
@@ -179,6 +182,13 @@ class Handler(BaseHTTPRequestHandler):
                         entity_ref=payload.get("entity_ref"),
                     ),
                 })
+            if path == "/api/cw/model/replace":
+                payload = self._body()
+                result = CW_EDITOR.replace_document(
+                    source_id=payload.get("source_id"),
+                    document=payload.get("document"),
+                )
+                return self._json({"ok": True, **result})
             if path == "/api/cw/mutate":
                 payload = self._body()
                 result = CW_EDITOR.mutate(
