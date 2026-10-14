@@ -932,6 +932,23 @@ class SsvgSurfaceTests(unittest.TestCase):
             self.assertIn(selector, exporter)
         self.assertIn("State sources share a blue family", css)
 
+    def test_item_labels_wrap_shrink_and_clip_inside_node(self):
+        editor = source("ssvg/editor.js")
+        self.assertIn("function wrapNodeLabel(", editor)
+        self.assertIn("function fitNodeLabel(", editor)
+        self.assertIn("preferredFontSize ?? 13", editor)
+        self.assertIn("minFontSize ?? 9", editor)
+        self.assertIn("maxLines ?? 4", editor)
+        self.assertIn("const clipPath = svg('clipPath'", editor)
+        self.assertIn("const tspan = svg('tspan'", editor)
+        self.assertIn("data-label-clipped", editor)
+
+    def test_child_subtree_group_gap_is_double_sibling_gap(self):
+        layout = source("ssvg/core/auto_align_layout.js")
+        self.assertIn("const siblingGap = Number(options.siblingGap ?? 18)", layout)
+        self.assertIn("options.childGroupGap ?? siblingGap * 2", layout)
+        self.assertIn("childGroupGap,", layout)
+
     def test_click_selection_outline_is_always_mounted_and_css_driven(self):
         editor = source("ssvg/editor.js")
         css = source("ssvg/editor.css")
