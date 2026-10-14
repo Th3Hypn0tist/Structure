@@ -10,7 +10,7 @@ import { RuntimeState } from './runtime_state.js';
 
 const META_ID = 'ssvg-cw-parent';
 const FORMAT = 'SSVG_CW_PARENT';
-const VERSION = '0.3';
+const VERSION = '0.4';
 
 function clone(value) {
   return structuredClone(value);
@@ -134,14 +134,13 @@ export function encodeParent(document, projection) {
       child_group_positions: clone(projection.child_group_positions ?? {}),
       child_group_settings: clone(projection.child_group_settings ?? {}),
       dynamic_port_settings: clone(projection.dynamic_port_settings ?? {}),
-      auto_align_enabled: projection.auto_align_enabled !== false,
       // World placement belongs to All/Frame view state and is intentionally absent.
       link_projection_state: projectionLinkState(document, projection),
     },
   };
 }
 
-function decodeV03(payload) {
+function decodeV04(payload) {
   if (!payload.canonical || !Array.isArray(payload.canonical.entities)) {
     throw new Error('CW-backed parent is missing canonical.entities');
   }
@@ -156,6 +155,14 @@ function decodeV03(payload) {
   document.groups = clone(records.groups);
   document.boxes = clone(records.boxes);
   document.items = clone(records.items);
+  for (const item of document.items) {
+    if (typeof item.auto_align_enabled !== 'boolean') {
+      throw new Error(`CW-backed parent item lacks node-local auto_align_enabled: ${item.id}`);
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(payload.projection_state ?? {}, 'auto_align_enabled')) {
+    throw new Error('CW-backed parent contains obsolete projection auto_align_enabled state');
+  }
   document.link_projection_state = clone(payload.projection_state?.link_projection_state ?? {});
   document.runtime_values = clone(payload.runtime_state?.values ?? {});
 
@@ -169,7 +176,6 @@ function decodeV03(payload) {
     child_group_positions: clone(payload.projection_state?.child_group_positions ?? {}),
     child_group_settings: clone(payload.projection_state?.child_group_settings ?? {}),
     dynamic_port_settings: clone(payload.projection_state?.dynamic_port_settings ?? {}),
-    auto_align_enabled: payload.projection_state?.auto_align_enabled !== false,
   });
 
   // Derived editor Links are rebuilt from canonical Link Properties plus
@@ -184,7 +190,7 @@ export function decodeParent(payload) {
   if (!payload.parent_ref || !payload.projection_type) throw new Error('CW-backed parent requires parent_ref and projection_type');
 
   if (payload.version !== VERSION) throw new Error(`unsupported CW-backed parent version: ${payload.version}`);
-  return decodeV03(payload);
+  return decodeV04(payload);
 }
 
 export function appendParentMetadata(svgRoot, payload) {
