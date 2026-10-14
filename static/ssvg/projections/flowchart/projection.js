@@ -50,6 +50,7 @@ export const FlowchartProjection = Object.freeze({
       label: defaults.label ?? itemType,
       anchors: definition.anchors,
       output_anchor: 'center',
+      auto_align_enabled: true,
       x: projection.origin[0],
       y: projection.origin[1],
       w: Number(defaults.w ?? 140),
