@@ -71,7 +71,7 @@ export const FlowchartEditor = Object.freeze({
         if (readiness) {
           const indicator = svg('circle', {
             class: `ssvg-readiness-indicator ssvg-readiness-${readiness.status}`,
-            cx: rect.w / 2 - 8,
+            cx: -rect.w / 2 + 8,
             cy: -rect.h / 2 + 8,
             r: 4,
             'data-readiness': readiness.status,
