@@ -6,7 +6,7 @@ import threading
 from typing import Any
 
 
-SSVG_STATE_VERSION = "1.0.0"
+SSVG_STATE_VERSION = "1.1.0"
 
 
 class SsvgStateStore:
@@ -72,7 +72,6 @@ class SsvgStateStore:
             "active_view_ref",
             "view",
             "projection_sequence",
-            "auto_align_enabled",
         }
         extra = set(state) - allowed
         if extra:
@@ -105,8 +104,19 @@ class SsvgStateStore:
             raise ValueError("SSVG state projection_sequence must be integer")
         if state["projection_sequence"] < 0:
             raise ValueError("SSVG state projection_sequence must be non-negative")
-        if not isinstance(state["auto_align_enabled"], bool):
-            raise ValueError("SSVG state auto_align_enabled must be boolean")
+        document = state["document"]
+        for projection in document.get("projections", []):
+            if not isinstance(projection, dict):
+                raise ValueError("SSVG state projections entries must be objects")
+            if "auto_align_enabled" in projection:
+                raise ValueError("SSVG state projection auto_align_enabled is obsolete")
+        for item in document.get("items", []):
+            if not isinstance(item, dict):
+                raise ValueError("SSVG state items entries must be objects")
+            if not isinstance(item.get("auto_align_enabled"), bool):
+                raise ValueError(
+                    f"SSVG state item requires node-local auto_align_enabled: {item.get('id')}"
+                )
 
         for frame in state["workspace_frames"]:
             if not isinstance(frame, dict) or not isinstance(frame.get("id"), str) or not frame["id"]:
