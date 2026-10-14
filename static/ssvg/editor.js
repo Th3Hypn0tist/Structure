@@ -136,7 +136,7 @@ export class SsvgEditor {
     this.toolbar.append(spacer);
     this.toolbar.append(
       SDOM.button('Solve Hierarchy', {
-        title: 'Choose the primary Link type and solve projection hierarchy/layout',
+        title: 'Solve hierarchy from the selected node',
         on: { click: event => this.solveHierarchyFromToolbar(event) },
       }),
       SDOM.button('Export', { on: { click: () => this.exportSsvg() } }),
@@ -314,60 +314,105 @@ export class SsvgEditor {
     return projection;
   }
 
-  hierarchyProjection() {
-    const selected = [...this.selection.records]
-      .map(ref => this.index().get(ref)?.record ?? null)
-      .filter(Boolean)
-      .map(record => this.projectionFor(record))
-      .filter(Boolean);
-    const selectedUnique = [...new Map(selected.map(projection => [projection.id, projection])).values()];
-    if (selectedUnique.length === 1) return selectedUnique[0];
-
-    const visible = this.document.projections
-      .filter(projection => this.isProjectionVisible(projection.id))
-      .filter(projection => ProjectionRegistry.get(projection.type)?.graph);
-    return visible.length === 1 ? visible[0] : null;
+  selectedHierarchyRoot() {
+    const ref = this.selection.singleRecordRef();
+    if (!ref) return null;
+    const record = this.index().get(ref)?.record ?? null;
+    if (record?.kind !== 'item') return null;
+    const projection = this.projectionFor(record);
+    const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
+    return projection && grammar?.graph ? { record, projection, grammar } : null;
   }
 
-  hierarchyLinkTypes(projection) {
-    const itemRefs = new Set(
-      AutoAlignGraph.projectionItems(this.document, projection).map(item => item.id),
+  hierarchyLinkTypesFrom(root, projection) {
+    const outgoing = this.document.links.filter(link =>
+      link.projection_ref === projection.id
+      && link.source_ref === root.id
+      && typeof link.link_type === 'string'
+      && link.link_type
     );
-    return [...new Set(
-      this.document.links
-        .filter(link =>
-          link.projection_ref === projection.id
-          && itemRefs.has(link.source_ref)
-          && itemRefs.has(link.target_ref)
-          && typeof link.link_type === 'string'
-          && link.link_type
-        )
-        .map(link => link.link_type),
-    )].sort((a, b) => a.localeCompare(b));
+    return [...new Set(outgoing.map(link => link.link_type))]
+      .sort((a, b) => a.localeCompare(b));
+  }
+
+  hierarchySubtree(root, projection, linkType) {
+    const byId = new Map(
+      AutoAlignGraph.projectionItems(this.document, projection).map(item => [item.id, item]),
+    );
+    const outgoing = new Map();
+    for (const link of this.document.links) {
+      if (
+        link.projection_ref !== projection.id
+        || link.link_type !== linkType
+        || !byId.has(link.source_ref)
+        || !byId.has(link.target_ref)
+      ) continue;
+      if (!outgoing.has(link.source_ref)) outgoing.set(link.source_ref, []);
+      outgoing.get(link.source_ref).push(link);
+    }
+    for (const links of outgoing.values()) {
+      links.sort((a, b) =>
+        AutoAlignGraph.compareItems(byId.get(a.target_ref), byId.get(b.target_ref))
+        || String(a.id).localeCompare(String(b.id))
+      );
+    }
+
+    const parentByChild = new Map();
+    const nodes = new Map([[root.id, root]]);
+    const queue = [root.id];
+    while (queue.length) {
+      const sourceRef = queue.shift();
+      for (const link of outgoing.get(sourceRef) ?? []) {
+        if (nodes.has(link.target_ref)) continue;
+        const target = byId.get(link.target_ref);
+        if (!target) continue;
+        parentByChild.set(target.id, sourceRef);
+        nodes.set(target.id, target);
+        queue.push(target.id);
+      }
+    }
+    return { nodes: [...nodes.values()], parentByChild };
+  }
+
+  chooseHierarchyOrientation(root, projection, linkType, clientX, clientY) {
+    this.showPalette(
+      clientX,
+      clientY,
+      'Hierarchy direction',
+      [
+        { id: 'horizontal', label: 'Horizontal', detail: 'parent → child left to right' },
+        { id: 'vertical', label: 'Vertical', detail: 'parent → child top to bottom' },
+      ],
+      choice => this.solveHierarchy(root, projection, linkType, choice.id),
+    );
   }
 
   solveHierarchyFromToolbar(event) {
-    const projection = this.hierarchyProjection();
-    if (!projection) {
-      this.setStatus('Solve Hierarchy requires exactly one active graph projection');
+    const context = this.selectedHierarchyRoot();
+    if (!context) {
+      this.setStatus('Solve Hierarchy requires exactly one selected graph node');
       return false;
     }
 
-    const types = this.hierarchyLinkTypes(projection);
+    const { record: root, projection } = context;
+    const types = this.hierarchyLinkTypesFrom(root, projection);
     if (!types.length) {
-      this.setStatus('Solve Hierarchy: no Link types connect nodes in this projection');
+      this.setStatus('Solve Hierarchy: selected node has no outgoing Link types');
       return false;
     }
-
-    const explicit = projection.primary_link_type_ref;
-    if (typeof explicit === 'string' && types.includes(explicit)) {
-      return this.solveHierarchy(projection, explicit);
-    }
-    if (types.length === 1) return this.solveHierarchy(projection, types[0]);
 
     const rect = event?.currentTarget?.getBoundingClientRect?.();
     const x = rect ? rect.left : 24;
     const y = rect ? rect.bottom : 24;
+
+    const chooseOrientation = linkType =>
+      this.chooseHierarchyOrientation(root, projection, linkType, x, y);
+
+    if (types.length === 1) {
+      chooseOrientation(types[0]);
+      return true;
+    }
+
     this.showPalette(
       x,
       y,
@@ -375,71 +420,68 @@ export class SsvgEditor {
       types.map(type => ({
         id: type,
         label: type,
-        detail: `${this.document.links.filter(link => link.projection_ref === projection.id && link.link_type === type).length} Links`,
+        detail: `${this.document.links.filter(link =>
+          link.projection_ref === projection.id
+          && link.source_ref === root.id
+          && link.link_type === type
+        ).length} outgoing`,
       })),
-      choice => this.solveHierarchy(projection, choice.id),
+      choice => chooseOrientation(choice.id),
     );
     return true;
   }
 
-  solveHierarchy(projection, linkType) {
+  solveHierarchy(root, projection, linkType, orientation) {
     const grammar = ProjectionRegistry.get(projection.type);
     if (!grammar?.graph) throw new Error('Solve Hierarchy requires a graph projection');
-    if (typeof linkType !== 'string' || !linkType) throw new Error('Solve Hierarchy requires primary Link type');
+    if (!root || root.projection_ref !== projection.id) {
+      throw new Error('Solve Hierarchy root must belong to the projection');
+    }
+    if (typeof linkType !== 'string' || !linkType) {
+      throw new Error('Solve Hierarchy requires primary Link type');
+    }
+    if (!['horizontal', 'vertical'].includes(orientation)) {
+      throw new Error('Solve Hierarchy requires horizontal or vertical direction');
+    }
 
-    const items = AutoAlignGraph.projectionItems(this.document, projection);
-    if (!items.length) {
-      this.setStatus('Solve Hierarchy: projection has no nodes');
+    const { nodes, parentByChild } = this.hierarchySubtree(root, projection, linkType);
+    if (nodes.length < 2) {
+      this.setStatus(`Solve Hierarchy: no ${linkType} subtree below ${root.label}`);
       return false;
     }
 
-    const previousPrimary = projection.primary_link_type_ref ?? null;
-    const previousRoot = projection.root_ref ?? null;
+    const nodeIds = new Set(nodes.map(node => node.id));
     const previousGroupPositions = structuredClone(projection.child_group_positions ?? {});
-    const previousState = new Map(items.map(item => [item.id, {
+    const previousState = new Map(nodes.map(item => [item.id, {
       output_anchor: item.output_anchor,
+      auto_align_enabled: item.auto_align_enabled,
       auto_align_position: Array.isArray(item.auto_align_position)
         ? [...item.auto_align_position]
         : item.auto_align_position ?? null,
       order: item.order,
+      primary_link_type_ref: item.primary_link_type_ref,
     }]));
 
-    projection.primary_link_type_ref = linkType;
-    projection.child_group_positions = {};
-
     try {
-      const parentByChild = AutoAlignGraph.parentMap(
-        this.document,
-        projection,
-        grammar,
-        items,
-      );
-      const roots = items
-        .filter(item => !parentByChild.has(item.id))
-        .sort(AutoAlignGraph.compareItems);
-      if (!roots.length) throw new Error('Solve Hierarchy produced no visual root');
+      const side = orientation === 'horizontal' ? 'right' : 'bottom';
+      const childrenByParent = AutoAlignGraph.childrenByParent(nodes, parentByChild);
 
-      if (!roots.some(item => item.id === projection.root_ref)) {
-        projection.root_ref = roots[0].id;
+      // The selected node defines this solved subtree's topology. Every source
+      // node in the traversed tree receives the same node-local primary type;
+      // unrelated graph regions are untouched.
+      for (const item of nodes) {
+        if ((childrenByParent.get(item.id) ?? []).length) {
+          item.primary_link_type_ref = linkType;
+        }
       }
 
-      // Solve Hierarchy is a normalization operation, not a geometry inference
-      // pass. Imported/scrambled coordinates must not decide topology sides.
-      // Build one deterministic left-to-right hierarchy from the chosen primary
-      // Link type. The user can subsequently move whole groups with layout
-      // handles or move individual nodes without changing CW semantics.
-      const childrenByParent = AutoAlignGraph.childrenByParent(items, parentByChild);
-
-      for (const child of items) {
-        const parentRef = parentByChild.get(child.id);
-        if (!parentRef) continue;
-        child.output_anchor = 'right';
+      for (const child of nodes) {
+        if (!parentByChild.has(child.id)) continue;
+        child.output_anchor = side;
         child.auto_align_enabled = true;
         child.auto_align_position = null;
       }
 
-      // Preserve stable graph order only. Current screen coordinates are
-      // deliberately ignored so the same CW solves identically every time.
       for (const children of childrenByParent.values()) {
         children
           .sort(AutoAlignGraph.compareItems)
@@ -448,40 +490,53 @@ export class SsvgEditor {
           });
       }
 
-      // Disconnected primary-link components are also projection geometry.
-      // Stack their visual roots explicitly instead of leaving them at arbitrary
-      // imported coordinates, which otherwise makes a valid solve appear to do
-      // nothing for shallow/disconnected link types.
-      const rootGap = 120;
-      let rootY = 0;
-      for (const root of roots) {
-        if (root.id === projection.root_ref) continue;
-        root.x = Number(projection.origin?.[0] ?? 0);
-        root.y = Number(projection.origin?.[1] ?? 0) + rootY + rootGap;
-        rootY += Number(root.h ?? 48) + rootGap;
+      // Reset only layout-handle offsets owned by this subtree. Other trees in
+      // the same projection keep their authored group transforms.
+      for (const parentRef of childrenByParent.keys()) {
+        delete projection.child_group_positions?.[parentRef];
       }
 
-      // Validate before committing the solved projection state to the visible
-      // editor. Canonical CW topology is never modified by this operation.
+      // Validation uses the normal graph layout engine, now driven by the
+      // node-local primary link types. Nodes outside this subtree retain their
+      // existing topology and authored geometry.
       AutoAlignLayout.layoutProjection(this.document, projection, grammar);
+
+      // The selected root stays exactly where the user placed it.
+      if (root.id !== projection.root_ref) {
+        const solved = AutoAlignLayout.layoutProjection(this.document, projection, grammar).get(root.id);
+        if (solved) {
+          const dx = Number(root.x ?? 0) - solved.x;
+          const dy = Number(root.y ?? 0) - solved.y;
+          for (const item of nodes) {
+            if (item.id === root.id) continue;
+            const rect = this.geometry.get(item.id);
+            if (rect) {
+              item.x = Number(rect.x) + dx;
+              item.y = Number(rect.y) + dy;
+            }
+          }
+        }
+      }
     } catch (error) {
-      if (previousPrimary == null) delete projection.primary_link_type_ref;
-      else projection.primary_link_type_ref = previousPrimary;
-      projection.root_ref = previousRoot;
       projection.child_group_positions = previousGroupPositions;
-      for (const item of items) {
+      for (const item of nodes) {
         const state = previousState.get(item.id);
         if (!state) continue;
         item.output_anchor = state.output_anchor;
+        item.auto_align_enabled = state.auto_align_enabled;
         item.auto_align_position = state.auto_align_position;
         item.order = state.order;
+        if (state.primary_link_type_ref === undefined) delete item.primary_link_type_ref;
+        else item.primary_link_type_ref = state.primary_link_type_ref;
       }
       this.setStatus(error?.message ?? 'Solve Hierarchy failed');
       return false;
     }
 
     this.render();
-    this.setStatus(`Hierarchy solved · primary ${linkType}`);
+    this.setStatus(
+      `Hierarchy solved · ${root.label} · ${linkType} · ${orientation}`,
+    );
     return true;
   }
 
