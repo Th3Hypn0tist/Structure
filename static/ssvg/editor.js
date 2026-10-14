@@ -1172,23 +1172,11 @@ export class SsvgEditor {
       if (!grammar?.graph) continue;
 
       const items = AutoAlignGraph.projectionItems(this.document, projection);
-      const parentByChild = AutoAlignGraph.parentMap(
-        this.document,
-        projection,
-        grammar,
-        items,
-      );
-
       for (const link of AutoAlignGraph.topologyLinks(
         this.document,
         projection,
         grammar,
       )) {
-        // Only the visual spanning-tree parent relation owns a ChildGroup.
-        // Secondary graph Links keep their explicitly authored projection
-        // attachment; they are never geometry-derived here.
-        if (parentByChild.get(link.target_ref) !== link.source_ref) continue;
-
         const target = this.index().get(link.target_ref)?.record ?? null;
         if (!target) throw new Error(`FloatingGraph target does not resolve: ${link.target_ref}`);
         const sourceSide = AutoAlignGraph.normalizeOutputAnchor(target.output_anchor);
@@ -2551,6 +2539,67 @@ export class SsvgEditor {
     return groups;
   }
 
+  primaryLinkGroupsForProjection(projection, grammar) {
+    if (!grammar?.graph) return [];
+
+    const items = AutoAlignGraph.projectionItems(this.document, projection);
+    const byId = new Map(items.map(item => [item.id, item]));
+    const grouped = new Map();
+
+    for (const link of AutoAlignGraph.topologyLinks(this.document, projection, grammar)) {
+      const source = byId.get(link.source_ref);
+      const target = byId.get(link.target_ref);
+      if (!source || !target) continue;
+
+      const side = AutoAlignGraph.normalizeOutputAnchor(target.output_anchor);
+      const key = `${source.id}:${side}`;
+      if (!grouped.has(key)) grouped.set(key, {
+        parent_ref: source.id,
+        side,
+        links: [],
+        child_refs: [],
+      });
+      const group = grouped.get(key);
+      group.links.push(link);
+      group.child_refs.push(target.id);
+    }
+
+    const result = [];
+    for (const group of grouped.values()) {
+      const parentRect = this.geometry.get(group.parent_ref);
+      if (!parentRect) continue;
+
+      const childRects = group.child_refs
+        .map(ref => this.geometry.get(ref))
+        .filter(Boolean);
+      if (!childRects.length) continue;
+
+      const groupBounds = {
+        left: Math.min(...childRects.map(rect => rect.x - rect.w / 2)),
+        right: Math.max(...childRects.map(rect => rect.x + rect.w / 2)),
+        top: Math.min(...childRects.map(rect => rect.y - rect.h / 2)),
+        bottom: Math.max(...childRects.map(rect => rect.y + rect.h / 2)),
+      };
+      const parentBounds = AutoAlignLayout.rectBounds(parentRect);
+      const groupCenterX = (groupBounds.left + groupBounds.right) / 2;
+      const groupCenterY = (groupBounds.top + groupBounds.bottom) / 2;
+
+      let junctionX = groupCenterX;
+      let junctionY = groupCenterY;
+      if (group.side === 'right') junctionX = (parentBounds.right + groupBounds.left) / 2;
+      if (group.side === 'left') junctionX = (parentBounds.left + groupBounds.right) / 2;
+      if (group.side === 'bottom') junctionY = (parentBounds.bottom + groupBounds.top) / 2;
+      if (group.side === 'top') junctionY = (parentBounds.top + groupBounds.bottom) / 2;
+
+      result.push({
+        ...group,
+        junction_x: junctionX,
+        junction_y: junctionY,
+      });
+    }
+    return result;
+  }
+
   openChildGroupSettings(projection, groupState) {
     const current = AutoAlignGraph.childGroupSettings(
       projection,
@@ -2834,7 +2883,7 @@ export class SsvgEditor {
     const linkStyle = SsvgModel.linkType(link.link_type);
     let bundle = null;
     if (graphContext && !crossProjection) {
-      bundle = this.childGroupsForProjection(
+      bundle = this.primaryLinkGroupsForProjection(
         graphContext.projection,
         graphContext.grammar,
       ).find(groupState =>
