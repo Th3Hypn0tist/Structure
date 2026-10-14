@@ -24,6 +24,7 @@ def sample_state():
         "active_view_ref": "all",
         "view": {"x": 12.0, "y": -7.0, "zoom": 0.8},
         "projection_sequence": 3,
+        "cw_source": None,
     }
 
 
@@ -65,6 +66,25 @@ class SsvgStateStoreTests(unittest.TestCase):
             self.assertIsNotNone(persisted)
             self.assertIn(persisted["projection_sequence"], range(24))
             self.assertFalse(Path(f"{store.path}.{os.getpid()}.tmp").exists())
+
+    def test_cw_source_binding_round_trips(self):
+        state = sample_state()
+        state["cw_source"] = {
+            "source_id": "ssvg:cw:test",
+            "name": "Test CW",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            self.assertEqual(store.save(state), state)
+            self.assertEqual(store.load()["cw_source"], state["cw_source"])
+
+    def test_invalid_cw_source_binding_is_rejected(self):
+        state = sample_state()
+        state["cw_source"] = {"name": "Missing source id"}
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            with self.assertRaisesRegex(ValueError, "cw_source requires exactly source_id and name"):
+                store.save(state)
 
     def test_projection_global_auto_align_state_is_rejected(self):
         state = sample_state()
