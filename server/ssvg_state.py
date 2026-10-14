@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import time
 import threading
 from typing import Any
 
@@ -31,7 +32,7 @@ class SsvgStateStore:
 
     def _direct_write(self, serialized: str, directory: str) -> None:
         last_error: FileNotFoundError | None = None
-        for _ in range(3):
+        for attempt in range(5):
             try:
                 os.makedirs(directory, exist_ok=True)
                 with open(self.path, "w", encoding="utf-8") as fh:
@@ -41,6 +42,7 @@ class SsvgStateStore:
                 return
             except FileNotFoundError as exc:
                 last_error = exc
+                time.sleep(0.01 * (attempt + 1))
         if last_error is not None:
             raise last_error
 
@@ -55,37 +57,40 @@ class SsvgStateStore:
         # the same-filesystem atomic replace guarantee without cross-writer
         # filename collisions.
         with self._lock:
-            os.makedirs(directory, exist_ok=True)
-            fd, temp_path = tempfile.mkstemp(
-                prefix=f".{os.path.basename(self.path)}.",
-                suffix=".tmp",
-                dir=directory,
-                text=True,
-            )
             serialized = json.dumps(
                 state,
                 ensure_ascii=False,
                 indent=2,
                 sort_keys=True,
             ) + "\n"
+            temp_path = None
             try:
-                with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                    fh.write(serialized)
-                    fh.flush()
-                    os.fsync(fh.fileno())
                 try:
+                    os.makedirs(directory, exist_ok=True)
+                    fd, temp_path = tempfile.mkstemp(
+                        prefix=f".{os.path.basename(self.path)}.",
+                        suffix=".tmp",
+                        dir=directory,
+                        text=True,
+                    )
+                    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                        fh.write(serialized)
+                        fh.flush()
+                        os.fsync(fh.fileno())
                     os.replace(temp_path, self.path)
+                    temp_path = None
                 except FileNotFoundError:
-                    # Some mounted filesystems (notably WSL DrvFS under /mnt/*)
-                    # can report transient ENOENT both for rename and for the
-                    # first direct-open attempt. Retry the lock-serialized direct
-                    # write after reasserting the parent directory.
+                    # DrvFS may transiently lose either the sibling tempfile,
+                    # the replace source, or even the destination parent lookup.
+                    # Treat the whole atomic attempt as best-effort and fall back
+                    # to a lock-serialized direct write with short backoff.
                     self._direct_write(serialized, directory)
             finally:
-                try:
-                    os.unlink(temp_path)
-                except FileNotFoundError:
-                    pass
+                if temp_path:
+                    try:
+                        os.unlink(temp_path)
+                    except FileNotFoundError:
+                        pass
         return state
 
     def reset(self) -> None:
