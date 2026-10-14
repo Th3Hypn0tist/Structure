@@ -4,7 +4,6 @@
 // projection geometry state. Canonical CW semantics never derive from these
 // coordinates.
 
-import { SsvgModel } from '../core/model.js';
 import { AutoAlignGraph } from '../core/auto_align_graph.js';
 import { ProjectionRegistry } from '../projections/index.js';
 
@@ -13,88 +12,15 @@ export class EditorPosition {
     this.editor = editor;
   }
 
-  snapshotAutoAlignedGeometry() {
-    const editor = this.editor;
-    for (const projection of editor.document.projections) {
-      const grammar = ProjectionRegistry.get(projection.type);
-      if (!grammar.auto_align) continue;
-
-      for (const item of editor.document.items.filter(
-        candidate => candidate.projection_ref === projection.id
-      )) {
-        const rect = editor.geometry.get(item.id);
-        if (!rect) continue;
-        item.x = Number(rect.x);
-        item.y = Number(rect.y);
-      }
-    }
-  }
-
-  syncOriginsFromManualGeometry() {
-    const editor = this.editor;
-    for (const projection of editor.document.projections) {
-      const grammar = ProjectionRegistry.get(projection.type);
-      if (!grammar.auto_align || !projection.root_ref) continue;
-
-      const root = editor.index().get(projection.root_ref)?.record;
-      const rect = root ? editor.geometry.get(root.id) : null;
-      if (!root || !rect) continue;
-      projection.origin = [Number(rect.x), Number(rect.y)];
-    }
-  }
-
-  toggleAutoAlign() {
-    const editor = this.editor;
-    const enabling = editor.autoAlignEnabled !== true;
-
-    // Resolve the currently visible/manual geometry before changing which
-    // position representation the renderer reads.
-    editor.computeGeometry();
-    if (enabling) this.syncOriginsFromManualGeometry();
-    else this.snapshotAutoAlignedGeometry();
-
-    editor.autoAlignEnabled = enabling;
-    for (const projection of editor.document.projections) {
-      const grammar = ProjectionRegistry.get(projection.type);
-      if (grammar.auto_align) projection.auto_align_enabled = enabling;
-    }
-
-    editor.updateAutoAlignButton();
-    editor.render();
-    editor.setStatus(`auto align ${enabling ? 'enabled' : 'disabled'}`);
-    return enabling;
-  }
-
-  masterDragMode(record, projection, grammar) {
+  masterDragMode(record, projection) {
     if (!projection || !this.editor.isMasterNode(record)) return null;
-
-    // In manual graph mode render geometry comes from ITEM x/y. Moving only
-    // projection.origin would be invisible until auto-align was enabled again.
-    if (
-      record?.kind === 'item'
-      && grammar?.auto_align
-      && !this.editor.projectionAutoAlignEnabled(projection)
-    ) {
-      return 'item';
-    }
     return 'projection';
   }
 
   beginProjectionDrag(projection) {
-    const editor = this.editor;
-    const grammar = ProjectionRegistry.get(projection.type);
-    const usesOrigin = editor.document.boxes.some(
-      box => box.projection_ref === projection.id
-    ) || (grammar.auto_align && editor.projectionAutoAlignEnabled(projection));
-
     return {
       start_origin_x: Number(projection.origin?.[0] ?? 0),
       start_origin_y: Number(projection.origin?.[1] ?? 0),
-      manual_items: usesOrigin
-        ? null
-        : editor.document.items
-            .filter(item => item.projection_ref === projection.id)
-            .map(item => ({ ref: item.id, x: Number(item.x), y: Number(item.y) })),
     };
   }
 
@@ -110,45 +36,16 @@ export class EditorPosition {
       Number(drag.start_origin_y ?? 0) + move.delta.y,
     ];
 
-    if (Array.isArray(drag.manual_items)) {
-      const map = editor.index();
-      for (const start of drag.manual_items) {
-        const record = map.get(start.ref)?.record;
-        if (record?.kind !== 'item') continue;
-        record.x = start.x + move.delta.x;
-        record.y = start.y + move.delta.y;
-      }
-    }
     return true;
   }
 
-  beginChildGroupDrag(projection, groupState) {
-    if (this.editor.projectionAutoAlignEnabled(projection)) {
-      return { manual_items: null };
-    }
-
-    const map = this.editor.index();
-    return {
-      manual_items: (groupState.subtree_refs ?? [])
-        .map(ref => map.get(ref)?.record)
-        .filter(record => record?.kind === 'item')
-        .map(record => ({
-          ref: record.id,
-          x: Number(record.x ?? 0),
-          y: Number(record.y ?? 0),
-        })),
-    };
+  beginChildGroupDrag() {
+    // Layout-handle movement has one authority: child_group_position.
+    return {};
   }
 
-  updateChildGroupDrag(drag, move) {
-    if (!Array.isArray(drag?.manual_items)) return;
-    const map = this.editor.index();
-    for (const start of drag.manual_items) {
-      const record = map.get(start.ref)?.record;
-      if (record?.kind !== 'item') continue;
-      record.x = start.x + move.delta.x;
-      record.y = start.y + move.delta.y;
-    }
+  updateChildGroupDrag() {
+    // AutoAlignDrag.updateChildGroup already applies the complete transform.
   }
 
   beginItemDrag(record, projection, grammar) {
