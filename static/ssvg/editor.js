@@ -2020,17 +2020,17 @@ export class SsvgEditor {
         if (side === 'bottom') junctionY = (parentBounds.bottom + groupBounds.top) / 2;
         if (side === 'top') junctionY = (parentBounds.top + groupBounds.bottom) / 2;
 
-        // The routing junction may be a parent/group midpoint. The layout
-        // handle may not: it must be attached to the moving group envelope so
-        // its visible motion is exactly the pointer delta on both axes.
-        let handleBaseX = groupCenterX;
-        let handleBaseY = groupCenterY;
-        if (side === 'right') handleBaseX = groupBounds.left;
-        if (side === 'left') handleBaseX = groupBounds.right;
-        if (side === 'bottom') handleBaseY = groupBounds.top;
-        if (side === 'top') handleBaseY = groupBounds.bottom;
+        // Keep the layout handle outside the child envelope on the parent-facing
+        // side. It remains derived only from the moving group, so drag stays 1:1,
+        // but the control is no longer visually attached to a child node.
+        const handleGap = 18;
+        let handleX = groupCenterX;
+        let handleY = groupCenterY;
+        if (side === 'right') handleX = groupBounds.left - handleGap;
+        if (side === 'left') handleX = groupBounds.right + handleGap;
+        if (side === 'bottom') handleY = groupBounds.top - handleGap;
+        if (side === 'top') handleY = groupBounds.bottom + handleGap;
 
-        const perpendicularOffset = 16;
         groups.push({
           parent_ref: parentRef,
           side,
@@ -2038,8 +2038,8 @@ export class SsvgEditor {
           subtree_refs: [...subtreeRefs],
           junction_x: junctionX,
           junction_y: junctionY,
-          handle_x: handleBaseX + (side === 'top' || side === 'bottom' ? perpendicularOffset : 0),
-          handle_y: handleBaseY + (side === 'left' || side === 'right' ? -perpendicularOffset : 0),
+          handle_x: handleX,
+          handle_y: handleY,
         });
       }
     }
