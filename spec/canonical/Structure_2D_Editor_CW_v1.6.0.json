@@ -251,7 +251,9 @@
                 "output_anchor_unchanged_by_toggle": true,
                 "order_unchanged_by_toggle": true,
                 "multiple_fixed_anchors": "Every OFF sibling participates. Example: for ordered siblings A..I with A,E,I OFF, B,C,D are evenly distributed between A and E and F,G,H are evenly distributed between E and I; E is the shared fixed boundary of both intervals.",
-                "outer_run_rule": "If ON siblings exist before the first OFF anchor or after the last OFF anchor and at least two OFF anchors exist, continue the spacing of the nearest OFF-to-OFF interval outward in sibling order. With exactly one OFF anchor, extend the projection's normal sibling spacing outward from that anchor. With no OFF anchors, use the all-ON evenly spaced rule."
+                "outer_run_rule": "If ON siblings exist before the first OFF anchor or after the last OFF anchor and at least two OFF anchors exist, continue the spacing of the nearest OFF-to-OFF interval outward in sibling order. With exactly one OFF anchor, extend the projection's normal sibling spacing outward from that anchor. With no OFF anchors, use the all-ON evenly spaced rule.",
+                "hard_geometry_constraint": "Non-overlap only. Node rectangles MUST NOT overlap. Auto Align MUST NOT impose any additional hard positional constraint or minimum spacing beyond what is required to prevent overlap.",
+                "collision_scope": "Collision prevention is projection geometry only. It MUST NOT change canonical topology, output_anchor, sibling order, node-local Auto Align flags or semantic state."
               },
               "layout_handle": {
                 "ui_term": "layout handle",
@@ -851,6 +853,10 @@
       {
         "id": "EDITOR_SCHEMA_VARIABLE_RENAME_ATOMIC",
         "rule": "Renaming a Schema variable row changes Property.id/logical variable name and MUST atomically update exact canonical references and associated runtime-state keys or reject the rename."
+      },
+      {
+        "id": "EDITOR_NODE_NON_OVERLAP_ONLY_HARD_CONSTRAINT",
+        "rule": "For FloatType node placement, non-overlap is the only hard geometric constraint. Node rectangles MUST NOT overlap, and the editor MUST NOT enforce any additional minimum gap, radial distance, row/column lock or positional constraint beyond the node-local sibling-axis Auto Align rules explicitly enabled by the user."
       }
     ]
   },
@@ -859,7 +865,9 @@
     "STRUCTURE_STATE_CONTRACT@1.0.0",
     "STRUCTURE_EXPORT_CONTRACT@1.1.0"
   ],
-  "gaps": [],
+  "gaps": [
+    "When a user-authored fixed-anchor arrangement leaves physically insufficient space to place all intervening node rectangles without overlap, the exact collision-resolution interaction may clamp or reject the conflicting move, but MUST NOT silently move unrelated fixed anchors, alter topology, or introduce additional spacing policy."
+  ],
   "prose": {
     "summary": "Structure 2D keeps CW as sole semantic authority while FloatType layout becomes locally controllable: Auto Align is node-local and solves only the side-specific sibling axis; OFF nodes are fixed spacing anchors; the layout handle translates the entire parent-side child group.",
     "notes": "Successor of v1.5.0. Removes projection/global Auto Align authority and old handle terminology from current authority. Locks one-sequence fixed-anchor interpolation across every OFF anchor, including deterministic leading/trailing continuation."
