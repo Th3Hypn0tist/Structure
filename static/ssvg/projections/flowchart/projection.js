@@ -12,6 +12,19 @@ const nodes = NodeGroups.compose(
   StateNodeGroup,
 );
 
+function canonicalItemType(entity) {
+  const explicit = entity?.metadata?.structure?.node_flow_type_ref;
+  if (explicit == null || explicit === '') return 'general';
+  if (typeof explicit !== 'string') {
+    throw new Error('NODE_FLOW_TYPE_MISMATCH: node_flow_type_ref must be a string');
+  }
+  const definition = nodes.item_types[explicit];
+  if (!definition || definition.node_flow_type?.type_ref !== explicit) {
+    throw new Error(`NODE_FLOW_TYPE_MISMATCH: unsupported node_flow_type_ref ${explicit}`);
+  }
+  return explicit;
+}
+
 export const FlowchartProjection = Object.freeze({
   id: 'flowchart',
   label: 'Flowchart',
@@ -20,6 +33,7 @@ export const FlowchartProjection = Object.freeze({
   node_groups: nodes.groups,
   graph: {
     topology_link_type: 'flow',
+    managed_node_flow_link_types: ['flow', 'state_bind'],
     authoring_cardinality: 'readiness_only',
     state_link_type: 'state_bind',
     state_model: {
@@ -37,6 +51,7 @@ export const FlowchartProjection = Object.freeze({
     },
   },
   item_types: nodes.item_types,
+  canonicalItemType,
   seed(document, projection, options = {}) {
     const itemType = options.item_type ?? 'start';
     const definition = nodes.item_types[itemType];
