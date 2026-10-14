@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import tempfile
 import unittest
 
 from CIC.cw import CWValidationError, validate_cw
@@ -19,6 +20,22 @@ class StructureCWEditorTests(unittest.TestCase):
     def _target(self):
         _, entity, prop = editable_entity_and_property(self._package_upload())
         return entity["id"], prop["id"]
+
+    def test_mounted_package_survives_store_restart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state_path = f"{tmp}/cw-editor-sources.json"
+            first = CWEditorStore(state_path)
+            files = self._package_upload()
+            first.project(files, source_id="persisted")
+            expected = first.files(source_id="persisted")
+
+            restarted = CWEditorStore(state_path)
+
+            self.assertEqual(restarted.files(source_id="persisted"), expected)
+            self.assertEqual(
+                restarted.document(source_id="persisted"),
+                first.document(source_id="persisted"),
+            )
 
     def test_editor_rejects_non_package_cw(self):
         store = CWEditorStore()
