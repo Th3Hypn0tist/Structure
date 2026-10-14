@@ -954,6 +954,13 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("stroke: stroke.color", editor)
         self.assertIn("ssvg-box-stroke-", editor)
 
+    def test_clear_detaches_imported_cw_source_and_pending_persist(self):
+        editor = source("ssvg/editor.js")
+        reset = editor.split("  reset() {", 1)[1].split("\n  index() {", 1)[0]
+        self.assertIn("this.cwSource = null", reset)
+        self.assertIn("this.workspace.pendingPersist = null", reset)
+        self.assertIn("clearTimeout(this.persistTimer)", reset)
+
     def test_ssvg_surface_imports_and_exports_canonical_cw_packages(self):
         surface = source("surfaces/ssvg2d.js")
         editor = source("ssvg/editor.js")
