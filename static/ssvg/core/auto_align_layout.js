@@ -217,6 +217,40 @@ function solveChildGroup(children, side, parentRect, projection, parentRef, opti
   return positions;
 }
 
+function packAutoAlignedSubtrees(children, childTrees, side, positions, gap = 18) {
+  if (children.length < 2 || !children.every(child => child.auto_align_enabled === true)) {
+    return positions;
+  }
+
+  const axis = siblingAxis(side);
+  const minKey = axis === 'x' ? 'left' : 'top';
+  const maxKey = axis === 'x' ? 'right' : 'bottom';
+  const axisIndex = axis === 'x' ? 0 : 1;
+
+  let cursor = 0;
+  const packed = positions.map(point => [...point]);
+  let firstEdge = null;
+  let lastEdge = null;
+
+  for (let index = 0; index < children.length; index += 1) {
+    const bounds = childTrees[index].bounds;
+    const localMin = Number(bounds[minKey]);
+    const localMax = Number(bounds[maxKey]);
+    const axisPosition = cursor - localMin;
+    packed[index][axisIndex] = axisPosition;
+
+    const edgeMin = axisPosition + localMin;
+    const edgeMax = axisPosition + localMax;
+    if (firstEdge == null) firstEdge = edgeMin;
+    lastEdge = edgeMax;
+    cursor = edgeMax + Number(gap);
+  }
+
+  const center = (Number(firstEdge ?? 0) + Number(lastEdge ?? 0)) / 2;
+  for (const point of packed) point[axisIndex] -= center;
+  return packed;
+}
+
 function measureTree(item, childrenByParent, projection, options, stack = new Set()) {
   if (stack.has(item.id)) {
     const rect = itemRect(item, 0, 0);
@@ -242,7 +276,13 @@ function measureTree(item, childrenByParent, projection, options, stack = new Se
     const children = grouped[side];
     if (!children.length) continue;
 
-    const localPositions = solveChildGroup(
+    // Measure descendants first. When the whole sibling group participates in
+    // Auto Align, sibling spacing is then solved from complete subtree
+    // envelopes instead of only the immediate child node rectangles.
+    const childTrees = children.map(child =>
+      measureTree(child, childrenByParent, projection, options, nextStack)
+    );
+    const nodePositions = solveChildGroup(
       children,
       side,
       rootRect,
@@ -250,9 +290,16 @@ function measureTree(item, childrenByParent, projection, options, stack = new Se
       item.id,
       options,
     );
+    const localPositions = packAutoAlignedSubtrees(
+      children,
+      childTrees,
+      side,
+      nodePositions,
+      Number(options.siblingGap ?? 18),
+    );
 
     children.forEach((child, index) => {
-      const tree = measureTree(child, childrenByParent, projection, options, nextStack);
+      const tree = childTrees[index];
       const [dx, dy] = localPositions[index];
       shiftTreeInto(positions, tree, dx, dy);
       includeBounds(bounds, tree.bounds, dx, dy);
@@ -308,6 +355,7 @@ export const AutoAlignLayout = Object.freeze({
   siblingAxis,
   defaultSiblingCoordinates,
   interpolateAlignedAxis,
+  packAutoAlignedSubtrees,
   solveChildGroup,
   placeGroupOutsideParent,
   layoutProjection,
