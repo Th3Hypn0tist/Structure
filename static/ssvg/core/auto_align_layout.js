@@ -290,12 +290,14 @@ function measureTree(item, childrenByParent, projection, options, stack = new Se
       item.id,
       options,
     );
+    const siblingGap = Number(options.siblingGap ?? 18);
+    const childGroupGap = Number(options.childGroupGap ?? siblingGap * 2);
     const localPositions = packAutoAlignedSubtrees(
       children,
       childTrees,
       side,
       nodePositions,
-      Number(options.siblingGap ?? 18),
+      childGroupGap,
     );
 
     children.forEach((child, index) => {
