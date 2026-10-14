@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import tempfile
 import unittest
+from unittest import mock
 
 from CIC.cw import CWValidationError, validate_cw
 from CIC.cw_version import verify_entity_version
@@ -35,6 +36,18 @@ class StructureCWEditorTests(unittest.TestCase):
             self.assertEqual(
                 restarted.document(source_id="persisted"),
                 first.document(source_id="persisted"),
+            )
+
+    def test_persist_falls_back_when_atomic_replace_loses_tempfile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state_path = f"{tmp}/cw-editor-sources.json"
+            store = CWEditorStore(state_path)
+            with mock.patch("server.cw_editor.os.replace", side_effect=FileNotFoundError(2, "missing")):
+                store.project(self._package_upload(), source_id="persisted")
+            restarted = CWEditorStore(state_path)
+            self.assertEqual(
+                restarted.document(source_id="persisted"),
+                store.document(source_id="persisted"),
             )
 
     def test_editor_rejects_non_package_cw(self):
