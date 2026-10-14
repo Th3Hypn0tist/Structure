@@ -97,6 +97,59 @@ export class EditorControls {
     group.append(plus);
   }
 
+  renderAutoAlignControl(group, record, rect) {
+    const editor = this.editor;
+    const projection = editor.projectionFor(record);
+    const grammar = projection ? editor.grammarFor(record) : null;
+    if (record?.kind !== 'item' || !grammar?.auto_align) return;
+
+    const enabled = record.auto_align_enabled === true;
+    const cx = rect.w / 2 - 10;
+    const cy = -rect.h / 2 + 10;
+    const control = svg('g', {
+      class: `ssvg-auto-align-control${enabled ? ' enabled' : ' disabled'}`,
+      'data-record-ref': record.id,
+      'data-auto-align': String(enabled),
+      transform: `translate(${cx} ${cy})`,
+      role: 'button',
+      'aria-label': `Auto Align ${enabled ? 'on' : 'off'}`,
+    });
+    control.append(
+      svg('circle', {
+        class: 'ssvg-auto-align-control-hit',
+        cx: 0,
+        cy: 0,
+        r: 10,
+      }),
+      svg('circle', {
+        class: 'ssvg-auto-align-control-ring',
+        cx: 0,
+        cy: 0,
+        r: 5,
+      }),
+      svg('circle', {
+        class: 'ssvg-auto-align-control-dot',
+        cx: 0,
+        cy: 0,
+        r: 2,
+      }),
+    );
+    control.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    control.addEventListener('dblclick', event => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    control.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      editor.toggleNodeAutoAlign(record);
+    });
+    group.append(control);
+  }
+
   renderReorderHandle(group, record, rect) {
     const editor = this.editor;
     if (!editor.reorderOnlyParent(record)) return;
