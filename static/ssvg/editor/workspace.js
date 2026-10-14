@@ -19,7 +19,7 @@ export class EditorWorkspace {
     const editor = this.editor;
     this.persistActiveViewPlacements();
     return {
-      version: '1.0.0',
+      version: '1.1.0',
       document: structuredClone(editor.document),
       workspace_manifest: structuredClone(editor.workspaceManifest),
       workspace_frames: [...editor.workspaceFrames.values()].map(frame => structuredClone(frame)),
@@ -31,13 +31,12 @@ export class EditorWorkspace {
         zoom: Number(editor.view.zoom),
       },
       projection_sequence: Number(editor.projectionSequence),
-      auto_align_enabled: editor.autoAlignEnabled === true,
     };
   }
 
   restorePersistedState(state) {
     const editor = this.editor;
-    if (!state || state.version !== '1.0.0') throw new Error('unsupported persisted SSVG state');
+    if (!state || state.version !== '1.1.0') throw new Error('unsupported persisted SSVG state');
 
     editor.document = structuredClone(state.document);
     editor.workspaceManifest = structuredClone(state.workspace_manifest);
@@ -54,7 +53,17 @@ export class EditorWorkspace {
       zoom: Number(state.view?.zoom ?? 1),
     };
     editor.projectionSequence = Number(state.projection_sequence ?? 0);
-    editor.autoAlignEnabled = state.auto_align_enabled !== false;
+
+    for (const projection of editor.document.projections ?? []) {
+      if (Object.prototype.hasOwnProperty.call(projection, 'auto_align_enabled')) {
+        throw new Error('persisted SSVG projection contains obsolete auto_align_enabled state');
+      }
+    }
+    for (const item of editor.document.items ?? []) {
+      if (typeof item.auto_align_enabled !== 'boolean') {
+        throw new Error(`persisted SSVG item lacks node-local auto_align_enabled: ${item.id}`);
+      }
+    }
 
     if (editor.activeViewRef !== 'all' && !editor.workspaceFrames.has(editor.activeViewRef)) {
       editor.activeViewRef = 'all';
