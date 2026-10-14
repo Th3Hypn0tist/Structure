@@ -186,9 +186,14 @@ function installCwIo() {
   exportButton.textContent = 'Export CW';
   exportButton.title = 'Export canonical CW package (.cwpgk)';
 
+  const supportedTypes = document.createElement('span');
+  supportedTypes.className = 'muted';
+  supportedTypes.textContent = 'Supported: .cwpgk, .zip';
+
   const firstToolbarButton = editor.toolbar.querySelector('button');
   editor.toolbar.insertBefore(importButton, firstToolbarButton);
   editor.toolbar.insertBefore(exportButton, firstToolbarButton);
+  editor.toolbar.insertBefore(supportedTypes, firstToolbarButton);
 
   importButton.addEventListener('click', () => cwPicker.click());
   cwPicker.addEventListener('change', async () => {
