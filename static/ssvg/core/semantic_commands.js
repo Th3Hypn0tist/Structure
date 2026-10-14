@@ -412,6 +412,7 @@ function addGraphSource(document, grammar, projection, sourceType, position = {}
     label: definition.defaults?.label ?? sourceType,
     anchors: definition.anchors,
     output_anchor: 'right',
+    auto_align_enabled: true,
     x: Number(position.x ?? projection.origin?.[0] ?? 0),
     y: Number(position.y ?? projection.origin?.[1] ?? 0),
   });
@@ -440,6 +441,7 @@ function addGraphChild(document, grammar, source, childType, outputAnchor = 'rig
     label: definition.defaults?.label ?? childType,
     anchors: definition.anchors,
     output_anchor: outputAnchor,
+    auto_align_enabled: true,
     x: Number(position.x ?? 0),
     y: Number(position.y ?? 0),
   });
