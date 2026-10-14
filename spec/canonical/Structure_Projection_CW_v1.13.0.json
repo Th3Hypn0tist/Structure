@@ -151,7 +151,8 @@
                 "subgroup_creation_from_auto_align": false,
                 "layout_handle": "translate one complete parent_ref + side child group through child_group_position",
                 "geometry_changes_canonical_semantics": false,
-                "outer_runs": "Leading/trailing ON runs continue the spacing of the nearest OFF-to-OFF interval outward when two or more OFF anchors exist; with one OFF anchor use normal sibling spacing from that anchor; with zero OFF anchors use the all-ON rule."
+                "outer_runs": "Leading/trailing ON runs continue the spacing of the nearest OFF-to-OFF interval outward when two or more OFF anchors exist; with one OFF anchor use normal sibling spacing from that anchor; with zero OFF anchors use the all-ON rule.",
+                "hard_geometry_constraint": "Node rectangles do not overlap. No additional minimum separation is authoritative."
               }
             },
             "properties": {}
@@ -747,6 +748,10 @@
       {
         "id": "PROJ_LAYOUT_HANDLE_TRANSLATES_GROUP",
         "rule": "The layout handle applies only the parent-side child_group_position transform and therefore moves the complete group without changing topology, order, output_anchor or per-node Auto Align participation."
+      },
+      {
+        "id": "PROJ_NODE_NON_OVERLAP_ONLY_HARD_GEOMETRY",
+        "rule": "The only hard FloatType geometry constraint is that node rectangles do not overlap. Auto Align may compute the enabled sibling-axis coordinate, but projection layout MUST NOT otherwise force distance, row/column membership, parent radius or minimum gap."
       }
     ]
   },
@@ -754,7 +759,9 @@
     "STRUCTURE_STATE_CONTRACT@1.0.0",
     "STRUCTURE_2D_EDITOR_CONTRACT@1.6.0"
   ],
-  "gaps": [],
+  "gaps": [
+    "Collision resolution for an impossible fixed-anchor span is interaction-policy-specific; it may clamp or reject the conflicting edit but MUST preserve fixed-anchor authority, sibling order and canonical topology."
+  ],
   "prose": {
     "summary": "Projection remains presentation over one CW truth. FloatingGraph Auto Align is node-local and axis-bounded; every OFF sibling is a fixed anchor in one ordered sequence, ON siblings are solved piecewise between all adjacent fixed anchors with deterministic outer continuation, and the layout handle translates the whole parent-side child group.",
     "notes": "Successor of v1.12.0. Adds current FloatType layout authority without changing canonical semantics."
