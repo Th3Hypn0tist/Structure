@@ -1,14 +1,16 @@
-// Projection-level auto alignment for side-aware FloatingGraph views.
+// Node-local Auto Align for side-aware FloatingGraph views.
 //
-// Layout is a projection concern. Canonical Links define topology; this module
-// builds a visual spanning forest and lays it out with a three-step model:
+// Canonical Links define topology. Layout owns only projection geometry:
+//   - output_anchor selects one parent-side child group,
+//   - child_group_position is the layout-handle translation,
+//   - auto_align_enabled is node-local sibling-axis participation,
+//   - auto_align_position is authored local position.
 //
-//   1. measure each child subtree,
-//   2. pack measured subtrees inside each parent-local ChildGroup,
-//   3. place the complete ChildGroup outside the requested parent side.
-//
-// child_group_position is applied only after default group placement, so dragging
-// a group is a pure projection transform over an otherwise deterministic layout.
+// Auto Align may solve only the sibling axis:
+//   top/bottom => X
+//   left/right => Y
+// The orthogonal axis is always authored. OFF siblings remain fixed anchors in
+// the same sequence; ON siblings interpolate between every adjacent OFF pair.
 
 import { AutoAlignGraph } from './auto_align_graph.js';
 
@@ -55,154 +57,170 @@ function shiftTreeInto(targetPositions, tree, dx, dy) {
   }
 }
 
-function packLinear(entries, axis, gap) {
-  if (!entries.length) return { placements: [], bounds: normalizedBounds(emptyBounds()) };
-
-  const placements = [];
-  let previousEnd = null;
-
-  for (const entry of entries) {
-    const bounds = entry.tree.bounds;
-    let x = 0;
-    let y = 0;
-
-    if (axis === 'y') {
-      const start = bounds.top;
-      y = previousEnd == null ? -start : previousEnd + gap - start;
-      previousEnd = bounds.bottom + y;
-    } else {
-      const start = bounds.left;
-      x = previousEnd == null ? -start : previousEnd + gap - start;
-      previousEnd = bounds.right + x;
-    }
-    placements.push({ ...entry, x, y });
-  }
-
-  // Keep the immediate child roots on one orthogonal axis while centering the
-  // complete packed run along its stacking axis.
-  const run = emptyBounds();
-  for (const placement of placements) {
-    includeBounds(run, placement.tree.bounds, placement.x, placement.y);
-  }
-  const center = axis === 'y'
-    ? (run.top + run.bottom) / 2
-    : (run.left + run.right) / 2;
-
-  for (const placement of placements) {
-    if (axis === 'y') placement.y -= center;
-    else placement.x -= center;
-  }
-
-  const bounds = emptyBounds();
-  for (const placement of placements) {
-    includeBounds(bounds, placement.tree.bounds, placement.x, placement.y);
-  }
-  return { placements, bounds: normalizedBounds(bounds) };
+function siblingAxis(side) {
+  return side === 'top' || side === 'bottom' ? 'x' : 'y';
 }
 
-function packArray(entries, mode, arrayWidth, gap) {
-  if (!entries.length) return { placements: [], bounds: normalizedBounds(emptyBounds()) };
+function axisSize(item, axis) {
+  return axis === 'x' ? Number(item.w ?? 150) : Number(item.h ?? 48);
+}
 
-  const width = Math.max(1, Math.floor(Number(arrayWidth ?? 4) || 4));
-  const columnCount = Math.min(width, entries.length);
-  const rowCount = Math.ceil(entries.length / columnCount);
+function defaultSiblingCoordinates(children, side, gap = 18) {
+  const axis = siblingAxis(side);
+  if (!children.length) return [];
 
-  const cells = entries.map((entry, index) => {
-    if (mode === 'top_down_array') {
-      // Fill down first, then continue in the next column.
-      return {
-        entry,
-        row: index % rowCount,
-        col: Math.floor(index / rowCount),
-      };
+  const coords = [];
+  let cursor = 0;
+  for (let index = 0; index < children.length; index += 1) {
+    const size = axisSize(children[index], axis);
+    if (index === 0) {
+      coords.push(size / 2);
+      cursor = size;
+      continue;
     }
-    // Fill left-to-right first, then continue in the next row.
-    return {
-      entry,
-      row: Math.floor(index / columnCount),
-      col: index % columnCount,
-    };
+    const previousSize = axisSize(children[index - 1], axis);
+    const next = coords[index - 1] + previousSize / 2 + Number(gap) + size / 2;
+    coords.push(next);
+    cursor = next + size / 2;
+  }
+
+  const firstEdge = coords[0] - axisSize(children[0], axis) / 2;
+  const last = children.length - 1;
+  const lastEdge = coords[last] + axisSize(children[last], axis) / 2;
+  const center = (firstEdge + lastEdge) / 2;
+  return coords.map(value => value - center);
+}
+
+function authoredLocal(child, fallback) {
+  const value = child.auto_align_position;
+  if (Array.isArray(value) && value.length >= 2) {
+    return [Number(value[0]), Number(value[1])];
+  }
+  return [Number(fallback[0]), Number(fallback[1])];
+}
+
+function interpolateAlignedAxis(children, authored, defaultAxis, side) {
+  const axis = siblingAxis(side);
+  const axisIndex = axis === 'x' ? 0 : 1;
+  const fixed = [];
+
+  children.forEach((child, index) => {
+    if (child.auto_align_enabled !== true) {
+      fixed.push({ index, value: authored[index][axisIndex] });
+    }
   });
 
-  const columnWidths = Array.from({ length: columnCount }, () => 0);
-  const rowHeights = Array.from({ length: rowCount }, () => 0);
-  for (const cell of cells) {
-    const bounds = cell.entry.tree.bounds;
-    columnWidths[cell.col] = Math.max(columnWidths[cell.col], bounds.right - bounds.left);
-    rowHeights[cell.row] = Math.max(rowHeights[cell.row], bounds.bottom - bounds.top);
+  if (fixed.length === 0) return [...defaultAxis];
+
+  if (fixed.length === 1) {
+    const anchor = fixed[0];
+    const delta = anchor.value - defaultAxis[anchor.index];
+    return defaultAxis.map(value => value + delta);
   }
 
-  const xCenters = [];
-  const totalWidth = columnWidths.reduce((sum, value) => sum + value, 0)
-    + gap * Math.max(0, columnCount - 1);
-  let xCursor = -totalWidth / 2;
-  for (const value of columnWidths) {
-    xCenters.push(xCursor + value / 2);
-    xCursor += value + gap;
+  const result = new Array(children.length);
+  for (const anchor of fixed) result[anchor.index] = anchor.value;
+
+  const solveSegment = (left, right) => {
+    const indexSpan = right.index - left.index;
+    const slope = (right.value - left.value) / indexSpan;
+    for (let index = left.index + 1; index < right.index; index += 1) {
+      result[index] = left.value + slope * (index - left.index);
+    }
+    return slope;
+  };
+
+  const segmentSlopes = [];
+  for (let index = 0; index < fixed.length - 1; index += 1) {
+    segmentSlopes.push(solveSegment(fixed[index], fixed[index + 1]));
   }
 
-  const yCenters = [];
-  const totalHeight = rowHeights.reduce((sum, value) => sum + value, 0)
-    + gap * Math.max(0, rowCount - 1);
-  let yCursor = -totalHeight / 2;
-  for (const value of rowHeights) {
-    yCenters.push(yCursor + value / 2);
-    yCursor += value + gap;
+  const first = fixed[0];
+  const firstSlope = segmentSlopes[0];
+  for (let index = first.index - 1; index >= 0; index -= 1) {
+    result[index] = first.value - firstSlope * (first.index - index);
   }
 
-  const placements = cells.map(cell => {
-    const bounds = cell.entry.tree.bounds;
-    const boundsCenterX = (bounds.left + bounds.right) / 2;
-    const boundsCenterY = (bounds.top + bounds.bottom) / 2;
-    return {
-      ...cell.entry,
-      x: xCenters[cell.col] - boundsCenterX,
-      y: yCenters[cell.row] - boundsCenterY,
-    };
-  });
-
-  const bounds = emptyBounds();
-  for (const placement of placements) {
-    includeBounds(bounds, placement.tree.bounds, placement.x, placement.y);
+  const last = fixed[fixed.length - 1];
+  const lastSlope = segmentSlopes[segmentSlopes.length - 1];
+  for (let index = last.index + 1; index < children.length; index += 1) {
+    result[index] = last.value + lastSlope * (index - last.index);
   }
-  return { placements, bounds: normalizedBounds(bounds) };
+
+  return result;
 }
 
-function packChildGroup(entries, settings, options = {}) {
-  const siblingGap = Number(options.siblingGap ?? 18);
-  if (settings.layout_mode === 'top_down_horizontal') {
-    // "Horizontal" names the visible sibling row orientation from the original
-    // Structure UI: children progress top-to-bottom.
-    return packLinear(entries, 'y', siblingGap);
-  }
-  if (settings.layout_mode === 'left_right_vertical') {
-    // "Vertical" names the visible sibling column orientation: left-to-right.
-    return packLinear(entries, 'x', siblingGap);
-  }
-  return packArray(entries, settings.layout_mode, settings.array_width, siblingGap);
+function rectanglesOverlap(a, b) {
+  return Math.abs(a.x - b.x) < (a.w + b.w) / 2
+    && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
 }
 
-function placeGroupOutsideParent(parent, side, packedBounds, options = {}) {
+function assertNoFixedOverlap(children, positions) {
+  for (let a = 0; a < children.length; a += 1) {
+    if (children[a].auto_align_enabled === true) continue;
+    for (let b = a + 1; b < children.length; b += 1) {
+      if (children[b].auto_align_enabled === true) continue;
+      const ra = itemRect(children[a], positions[a][0], positions[a][1]);
+      const rb = itemRect(children[b], positions[b][0], positions[b][1]);
+      if (rectanglesOverlap(ra, rb)) {
+        throw new Error(
+          `Auto Align fixed anchors overlap: ${children[a].id} / ${children[b].id}`,
+        );
+      }
+    }
+  }
+}
+
+function placeGroupOutsideParent(parent, side, children, options = {}) {
   const horizontalGap = Number(options.horizontalGap ?? 40);
   const verticalGap = Number(options.verticalGap ?? 72);
-  const parentBounds = rectBounds(parent);
+  const maxWidth = Math.max(...children.map(child => Number(child.w ?? 150)));
+  const maxHeight = Math.max(...children.map(child => Number(child.h ?? 48)));
 
-  if (side === 'left') {
-    return { x: parentBounds.left - horizontalGap - packedBounds.right, y: 0 };
-  }
-  if (side === 'right') {
-    return { x: parentBounds.right + horizontalGap - packedBounds.left, y: 0 };
-  }
-  if (side === 'top') {
-    return { x: 0, y: parentBounds.top - verticalGap - packedBounds.bottom };
-  }
-  return { x: 0, y: parentBounds.bottom + verticalGap - packedBounds.top };
+  if (side === 'left') return { x: -(parent.w + maxWidth) / 2 - horizontalGap, y: 0 };
+  if (side === 'right') return { x: (parent.w + maxWidth) / 2 + horizontalGap, y: 0 };
+  if (side === 'top') return { x: 0, y: -(parent.h + maxHeight) / 2 - verticalGap };
+  return { x: 0, y: (parent.h + maxHeight) / 2 + verticalGap };
+}
+
+function solveChildGroup(children, side, parentRect, projection, parentRef, options = {}) {
+  const axis = siblingAxis(side);
+  const axisIndex = axis === 'x' ? 0 : 1;
+  const otherIndex = axis === 'x' ? 1 : 0;
+  const defaultAxis = defaultSiblingCoordinates(
+    children,
+    side,
+    Number(options.siblingGap ?? 18),
+  );
+  const radial = placeGroupOutsideParent(parentRect, side, children, options);
+
+  const fallback = children.map((child, index) => {
+    const point = [radial.x, radial.y];
+    point[axisIndex] = defaultAxis[index];
+    return point;
+  });
+  const authored = children.map((child, index) => authoredLocal(child, fallback[index]));
+  const solvedAxis = interpolateAlignedAxis(children, authored, defaultAxis, side);
+  const [groupX, groupY] = AutoAlignGraph.childGroupPosition(projection, parentRef, side);
+
+  const positions = children.map((child, index) => {
+    const local = [authored[index][0], authored[index][1]];
+    if (child.auto_align_enabled === true) local[axisIndex] = solvedAxis[index];
+    // OFF nodes keep authored sibling-axis coordinate. Both ON and OFF nodes
+    // keep the authored orthogonal coordinate.
+    const worldLocal = [
+      local[0] + groupX,
+      local[1] + groupY,
+    ];
+    return worldLocal;
+  });
+
+  assertNoFixedOverlap(children, positions);
+  return positions;
 }
 
 function measureTree(item, childrenByParent, projection, options, stack = new Set()) {
   if (stack.has(item.id)) {
-    // parentMap normally guarantees an acyclic visual forest. Keep this guard so
-    // malformed projection state cannot recurse forever.
     const rect = itemRect(item, 0, 0);
     return {
       positions: new Map([[item.id, rect]]),
@@ -226,49 +244,21 @@ function measureTree(item, childrenByParent, projection, options, stack = new Se
     const children = grouped[side];
     if (!children.length) continue;
 
-    const entries = children.map(child => ({
-      item: child,
-      tree: measureTree(child, childrenByParent, projection, options, nextStack),
-    }));
-    const settings = AutoAlignGraph.childGroupSettings(projection, item.id, side);
-    const packed = packChildGroup(entries, settings, options);
-    const defaultOffset = placeGroupOutsideParent(rootRect, side, packed.bounds, options);
-    const [manualX, manualY] = AutoAlignGraph.childGroupPosition(projection, item.id, side);
-    const groupX = defaultOffset.x + manualX;
-    const groupY = defaultOffset.y + manualY;
+    const localPositions = solveChildGroup(
+      children,
+      side,
+      rootRect,
+      projection,
+      item.id,
+      options,
+    );
 
-    for (const placement of packed.placements) {
-      const child = placement.item;
-      const authored = Array.isArray(child.auto_align_position)
-        && child.auto_align_position.length >= 2
-        ? [Number(child.auto_align_position[0]), Number(child.auto_align_position[1])]
-        : null;
-      const hasChildren = (childrenByParent.get(child.id) ?? []).length > 0;
-
-      let dx = groupX + placement.x;
-      let dy = groupY + placement.y;
-
-      if (authored) {
-        if (hasChildren) {
-          // A branch node anchors a whole subtree. Auto Align owns only sibling
-          // order; both positional axes remain authored so branches can be
-          // pulled apart without snapping back together.
-          dx = authored[0] + manualX;
-          dy = authored[1] + manualY;
-        } else if (side === 'left' || side === 'right') {
-          // Leaf nodes stay aligned on the radial X axis while retaining their
-          // authored Y position inside the ordered sibling group.
-          dy = authored[1] + manualY;
-        } else {
-          // Top/bottom groups mirror the policy: radial Y stays aligned and the
-          // authored X position remains free.
-          dx = authored[0] + manualX;
-        }
-      }
-
-      shiftTreeInto(positions, placement.tree, dx, dy);
-      includeBounds(bounds, placement.tree.bounds, dx, dy);
-    }
+    children.forEach((child, index) => {
+      const tree = measureTree(child, childrenByParent, projection, options, nextStack);
+      const [dx, dy] = localPositions[index];
+      shiftTreeInto(positions, tree, dx, dy);
+      includeBounds(bounds, tree.bounds, dx, dy);
+    });
   }
 
   return { positions, bounds: normalizedBounds(bounds) };
@@ -281,10 +271,6 @@ function placeRootTrees(rootTrees, projection) {
   const origin = Array.isArray(projection?.origin) ? projection.origin : [0, 0];
 
   for (const { item, tree } of rootTrees) {
-    // Auto-align may arrange descendants of a root, but it must not invent a
-    // relationship between disconnected roots. The projection master follows
-    // projection.origin; every other disconnected root keeps its authored
-    // projection position.
     const isMaster = item.id === projection?.root_ref;
     const rootX = isMaster ? Number(origin[0] ?? 0) : Number(item.x ?? 0);
     const rootY = isMaster ? Number(origin[1] ?? 0) : Number(item.y ?? 0);
@@ -321,7 +307,10 @@ export const AutoAlignLayout = Object.freeze({
   SIDES,
   normalizeOutputAnchor,
   rectBounds,
-  packChildGroup,
+  siblingAxis,
+  defaultSiblingCoordinates,
+  interpolateAlignedAxis,
+  solveChildGroup,
   placeGroupOutsideParent,
   layoutProjection,
 });
