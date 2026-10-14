@@ -943,6 +943,23 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("combined_workspace", diagnostics)
         self.assertIn("render produced no semantic elements", diagnostics)
 
+    def test_flowchart_catalog_exposes_all_flow_and_state_node_types(self):
+        catalog = source("ssvg/projections/flowchart/nodes/catalog.js")
+        flow = source("ssvg/projections/flowchart/nodes/flow.js")
+        state = source("ssvg/projections/flowchart/nodes/state.js")
+        projection = source("ssvg/projections/flowchart/projection.js")
+        for node_type in (
+            "process", "decision", "fork", "merge", "join", "start", "end",
+            "terminal", "delay", "input", "output", "subprocess",
+        ):
+            self.assertIn(f"'{node_type}'", catalog)
+            self.assertIn(f"{node_type}:", flow)
+        for node_type in ("button", "constant", "toggle", "slider"):
+            self.assertIn(f"'{node_type}'", catalog)
+            self.assertIn(f"{node_type}:", state)
+        self.assertIn("FlowNodeGroup", projection)
+        self.assertIn("StateNodeGroup", projection)
+
     def test_flowchart_node_types_have_semantic_color_palette(self):
         css = source("ssvg/editor.css")
         exporter = source("ssvg/core/export.js")
