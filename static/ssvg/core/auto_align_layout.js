@@ -198,7 +198,12 @@ function solveChildGroup(children, side, parentRect, projection, parentRef, opti
     return point;
   });
   const authored = children.map((child, index) => authoredLocal(child, fallback[index]));
-  const solvedAxis = interpolateAlignedAxis(children, authored, defaultAxis, side);
+  const alignmentChildren = options.transientFreeRef
+    ? children.map(child => child.id === options.transientFreeRef
+      ? { ...child, auto_align_enabled: false }
+      : child)
+    : children;
+  const solvedAxis = interpolateAlignedAxis(alignmentChildren, authored, defaultAxis, side);
   const [groupX, groupY] = AutoAlignGraph.childGroupPosition(projection, parentRef, side);
 
   const positions = children.map((child, index) => {
@@ -217,8 +222,12 @@ function solveChildGroup(children, side, parentRect, projection, parentRef, opti
   return positions;
 }
 
-function packAutoAlignedSubtrees(children, childTrees, side, positions, gap = 18) {
-  if (children.length < 2 || !children.every(child => child.auto_align_enabled === true)) {
+function packAutoAlignedSubtrees(children, childTrees, side, positions, gap = 18, transientFreeRef = null) {
+  if (
+    children.length < 2
+    || children.some(child => child.id === transientFreeRef)
+    || !children.every(child => child.auto_align_enabled === true)
+  ) {
     return positions;
   }
 
@@ -298,6 +307,7 @@ function measureTree(item, childrenByParent, projection, options, stack = new Se
       side,
       nodePositions,
       childGroupGap,
+      options.transientFreeRef ?? null,
     );
 
     children.forEach((child, index) => {
