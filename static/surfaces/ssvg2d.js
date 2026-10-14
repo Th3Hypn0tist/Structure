@@ -34,10 +34,26 @@ async function mount() {
   root.id = 'surface-ssvg';
   root.hidden = true;
   document.body.append(root);
+
+  let persistedState = null;
+  let persistedStateError = null;
+  try {
+    persistedState = await loadPersistedState();
+  } catch (error) {
+    // Persisted projection state is noncanonical editor state. An obsolete or
+    // invalid local snapshot must never prevent the current editor from
+    // mounting. Do not interpret/migrate legacy state implicitly: start from
+    // current empty state and surface the rejection explicitly.
+    persistedStateError = error;
+  }
+
   editor = new SsvgEditor(root, {
-    persistedState: await loadPersistedState(),
+    persistedState,
     onPersist: persistState,
   });
+  if (persistedStateError) {
+    editor.setStatus(`persisted SSVG state rejected · ${persistedStateError.message}`);
+  }
 }
 
 async function activate(context) {
