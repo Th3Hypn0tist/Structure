@@ -6,6 +6,7 @@
 // code must not maintain independent candidate lists.
 
 import { CanonicalLinkAdapter } from './canonical_link_adapter.js';
+import { NodeFlowCompatibility } from './node_flow_compatibility.js';
 
 function finiteCapacity(value) {
   if (value == null || value === 'many') return Infinity;
@@ -76,8 +77,17 @@ function flowInputAvailable(def) {
   return finiteCapacity(def?.flow?.max_inputs) > 0;
 }
 
-function routeAllows(document, source, sourceDef, targetDef, route) {
+function routeAllows(document, grammar, source, sourceDef, targetType, targetDef, route) {
   if (!sourceDef || !targetDef || targetDef.creatable === false) return false;
+
+  const sourceDirection = route.direction === 'incoming' ? 'incoming' : 'outgoing';
+  const targetDirection = sourceDirection === 'incoming' ? 'outgoing' : 'incoming';
+  if (!NodeFlowCompatibility.accepts(grammar, source, route.relation, sourceDirection)) {
+    return false;
+  }
+  if (!NodeFlowCompatibility.accepts(grammar, targetType, route.relation, targetDirection)) {
+    return false;
+  }
 
   if (
     route.requires_source_flow_output === true
@@ -152,7 +162,7 @@ function candidates(document, grammar, source) {
 
     for (const targetType of targetGroup.types ?? []) {
       const targetDef = definition(grammar, targetType);
-      if (!routeAllows(document, source, sourceDef, targetDef, route)) continue;
+      if (!routeAllows(document, grammar, source, sourceDef, targetType, targetDef, route)) continue;
 
       const points = candidateBindPoints(
         document,
