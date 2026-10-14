@@ -1115,14 +1115,8 @@ export class SsvgEditor {
 
     if (mode === 'link') {
       const grammar = this.grammarFor(source);
-      if (grammar?.graph) {
-        if (sourceRule?.link_type === 'parent') {
-          if (!SemanticCommands.canAttachGraphChild(this.document, grammar, source, target)) {
-            return false;
-          }
-        } else if (!SemanticCommands.canConnectGraphNodes(this.document, grammar, source, target)) {
-          return false;
-        }
+      if (grammar?.graph && !SemanticCommands.canConnectGraphNodes(this.document, grammar, source, target)) {
+        return false;
       }
     } else if (mode === 'state_value_bind') {
       const grammar = this.grammarFor(source);
@@ -1968,32 +1962,17 @@ export class SsvgEditor {
       if (target && drag.target.mode === 'link') {
         const grammar = this.grammarFor(source);
         if (grammar?.graph) {
-          const link = rule.link_type === 'parent'
-            ? SemanticCommands.attachGraphChild(
-                this.document,
-                grammar,
-                source,
-                target,
-                drag.source_side,
-                drag.target.side,
-              )
-            : SemanticCommands.connectGraphNodes(
-                this.document,
-                grammar,
-                source,
-                target,
-                drag.source_side,
-                drag.target.side,
-              );
+          const link = SemanticCommands.connectGraphNodes(
+            this.document,
+            grammar,
+            source,
+            target,
+            drag.source_side,
+            drag.target.side,
+          );
           if (link) {
-            this.selection.replaceRecords([
-              rule.link_type === 'parent' ? source.id : target.id,
-            ]);
-            this.setStatus(
-              rule.link_type === 'parent'
-                ? `child attached to parent · ${target.label}`
-                : `${grammar.graph.topology_link_type} link created`,
-            );
+            this.selection.replaceRecords([target.id]);
+            this.setStatus(`${grammar.graph.topology_link_type} link created`);
           }
         } else {
           CanonicalLinkAdapter.create(this.document, {
