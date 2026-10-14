@@ -21,6 +21,17 @@ const manyMany = Object.freeze({
 });
 
 function profile(behavior, flow = manyMany, defaults = {}, extra = {}) {
+  const stateBindPoints = Array.isArray(extra.state_bind_points) ? extra.state_bind_points : [];
+  const accepts = [];
+  if (flow.max_inputs !== 0) {
+    accepts.push({ link_type_ref: 'flow', direction: 'incoming' });
+  }
+  if (flow.max_outputs !== 0) {
+    accepts.push({ link_type_ref: 'flow', direction: 'outgoing' });
+  }
+  if (stateBindPoints.length) {
+    accepts.push({ link_type_ref: 'state_bind', direction: 'incoming' });
+  }
   return {
     node_group_ref: 'flow',
     node_class: 'flow',
@@ -28,6 +39,10 @@ function profile(behavior, flow = manyMany, defaults = {}, extra = {}) {
     anchor_rules: flowRules,
     allowed_children: [...FLOWCHART_NODE_TYPES],
     behavior,
+    node_flow_type: {
+      type_ref: behavior,
+      accepts,
+    },
     flow: { ...flow },
     defaults,
     editor_fields: [],
