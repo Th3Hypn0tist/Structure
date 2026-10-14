@@ -423,45 +423,42 @@ export class SsvgEditor {
         projection.root_ref = roots[0].id;
       }
 
-      const byId = new Map(items.map(item => [item.id, item]));
-      const geometry = this.geometry;
-      const siblingGroups = new Map();
+      // Solve Hierarchy is a normalization operation, not a geometry inference
+      // pass. Imported/scrambled coordinates must not decide topology sides.
+      // Build one deterministic left-to-right hierarchy from the chosen primary
+      // Link type. The user can subsequently move whole groups with layout
+      // handles or move individual nodes without changing CW semantics.
+      const childrenByParent = AutoAlignGraph.childrenByParent(items, parentByChild);
 
       for (const child of items) {
         const parentRef = parentByChild.get(child.id);
         if (!parentRef) continue;
-        const parent = byId.get(parentRef);
-        const parentRect = geometry.get(parentRef);
-        const childRect = geometry.get(child.id);
-
-        let side = child.output_anchor;
-        if (parentRect && childRect) {
-          side = AutoAlignDrag.sideForPoint(parentRect, {
-            x: childRect.x,
-            y: childRect.y,
-          });
-        }
-        child.output_anchor = AutoAlignGraph.normalizeOutputAnchor(side);
+        child.output_anchor = 'right';
+        child.auto_align_enabled = true;
         child.auto_align_position = null;
-
-        const key = `${parentRef}\u0000${child.output_anchor}`;
-        if (!siblingGroups.has(key)) siblingGroups.set(key, []);
-        siblingGroups.get(key).push(child);
       }
 
-      for (const group of siblingGroups.values()) {
-        group.sort((a, b) => {
-          const ra = geometry.get(a.id);
-          const rb = geometry.get(b.id);
-          if (!ra || !rb) return AutoAlignGraph.compareItems(a, b);
-          const side = a.output_anchor;
-          const av = side === 'top' || side === 'bottom' ? ra.x : ra.y;
-          const bv = side === 'top' || side === 'bottom' ? rb.x : rb.y;
-          return av - bv || String(a.id).localeCompare(String(b.id));
-        });
-        group.forEach((item, index) => {
-          item.order = index;
-        });
+      // Preserve stable graph order only. Current screen coordinates are
+      // deliberately ignored so the same CW solves identically every time.
+      for (const children of childrenByParent.values()) {
+        children
+          .sort(AutoAlignGraph.compareItems)
+          .forEach((item, index) => {
+            item.order = index;
+          });
+      }
+
+      // Disconnected primary-link components are also projection geometry.
+      // Stack their visual roots explicitly instead of leaving them at arbitrary
+      // imported coordinates, which otherwise makes a valid solve appear to do
+      // nothing for shallow/disconnected link types.
+      const rootGap = 120;
+      let rootY = 0;
+      for (const root of roots) {
+        if (root.id === projection.root_ref) continue;
+        root.x = Number(projection.origin?.[0] ?? 0);
+        root.y = Number(projection.origin?.[1] ?? 0) + rootY + rootGap;
+        rootY += Number(root.h ?? 48) + rootGap;
       }
 
       // Validate before committing the solved projection state to the visible
