@@ -61,6 +61,8 @@ test('live SSVG editor creates and edits a Mindmap through real pointer UI', asy
   await expect(page.locator('.ssvg-projection-label')).toHaveCount(0);
   await expect(page.locator('.ssvg-frame')).toHaveCount(0);
   await expect(page.locator('.ssvg-item')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /Auto align/i })).toHaveCount(0);
+  await expect(page.locator('.ssvg-auto-align-control')).toHaveCount(1);
 
   const rootRef = await page.locator('.ssvg-item').first().getAttribute('data-item-ref');
   expect(rootRef).toBeTruthy();
@@ -88,11 +90,22 @@ test('live SSVG editor creates and edits a Mindmap through real pointer UI', asy
   expect(groupParentRef).toBeTruthy();
   expect(groupSide).toBe('right');
   const groupBox = await groupHandle.boundingBox();
-  if (!groupBox) throw new Error('child group handle has no bounds');
+  if (!groupBox) throw new Error('layout handle has no bounds');
+  const dragDx = 38;
+  const dragDy = 21;
   await page.mouse.move(groupBox.x + groupBox.width / 2, groupBox.y + groupBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(groupBox.x + groupBox.width / 2 + 38, groupBox.y + groupBox.height / 2 + 21, { steps: 10 });
+  await page.mouse.move(
+    groupBox.x + groupBox.width / 2 + dragDx,
+    groupBox.y + groupBox.height / 2 + dragDy,
+    { steps: 10 },
+  );
   await page.mouse.up();
+
+  const groupBoxAfter = await groupHandle.boundingBox();
+  if (!groupBoxAfter) throw new Error('layout handle has no bounds after drag');
+  expect(Math.abs((groupBoxAfter.x - groupBox.x) - dragDx)).toBeLessThan(2);
+  expect(Math.abs((groupBoxAfter.y - groupBox.y) - dragDy)).toBeLessThan(2);
 
   await expect.poll(async () => {
     const state = await editorState(page);
@@ -130,6 +143,34 @@ test('live SSVG editor creates and edits a Mindmap through real pointer UI', asy
   const snapshot = await editorSnapshot(page);
   expect(snapshot.projections[0].semantic_zoom_mode).toBe('property');
   expect(snapshot.links[0].link_type).toBe('parent');
+  expect(errors).toEqual([]);
+});
+
+test('Auto Align toggle is node-local and does not affect siblings', async ({ page }) => {
+  const errors = await waitForSsvg(page);
+
+  const refs = await page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const { SemanticCommands } = await import('/static/ssvg/core/semantic_commands.js');
+    const { MindmapProjection } = await import('/static/ssvg/projections/mindmap/index.js');
+
+    const editor = SsvgSurface.editor();
+    const projection = editor.addProjection('mindmap', { x: 420, y: 330 });
+    const root = editor.document.items.find(item => item.id === projection.root_ref);
+    const a = SemanticCommands.addGraphChild(editor.document, MindmapProjection, root, 'node', 'right');
+    const b = SemanticCommands.addGraphChild(editor.document, MindmapProjection, root, 'node', 'right');
+    editor.render();
+    return { root: root.id, a: a.id, b: b.id };
+  });
+
+  await expect(page.locator('.ssvg-auto-align-control')).toHaveCount(3);
+  await page.locator(`.ssvg-item[data-item-ref="${refs.a}"] .ssvg-auto-align-control`).click();
+
+  const state = await editorState(page);
+  const a = state.document.items.find(item => item.id === refs.a);
+  const b = state.document.items.find(item => item.id === refs.b);
+  expect(a.auto_align_enabled).toBe(false);
+  expect(b.auto_align_enabled).toBe(true);
   expect(errors).toEqual([]);
 });
 
