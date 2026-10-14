@@ -663,7 +663,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         general = source("ssvg/projections/flowchart/nodes/general.js")
         flow = source("ssvg/projections/flowchart/nodes/flow.js")
         state = source("ssvg/projections/flowchart/nodes/state.js")
-        self.assertIn("function topologyLinkTypes(grammar)", graph)
+        self.assertIn("function topologyLinkTypes(grammar, projection = null)", graph)
         self.assertIn("route?.layout_topology === true", graph)
         self.assertIn("AutoAlignGraph.topologyLinks(", editor)
         self.assertIn("layout_topology: true", general)
