@@ -23,6 +23,29 @@ function sideForPoint(parentRect, point) {
   return dy < 0 ? 'top' : 'bottom';
 }
 
+function sideForDraggedRect(parentRect, childRect, currentSide) {
+  const parent = AutoAlignLayout.rectBounds(parentRect);
+  const child = AutoAlignLayout.rectBounds(childRect);
+  const crossed = [];
+
+  if (child.right < parent.left) {
+    crossed.push({ side: 'left', distance: parent.left - child.right });
+  }
+  if (child.left > parent.right) {
+    crossed.push({ side: 'right', distance: child.left - parent.right });
+  }
+  if (child.bottom < parent.top) {
+    crossed.push({ side: 'top', distance: parent.top - child.bottom });
+  }
+  if (child.top > parent.bottom) {
+    crossed.push({ side: 'bottom', distance: child.top - parent.bottom });
+  }
+
+  if (!crossed.length) return normalizeOutputAnchor(currentSide);
+  crossed.sort((a, b) => b.distance - a.distance || SIDES.indexOf(a.side) - SIDES.indexOf(b.side));
+  return crossed[0].side;
+}
+
 function comparePointToRect(point, rect, side) {
   if (side === 'top' || side === 'bottom') {
     return Number(point.x) - Number(rect.x);
@@ -93,7 +116,17 @@ function update(document, projection, grammar, childRef, point, geometry) {
   const parentRect = geometry.get(context.parent_ref);
   if (!parentRect) return null;
 
-  const targetAnchor = sideForPoint(parentRect, point);
+  const childRect = {
+    x: Number(point.x),
+    y: Number(point.y),
+    w: Number(context.child.w ?? geometry.get(childRef)?.w ?? 150),
+    h: Number(context.child.h ?? geometry.get(childRef)?.h ?? 48),
+  };
+  const targetAnchor = sideForDraggedRect(
+    parentRect,
+    childRect,
+    context.child.output_anchor,
+  );
   const siblings = (context.children_by_parent.get(context.parent_ref) ?? [])
     .filter(item => item.id !== childRef && normalizeOutputAnchor(item.output_anchor) === targetAnchor);
 
@@ -163,6 +196,7 @@ export const AutoAlignDrag = Object.freeze({
   SIDES,
   normalizeOutputAnchor,
   sideForPoint,
+  sideForDraggedRect,
   comparePointToRect,
   insertionIndex,
   dragContext,
