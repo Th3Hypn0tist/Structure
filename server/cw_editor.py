@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import threading
 from pathlib import PurePosixPath
 from typing import Any
@@ -245,16 +246,63 @@ class CWEditorStore:
     plus property_id. No global Property lookup or fallback is permitted.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, state_path: str | None = None) -> None:
         self._lock = threading.RLock()
+        self._state_path = os.path.realpath(state_path) if state_path else None
         self._files_by_source: dict[str, list[dict[str, str]]] = {}
+        if self._state_path and os.path.isfile(self._state_path):
+            self._load_persisted_sources()
+
+    def _load_persisted_sources(self) -> None:
+        with open(self._state_path, "r", encoding="utf-8") as fh:
+            payload = json.load(fh)
+        if not isinstance(payload, dict) or payload.get("version") != "1.0.0":
+            raise CWEditorError("unsupported persisted CW editor source state")
+        sources = payload.get("sources")
+        if not isinstance(sources, dict):
+            raise CWEditorError("persisted CW editor source state requires sources")
+        loaded: dict[str, list[dict[str, str]]] = {}
+        for raw_source_id, raw_files in sources.items():
+            source_id = _source_key(raw_source_id)
+            files = _copy_files(raw_files)
+            _project(files, source_id)
+            loaded[source_id] = files
+        self._files_by_source = loaded
+
+    def _persist_sources_locked(self, sources: dict[str, list[dict[str, str]]]) -> None:
+        if not self._state_path:
+            return
+        directory = os.path.dirname(self._state_path)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+        payload = {
+            "version": "1.0.0",
+            "sources": sources,
+        }
+        temp_path = f"{self._state_path}.tmp.{os.getpid()}.{threading.get_ident()}"
+        try:
+            with open(temp_path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh, ensure_ascii=False, indent=2)
+                fh.write("\n")
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(temp_path, self._state_path)
+        finally:
+            if os.path.exists(temp_path):
+                os.unlink(temp_path)
+
+    def _commit_source_locked(self, source_id: str, candidate: list[dict[str, str]]) -> None:
+        next_sources = copy.deepcopy(self._files_by_source)
+        next_sources[source_id] = copy.deepcopy(candidate)
+        self._persist_sources_locked(next_sources)
+        self._files_by_source = next_sources
 
     def project(self, files: Any, *, source_id: str) -> dict[str, Any]:
         source_id = _source_key(source_id)
         candidate = _copy_files(files)
         projection = _project(candidate, source_id)
         with self._lock:
-            self._files_by_source[source_id] = candidate
+            self._commit_source_locked(source_id, candidate)
         return projection
 
     def files(self, *, source_id: str) -> list[dict[str, str]]:
@@ -375,7 +423,7 @@ class CWEditorStore:
                 candidate[manifest_index]["content"] = _serialize(manifest)
 
             projection = _project(candidate, source_id)
-            self._files_by_source[source_id] = candidate
+            self._commit_source_locked(source_id, candidate)
 
         return {
             "document": copy.deepcopy(read_cw_input(candidate)["document"]),
@@ -412,7 +460,7 @@ class CWEditorStore:
                 candidate[index]["content"] = _serialize(finalized)
 
             projection = _project(candidate, source_id)
-            self._files_by_source[source_id] = candidate
+            self._commit_source_locked(source_id, candidate)
 
         return {"projection": projection}
 
@@ -485,7 +533,7 @@ class CWEditorStore:
             candidate.append({"path": shard_path, "content": _serialize(finalized)})
 
             projection = _project(candidate, source_id)
-            self._files_by_source[source_id] = candidate
+            self._commit_source_locked(source_id, candidate)
 
         return {"entity": copy.deepcopy(finalized), "projection": projection}
 
@@ -516,7 +564,7 @@ class CWEditorStore:
             candidate = [item for item in candidate if item["path"] not in remove_paths]
 
             projection = _project(candidate, source_id)
-            self._files_by_source[source_id] = candidate
+            self._commit_source_locked(source_id, candidate)
 
         return {"deleted_entity_ref": entity_ref, "projection": projection}
 
@@ -548,7 +596,7 @@ class CWEditorStore:
             candidate[index]["content"] = _serialize(finalized)
 
             projection = _project(candidate, source_id)
-            self._files_by_source[source_id] = candidate
+            self._commit_source_locked(source_id, candidate)
 
         created = next(item for item in finalized["properties"] if isinstance(item, dict) and item.get("id") == property_id)
         return {"entity": copy.deepcopy(finalized), "property": copy.deepcopy(created), "projection": projection}
@@ -579,7 +627,7 @@ class CWEditorStore:
             candidate = [item for item in candidate if item["path"] not in remove_paths]
 
             projection = _project(candidate, source_id)
-            self._files_by_source[source_id] = candidate
+            self._commit_source_locked(source_id, candidate)
 
         return {
             "owner_entity_ref": owner_entity_ref,
