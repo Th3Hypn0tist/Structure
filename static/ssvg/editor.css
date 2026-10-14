@@ -38,6 +38,14 @@
 .ssvg-reorder-handle-dot{fill:#7f91aa;stroke:none;pointer-events:none}
 .ssvg-reorder-handle:hover>.ssvg-reorder-handle-bg{stroke:#67adff}
 .ssvg-reorder-handle:hover>.ssvg-reorder-handle-dot{fill:#b9d9ff}
+.ssvg-auto-align-control{cursor:pointer}
+.ssvg-auto-align-control-hit{fill:transparent;stroke:none;pointer-events:all}
+.ssvg-auto-align-control-ring{fill:#0a0d12;stroke:#566579;stroke-width:1.3;vector-effect:non-scaling-stroke;pointer-events:none}
+.ssvg-auto-align-control-dot{fill:#566579;stroke:none;pointer-events:none}
+.ssvg-auto-align-control.enabled>.ssvg-auto-align-control-ring{stroke:#67adff}
+.ssvg-auto-align-control.enabled>.ssvg-auto-align-control-dot{fill:#67adff}
+.ssvg-auto-align-control:hover>.ssvg-auto-align-control-ring{stroke:#fff}
+.ssvg-auto-align-control:hover>.ssvg-auto-align-control-dot{fill:#fff}
 .ssvg-add-control{cursor:pointer}
 .ssvg-add-control-bg{fill:#0a0d12;stroke:#51627a;stroke-width:1.2;vector-effect:non-scaling-stroke}
 .ssvg-add-control-mark{fill:none;stroke:#9bb7d8;stroke-width:1.6;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
