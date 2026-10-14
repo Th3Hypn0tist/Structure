@@ -155,9 +155,15 @@ function rectanglesOverlap(a, b) {
     && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
 }
 
-function assertNoOverlap(children, positions) {
+function assertNoOverlap(children, positions, transientFreeRef = null) {
   for (let a = 0; a < children.length; a += 1) {
     for (let b = a + 1; b < children.length; b += 1) {
+      if (
+        transientFreeRef
+        && (children[a].id === transientFreeRef || children[b].id === transientFreeRef)
+      ) {
+        continue;
+      }
       const ra = itemRect(children[a], positions[a][0], positions[a][1]);
       const rb = itemRect(children[b], positions[b][0], positions[b][1]);
       if (rectanglesOverlap(ra, rb)) {
@@ -208,7 +214,8 @@ function solveChildGroup(children, side, parentRect, projection, parentRef, opti
 
   const positions = children.map((child, index) => {
     const local = [authored[index][0], authored[index][1]];
-    if (child.auto_align_enabled === true) local[axisIndex] = solvedAxis[index];
+    const transientFree = child.id === options.transientFreeRef;
+    if (child.auto_align_enabled === true && !transientFree) local[axisIndex] = solvedAxis[index];
     // OFF nodes keep authored sibling-axis coordinate. Both ON and OFF nodes
     // keep the authored orthogonal coordinate.
     const worldLocal = [
@@ -218,7 +225,7 @@ function solveChildGroup(children, side, parentRect, projection, parentRef, opti
     return worldLocal;
   });
 
-  assertNoOverlap(children, positions);
+  assertNoOverlap(children, positions, options.transientFreeRef ?? null);
   return positions;
 }
 
