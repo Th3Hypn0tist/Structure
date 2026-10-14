@@ -181,9 +181,13 @@ function addItem(document, values = {}) {
     // Free/spatial ITEM geometry is projection state. Structural semantics never derive from it.
     x: Number(values.x ?? 0),
     y: Number(values.y ?? 0),
-    // Projection-only authored position relative to the topology parent while
-    // Auto Align is enabled. null means deterministic group layout owns
-    // placement until the user explicitly drags the node.
+    // Projection-only node-local Auto Align participation.
+    // true means the sibling-axis solver may place this node on its group's
+    // alignment axis; false means the authored coordinate is a fixed anchor.
+    auto_align_enabled: values.auto_align_enabled !== false,
+    // Authored position relative to the topology parent, excluding the
+    // parent-side layout-handle offset. It becomes the fixed sibling-axis
+    // coordinate when Auto Align is OFF and always owns the orthogonal axis.
     auto_align_position: Array.isArray(values.auto_align_position)
       && values.auto_align_position.length >= 2
       ? [Number(values.auto_align_position[0]), Number(values.auto_align_position[1])]
