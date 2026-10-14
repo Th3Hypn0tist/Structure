@@ -229,6 +229,47 @@ class StructureCWEditorTests(unittest.TestCase):
             )
         self.assertEqual(store.entity(source_id="dogfood", entity_ref=entity_ref), before)
 
+    def test_replace_document_roundtrips_canonical_model_without_rewriting_format(self):
+        files = self._package_upload()
+        original_format = {
+            item["path"]: copy.deepcopy(item)
+            for item in files
+            if item["path"].startswith("Format/")
+        }
+
+        store = CWEditorStore()
+        store.project(files, source_id="dogfood")
+        document = store.document(source_id="dogfood")
+        self.assertTrue(document["entities"])
+
+        target_ref = document["entities"][0]["id"]
+        document["entities"][0]["name"] = "SSVG roundtrip edit"
+        result = store.replace_document(source_id="dogfood", document=document)
+
+        replaced = store.entity(source_id="dogfood", entity_ref=target_ref)
+        self.assertEqual(replaced["name"], "SSVG roundtrip edit")
+        verify_entity_version(replaced)
+        self.assertEqual(result["document"]["entities"][0]["id"], target_ref)
+
+        accepted_format = {
+            item["path"]: copy.deepcopy(item)
+            for item in store.files(source_id="dogfood")
+            if item["path"].startswith("Format/")
+        }
+        self.assertEqual(accepted_format, original_format)
+
+    def test_replace_document_rejects_invalid_candidate_transactionally(self):
+        store = CWEditorStore()
+        store.project(self._package_upload(), source_id="dogfood")
+        before = store.document(source_id="dogfood")
+
+        candidate = copy.deepcopy(before)
+        candidate["entities"][0]["entity_type_ref"] = "definitely/not/a/nodetype"
+        with self.assertRaises(CWPackageError):
+            store.replace_document(source_id="dogfood", document=candidate)
+
+        self.assertEqual(store.document(source_id="dogfood"), before)
+
     def test_canonical_entity_identity_is_immutable(self):
         store = CWEditorStore()
         store.project(self._package_upload(), source_id="dogfood")
