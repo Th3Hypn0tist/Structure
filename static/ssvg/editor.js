@@ -2374,12 +2374,16 @@ export class SsvgEditor {
     const projection = this.document.projections.find(candidate => candidate.id === drag.projection_ref);
     const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
     if (!projection || !grammar) return;
+    const draggedCenter = {
+      x: point.x - Number(drag.offset?.x ?? 0),
+      y: point.y - Number(drag.offset?.y ?? 0),
+    };
     AutoAlignDrag.update(
       this.document,
       projection,
       grammar,
       drag.ref,
-      point,
+      draggedCenter,
       this.geometry,
     );
     this.render();
@@ -3044,6 +3048,10 @@ export class SsvgEditor {
             mode: 'auto_align_child',
             ref: record.id,
             projection_ref: projection.id,
+            offset: {
+              x: point.x - rect.x,
+              y: point.y - rect.y,
+            },
             gesture: DragGesture.beginPointer({
               ref: record.id,
               kind: 'auto_align_child',
