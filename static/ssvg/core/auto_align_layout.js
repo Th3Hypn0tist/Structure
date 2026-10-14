@@ -155,16 +155,14 @@ function rectanglesOverlap(a, b) {
     && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
 }
 
-function assertNoFixedOverlap(children, positions) {
+function assertNoOverlap(children, positions) {
   for (let a = 0; a < children.length; a += 1) {
-    if (children[a].auto_align_enabled === true) continue;
     for (let b = a + 1; b < children.length; b += 1) {
-      if (children[b].auto_align_enabled === true) continue;
       const ra = itemRect(children[a], positions[a][0], positions[a][1]);
       const rb = itemRect(children[b], positions[b][0], positions[b][1]);
       if (rectanglesOverlap(ra, rb)) {
         throw new Error(
-          `Auto Align fixed anchors overlap: ${children[a].id} / ${children[b].id}`,
+          `Auto Align node overlap: ${children[a].id} / ${children[b].id}`,
         );
       }
     }
@@ -215,7 +213,7 @@ function solveChildGroup(children, side, parentRect, projection, parentRef, opti
     return worldLocal;
   });
 
-  assertNoFixedOverlap(children, positions);
+  assertNoOverlap(children, positions);
   return positions;
 }
 
