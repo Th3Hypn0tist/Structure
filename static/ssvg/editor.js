@@ -3167,7 +3167,10 @@ export class SsvgEditor {
       group.append(label);
     }
 
-    if (!reference && this.selected.has(record.id)) {
+    if (!reference) {
+      // Keep the outline mounted at all times. Selection changes may happen on
+      // a plain click without a render; CSS visibility follows the group's
+      // .selected class immediately.
       group.append(svg('rect', {
         class: 'ssvg-selection-outline',
         x: -rect.w / 2,
@@ -3244,11 +3247,10 @@ export class SsvgEditor {
 
     group.append(itemShape());
 
-    if (this.selected.has(record.id)) {
-      // Keep selection chrome below semantic content. Labels and projection
-      // decorations must remain visible regardless of selection state.
-      group.append(itemShape('ssvg-selection-outline'));
-    }
+    // Keep selection chrome mounted so click-only selection becomes visible
+    // through the group's .selected class without replacing the node DOM.
+    // This also preserves double-click behavior.
+    group.append(itemShape('ssvg-selection-outline'));
 
     const label = svg('text', {
       class: 'ssvg-label',
