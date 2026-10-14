@@ -50,33 +50,20 @@ function pointOnRect(rect, angleDeg) {
   ];
 }
 
-function normalizedVector(dx, dy) {
-  const length = Math.hypot(dx, dy);
-  return length > 1e-9 ? [dx / length, dy / length] : [0, 0];
+function outputAnchorAngle(record) {
+  const side = record?.output_anchor;
+  if (side === 'right') return 0;
+  if (side === 'bottom') return 90;
+  if (side === 'left') return 180;
+  if (side === 'top') return 270;
+  return 0;
 }
 
-function automaticOutputAngle(recordRect, incoming, outgoing, geometry) {
-  let vx = 0;
-  let vy = 0;
-
-  for (const link of outgoing) {
-    const target = geometry.get(link.target_ref);
-    if (!target) continue;
-    const [x, y] = normalizedVector(target.x - recordRect.x, target.y - recordRect.y);
-    vx += x;
-    vy += y;
-  }
-  for (const link of incoming) {
-    const source = geometry.get(link.source_ref);
-    if (!source) continue;
-    // Output direction points away from the incoming neighborhood.
-    const [x, y] = normalizedVector(recordRect.x - source.x, recordRect.y - source.y);
-    vx += x;
-    vy += y;
-  }
-
-  if (Math.hypot(vx, vy) < 1e-9) return 0;
-  return normalizeAngle(Math.atan2(vy, vx) * 180 / Math.PI);
+function automaticOutputAngle(record) {
+  // Decision port orientation is projection state, not geometry inference.
+  // The node's explicit output_anchor chooses the output hemisphere; incoming
+  // dynamic ports are always placed on the opposite hemisphere.
+  return outputAnchorAngle(record);
 }
 
 function fanAngles(count, centerAngle) {
@@ -114,7 +101,7 @@ function model(document, projection, grammar, record, geometry) {
   const current = settings(projection, record.id);
   const outputCenter = current.orientation_mode === 'fixed'
     ? current.angle_deg
-    : automaticOutputAngle(rect, incoming, outgoing, geometry);
+    : automaticOutputAngle(record);
   const inputCenter = normalizeAngle(outputCenter + Number(descriptor.center_angle_delta ?? 180));
 
   const inputAngles = fanAngles(incoming.length, inputCenter);
@@ -175,6 +162,7 @@ export const FloatingPorts = Object.freeze({
   setSettings,
   pointOnRect,
   fanAngles,
+  outputAnchorAngle,
   automaticOutputAngle,
   topologyLinks,
   model,
