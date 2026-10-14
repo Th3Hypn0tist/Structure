@@ -82,7 +82,7 @@
         "state"
       ],
       "historical_rewrite": false,
-      "reason": "Replace projection/global Auto Align semantics with node-local sibling-axis participation; keep OFF siblings as fixed anchors inside one spacing sequence; standardize one layout handle that translates the whole parent-side child group."
+      "reason": "Replace projection/global Auto Align semantics with node-local sibling-axis participation; use every OFF sibling as a fixed anchor in one spacing sequence with deterministic piecewise interpolation and outer continuation; standardize one layout handle that translates the whole parent-side child group."
     },
     "specification_set": {
       "from": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
@@ -107,7 +107,7 @@
     "FloatType Auto Align is node-local projection state; no projection-global/general Auto Align authority or toolbar toggle exists in the current contract.",
     "Auto Align solves only the sibling axis: top/bottom use X and preserve Y; left/right use Y and preserve X.",
     "An Auto Align OFF sibling is a fixed authored anchor inside the same ordered sibling sequence; it is never removed from spacing or split into another subgroup.",
-    "Auto Align ON siblings bounded by OFF siblings are distributed at equal intervals between those fixed anchors; when all siblings are ON, the whole sequence forms one evenly spaced row or column.",
+    "Every Auto Align OFF sibling participates as a fixed anchor in the same ordered sequence. ON siblings are distributed piecewise at equal intervals between each adjacent OFF-anchor pair; leading/trailing ON runs continue the nearest fixed-anchor interval spacing outward, with deterministic one-anchor and all-ON rules.",
     "The UI term is layout handle. One layout handle controls one parent_ref + side child group and mutates only child_group_position(parent_ref, side).",
     "Dragging the layout handle translates the complete child group, including ON/OFF nodes and descendant subtrees, while preserving internal spacing/order/topology.",
     "Mindmap and Flowchart continue to use one shared FloatingGraph/FloatingNode interaction engine.",
