@@ -561,7 +561,12 @@ class SsvgSurfaceTests(unittest.TestCase):
         projection = source("ssvg/projections/flowchart/projection.js")
         self.assertIn("function candidates(document, grammar, source)", resolver)
         self.assertIn("function groupedCandidates(document, grammar, source)", resolver)
-        self.assertIn("routeAllows(document, source, sourceDef, targetDef, route)", resolver)
+        self.assertIn(
+            "routeAllows(document, grammar, source, sourceDef, targetType, targetDef, route)",
+            resolver,
+        )
+        self.assertIn("NodeFlowCompatibility.accepts(", resolver)
+        self.assertIn("route.relation", resolver)
         self.assertIn("target_group: 'general'", general)
         self.assertIn("target_group: 'general'", flow)
         self.assertIn("target_group: 'flow'", flow)
