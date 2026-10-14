@@ -120,7 +120,7 @@ async function importCwArchive(file) {
   }
   editor.importCanonicalCw(payload.document, {
     source_id: sourceId,
-    name: selection.name || file.name.replace(/\.zip$/i, '') || 'CW',
+    name: selection.name || file.name.replace(/\.(?:cwpgk|zip)$/i, '') || 'CW',
   });
 }
 
@@ -131,7 +131,7 @@ async function exportCurrentCw() {
 
   // document.cw is committed continuously by persistState(). Export itself
   // performs no semantic write: it only ZIPs the already-current CW package.
-  const filename = `${editor.cwSource.name || 'CW'}.zip`;
+  const filename = `${editor.cwSource.name || 'CW'}.cwpgk`;
   const response = await fetch('/api/cw/export', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -171,7 +171,7 @@ function installCwIo() {
 
   cwPicker = document.createElement('input');
   cwPicker.type = 'file';
-  cwPicker.accept = '.zip,application/zip';
+  cwPicker.accept = '.cwpgk,.zip,application/zip';
   cwPicker.multiple = false;
   cwPicker.hidden = true;
   root.append(cwPicker);
@@ -179,12 +179,12 @@ function installCwIo() {
   const importButton = document.createElement('button');
   importButton.type = 'button';
   importButton.textContent = 'Import CW';
-  importButton.title = 'Import a self-contained canonical CW package ZIP';
+  importButton.title = 'Import CW package · supported: .cwpgk, .zip';
 
   const exportButton = document.createElement('button');
   exportButton.type = 'button';
   exportButton.textContent = 'Export CW';
-  exportButton.title = 'ZIP the current canonical CW package';
+  exportButton.title = 'Export canonical CW package (.cwpgk)';
 
   const firstToolbarButton = editor.toolbar.querySelector('button');
   editor.toolbar.insertBefore(importButton, firstToolbarButton);
