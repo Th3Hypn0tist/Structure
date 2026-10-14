@@ -121,6 +121,7 @@ async function importCwArchive(file) {
   editor.importCanonicalCw(payload.document, {
     source_id: sourceId,
     name: selection.name || file.name.replace(/\.(?:cwpgk|zip)$/i, '') || 'CW',
+    projection: payload.projection,
   });
 }
 
