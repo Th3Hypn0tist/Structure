@@ -12,6 +12,7 @@
 // moves the parent or projection origin.
 
 import { AutoAlignGraph } from './auto_align_graph.js';
+import { AutoAlignLayout } from './auto_align_layout.js';
 
 const { SIDES, normalizeOutputAnchor } = AutoAlignGraph;
 
@@ -100,6 +101,13 @@ function update(document, projection, grammar, childRef, point, geometry) {
   siblings.splice(targetIndex, 0, context.child);
 
   const allChildren = context.children_by_parent.get(context.parent_ref) ?? [];
+  const before = {
+    output_anchor: context.child.output_anchor,
+    auto_align_position: Array.isArray(context.child.auto_align_position)
+      ? [...context.child.auto_align_position]
+      : null,
+    orders: new Map(allChildren.map(item => [item.id, item.order])),
+  };
   const grouped = Object.fromEntries(SIDES.map(anchor => [
     anchor,
     allChildren
@@ -130,6 +138,17 @@ function update(document, projection, grammar, childRef, point, geometry) {
       item.order = order;
       order += 1;
     }
+  }
+
+  try {
+    AutoAlignLayout.layoutProjection(document, projection, grammar);
+  } catch {
+    context.child.output_anchor = before.output_anchor;
+    context.child.auto_align_position = before.auto_align_position;
+    for (const item of allChildren) {
+      if (before.orders.has(item.id)) item.order = before.orders.get(item.id);
+    }
+    return null;
   }
 
   return {
