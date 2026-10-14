@@ -6,7 +6,7 @@ import threading
 from pathlib import PurePosixPath
 from typing import Any
 
-from CIC.cw_version import stamp_entity_version, verify_entity_version
+from CIC.cw_version import same_entity_payload, stamp_entity_version, verify_entity_version
 from server.cw_package_reader import read_cw_input
 from server.cw_projection import build_cw_projection
 from server.cw_surface_projection import apply_canonical_property_surfaces
@@ -316,8 +316,9 @@ class CWEditorStore:
             candidate = copy.deepcopy(accepted)
             package, manifest_index, manifest = _manifest_context(candidate)
 
+            old_shard_records = copy.deepcopy(manifest["shards"])
             old_shards: dict[str, str] = {}
-            for record in manifest["shards"]:
+            for record in old_shard_records:
                 if not isinstance(record, dict):
                     raise CWEditorError("CW package Model shard entry must be an object")
                 entity_ref = record.get("entity_ref")
@@ -339,14 +340,27 @@ class CWEditorStore:
             }
             candidate = [item for item in candidate if item["path"] not in remove_paths]
 
-            next_shards: list[dict[str, str]] = []
-            for entity_ref in sorted(incoming):
-                entity = _serialize_entity_version(incoming[entity_ref])
-                artifact_ref = old_shards.get(entity_ref)
-                if artifact_ref is None:
-                    artifact_ref = _default_model_artifact_ref(entity, package)
-                shard_path = str(PurePosixPath(model_root) / PurePosixPath(artifact_ref))
+            next_shards = [
+                copy.deepcopy(record)
+                for record in old_shard_records
+                if record.get("entity_ref") in incoming
+            ]
+            known_refs = {record["entity_ref"] for record in next_shards}
+            for entity_ref in sorted(set(incoming) - known_refs):
+                artifact_ref = _default_model_artifact_ref(incoming[entity_ref], package)
+                next_shards.append({"entity_ref": entity_ref, "artifact_ref": artifact_ref})
 
+            for record in next_shards:
+                entity_ref = record["entity_ref"]
+                artifact_ref = record["artifact_ref"]
+                shard_path = str(PurePosixPath(model_root) / PurePosixPath(artifact_ref))
+                existing_entity = package["entity_index"].get(entity_ref)
+                if existing_entity is not None and same_entity_payload(existing_entity, incoming[entity_ref]):
+                    # Exact no-op: preserve the accepted shard bytes and version
+                    # metadata rather than generating a synthetic new revision.
+                    continue
+
+                entity = _serialize_entity_version(incoming[entity_ref])
                 matches = [index for index, item in enumerate(candidate) if item["path"] == shard_path]
                 if len(matches) > 1:
                     raise CWEditorError(f"CW Entity artifact resolution must be unique: {shard_path}")
@@ -355,10 +369,10 @@ class CWEditorStore:
                     candidate[matches[0]].pop("content_base64", None)
                 else:
                     candidate.append({"path": shard_path, "content": _serialize(entity)})
-                next_shards.append({"entity_ref": entity_ref, "artifact_ref": artifact_ref})
 
-            manifest["shards"] = next_shards
-            candidate[manifest_index]["content"] = _serialize(manifest)
+            if next_shards != old_shard_records:
+                manifest["shards"] = next_shards
+                candidate[manifest_index]["content"] = _serialize(manifest)
 
             projection = _project(candidate, source_id)
             self._files_by_source[source_id] = candidate
