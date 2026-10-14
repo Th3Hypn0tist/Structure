@@ -120,7 +120,7 @@ export function serializeParentSvg(world, document, geometry, projection) {
   root.setAttribute('width', String(bounds.w));
   root.setAttribute('height', String(bounds.h));
   root.setAttribute('data-ssvg-format', 'SSVG');
-  root.setAttribute('data-ssvg-version', 'experimental-cw-frame-0.2');
+  root.setAttribute('data-ssvg-version', `cw-parent-${SsvgCwSvgCodec.VERSION}`);
 
   const style = documentNode('style');
   style.textContent = EXPORT_STYLE;
