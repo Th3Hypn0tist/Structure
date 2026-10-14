@@ -124,10 +124,17 @@ function topologyLinkTypes(grammar, projection = null) {
 }
 
 function topologyLinks(document, projection, grammar) {
-  const linkTypes = new Set(topologyLinkTypes(grammar, projection));
-  if (!linkTypes.size) return [];
+  const fallbackTypes = new Set(topologyLinkTypes(grammar, projection));
+  const byId = new Map(projectionItems(document, projection).map(item => [item.id, item]));
+
   return document.links
-    .filter(link => projection.id === link.projection_ref && linkTypes.has(link.link_type))
+    .filter(link => {
+      if (projection.id !== link.projection_ref) return false;
+      const source = byId.get(link.source_ref);
+      const explicit = source?.primary_link_type_ref;
+      if (typeof explicit === 'string' && explicit) return link.link_type === explicit;
+      return fallbackTypes.has(link.link_type);
+    })
     .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 }
 
