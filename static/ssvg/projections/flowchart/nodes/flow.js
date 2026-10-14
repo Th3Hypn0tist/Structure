@@ -40,7 +40,7 @@ function profile(behavior, flow = manyMany, defaults = {}, extra = {}) {
     allowed_children: [...FLOWCHART_NODE_TYPES],
     behavior,
     node_flow_type: {
-      type_ref: behavior,
+      type_ref: extra.node_flow_type_ref ?? behavior,
       accepts,
     },
     flow: { ...flow },
@@ -181,6 +181,7 @@ export const FlowNodeGroup = Object.freeze({
       data: { behavior: 'end', terminal_role: 'end' },
     }, {
       creatable: false,
+      node_flow_type_ref: 'terminal',
     }),
     delay: profile('delay', {
       min_inputs: 1,
