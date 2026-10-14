@@ -1750,6 +1750,7 @@ export class SsvgEditor {
         label: defaults.label ?? candidate.type,
         anchors: definition.anchors,
         output_anchor: context.sourceSide ?? 'right',
+        auto_align_enabled: true,
         x: Number(point.x ?? 0),
         y: Number(point.y ?? 0),
         data: structuredClone(defaults.data ?? { behavior: definition.behavior ?? 'general' }),
