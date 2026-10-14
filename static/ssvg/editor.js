@@ -704,6 +704,15 @@ export class SsvgEditor {
   }
 
   reset() {
+    // Clear starts a genuinely empty workspace. An imported CW package binding
+    // is part of the previous workspace and must not survive, otherwise the
+    // next render tries to persist the empty document back into a stale/missing
+    // mounted CW source.
+    clearTimeout(this.persistTimer);
+    this.persistTimer = null;
+    this.workspace.pendingPersist = null;
+    this.cwSource = null;
+
     this.document = SsvgModel.createDocument();
     this.geometry = new Map();
     this.selection.clearRecords();
