@@ -35,6 +35,34 @@ function collectStateRefs(expression, result = []) {
   return result;
 }
 
+function nodeFlowTypeDiagnostics(document, grammar, record) {
+  const diagnostics = [];
+  const definition = grammar?.item_types?.[record?.item_type] ?? null;
+  const contract = definition?.node_flow_type ?? null;
+  if (!contract) return diagnostics;
+
+  const managed = new Set(grammar?.graph?.managed_node_flow_link_types ?? ['flow', 'state_bind']);
+  const links = document.links.filter(link =>
+    link.projection_ref === record.projection_ref
+    && managed.has(link.link_type)
+    && (link.source_ref === record.id || link.target_ref === record.id)
+  );
+
+  for (const link of links) {
+    const direction = link.source_ref === record.id ? 'outgoing' : 'incoming';
+    const accepted = (contract.accepts ?? []).some(rule =>
+      rule?.link_type_ref === link.link_type
+      && (rule.direction === direction || rule.direction === 'both')
+    );
+    if (!accepted) {
+      diagnostics.push(
+        `NODE_FLOW_TYPE_MISMATCH: ${contract.type_ref ?? record.item_type} does not accept ${direction} ${link.link_type}`,
+      );
+    }
+  }
+  return diagnostics;
+}
+
 function cardinalityDiagnostics(profile, incomingCount, outgoingCount) {
   const diagnostics = [];
   const flow = profile.flow ?? {};
@@ -95,6 +123,8 @@ function evaluateNode(document, grammar, record) {
   if (!definition) {
     return { ready: false, status: 'incomplete', diagnostics: ['unknown node type'] };
   }
+
+  diagnostics.push(...nodeFlowTypeDiagnostics(document, grammar, record));
 
   if (definition.node_class === 'state') {
     const bindings = document.links.filter(link =>
@@ -158,5 +188,6 @@ export const FlowReadiness = Object.freeze({
   collectStateRefs,
   cardinalityDiagnostics,
   decisionDiagnostics,
+  nodeFlowTypeDiagnostics,
   evaluateNode,
 });
