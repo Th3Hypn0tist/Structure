@@ -24,7 +24,7 @@ PORT = int(os.environ.get("STRUCTURE_PORT", "8765"))
 DISPLAY_HOST = "127.0.0.1" if HOST in {"0.0.0.0", "::"} else HOST
 STORE = WorkspaceStore(os.path.join(BASE_DIR, "workspace.json"))
 SSVG_STATE = SsvgStateStore(os.path.join(BASE_DIR, "ssvg-state.json"))
-CW_EDITOR = CWEditorStore()
+CW_EDITOR = CWEditorStore(os.path.join(BASE_DIR, "cw-editor-sources.json"))
 START_TEMPLATES = StartTemplateLibrary(os.path.join(BASE_DIR, "StartTemplate"))
 
 
