@@ -29,6 +29,21 @@ class SsvgStateStore:
             with open(self.path, "r", encoding="utf-8") as fh:
                 return self._validate(json.load(fh))
 
+    def _direct_write(self, serialized: str, directory: str) -> None:
+        last_error: FileNotFoundError | None = None
+        for _ in range(3):
+            try:
+                os.makedirs(directory, exist_ok=True)
+                with open(self.path, "w", encoding="utf-8") as fh:
+                    fh.write(serialized)
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                return
+            except FileNotFoundError as exc:
+                last_error = exc
+        if last_error is not None:
+            raise last_error
+
     def save(self, state: dict[str, Any]) -> dict[str, Any]:
         state = self._validate(state)
         directory = os.path.dirname(self.path) or "."
@@ -62,14 +77,10 @@ class SsvgStateStore:
                     os.replace(temp_path, self.path)
                 except FileNotFoundError:
                     # Some mounted filesystems (notably WSL DrvFS under /mnt/*)
-                    # can report ENOENT for a just-closed sibling tempfile during
-                    # rename. Persistence must not fail because of transport
-                    # filesystem behavior. The store lock still serializes this
-                    # fallback within the process.
-                    with open(self.path, "w", encoding="utf-8") as fh:
-                        fh.write(serialized)
-                        fh.flush()
-                        os.fsync(fh.fileno())
+                    # can report transient ENOENT both for rename and for the
+                    # first direct-open attempt. Retry the lock-serialized direct
+                    # write after reasserting the parent directory.
+                    self._direct_write(serialized, directory)
             finally:
                 try:
                     os.unlink(temp_path)
