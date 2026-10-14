@@ -135,6 +135,10 @@ export class SsvgEditor {
     spacer.className = 'spacer';
     this.toolbar.append(spacer);
     this.toolbar.append(
+      SDOM.button('Solve Hierarchy', {
+        title: 'Choose the primary Link type and solve projection hierarchy/layout',
+        on: { click: event => this.solveHierarchyFromToolbar(event) },
+      }),
       SDOM.button('Export', { on: { click: () => this.exportSsvg() } }),
       SDOM.button('Duplicate', { on: { click: () => this.duplicateSelected() } }),
       SDOM.button('Delete', { on: { click: () => this.deleteSelected() } }),
@@ -308,6 +312,180 @@ export class SsvgEditor {
     this.renderViewTabs();
     this.setStatus(`added ${seedType ?? descriptor.label}`);
     return projection;
+  }
+
+  hierarchyProjection() {
+    const selected = [...this.selection.records]
+      .map(ref => this.index().get(ref)?.record ?? null)
+      .filter(Boolean)
+      .map(record => this.projectionFor(record))
+      .filter(Boolean);
+    const selectedUnique = [...new Map(selected.map(projection => [projection.id, projection])).values()];
+    if (selectedUnique.length === 1) return selectedUnique[0];
+
+    const visible = this.document.projections
+      .filter(projection => this.isProjectionVisible(projection.id))
+      .filter(projection => ProjectionRegistry.get(projection.type)?.graph);
+    return visible.length === 1 ? visible[0] : null;
+  }
+
+  hierarchyLinkTypes(projection) {
+    const itemRefs = new Set(
+      AutoAlignGraph.projectionItems(this.document, projection).map(item => item.id),
+    );
+    return [...new Set(
+      this.document.links
+        .filter(link =>
+          link.projection_ref === projection.id
+          && itemRefs.has(link.source_ref)
+          && itemRefs.has(link.target_ref)
+          && typeof link.link_type === 'string'
+          && link.link_type
+        )
+        .map(link => link.link_type),
+    )].sort((a, b) => a.localeCompare(b));
+  }
+
+  solveHierarchyFromToolbar(event) {
+    const projection = this.hierarchyProjection();
+    if (!projection) {
+      this.setStatus('Solve Hierarchy requires exactly one active graph projection');
+      return false;
+    }
+
+    const types = this.hierarchyLinkTypes(projection);
+    if (!types.length) {
+      this.setStatus('Solve Hierarchy: no Link types connect nodes in this projection');
+      return false;
+    }
+
+    const explicit = projection.primary_link_type_ref;
+    if (typeof explicit === 'string' && types.includes(explicit)) {
+      return this.solveHierarchy(projection, explicit);
+    }
+    if (types.length === 1) return this.solveHierarchy(projection, types[0]);
+
+    const rect = event?.currentTarget?.getBoundingClientRect?.();
+    const x = rect ? rect.left : 24;
+    const y = rect ? rect.bottom : 24;
+    this.showPalette(
+      x,
+      y,
+      'Primary link type',
+      types.map(type => ({
+        id: type,
+        label: type,
+        detail: `${this.document.links.filter(link => link.projection_ref === projection.id && link.link_type === type).length} Links`,
+      })),
+      choice => this.solveHierarchy(projection, choice.id),
+    );
+    return true;
+  }
+
+  solveHierarchy(projection, linkType) {
+    const grammar = ProjectionRegistry.get(projection.type);
+    if (!grammar?.graph) throw new Error('Solve Hierarchy requires a graph projection');
+    if (typeof linkType !== 'string' || !linkType) throw new Error('Solve Hierarchy requires primary Link type');
+
+    const items = AutoAlignGraph.projectionItems(this.document, projection);
+    if (!items.length) {
+      this.setStatus('Solve Hierarchy: projection has no nodes');
+      return false;
+    }
+
+    const previousPrimary = projection.primary_link_type_ref ?? null;
+    const previousRoot = projection.root_ref ?? null;
+    const previousGroupPositions = structuredClone(projection.child_group_positions ?? {});
+    const previousState = new Map(items.map(item => [item.id, {
+      output_anchor: item.output_anchor,
+      auto_align_position: Array.isArray(item.auto_align_position)
+        ? [...item.auto_align_position]
+        : item.auto_align_position ?? null,
+      order: item.order,
+    }]));
+
+    projection.primary_link_type_ref = linkType;
+    projection.child_group_positions = {};
+
+    try {
+      const parentByChild = AutoAlignGraph.parentMap(
+        this.document,
+        projection,
+        grammar,
+        items,
+      );
+      const roots = items
+        .filter(item => !parentByChild.has(item.id))
+        .sort(AutoAlignGraph.compareItems);
+      if (!roots.length) throw new Error('Solve Hierarchy produced no visual root');
+
+      if (!roots.some(item => item.id === projection.root_ref)) {
+        projection.root_ref = roots[0].id;
+      }
+
+      const byId = new Map(items.map(item => [item.id, item]));
+      const geometry = this.geometry;
+      const siblingGroups = new Map();
+
+      for (const child of items) {
+        const parentRef = parentByChild.get(child.id);
+        if (!parentRef) continue;
+        const parent = byId.get(parentRef);
+        const parentRect = geometry.get(parentRef);
+        const childRect = geometry.get(child.id);
+
+        let side = child.output_anchor;
+        if (parentRect && childRect) {
+          side = AutoAlignDrag.sideForPoint(parentRect, {
+            x: childRect.x,
+            y: childRect.y,
+          });
+        }
+        child.output_anchor = AutoAlignGraph.normalizeOutputAnchor(side);
+        child.auto_align_position = null;
+
+        const key = `${parentRef}\u0000${child.output_anchor}`;
+        if (!siblingGroups.has(key)) siblingGroups.set(key, []);
+        siblingGroups.get(key).push(child);
+      }
+
+      for (const group of siblingGroups.values()) {
+        group.sort((a, b) => {
+          const ra = geometry.get(a.id);
+          const rb = geometry.get(b.id);
+          if (!ra || !rb) return AutoAlignGraph.compareItems(a, b);
+          const side = a.output_anchor;
+          const av = side === 'top' || side === 'bottom' ? ra.x : ra.y;
+          const bv = side === 'top' || side === 'bottom' ? rb.x : rb.y;
+          return av - bv || String(a.id).localeCompare(String(b.id));
+        });
+        group.forEach((item, index) => {
+          item.order = index;
+        });
+      }
+
+      // Validate before committing the solved projection state to the visible
+      // editor. Canonical CW topology is never modified by this operation.
+      AutoAlignLayout.layoutProjection(this.document, projection, grammar);
+    } catch (error) {
+      if (previousPrimary == null) delete projection.primary_link_type_ref;
+      else projection.primary_link_type_ref = previousPrimary;
+      projection.root_ref = previousRoot;
+      projection.child_group_positions = previousGroupPositions;
+      for (const item of items) {
+        const state = previousState.get(item.id);
+        if (!state) continue;
+        item.output_anchor = state.output_anchor;
+        item.auto_align_position = state.auto_align_position;
+        item.order = state.order;
+      }
+      this.setStatus(error?.message ?? 'Solve Hierarchy failed');
+      return false;
+    }
+
+    this.render();
+    this.setStatus(`Hierarchy solved · primary ${linkType}`);
+    return true;
   }
 
   importCanonicalCw(cwDocument, source = {}) {
