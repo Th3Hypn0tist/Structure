@@ -12,14 +12,18 @@ from server.ssvg_state import SSVG_STATE_VERSION, SsvgStateStore
 def sample_state():
     return {
         "version": SSVG_STATE_VERSION,
-        "document": {"format": "SSVG", "cw": {"entities": []}, "projections": []},
+        "document": {
+            "format": "SSVG",
+            "cw": {"entities": []},
+            "projections": [],
+            "items": [],
+        },
         "workspace_manifest": {"format": "SSVG", "parents": [], "frames": []},
         "workspace_frames": [],
         "all_view": {"id": "all", "placements": {}},
         "active_view_ref": "all",
         "view": {"x": 12.0, "y": -7.0, "zoom": 0.8},
         "projection_sequence": 3,
-        "auto_align_enabled": True,
     }
 
 
@@ -61,6 +65,22 @@ class SsvgStateStoreTests(unittest.TestCase):
             self.assertIsNotNone(persisted)
             self.assertIn(persisted["projection_sequence"], range(24))
             self.assertFalse(Path(f"{store.path}.{os.getpid()}.tmp").exists())
+
+    def test_projection_global_auto_align_state_is_rejected(self):
+        state = sample_state()
+        state["document"]["projections"] = [{"id": "p", "auto_align_enabled": True}]
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            with self.assertRaisesRegex(ValueError, "projection auto_align_enabled is obsolete"):
+                store.save(state)
+
+    def test_item_requires_node_local_auto_align_state(self):
+        state = sample_state()
+        state["document"]["items"] = [{"id": "n1"}]
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            with self.assertRaisesRegex(ValueError, "node-local auto_align_enabled"):
+                store.save(state)
 
     def test_reset_is_explicit(self):
         state = sample_state()
