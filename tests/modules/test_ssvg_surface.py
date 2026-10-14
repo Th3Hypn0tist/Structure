@@ -980,6 +980,17 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("options.childGroupGap ?? siblingGap * 2", layout)
         self.assertIn("childGroupGap,", layout)
 
+    def test_plain_node_pointerdown_selects_before_canvas_drag_capture(self):
+        editor = source("ssvg/editor.js")
+        block = editor.split("group.addEventListener('pointerdown'", 1)[1].split("\n    });", 1)[0]
+        self.assertIn("if (!event.ctrlKey && !event.shiftKey)", block)
+        self.assertIn("this.selection.replaceRecords([record.id])", block)
+        self.assertIn("this.refreshSelectionVisual()", block)
+        self.assertLess(
+            block.index("this.selection.replaceRecords([record.id])"),
+            block.index("DragGesture.beginPointer"),
+        )
+
     def test_click_selection_outline_is_always_mounted_and_css_driven(self):
         editor = source("ssvg/editor.js")
         css = source("ssvg/editor.css")
