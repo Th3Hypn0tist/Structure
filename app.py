@@ -249,9 +249,9 @@ class Handler(BaseHTTPRequestHandler):
                 files = CW_EDITOR.files(source_id=source_id)
                 filename = payload.get("filename")
                 if not isinstance(filename, str) or not filename.strip():
-                    filename = f"{str(source_id).replace(':', '-')}.zip"
-                if not filename.lower().endswith(".zip"):
-                    filename += ".zip"
+                    filename = f"{str(source_id).replace(':', '-')}.cwpgk"
+                if not filename.lower().endswith((".cwpgk", ".zip")):
+                    filename += ".cwpgk"
                 return self._bytes(cw_package_zip(files), "application/zip", filename)
             if path == "/api/workspace":
                 workspace = STORE.save(self._body())
