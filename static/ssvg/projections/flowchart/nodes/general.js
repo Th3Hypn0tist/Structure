@@ -31,6 +31,10 @@ export const GeneralNodeGroup = Object.freeze({
       anchor_rules: generalRules,
       allowed_children: ['general'],
       behavior: 'general',
+      node_flow_type: {
+        type_ref: 'general',
+        accepts: [],
+      },
       defaults: {
         label: 'General',
         data: { behavior: 'general' },
