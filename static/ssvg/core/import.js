@@ -216,16 +216,16 @@ function materializeFrame(packageData, frameRef) {
 }
 
 function materializeAll(packageData) {
-  const instances = packageData.manifest.parents.map((parent, index) => ({
-    instance_ref: `all:${parent.id}`,
-    parent_ref: parent.id,
-    placement: packageData.allView.placements?.[parent.id] ?? {
-      x: (index % 4) * 360,
-      y: Math.floor(index / 4) * 260,
-      scale: 1,
-    },
-    visible: true,
-  }));
+  const instances = packageData.manifest.parents.map(parent => {
+    const placement = packageData.allView.placements?.[parent.id];
+    if (!placement) throw new Error(`All view missing explicit placement for Parent: ${parent.id}`);
+    return {
+      instance_ref: `all:${parent.id}`,
+      parent_ref: parent.id,
+      placement: structuredClone(placement),
+      visible: true,
+    };
+  });
   const document = materializeInstances(packageData, instances, packageData.allView.visibility);
   validateSemantic(document, 'all');
   return document;
