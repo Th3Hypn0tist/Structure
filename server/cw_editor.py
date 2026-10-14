@@ -3,6 +3,8 @@ from __future__ import annotations
 import copy
 import json
 import os
+import tempfile
+import time
 import threading
 from pathlib import PurePosixPath
 from typing import Any
@@ -279,17 +281,48 @@ class CWEditorStore:
             "version": "1.0.0",
             "sources": sources,
         }
-        temp_path = f"{self._state_path}.tmp.{os.getpid()}.{threading.get_ident()}"
+        serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+
+        def direct_write() -> None:
+            last_error: FileNotFoundError | None = None
+            for attempt in range(5):
+                try:
+                    if directory:
+                        os.makedirs(directory, exist_ok=True)
+                    with open(self._state_path, "w", encoding="utf-8") as fh:
+                        fh.write(serialized)
+                        fh.flush()
+                        os.fsync(fh.fileno())
+                    return
+                except FileNotFoundError as exc:
+                    last_error = exc
+                    time.sleep(0.01 * (attempt + 1))
+            if last_error is not None:
+                raise last_error
+
+        temp_path = None
         try:
-            with open(temp_path, "w", encoding="utf-8") as fh:
-                json.dump(payload, fh, ensure_ascii=False, indent=2)
-                fh.write("\n")
-                fh.flush()
-                os.fsync(fh.fileno())
-            os.replace(temp_path, self._state_path)
+            try:
+                fd, temp_path = tempfile.mkstemp(
+                    prefix=f".{os.path.basename(self._state_path)}.",
+                    suffix=".tmp",
+                    dir=directory or ".",
+                    text=True,
+                )
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    fh.write(serialized)
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                os.replace(temp_path, self._state_path)
+                temp_path = None
+            except FileNotFoundError:
+                direct_write()
         finally:
-            if os.path.exists(temp_path):
-                os.unlink(temp_path)
+            if temp_path:
+                try:
+                    os.unlink(temp_path)
+                except FileNotFoundError:
+                    pass
 
     def _commit_source_locked(self, source_id: str, candidate: list[dict[str, str]]) -> None:
         next_sources = copy.deepcopy(self._files_by_source)
