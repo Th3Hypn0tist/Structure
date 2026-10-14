@@ -133,6 +133,19 @@ function update(document, projection, grammar, childRef, point, geometry) {
   // Projection-only selector. This never changes semantic parent/link structure.
   context.child.output_anchor = targetAnchor;
 
+  // Auto Align owns grouping/order, not the complete node position. Persist the
+  // authored position relative to the topology parent while excluding the
+  // parent-local group offset. Layout decides which axes remain aligned.
+  const [groupX, groupY] = AutoAlignGraph.childGroupPosition(
+    projection,
+    context.parent_ref,
+    targetAnchor,
+  );
+  context.child.auto_align_position = [
+    Number(point.x) - Number(parentRect.x) - groupX,
+    Number(point.y) - Number(parentRect.y) - groupY,
+  ];
+
   let order = 0;
   for (const anchor of SIDES) {
     for (const item of grouped[anchor]) {
