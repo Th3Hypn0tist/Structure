@@ -654,23 +654,27 @@ export class SsvgEditor {
       if (!entity || typeof entity.id !== 'string' || !entity.id) {
         throw new Error(`CW import Entity at index ${index} has no canonical id`);
       }
+      const itemType = FlowchartProjection.canonicalItemType(entity);
+      const definition = FlowchartProjection.item_types[itemType];
+      const defaults = structuredClone(definition?.defaults ?? {});
       const item = SsvgModel.addItem(document, {
+        ...defaults,
         id: `cw_item_${String(index + 1).padStart(4, '0')}`,
         projection_ref: projection.id,
         parent_ref: projection.group_ref,
-        item_type: 'general',
-        label: typeof entity.name === 'string' && entity.name ? entity.name : entity.id,
-        anchors: ['top', 'right', 'bottom', 'left'],
+        item_type: itemType,
+        label: typeof entity.name === 'string' && entity.name ? entity.name : (defaults.label ?? entity.id),
+        anchors: [...(definition?.anchors ?? ['top', 'right', 'bottom', 'left'])],
         output_anchor: 'right',
         auto_align_enabled: true,
         auto_align_position: null,
         x: (index % 4) * 240,
         y: Math.floor(index / 4) * 110,
-        w: 150,
-        h: 48,
+        w: Number(defaults.w ?? 150),
+        h: Number(defaults.h ?? 48),
         entity_ref: entity.id,
         data: {
-          behavior: 'general',
+          ...structuredClone(defaults.data ?? {}),
           entity_type_ref: entity.entity_type_ref ?? null,
         },
       });
