@@ -76,6 +76,25 @@ class SsvgStateStoreTests(unittest.TestCase):
                 self.assertEqual(store.save(state), state)
             self.assertEqual(store.load(), state)
 
+    def test_direct_write_retries_transient_missing_path(self):
+        state = sample_state()
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            real_open = open
+            calls = {"count": 0}
+
+            def flaky_open(path, *args, **kwargs):
+                if path == store.path and "w" in args[0] if args else kwargs.get("mode") == "w":
+                    calls["count"] += 1
+                    if calls["count"] == 1:
+                        raise FileNotFoundError(2, "transient")
+                return real_open(path, *args, **kwargs)
+
+            with mock.patch("server.ssvg_state.os.replace", side_effect=FileNotFoundError(2, "missing")):
+                with mock.patch("builtins.open", side_effect=flaky_open):
+                    self.assertEqual(store.save(state), state)
+            self.assertEqual(store.load(), state)
+
     def test_cw_source_binding_round_trips(self):
         state = sample_state()
         state["cw_source"] = {
