@@ -98,6 +98,18 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("offset: {", editor)
         self.assertIn("const draggedCenter = {", editor)
 
+    def test_auto_align_owned_axis_is_transiently_free_during_drag(self):
+        layout = source("ssvg/core/auto_align_layout.js")
+        editor = source("ssvg/editor.js")
+        self.assertIn("options.transientFreeRef", layout)
+        self.assertIn("auto_align_enabled: false", layout)
+        self.assertIn("children.some(child => child.id === transientFreeRef)", layout)
+        self.assertIn("this.drag?.mode === 'auto_align_child'", editor)
+        self.assertIn("{ transientFreeRef }", editor)
+        finish = editor.split("  finishAutoAlignChildDrag() {", 1)[1].split("\n  beginReorderDrag(", 1)[0]
+        self.assertIn("this.drag = null", finish)
+        self.assertIn("if (started) this.render()", finish)
+
     def test_auto_align_item_drag_keeps_projection_origin_out_of_child_drag(self):
         editor = source("ssvg/editor.js")
         drag = source("ssvg/core/auto_align_drag.js")
