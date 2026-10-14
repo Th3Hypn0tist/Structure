@@ -229,6 +229,17 @@ class StructureCWEditorTests(unittest.TestCase):
             )
         self.assertEqual(store.entity(source_id="dogfood", entity_ref=entity_ref), before)
 
+    def test_replace_document_noop_preserves_package_bytes_exactly(self):
+        store = CWEditorStore()
+        files = self._package_upload()
+        store.project(files, source_id="dogfood")
+        before = store.files(source_id="dogfood")
+        document = store.document(source_id="dogfood")
+
+        store.replace_document(source_id="dogfood", document=document)
+
+        self.assertEqual(store.files(source_id="dogfood"), before)
+
     def test_replace_document_roundtrips_canonical_model_without_rewriting_format(self):
         files = self._package_upload()
         original_format = {
