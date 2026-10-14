@@ -140,3 +140,44 @@ test('node-local Auto Align keeps all-ON siblings in one evenly spaced sequence'
   assert.equal(positions[0][1], positions[1][1]);
   assert.equal(positions[1][1], positions[2][1]);
 });
+
+
+test('active Auto Align drag keeps dragged sibling axis transiently free', () => {
+  const projection = { child_group_positions: {} };
+  const parent = { id: 'p', w: 160, h: 60 };
+  const children = [
+    { id: 'A', w: 40, h: 20, auto_align_enabled: true, auto_align_position: null },
+    { id: 'B', w: 40, h: 20, auto_align_enabled: true, auto_align_position: [0, 72] },
+    { id: 'C', w: 40, h: 20, auto_align_enabled: true, auto_align_position: null },
+  ];
+
+  const positions = AutoAlignLayout.solveChildGroup(
+    children,
+    'bottom',
+    parent,
+    projection,
+    parent.id,
+    { siblingGap: 20, transientFreeRef: 'B' },
+  );
+
+  assert.equal(Math.round(positions[1][0]), 0);
+  assert.equal(Math.round(positions[1][1]), 72);
+});
+
+test('transient dragged node may cross siblings without overlap assertion', () => {
+  const projection = { child_group_positions: {} };
+  const parent = { id: 'p', w: 160, h: 60 };
+  const children = [
+    { id: 'A', w: 80, h: 40, auto_align_enabled: false, auto_align_position: [0, 72] },
+    { id: 'B', w: 80, h: 40, auto_align_enabled: true, auto_align_position: [0, 72] },
+  ];
+
+  assert.doesNotThrow(() => AutoAlignLayout.solveChildGroup(
+    children,
+    'bottom',
+    parent,
+    projection,
+    parent.id,
+    { transientFreeRef: 'B' },
+  ));
+});
