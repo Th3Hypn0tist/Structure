@@ -1,11 +1,11 @@
 {
   "document_type": "structure_contract_index",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "status": "locked",
   "canonical_authority": {
-    "application_architecture": "Structure_Application_CW_v1.10.0.json",
-    "interaction": "Structure_Interaction_CW_v1.14.0.json",
-    "projection": "Structure_Projection_CW_v1.12.0.json",
+    "application_architecture": "Structure_Application_CW_v1.11.0.json",
+    "interaction": "Structure_Interaction_CW_v1.15.0.json",
+    "projection": "Structure_Projection_CW_v1.13.0.json",
     "runtime_view": "Structure_Runtime_View_CW_v1.11.0.json",
     "reader": "Structure_Reader_CW_v1.7.0.json",
     "code_import": "Structure_Code_Import_CW_v1.0.0.json",
@@ -17,7 +17,7 @@
     "specification_set": "Structure_CW_Specification_Set_v1.4.0.json",
     "pipeline": "Structure_Canonicalization_Pipeline_CW_v1.0.0.json",
     "ui_primitives": "Structure_UI_Primitives_CW_v1.0.0.json",
-    "2d_editor": "Structure_2D_Editor_CW_v1.5.0.json",
+    "2d_editor": "Structure_2D_Editor_CW_v1.6.0.json",
     "export": "Structure_Export_CW_v1.1.0.json",
     "state": "Structure_State_CW_v1.0.0.json"
   },
@@ -57,19 +57,17 @@
   },
   "migration": {
     "contract_set": {
-      "from_index_version": "1.23.0",
-      "to_index_version": "1.24.0",
-      "mode": "schema_value_statebind_semantic_split",
+      "from_index_version": "1.24.0",
+      "to_index_version": "1.25.0",
+      "mode": "node_local_axis_auto_align_and_layout_handle",
       "updated_scopes": [
         "application_architecture",
         "interaction",
         "projection",
-        "runtime_view",
-        "2d_editor",
-        "export",
-        "state"
+        "2d_editor"
       ],
       "unchanged_scopes": [
+        "runtime_view",
         "reader",
         "code_import",
         "cw_sharding",
@@ -79,16 +77,18 @@
         "structuretree_comparison",
         "specification_set",
         "pipeline",
-        "ui_primitives"
+        "ui_primitives",
+        "export",
+        "state"
       ],
       "historical_rewrite": false,
-      "reason": "Remove remaining target-ownership inconsistency and lock the state model: Schema row name is Property.id/logical variable name; VALUE is noncanonical mutable runtime state; row binding is Relation; VALUE binding is distinct StateBind."
+      "reason": "Replace projection/global Auto Align semantics with node-local sibling-axis participation; keep OFF siblings as fixed anchors inside one spacing sequence; standardize one layout handle that translates the whole parent-side child group."
     },
     "specification_set": {
       "from": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "to": "STRUCTURE_CW_SPECSET_2026_10_12_LOCK_5",
       "changed": false,
-      "reason": "The state model uses existing canonical Entity/Property/Link capability and open LinkType vocabulary; no CW-core artifact change is required."
+      "reason": "The change is projection/editor state only and does not alter canonical CW interpretation or validation."
     }
   },
   "invariants": [
@@ -104,9 +104,14 @@
     "When specialized Comp semantics are unavailable but endpoints resolve, Structure may degrade to generic reference/navigation without rewriting the canonical Link.",
     "Known semantic conflicts remain explicit conflicts and MUST NOT be hidden by fallback.",
     "Visual source/target anchors, output_anchor, child_group_position, projection order and placement are projection state unless separately represented by explicit canonical domain semantics.",
+    "FloatType Auto Align is node-local projection state; no projection-global/general Auto Align authority or toolbar toggle exists in the current contract.",
+    "Auto Align solves only the sibling axis: top/bottom use X and preserve Y; left/right use Y and preserve X.",
+    "An Auto Align OFF sibling is a fixed authored anchor inside the same ordered sibling sequence; it is never removed from spacing or split into another subgroup.",
+    "Auto Align ON siblings bounded by OFF siblings are distributed at equal intervals between those fixed anchors; when all siblings are ON, the whole sequence forms one evenly spaced row or column.",
+    "The UI term is layout handle. One layout handle controls one parent_ref + side child group and mutates only child_group_position(parent_ref, side).",
+    "Dragging the layout handle translates the complete child group, including ON/OFF nodes and descendant subtrees, while preserving internal spacing/order/topology.",
     "Mindmap and Flowchart continue to use one shared FloatingGraph/FloatingNode interaction engine.",
     "Existing-Link endpoint drag is rewire and preserves canonical Link Property identity.",
-    "Child-group handles remain available independently of auto-align and mutate only projection state.",
     "Link endpoint handles remain available regardless of auto-align.",
     ".cwpgk is a package representation and MUST NOT become semantic authority.",
     "Monolithic and sharded CW forms are semantically equivalent when they resolve to the same canonical model.",
@@ -163,6 +168,26 @@
       "authority": false,
       "replacement": "Structure_2D_Editor_CW_v1.1.0.json",
       "rule": "Historical/non-authoritative SSVG implementation contract. Current Entity/Property endpoint authoring authority lives in the CW-only 2D editor contract."
+    },
+    "Structure_2D_Editor_CW_v1.5.0.json": {
+      "authority": false,
+      "replacement": "Structure_2D_Editor_CW_v1.6.0.json",
+      "rule": "Superseded current-layout model. Projection/global Auto Align authority is removed; current authority is node-local sibling-axis Auto Align plus the layout handle."
+    },
+    "Structure_Interaction_CW_v1.14.0.json": {
+      "authority": false,
+      "replacement": "Structure_Interaction_CW_v1.15.0.json",
+      "rule": "Superseded interaction model. Current interaction uses node-local Auto Align controls and the layout handle as the only child-group translation control."
+    },
+    "Structure_Projection_CW_v1.12.0.json": {
+      "authority": false,
+      "replacement": "Structure_Projection_CW_v1.13.0.json",
+      "rule": "Superseded projection model. Current FloatingGraph layout keeps OFF siblings as fixed anchors in one sequence and solves only the side-specific sibling axis."
+    },
+    "Structure_Application_CW_v1.10.0.json": {
+      "authority": false,
+      "replacement": "Structure_Application_CW_v1.11.0.json",
+      "rule": "Superseded composition closure; current application references the node-local Auto Align contract set."
     }
   }
 }
