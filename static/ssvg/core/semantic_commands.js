@@ -1,6 +1,7 @@
 import { SsvgModel } from './model.js';
 import { CanonicalLinkAdapter } from './canonical_link_adapter.js';
 import { RuntimeState } from './runtime_state.js';
+import { NodeFlowCompatibility } from './node_flow_compatibility.js';
 
 function tempRef(prefix) {
   return `${prefix}:tmp:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
@@ -63,6 +64,7 @@ function canConnectGraphNodes(document, grammar, source, target, { excludeLinkRe
   if (source.projection_ref !== target.projection_ref) return false;
   if (isStateNode(grammar, source) || isStateNode(grammar, target)) return false;
   const linkType = graphLinkType(grammar);
+  if (NodeFlowCompatibility.pairMismatch(grammar, source, target, linkType)) return false;
 
   // An already connected direct child is not a valid snap target for a new
   // anchor-drag. Rewiring has its own endpoint handle and projection anchors
@@ -330,10 +332,11 @@ function addGraphLink(document, grammar, source, target, {
   source_anchor = null,
   target_anchor = null,
 } = {}) {
+  const linkType = graphLinkType(grammar);
+  NodeFlowCompatibility.assertPair(grammar, source, target, linkType);
   if (!canConnectGraphNodes(document, grammar, source, target)) {
     throw new Error('invalid FloatingGraph connection');
   }
-  const linkType = graphLinkType(grammar);
   const duplicate = exactGraphLink(
     document,
     source.projection_ref,
@@ -582,6 +585,7 @@ function graphRewirePlan(document, grammar, linkRef, {
   const map = SsvgModel.index(document);
   const source = map.get(source_ref ?? link.source_ref)?.record ?? null;
   const target = map.get(target_ref ?? link.target_ref)?.record ?? null;
+  NodeFlowCompatibility.assertPair(grammar, source, target, linkType);
   if (!canConnectGraphNodes(document, grammar, source, target, { excludeLinkRef: link.id })) {
     throw new Error('invalid FloatingGraph rewire');
   }
