@@ -181,6 +181,13 @@ function addItem(document, values = {}) {
     // Free/spatial ITEM geometry is projection state. Structural semantics never derive from it.
     x: Number(values.x ?? 0),
     y: Number(values.y ?? 0),
+    // Projection-only authored position relative to the topology parent while
+    // Auto Align is enabled. null means deterministic group layout owns
+    // placement until the user explicitly drags the node.
+    auto_align_position: Array.isArray(values.auto_align_position)
+      && values.auto_align_position.length >= 2
+      ? [Number(values.auto_align_position[0]), Number(values.auto_align_position[1])]
+      : null,
     w: Number(values.w ?? 150),
     h: Number(values.h ?? 48),
     data: values.data && typeof values.data === 'object' ? clone(values.data) : {},
