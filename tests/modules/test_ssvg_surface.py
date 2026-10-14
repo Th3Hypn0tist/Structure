@@ -932,6 +932,21 @@ class SsvgSurfaceTests(unittest.TestCase):
             self.assertIn(selector, exporter)
         self.assertIn("State sources share a blue family", css)
 
+    def test_click_selection_outline_is_always_mounted_and_css_driven(self):
+        editor = source("ssvg/editor.js")
+        css = source("ssvg/editor.css")
+        self.assertIn("group.append(itemShape('ssvg-selection-outline'))", editor)
+        self.assertIn("if (!reference) {", editor)
+        self.assertIn(".ssvg-item.selected>.ssvg-selection-outline", css)
+        self.assertIn(".ssvg-box.selected>.ssvg-selection-outline", css)
+
+    def test_auto_align_packs_complete_all_on_subtree_envelopes(self):
+        layout = source("ssvg/core/auto_align_layout.js")
+        self.assertIn("function packAutoAlignedSubtrees(", layout)
+        self.assertIn("children.every(child => child.auto_align_enabled === true)", layout)
+        self.assertIn("const childTrees = children.map(child =>", layout)
+        self.assertIn("packAutoAlignedSubtrees(", layout)
+
     def test_selection_outline_never_inherits_item_fill(self):
         css = source("ssvg/editor.css")
         self.assertIn(".ssvg-item>.ssvg-selection-outline,.ssvg-box>.ssvg-selection-outline{fill:none", css)
