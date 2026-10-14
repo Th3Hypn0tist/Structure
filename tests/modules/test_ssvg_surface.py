@@ -86,6 +86,18 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("renderAutoAlignControl", editor)
         self.assertNotIn("Auto align:", editor)
 
+    def test_auto_align_group_switch_requires_full_node_boundary_crossing(self):
+        drag = source("ssvg/core/auto_align_drag.js")
+        editor = source("ssvg/editor.js")
+        self.assertIn("function sideForDraggedRect(", drag)
+        self.assertIn("child.top > parent.bottom", drag)
+        self.assertIn("child.bottom < parent.top", drag)
+        self.assertIn("child.left > parent.right", drag)
+        self.assertIn("child.right < parent.left", drag)
+        self.assertIn("return normalizeOutputAnchor(currentSide)", drag)
+        self.assertIn("offset: {", editor)
+        self.assertIn("const draggedCenter = {", editor)
+
     def test_auto_align_item_drag_keeps_projection_origin_out_of_child_drag(self):
         editor = source("ssvg/editor.js")
         drag = source("ssvg/core/auto_align_drag.js")
