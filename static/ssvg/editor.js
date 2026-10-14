@@ -8,6 +8,7 @@ import { DragGesture } from './core/drag.js';
 import { FloatingGraph } from './core/floating_graph.js';
 import { SemanticCommands } from './core/semantic_commands.js';
 import { CanonicalLinkAdapter } from './core/canonical_link_adapter.js';
+import { NodeFlowCompatibility } from './core/node_flow_compatibility.js';
 import { ProjectionRegistry } from './projections/index.js';
 import { FlowchartProjection } from './projections/flowchart/index.js';
 import { SDOM } from '../webgui/sdom.js';
@@ -699,6 +700,14 @@ export class SsvgEditor {
         if (!sourceRecord || !targetRecord) continue;
 
         const linkType = property.value.link_type_ref;
+        if (NodeFlowCompatibility.managedLinkTypes(FlowchartProjection).has(linkType)) {
+          NodeFlowCompatibility.assertPair(
+            FlowchartProjection,
+            sourceRecord,
+            targetRecord,
+            linkType,
+          );
+        }
         const sourceAnchor = linkType === 'parent' ? 'right' : null;
         const targetAnchor = linkType === 'parent' ? 'left' : null;
 
@@ -2260,6 +2269,7 @@ export class SsvgEditor {
       } else if (candidate.relation === 'state_bind') {
         const stateSource = candidate.direction === 'incoming' ? child : source;
         const flowTarget = candidate.direction === 'incoming' ? source : child;
+        NodeFlowCompatibility.assertPair(grammar, stateSource, flowTarget, 'state_bind');
         link = CanonicalLinkAdapter.create(this.document, {
           projection_ref: projection.id,
           source_record: stateSource,
