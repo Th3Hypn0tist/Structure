@@ -2530,16 +2530,11 @@ export class SsvgEditor {
         if (side === 'bottom') junctionY = (parentBounds.bottom + groupBounds.top) / 2;
         if (side === 'top') junctionY = (parentBounds.top + groupBounds.bottom) / 2;
 
-        // Keep the layout handle outside the child envelope on the parent-facing
-        // side. It remains derived only from the moving group, so drag stays 1:1,
-        // but the control is no longer visually attached to a child node.
-        const handleGap = 18;
-        let handleX = groupCenterX;
-        let handleY = groupCenterY;
-        if (side === 'right') handleX = groupBounds.left - handleGap;
-        if (side === 'left') handleX = groupBounds.right + handleGap;
-        if (side === 'bottom') handleY = groupBounds.top - handleGap;
-        if (side === 'top') handleY = groupBounds.bottom + handleGap;
+        // One primary-link routing authority: the layout handle IS the
+        // parent↔child-group junction. Moving it moves child_group_position;
+        // renderer and interaction therefore observe the same point.
+        const handleX = junctionX;
+        const handleY = junctionY;
 
         groups.push({
           parent_ref: parentRef,
@@ -2596,16 +2591,6 @@ export class SsvgEditor {
           step: 1,
           enabledWhen: values => String(values.layout_mode ?? '').endsWith('_array'),
         },
-        {
-          id: 'connector_type',
-          label: 'Connector',
-          type: 'select',
-          value: current.connector_type,
-          options: [
-            { value: 'curved', label: 'Curved' },
-            { value: 'angular', label: 'Angular' },
-          ],
-        },
       ],
       submitLabel: 'Apply',
       onSubmit: values => {
@@ -2617,7 +2602,6 @@ export class SsvgEditor {
             {
               layout_mode: values.layout_mode,
               array_width: Number(values.array_width),
-              connector_type: values.connector_type,
             },
           );
           this.render();
@@ -2860,14 +2844,15 @@ export class SsvgEditor {
       ) ?? null;
     }
 
+    const primaryPair = bundle ? fallbackPair : pair;
     const pathData = bundle
       ? this.bundledLinkPath(
-          pair.source,
+          primaryPair.source,
           [bundle.junction_x, bundle.junction_y],
-          pair.target,
-          pair.sourceSide,
-          pair.targetSide,
-          angularConnector,
+          primaryPair.target,
+          primaryPair.sourceSide,
+          primaryPair.targetSide,
+          false,
         )
       : angularConnector
         ? this.orthogonalLinkPath(pair.source, pair.target, pair.sourceSide, pair.targetSide)
@@ -2887,8 +2872,8 @@ export class SsvgEditor {
         d: pathData,
         stroke: crossProjection ? (linkStyle?.color ?? '#9fb2ca') : '',
         'marker-end': linkPresentation?.markerEnd ?? '',
-        'data-source-anchor': pair.sourceSide ?? '',
-        'data-target-anchor': pair.targetSide ?? '',
+        'data-source-anchor': primaryPair.sourceSide ?? '',
+        'data-target-anchor': primaryPair.targetSide ?? '',
       }),
     );
 
@@ -2920,7 +2905,7 @@ export class SsvgEditor {
     group.append(hit);
 
     if (!link.aggregate && this.graphLinkGrammar(link)) {
-      for (const [endpoint, point] of [['source', pair.source], ['target', pair.target]]) {
+      for (const [endpoint, point] of [['source', primaryPair.source], ['target', primaryPair.target]]) {
         const handle = svg('circle', {
           class: `ssvg-link-endpoint ssvg-link-endpoint-${endpoint}`,
           cx: point[0],
