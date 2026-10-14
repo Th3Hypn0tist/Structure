@@ -47,13 +47,29 @@ class SsvgStateStore:
                 dir=directory,
                 text=True,
             )
+            serialized = json.dumps(
+                state,
+                ensure_ascii=False,
+                indent=2,
+                sort_keys=True,
+            ) + "\n"
             try:
                 with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                    json.dump(state, fh, ensure_ascii=False, indent=2, sort_keys=True)
-                    fh.write("\n")
+                    fh.write(serialized)
                     fh.flush()
                     os.fsync(fh.fileno())
-                os.replace(temp_path, self.path)
+                try:
+                    os.replace(temp_path, self.path)
+                except FileNotFoundError:
+                    # Some mounted filesystems (notably WSL DrvFS under /mnt/*)
+                    # can report ENOENT for a just-closed sibling tempfile during
+                    # rename. Persistence must not fail because of transport
+                    # filesystem behavior. The store lock still serializes this
+                    # fallback within the process.
+                    with open(self.path, "w", encoding="utf-8") as fh:
+                        fh.write(serialized)
+                        fh.flush()
+                        os.fsync(fh.fileno())
             finally:
                 try:
                     os.unlink(temp_path)
