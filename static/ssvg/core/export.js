@@ -58,7 +58,7 @@ function contentBoundsForRefs(document, geometry = {}, refs = null, padding = 48
 
 function cleanWorldClone(world) {
   const clone = world.cloneNode(true);
-  for (const node of clone.querySelectorAll('.ssvg-anchor,.ssvg-reorder-handle,.ssvg-add-control,.ssvg-operation-control,.ssvg-link-preview,.ssvg-selection-outline,.ssvg-child-group-handles,.ssvg-link-endpoint,.ssvg-link-hit')) node.remove();
+  for (const node of clone.querySelectorAll('.ssvg-anchor,.ssvg-reorder-handle,.ssvg-add-control,.ssvg-operation-control,.ssvg-auto-align-control,.ssvg-link-preview,.ssvg-selection-outline,.ssvg-child-group-handles,.ssvg-link-endpoint,.ssvg-link-hit')) node.remove();
   for (const node of clone.querySelectorAll('.selected,.hovered')) {
     node.classList.remove('selected');
     node.classList.remove('hovered');
@@ -195,15 +195,19 @@ function buildOutgoingLinkSidecars(document) {
     const targetParent = owningProjectionRef(document, link.target_ref);
     if (!sourceParent || !targetParent || sourceParent === targetParent) continue;
 
+    if (!link.link_type) throw new Error(`cross-Parent Link lacks explicit link_type: ${link.id}`);
+    if (!link.canonical_owner_ref || !link.canonical_property_ref) {
+      throw new Error(`cross-Parent Link lacks canonical Property authority: ${link.id}`);
+    }
     const sidecar = sidecars.get(sourceParent);
     SsvgPackageModel.addOutgoingLink(sidecar, {
       id: link.id,
       source_ref: link.source_ref,
       target_ref: link.target_ref,
-      link_type_ref: link.link_type ?? 'relation',
+      link_type_ref: link.link_type,
       label: link.label ?? '',
-      canonical_owner_ref: link.canonical_owner_ref ?? null,
-      canonical_property_ref: link.canonical_property_ref ?? null,
+      canonical_owner_ref: link.canonical_owner_ref,
+      canonical_property_ref: link.canonical_property_ref,
     });
   }
   return sidecars;
