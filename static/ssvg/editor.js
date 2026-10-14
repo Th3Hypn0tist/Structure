@@ -708,8 +708,18 @@ export class SsvgEditor {
             linkType,
           );
         }
-        const sourceAnchor = linkType === 'parent' ? 'right' : null;
-        const targetAnchor = linkType === 'parent' ? 'left' : null;
+        const isGraphTopologyLink = linkType === FlowchartProjection.graph?.topology_link_type;
+        const graphSourceAnchor = isGraphTopologyLink
+          ? AutoAlignGraph.normalizeOutputAnchor(targetRecord.output_anchor)
+          : null;
+        const sourceAnchor = linkType === 'parent'
+          ? 'right'
+          : graphSourceAnchor;
+        const targetAnchor = linkType === 'parent'
+          ? 'left'
+          : graphSourceAnchor
+            ? oppositeAnchorSide(graphSourceAnchor)
+            : null;
 
         // Imported canonical Link Properties must be attached through the
         // canonical adapter. This writes projection attachment state as well as
