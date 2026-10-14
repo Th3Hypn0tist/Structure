@@ -622,7 +622,16 @@ export class SsvgEditor {
       }
     }
 
+    const previous = record.auto_align_enabled;
     record.auto_align_enabled = enabling;
+    try {
+      AutoAlignLayout.layoutProjection(this.document, projection, grammar);
+    } catch (error) {
+      record.auto_align_enabled = previous;
+      this.setStatus(error?.message ?? 'Auto Align change rejected');
+      return previous === true;
+    }
+
     this.render();
     this.setStatus(`Auto Align ${enabling ? 'ON' : 'OFF'} · ${record.label}`);
     return enabling;
