@@ -3032,6 +3032,16 @@ export class SsvgEditor {
 
       if (this.reorderOnlyParent(record)) return;
 
+      // Select immediately on primary pointerdown. Drag gestures capture the
+      // pointer on the stable canvas, so the browser may not dispatch the
+      // subsequent click back to this record when no drag threshold is crossed.
+      // Plain selection is idempotent if a click is also delivered.
+      if (!event.ctrlKey && !event.shiftKey) {
+        this.selection.clearLink();
+        this.selection.replaceRecords([record.id]);
+        this.refreshSelectionVisual();
+      }
+
       const point = this.clientToWorld(event.clientX, event.clientY);
       const projection = this.projectionFor(record);
       const grammar = projection ? ProjectionRegistry.get(projection.type) : null;
