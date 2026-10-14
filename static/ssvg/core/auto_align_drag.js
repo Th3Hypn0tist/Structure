@@ -22,35 +22,18 @@ function sideForPoint(parentRect, point) {
   return dy < 0 ? 'top' : 'bottom';
 }
 
-function comparePointToRect(point, rect, settings) {
-  const x = Number(point.x);
-  const y = Number(point.y);
-  const rx = Number(rect.x);
-  const ry = Number(rect.y);
-
-  if (settings.layout_mode === 'top_down_horizontal') {
-    return y - ry;
+function comparePointToRect(point, rect, side) {
+  if (side === 'top' || side === 'bottom') {
+    return Number(point.x) - Number(rect.x);
   }
-  if (settings.layout_mode === 'left_right_vertical') {
-    return x - rx;
-  }
-  if (settings.layout_mode === 'top_down_array') {
-    // Column-major: left-to-right columns, top-to-bottom inside each column.
-    const dx = x - rx;
-    if (Math.abs(dx) > Number(rect.w ?? 0) / 2) return dx;
-    return y - ry;
-  }
-  // Row-major: top-to-bottom rows, left-to-right inside each row.
-  const dy = y - ry;
-  if (Math.abs(dy) > Number(rect.h ?? 0) / 2) return dy;
-  return x - rx;
+  return Number(point.y) - Number(rect.y);
 }
 
-function insertionIndex(siblings, point, geometry, settings) {
+function insertionIndex(siblings, point, geometry, side) {
   for (let index = 0; index < siblings.length; index += 1) {
     const rect = geometry.get(siblings[index].id);
     if (!rect) continue;
-    if (comparePointToRect(point, rect, settings) < 0) return index;
+    if (comparePointToRect(point, rect, side) < 0) return index;
   }
   return siblings.length;
 }
@@ -113,12 +96,7 @@ function update(document, projection, grammar, childRef, point, geometry) {
   const siblings = (context.children_by_parent.get(context.parent_ref) ?? [])
     .filter(item => item.id !== childRef && normalizeOutputAnchor(item.output_anchor) === targetAnchor);
 
-  const settings = AutoAlignGraph.childGroupSettings(
-    projection,
-    context.parent_ref,
-    targetAnchor,
-  );
-  const targetIndex = insertionIndex(siblings, point, geometry, settings);
+  const targetIndex = insertionIndex(siblings, point, geometry, targetAnchor);
   siblings.splice(targetIndex, 0, context.child);
 
   const allChildren = context.children_by_parent.get(context.parent_ref) ?? [];
@@ -133,9 +111,9 @@ function update(document, projection, grammar, childRef, point, geometry) {
   // Projection-only selector. This never changes semantic parent/link structure.
   context.child.output_anchor = targetAnchor;
 
-  // Auto Align owns grouping/order, not the complete node position. Persist the
-  // authored position relative to the topology parent while excluding the
-  // parent-local group offset. Layout decides which axes remain aligned.
+  // Persist the authored local position independently of node-local Auto Align.
+  // OFF uses it as a fixed sibling-axis anchor. ON still uses its orthogonal
+  // coordinate and may later be toggled OFF without a geometry jump.
   const [groupX, groupY] = AutoAlignGraph.childGroupPosition(
     projection,
     context.parent_ref,
