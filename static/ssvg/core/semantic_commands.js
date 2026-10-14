@@ -113,6 +113,101 @@ function exactGraphLink(document, projectionRef, sourceRef, targetRef, linkType,
   ) ?? null;
 }
 
+
+function incomingParentLinks(document, child, excludeLinkRef = null) {
+  return document.links
+    .filter(link =>
+      link.id !== excludeLinkRef
+      && link.projection_ref === child.projection_ref
+      && link.link_type === 'parent'
+      && link.target_ref === child.id
+    )
+    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+}
+
+function canAttachGraphChild(document, grammar, child, parent, { excludeLinkRef = null } = {}) {
+  if (!child || !parent || child.id === parent.id) return false;
+  if (child.projection_ref !== parent.projection_ref) return false;
+  if (isStateNode(grammar, child) || isStateNode(grammar, parent)) return false;
+
+  // Canonical parent direction is parent -> child, while the authoring gesture
+  // is deliberately child -> parent. Reject only a true ancestry cycle.
+  if (
+    graphHasPath(
+      document,
+      child.projection_ref,
+      'parent',
+      child.id,
+      parent.id,
+      excludeLinkRef,
+    )
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function attachGraphChild(
+  document,
+  grammar,
+  child,
+  parent,
+  childAnchor = null,
+  parentAnchor = null,
+) {
+  if (!canAttachGraphChild(document, grammar, child, parent)) {
+    throw new Error('invalid FloatingGraph parent attachment');
+  }
+
+  const sourceAnchor = parentAnchor;
+  const targetAnchor = childAnchor ?? oppositeSide(parentAnchor);
+
+  const exact = exactGraphLink(
+    document,
+    child.projection_ref,
+    parent.id,
+    child.id,
+    'parent',
+  );
+  if (exact) {
+    CanonicalLinkAdapter.updateProjectionState(document, exact.id, {
+      source_anchor: sourceAnchor,
+      target_anchor: targetAnchor,
+    });
+    child.output_anchor = parentAnchor;
+    return exact;
+  }
+
+  const incoming = incomingParentLinks(document, child);
+  if (incoming.length > 1) {
+    throw new Error('FloatingGraph child has multiple primary parent candidates');
+  }
+
+  child.output_anchor = parentAnchor;
+
+  if (incoming.length === 1) {
+    const link = incoming[0];
+    CanonicalLinkAdapter.rewire(document, link.id, {
+      source_record: parent,
+      target_record: child,
+    });
+    CanonicalLinkAdapter.updateProjectionState(document, link.id, {
+      source_anchor: sourceAnchor,
+      target_anchor: targetAnchor,
+    });
+    return link;
+  }
+
+  return CanonicalLinkAdapter.create(document, {
+    projection_ref: child.projection_ref,
+    source_record: parent,
+    target_record: child,
+    link_type: 'parent',
+    source_anchor: sourceAnchor,
+    target_anchor: targetAnchor,
+  });
+}
+
 function graphProfile(grammar, record) {
   const definition = grammar?.item_types?.[record?.item_type] ?? {};
   const dataFlow = record?.data?.flow && typeof record.data.flow === 'object'
@@ -1182,6 +1277,8 @@ export const SemanticCommands = Object.freeze({
   graphLinks,
   graphHasPath,
   canConnectGraphNodes,
+  canAttachGraphChild,
+  attachGraphChild,
   graphProfile,
   graphCapacityPlan,
   decisionBranchName,
