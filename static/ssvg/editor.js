@@ -62,6 +62,7 @@ export class SsvgEditor {
     this.hoverAnchorId = null;
     this.view = { x: 0, y: 0, zoom: 1 };
     this.projectionSequence = 0;
+    this.cwSource = null;
     this.palette = null;
     this.contextMenu = null;
     this.onPersist = typeof onPersist === 'function' ? onPersist : null;
@@ -306,6 +307,153 @@ export class SsvgEditor {
     this.render();
     this.renderViewTabs();
     this.setStatus(`added ${seedType ?? descriptor.label}`);
+    return projection;
+  }
+
+  importCanonicalCw(cwDocument, source = {}) {
+    if (!cwDocument || typeof cwDocument !== 'object' || !Array.isArray(cwDocument.entities)) {
+      throw new Error('CW import requires a canonical document with entities');
+    }
+
+    const document = SsvgModel.createDocument();
+    document.cw = structuredClone(cwDocument);
+
+    const id = 'projection_001';
+    const frame = SsvgModel.addFrame(document, {
+      id: `${id}_frame`,
+      split: null,
+      gap: 12,
+      padding: 20,
+    });
+    const group = SsvgModel.addGroup(document, {
+      id: `${id}_group`,
+      parent_ref: frame.id,
+      label: source.name ?? 'CW',
+    });
+    const projection = {
+      id,
+      type: 'flowchart',
+      frame_ref: frame.id,
+      group_ref: group.id,
+      root_ref: null,
+      origin: [0, 0],
+      child_group_positions: {},
+      child_group_settings: {},
+    };
+    document.projections.push(projection);
+
+    const byEntityRef = new Map();
+    cwDocument.entities.forEach((entity, index) => {
+      if (!entity || typeof entity.id !== 'string' || !entity.id) {
+        throw new Error(`CW import Entity at index ${index} has no canonical id`);
+      }
+      const item = SsvgModel.addItem(document, {
+        id: `cw_item_${String(index + 1).padStart(4, '0')}`,
+        projection_ref: projection.id,
+        parent_ref: projection.group_ref,
+        item_type: 'general',
+        label: typeof entity.name === 'string' && entity.name ? entity.name : entity.id,
+        anchors: ['top', 'right', 'bottom', 'left'],
+        output_anchor: 'right',
+        auto_align_enabled: true,
+        auto_align_position: null,
+        x: (index % 4) * 240,
+        y: Math.floor(index / 4) * 110,
+        w: 150,
+        h: 48,
+        entity_ref: entity.id,
+        data: {
+          behavior: 'general',
+          entity_type_ref: entity.entity_type_ref ?? null,
+        },
+      });
+      byEntityRef.set(entity.id, item);
+    });
+
+    const incomingParent = new Set();
+    for (const owner of cwDocument.entities) {
+      for (const property of owner.properties ?? []) {
+        if (
+          property?.property_type_ref !== 'link'
+          || !property.value
+          || typeof property.value.link_type_ref !== 'string'
+        ) continue;
+        const parentRef = property.value.parent_ref;
+        const childRef = property.value.child_ref;
+        if (typeof parentRef !== 'string' || typeof childRef !== 'string') continue;
+
+        const sourceRecord = byEntityRef.get(parentRef);
+        const targetRecord = byEntityRef.get(childRef);
+        if (!sourceRecord || !targetRecord) continue;
+
+        const linkType = property.value.link_type_ref;
+        const sourceAnchor = linkType === 'parent' ? 'right' : null;
+        const targetAnchor = linkType === 'parent' ? 'left' : null;
+        SsvgModel.addLink(document, {
+          id: `cwlink:${encodeURIComponent(owner.id)}:${encodeURIComponent(property.id)}`,
+          projection_ref: projection.id,
+          source_ref: sourceRecord.id,
+          target_ref: targetRecord.id,
+          link_type: linkType,
+          label: property.value.properties?.label ?? '',
+          source_anchor: sourceAnchor,
+          target_anchor: targetAnchor,
+          canonical_owner_ref: owner.id,
+          canonical_property_ref: property.id,
+        });
+        if (linkType === 'parent') incomingParent.add(targetRecord.id);
+      }
+    }
+
+    projection.root_ref = document.items.find(item => !incomingParent.has(item.id))?.id
+      ?? document.items[0]?.id
+      ?? null;
+
+    const bounds = this.canvas?.getBoundingClientRect?.() ?? null;
+    if (bounds && Number.isFinite(bounds.width) && Number.isFinite(bounds.height)) {
+      const center = this.clientToWorld(
+        bounds.left + bounds.width / 2,
+        bounds.top + bounds.height / 2,
+      );
+      projection.origin = [center.x, center.y];
+    }
+
+    this.document = document;
+    this.geometry = new Map();
+    this.selection.clearRecords();
+    this.selection.clearLink();
+    if (projection.root_ref) this.selection.replaceRecords([projection.root_ref]);
+    this.hoverAnchorId = null;
+    this.drag = null;
+    this.reorderDrag = null;
+    this.anchorDrag = null;
+    this.linkEndpointDrag = null;
+    this.childGroupDrag = null;
+    this.projectionSequence = 1;
+    this.cwSource = {
+      source_id: String(source.source_id ?? ''),
+      name: String(source.name ?? 'CW'),
+    };
+
+    this.workspaceManifest = SsvgPackageModel.createPackage();
+    SsvgPackageModel.addParent(this.workspaceManifest, {
+      id: projection.id,
+      label: this.cwSource.name,
+      projection_type: projection.type,
+    });
+    this.workspaceFrames = new Map();
+    this.allView = SsvgPackageModel.createAllView();
+    SsvgPackageModel.setAllPlacement(this.allView, projection.id, {
+      x: projection.origin[0],
+      y: projection.origin[1],
+      scale: 1,
+    });
+    this.activeViewRef = 'all';
+    this.parentSelection.clear();
+
+    this.renderViewTabs();
+    this.render();
+    this.setStatus(`CW imported · ${cwDocument.entities.length} Entities`);
     return projection;
   }
 
