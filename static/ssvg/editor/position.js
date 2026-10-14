@@ -5,7 +5,6 @@
 // coordinates.
 
 import { AutoAlignGraph } from '../core/auto_align_graph.js';
-import { ProjectionRegistry } from '../projections/index.js';
 
 export class EditorPosition {
   constructor(editor) {
