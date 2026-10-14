@@ -84,7 +84,8 @@ class SsvgStateStoreTests(unittest.TestCase):
             calls = {"count": 0}
 
             def flaky_open(path, *args, **kwargs):
-                if path == store.path and "w" in args[0] if args else kwargs.get("mode") == "w":
+                mode = args[0] if args else kwargs.get("mode", "r")
+                if path == store.path and "w" in mode:
                     calls["count"] += 1
                     if calls["count"] == 1:
                         raise FileNotFoundError(2, "transient")
