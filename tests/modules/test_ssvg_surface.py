@@ -77,11 +77,14 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("auto_align: { default: true }", mindmap)
         self.assertIn("auto_align: { default: true }", flowchart)
         self.assertIn("normalizeOutputAnchor", layout)
-        self.assertIn("packChildGroup", layout)
+        self.assertIn("siblingAxis", layout)
+        self.assertIn("interpolateAlignedAxis", layout)
+        self.assertIn("solveChildGroup", layout)
         self.assertIn("measureTree", layout)
         self.assertIn("placeGroupOutsideParent", layout)
         self.assertIn("drag.source_side", editor)
-        self.assertIn("Auto align:", editor)
+        self.assertIn("renderAutoAlignControl", editor)
+        self.assertNotIn("Auto align:", editor)
 
     def test_auto_align_item_drag_keeps_projection_origin_out_of_child_drag(self):
         editor = source("ssvg/editor.js")
@@ -162,21 +165,13 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("handle.addEventListener('dblclick'", editor)
         self.assertIn("this.openContextMenu({", editor)
         self.assertIn("webgui-context-menu", menu)
-        for mode in (
-            "top_down_horizontal",
-            "left_right_vertical",
-            "top_down_array",
-            "left_right_array",
-        ):
-            self.assertIn(mode, graph)
-            self.assertIn(mode, editor)
-        self.assertIn("array_width", graph)
-        self.assertIn("array_width", layout)
         self.assertIn("connector_type", graph)
         self.assertIn("connector_type", editor)
         self.assertIn("'curved'", graph)
         self.assertIn("'angular'", graph)
         self.assertIn("child_group_settings:", codec)
+        self.assertIn("layout handle", editor.lower())
+        self.assertNotIn("packChildGroup", layout)
 
     def test_floating_node_double_click_opens_data_editor(self):
         editor = source("ssvg/editor.js")
@@ -229,13 +224,14 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertNotIn("output_anchor", adapter.split("const property = {", 1)[1].split("owner.properties.push(property)", 1)[0])
 
 
-    def test_auto_align_off_snapshots_derived_geometry_for_free_edit(self):
+    def test_auto_align_off_snapshots_only_the_toggled_node_geometry(self):
         editor = source("ssvg/editor.js")
-        position = source("ssvg/editor/position.js")
-        self.assertIn("snapshotAutoAlignedGeometry", editor)
-        self.assertIn("return this.position.snapshotAutoAlignedGeometry()", editor)
-        self.assertIn("item.x = Number(rect.x)", position)
-        self.assertIn("item.y = Number(rect.y)", position)
+        self.assertIn("toggleNodeAutoAlign(record)", editor)
+        self.assertIn("record.auto_align_position = [", editor)
+        self.assertIn("Number(rect.x) - Number(parentRect.x) - groupX", editor)
+        self.assertIn("Number(rect.y) - Number(parentRect.y) - groupY", editor)
+        self.assertIn("record.auto_align_enabled = enabling", editor)
+        self.assertNotIn("snapshotAutoAlignedGeometry", editor)
 
     def test_mindmap_is_explicit_parent_link_floating_graph(self):
         mindmap = source("ssvg/projections/mindmap/projection.js")
@@ -649,15 +645,17 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("editor.renderAnchorPreview(recordMap)", renderer)
         self.assertNotIn("this.world.replaceChildren()", editor)
 
-    def test_child_group_drag_stays_visible_with_auto_align_off(self):
+    def test_layout_handle_drag_has_one_child_group_position_authority(self):
         editor = source("ssvg/editor.js")
         position = source("ssvg/editor/position.js")
+        drag = source("ssvg/core/auto_align_drag.js")
         self.assertIn("this.position.beginChildGroupDrag(projection, groupState)", editor)
         self.assertIn("this.position.updateChildGroupDrag(drag, move)", editor)
-        self.assertIn("if (this.editor.projectionAutoAlignEnabled(projection))", position)
-        self.assertIn("groupState.subtree_refs", position)
-        self.assertIn("record.x = start.x + move.delta.x", position)
-        self.assertIn("record.y = start.y + move.delta.y", position)
+        self.assertIn("Layout-handle movement has one authority: child_group_position", position)
+        self.assertIn("AutoAlignDrag.updateChildGroup", editor)
+        self.assertIn("setChildGroupPosition", drag)
+        self.assertNotIn("projectionAutoAlignEnabled", position)
+        self.assertNotIn("record.x = start.x + move.delta.x", position)
 
     def test_shared_auto_align_uses_declared_topology_link_types(self):
         graph = source("ssvg/core/auto_align_graph.js")
@@ -684,18 +682,20 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("if (!grammar?.graph) return []", child_group_block)
         self.assertNotIn("projectionAutoAlignEnabled", child_group_block)
 
-    def test_position_policy_owns_drag_and_auto_align_state_transitions(self):
+    def test_position_policy_owns_drag_while_auto_align_is_node_local(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")
         position = source("ssvg/editor/position.js")
         self.assertIn("new EditorPosition(this)", editor)
-        self.assertIn("return this.position.toggleAutoAlign()", editor)
+        self.assertIn("toggleNodeAutoAlign(record)", editor)
+        self.assertIn("record.auto_align_enabled = enabling", editor)
         self.assertIn("this.position.masterDragMode(record, projection, grammar)", editor)
         self.assertIn("this.position.beginProjectionDrag(projection)", editor)
         self.assertIn("editor.position.updateProjectionDrag(editor.drag, move)", interaction)
         self.assertIn("editor.position.updateItemDrag(editor.drag, move)", interaction)
-        self.assertIn("syncOriginsFromManualGeometry()", position)
-        self.assertIn("manual graph mode", position)
+        self.assertNotIn("toggleAutoAlign()", editor)
+        self.assertNotIn("syncOriginsFromManualGeometry()", position)
+        self.assertNotIn("projectionAutoAlignEnabled", position)
         self.assertNotIn("SsvgModel.moveItem", interaction)
 
     def test_auto_align_child_drag_keeps_pointer_capture_and_root_free_drag(self):
