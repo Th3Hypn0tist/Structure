@@ -946,7 +946,11 @@ export class SsvgEditor {
   semanticZoomLevelForProjection(projection) {
     const mode = projection?.semantic_zoom_mode ?? 'auto';
     if (mode === 'entity' || mode === 'property') return mode;
-    return this.view.zoom < 0.65 ? 'entity' : 'property';
+
+    // Camera zoom is geometry only. It must never change the rendered Link set,
+    // hierarchy, routing authority, or canonical interpretation. Entity-level
+    // aggregation is still available, but only as an explicit projection mode.
+    return 'property';
   }
 
   entityRepresentation(entityRef, preferredProjectionRef, recordMap) {
