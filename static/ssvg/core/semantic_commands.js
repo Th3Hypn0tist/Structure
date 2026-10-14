@@ -125,89 +125,6 @@ function incomingParentLinks(document, child, excludeLinkRef = null) {
     .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 }
 
-function canAttachGraphChild(document, grammar, child, parent, { excludeLinkRef = null } = {}) {
-  if (!child || !parent || child.id === parent.id) return false;
-  if (child.projection_ref !== parent.projection_ref) return false;
-  if (isStateNode(grammar, child) || isStateNode(grammar, parent)) return false;
-
-  // Canonical parent direction is parent -> child, while the authoring gesture
-  // is deliberately child -> parent. Reject only a true ancestry cycle.
-  if (
-    graphHasPath(
-      document,
-      child.projection_ref,
-      'parent',
-      child.id,
-      parent.id,
-      excludeLinkRef,
-    )
-  ) {
-    return false;
-  }
-  return true;
-}
-
-function attachGraphChild(
-  document,
-  grammar,
-  child,
-  parent,
-  childAnchor = null,
-  parentAnchor = null,
-) {
-  if (!canAttachGraphChild(document, grammar, child, parent)) {
-    throw new Error('invalid FloatingGraph parent attachment');
-  }
-
-  const sourceAnchor = parentAnchor;
-  const targetAnchor = childAnchor ?? oppositeSide(parentAnchor);
-
-  const exact = exactGraphLink(
-    document,
-    child.projection_ref,
-    parent.id,
-    child.id,
-    'parent',
-  );
-  if (exact) {
-    CanonicalLinkAdapter.updateProjectionState(document, exact.id, {
-      source_anchor: sourceAnchor,
-      target_anchor: targetAnchor,
-    });
-    child.output_anchor = parentAnchor;
-    return exact;
-  }
-
-  const incoming = incomingParentLinks(document, child);
-  if (incoming.length > 1) {
-    throw new Error('FloatingGraph child has multiple primary parent candidates');
-  }
-
-  child.output_anchor = parentAnchor;
-
-  if (incoming.length === 1) {
-    const link = incoming[0];
-    CanonicalLinkAdapter.rewire(document, link.id, {
-      source_record: parent,
-      target_record: child,
-    });
-    CanonicalLinkAdapter.updateProjectionState(document, link.id, {
-      source_anchor: sourceAnchor,
-      target_anchor: targetAnchor,
-    });
-    return link;
-  }
-
-  return CanonicalLinkAdapter.create(document, {
-    projection_ref: child.projection_ref,
-    source_record: parent,
-    target_record: child,
-    link_type: 'parent',
-    source_anchor: sourceAnchor,
-    target_anchor: targetAnchor,
-  });
-}
-
 function graphProfile(grammar, record) {
   const definition = grammar?.item_types?.[record?.item_type] ?? {};
   const dataFlow = record?.data?.flow && typeof record.data.flow === 'object'
@@ -595,6 +512,32 @@ function connectGraphNodes(
     return duplicate;
   }
 
+  target.output_anchor = outputAnchor;
+
+  // Parent topology follows the same authored direction as every other
+  // FloatingGraph edge: source parent -> target child. Its one additional
+  // invariant is primary-parent uniqueness. Attaching an already-parented
+  // child rewires that one incoming parent Link instead of creating a second
+  // primary parent. Flow and other graph types use the normal capacity plan.
+  if (linkType === 'parent') {
+    const incoming = incomingParentLinks(document, target);
+    if (incoming.length > 1) {
+      throw new Error('FloatingGraph child has multiple primary parent candidates');
+    }
+    if (incoming.length === 1) {
+      const link = incoming[0];
+      CanonicalLinkAdapter.rewire(document, link.id, {
+        source_record: source,
+        target_record: target,
+      });
+      CanonicalLinkAdapter.updateProjectionState(document, link.id, {
+        source_anchor: sourceAnchor,
+        target_anchor: resolvedTargetAnchor,
+      });
+      return link;
+    }
+  }
+
   const plan = graphCapacityPlan(
     document,
     grammar,
@@ -602,8 +545,6 @@ function connectGraphNodes(
     target,
     { source_anchor: sourceAnchor, target_anchor: resolvedTargetAnchor },
   );
-
-  target.output_anchor = outputAnchor;
 
   if (plan.mode === 'replace' && plan.link) {
     CanonicalLinkAdapter.rewire(document, plan.link.id, {
@@ -1277,8 +1218,6 @@ export const SemanticCommands = Object.freeze({
   graphLinks,
   graphHasPath,
   canConnectGraphNodes,
-  canAttachGraphChild,
-  attachGraphChild,
   graphProfile,
   graphCapacityPlan,
   decisionBranchName,
