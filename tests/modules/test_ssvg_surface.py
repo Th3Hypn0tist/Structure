@@ -965,8 +965,9 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("/api/cw/export", surface)
         self.assertIn("importCanonicalCw(cwDocument, source = {})", editor)
         self.assertIn("document.cw = structuredClone(cwDocument)", editor)
-        self.assertIn("canonical_owner_ref: owner.id", editor)
-        self.assertIn("canonical_property_ref: property.id", editor)
+        self.assertIn("CanonicalLinkAdapter.attach(document, owner.id, property.id", editor)
+        self.assertIn("source_record: sourceRecord", editor)
+        self.assertIn("target_record: targetRecord", editor)
         self.assertIn("typeof parentRef !== 'string' || typeof childRef !== 'string'", editor)
         self.assertIn("Export CW requires a CW package import", surface)
 
