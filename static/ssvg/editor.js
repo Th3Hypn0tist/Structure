@@ -2595,6 +2595,7 @@ export class SsvgEditor {
         this.drag = {
           mode: 'item',
           ref: record.id,
+          ...this.position.beginItemDrag(record, projection, grammar),
           gesture: DragGesture.beginPointer({
             ref: record.id,
             kind: 'item',
