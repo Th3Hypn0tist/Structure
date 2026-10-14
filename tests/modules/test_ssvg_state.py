@@ -4,6 +4,7 @@ import os
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from server.ssvg_state import SSVG_STATE_VERSION, SsvgStateStore
@@ -66,6 +67,14 @@ class SsvgStateStoreTests(unittest.TestCase):
             self.assertIsNotNone(persisted)
             self.assertIn(persisted["projection_sequence"], range(24))
             self.assertFalse(Path(f"{store.path}.{os.getpid()}.tmp").exists())
+
+    def test_save_falls_back_when_atomic_replace_reports_missing_tempfile(self):
+        state = sample_state()
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            with mock.patch("server.ssvg_state.os.replace", side_effect=FileNotFoundError(2, "missing")):
+                self.assertEqual(store.save(state), state)
+            self.assertEqual(store.load(), state)
 
     def test_cw_source_binding_round_trips(self):
         state = sample_state()
