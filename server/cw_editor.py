@@ -275,6 +275,99 @@ class CWEditorStore:
             raise CWEditorError(f"CW Entity {entity_ref} must resolve exactly once; found {len(matches)}")
         return matches[0]
 
+    def document(self, *, source_id: str) -> dict[str, Any]:
+        """Return the validated assembled canonical CW document for one mounted package."""
+        source_id = _source_key(source_id)
+        files = self.files(source_id=source_id)
+        return copy.deepcopy(read_cw_input(files)["document"])
+
+    def replace_document(self, *, source_id: str, document: Any) -> dict[str, Any]:
+        """Replace only the mounted package Model closure from canonical CW.
+
+        Format/, NodeTypes/, assets and other package authority stay exactly as
+        mounted. No projection geometry is written into CW. The complete
+        candidate package is validated before it replaces the mounted source.
+        """
+        source_id = _source_key(source_id)
+        if not isinstance(document, dict):
+            raise CWEditorError("CW model replace requires a canonical document object")
+        entities = document.get("entities")
+        if not isinstance(entities, list):
+            raise CWEditorError("CW model replace requires document.entities")
+
+        incoming: dict[str, dict[str, Any]] = {}
+        for raw in entities:
+            if not isinstance(raw, dict):
+                raise CWEditorError("CW model replace Entity entries must be objects")
+            entity = copy.deepcopy(raw)
+            entity_ref = entity.get("id")
+            if not isinstance(entity_ref, str) or not entity_ref:
+                raise CWEditorError("CW model replace Entity requires non-empty id")
+            if entity_ref in incoming:
+                raise CWEditorError(f"duplicate Entity in CW model replace: {entity_ref}")
+            if not isinstance(entity.get("properties"), list):
+                raise CWEditorError(f"CW model replace Entity properties must be an array: {entity_ref}")
+            incoming[entity_ref] = entity
+
+        with self._lock:
+            accepted = self._files_by_source.get(source_id)
+            if not accepted:
+                raise CWEditorError(f"CW source is not mounted: {source_id}")
+            candidate = copy.deepcopy(accepted)
+            package, manifest_index, manifest = _manifest_context(candidate)
+
+            old_shards: dict[str, str] = {}
+            for record in manifest["shards"]:
+                if not isinstance(record, dict):
+                    raise CWEditorError("CW package Model shard entry must be an object")
+                entity_ref = record.get("entity_ref")
+                artifact_ref = record.get("artifact_ref")
+                if not isinstance(entity_ref, str) or not entity_ref:
+                    raise CWEditorError("CW package Model shard entity_ref missing")
+                if not isinstance(artifact_ref, str) or not artifact_ref:
+                    raise CWEditorError(f"CW package shard artifact_ref missing for {entity_ref}")
+                old_shards[entity_ref] = artifact_ref
+
+            model_root = package.get("model_root")
+            if not isinstance(model_root, str):
+                raise CWEditorError("CW package Model root is unresolved")
+
+            remove_paths = {
+                str(PurePosixPath(model_root) / PurePosixPath(artifact_ref))
+                for entity_ref, artifact_ref in old_shards.items()
+                if entity_ref not in incoming
+            }
+            candidate = [item for item in candidate if item["path"] not in remove_paths]
+
+            next_shards: list[dict[str, str]] = []
+            for entity_ref in sorted(incoming):
+                entity = _serialize_entity_version(incoming[entity_ref])
+                artifact_ref = old_shards.get(entity_ref)
+                if artifact_ref is None:
+                    artifact_ref = _default_model_artifact_ref(entity, package)
+                shard_path = str(PurePosixPath(model_root) / PurePosixPath(artifact_ref))
+
+                matches = [index for index, item in enumerate(candidate) if item["path"] == shard_path]
+                if len(matches) > 1:
+                    raise CWEditorError(f"CW Entity artifact resolution must be unique: {shard_path}")
+                if matches:
+                    candidate[matches[0]]["content"] = _serialize(entity)
+                    candidate[matches[0]].pop("content_base64", None)
+                else:
+                    candidate.append({"path": shard_path, "content": _serialize(entity)})
+                next_shards.append({"entity_ref": entity_ref, "artifact_ref": artifact_ref})
+
+            manifest["shards"] = next_shards
+            candidate[manifest_index]["content"] = _serialize(manifest)
+
+            projection = _project(candidate, source_id)
+            self._files_by_source[source_id] = candidate
+
+        return {
+            "document": copy.deepcopy(read_cw_input(candidate)["document"]),
+            "projection": projection,
+        }
+
     def mutate(self, *, source_id: str, mutations: Any) -> dict[str, Any]:
         source_id = _source_key(source_id)
         if not isinstance(mutations, list) or not mutations or len(mutations) > 128:
