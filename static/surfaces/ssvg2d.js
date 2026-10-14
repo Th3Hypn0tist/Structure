@@ -14,6 +14,26 @@ async function loadPersistedState() {
 }
 
 async function persistState(state) {
+  // Canonical semantics are edited continuously in document.cw. If this
+  // workspace originated from a CW package, commit that canonical Model
+  // transactionally before persisting noncanonical projection/workspace state.
+  // Export therefore only packages the already-current CW source.
+  const sourceId = state.cw_source?.source_id ?? null;
+  if (sourceId) {
+    const cwResponse = await fetch('/api/cw/model/replace', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        source_id: sourceId,
+        document: state.document.cw,
+      }),
+    });
+    const cwPayload = await cwResponse.json();
+    if (!cwResponse.ok || !cwPayload.ok) {
+      throw new Error(cwPayload.error ?? `CW persist failed: ${cwResponse.status}`);
+    }
+  }
+
   const response = await fetch('/api/ssvg/state', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -109,19 +129,8 @@ async function exportCurrentCw() {
     throw new Error('Export CW requires a CW package import so Format/NodeTypes authority is explicit');
   }
 
-  const replace = await fetch('/api/cw/model/replace', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      source_id: editor.cwSource.source_id,
-      document: structuredClone(editor.document.cw),
-    }),
-  });
-  const replacePayload = await replace.json();
-  if (!replace.ok || !replacePayload.ok) {
-    throw new Error(replacePayload.error ?? `CW model validation failed: ${replace.status}`);
-  }
-
+  // document.cw is committed continuously by persistState(). Export itself
+  // performs no semantic write: it only ZIPs the already-current CW package.
   const filename = `${editor.cwSource.name || 'CW'}.zip`;
   const response = await fetch('/api/cw/export', {
     method: 'POST',
@@ -175,7 +184,7 @@ function installCwIo() {
   const exportButton = document.createElement('button');
   exportButton.type = 'button';
   exportButton.textContent = 'Export CW';
-  exportButton.title = 'Validate and export the current canonical CW model using the imported package Format';
+  exportButton.title = 'ZIP the current canonical CW package';
 
   const firstToolbarButton = editor.toolbar.querySelector('button');
   editor.toolbar.insertBefore(importButton, firstToolbarButton);
