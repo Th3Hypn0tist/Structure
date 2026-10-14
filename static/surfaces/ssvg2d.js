@@ -1,4 +1,5 @@
 import { SsvgEditor } from '../ssvg/editor.js';
+import { readZipEntries } from '../ssvg/core/zip_reader.js';
 
 let root = null;
 let editor = null;
@@ -25,80 +26,72 @@ async function persistState(state) {
 
 
 const CW_TEXT_SUFFIXES = new Set(['.json', '.cwn', '.cw']);
+const cwTextDecoder = new TextDecoder('utf-8');
 
-function cwRelativePath(file) {
-  return (file.webkitRelativePath || file.name || '').replace(/\\/g, '/');
+function cwSuffix(path) {
+  const dot = path.lastIndexOf('.');
+  return dot < 0 ? '' : path.slice(dot).toLowerCase();
 }
 
-function cwPackageSelection(files) {
-  const received = [...files];
-  const formatEntries = received
-    .map(file => ({ file, path: cwRelativePath(file) }))
-    .filter(item => item.path === 'Format/CW.json' || item.path.endsWith('/Format/CW.json'));
+function bytesAsBase64(bytes) {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunk));
+  }
+  return btoa(binary);
+}
+
+function cwPackageEntries(entries) {
+  const paths = [...entries.keys()];
+  const formatEntries = paths.filter(path =>
+    path === 'Format/CW.json' || path.endsWith('/Format/CW.json')
+  );
   if (formatEntries.length !== 1) {
     throw new Error(`CW import requires exactly one Format/CW.json; found ${formatEntries.length}`);
   }
 
-  const formatPath = formatEntries[0].path;
+  const formatPath = formatEntries[0];
   const root = formatPath.slice(0, -'Format/CW.json'.length);
-  const selected = received.filter(file => {
-    const path = cwRelativePath(file);
+  const modelManifest = `${root}Model/model.cw`;
+  if (!entries.has(modelManifest)) throw new Error('CW import requires Model/model.cw');
+
+  const selected = paths.filter(path => {
     if (!path.startsWith(root)) return false;
     const relative = path.slice(root.length);
-    if (relative.startsWith('Format/')) {
-      const dot = relative.lastIndexOf('.');
-      return dot >= 0 && CW_TEXT_SUFFIXES.has(relative.slice(dot).toLowerCase());
-    }
+    if (relative.startsWith('Format/')) return CW_TEXT_SUFFIXES.has(cwSuffix(relative));
     if (relative.startsWith('Model/')) return relative.toLowerCase().endsWith('.cw');
     if (relative.startsWith('Assets/')) return true;
     return false;
   });
-  if (!selected.some(file => cwRelativePath(file) === `${root}Model/model.cw`)) {
-    throw new Error('CW import requires Model/model.cw');
-  }
+
   const name = root
     ? root.replace(/\/$/, '').split('/').pop() || 'CW'
     : 'CW';
   return { root, name, selected };
 }
 
-function fileAsBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(reader.error || new Error(`failed to read ${file.name}`));
-    reader.onload = () => {
-      const value = String(reader.result || '');
-      const comma = value.indexOf(',');
-      if (comma < 0) reject(new Error(`invalid binary read result for ${file.name}`));
-      else resolve(value.slice(comma + 1));
-    };
-    reader.readAsDataURL(file);
+function cwPayloadEntries(entries, selection) {
+  return selection.selected.map(path => {
+    const bytes = entries.get(path);
+    const relative = path.slice(selection.root.length);
+    if (relative.startsWith('Assets/')) {
+      return { path, content_base64: bytesAsBase64(bytes) };
+    }
+    return { path, content: cwTextDecoder.decode(bytes) };
   });
 }
 
-async function cwPayloadFiles(selection) {
-  const payload = [];
-  for (const file of selection.selected) {
-    const path = cwRelativePath(file);
-    const relative = path.slice(selection.root.length);
-    if (relative.startsWith('Assets/')) {
-      payload.push({ path, content_base64: await fileAsBase64(file) });
-    } else {
-      payload.push({ path, content: await file.text() });
-    }
-  }
-  return payload;
-}
-
-async function importCwFiles(files) {
-  const selection = cwPackageSelection(files);
+async function importCwArchive(file) {
+  const entries = await readZipEntries(file);
+  const selection = cwPackageEntries(entries);
   const sourceId = `ssvg:cw:${Date.now()}`;
   const response = await fetch('/api/cw/projection', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       source_id: sourceId,
-      files: await cwPayloadFiles(selection),
+      files: cwPayloadEntries(entries, selection),
     }),
   });
   const payload = await response.json();
@@ -107,7 +100,7 @@ async function importCwFiles(files) {
   }
   editor.importCanonicalCw(payload.document, {
     source_id: sourceId,
-    name: selection.name,
+    name: selection.name || file.name.replace(/\.zip$/i, '') || 'CW',
   });
 }
 
@@ -169,16 +162,15 @@ function installCwIo() {
 
   cwPicker = document.createElement('input');
   cwPicker.type = 'file';
-  cwPicker.multiple = true;
+  cwPicker.accept = '.zip,application/zip';
+  cwPicker.multiple = false;
   cwPicker.hidden = true;
-  cwPicker.setAttribute('webkitdirectory', '');
-  cwPicker.setAttribute('directory', '');
   root.append(cwPicker);
 
   const importButton = document.createElement('button');
   importButton.type = 'button';
   importButton.textContent = 'Import CW';
-  importButton.title = 'Import a self-contained canonical CW package folder';
+  importButton.title = 'Import a self-contained canonical CW package ZIP';
 
   const exportButton = document.createElement('button');
   exportButton.type = 'button';
@@ -192,7 +184,7 @@ function installCwIo() {
   importButton.addEventListener('click', () => cwPicker.click());
   cwPicker.addEventListener('change', async () => {
     try {
-      if (cwPicker.files?.length) await importCwFiles(cwPicker.files);
+      if (cwPicker.files?.length) await importCwArchive(cwPicker.files[0]);
     } catch (error) {
       editor.setStatus(`CW import failed · ${error.message}`);
       editor.diagnostics?.captureError?.(error, 'cw_import');
