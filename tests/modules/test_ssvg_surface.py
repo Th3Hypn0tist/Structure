@@ -954,6 +954,22 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("stroke: stroke.color", editor)
         self.assertIn("ssvg-box-stroke-", editor)
 
+    def test_ssvg_surface_imports_and_exports_canonical_cw_packages(self):
+        surface = source("surfaces/ssvg2d.js")
+        editor = source("ssvg/editor.js")
+        self.assertIn("Import CW", surface)
+        self.assertIn("Export CW", surface)
+        self.assertIn("readZipEntries", surface)
+        self.assertIn("/api/cw/projection", surface)
+        self.assertIn("/api/cw/model/replace", surface)
+        self.assertIn("/api/cw/export", surface)
+        self.assertIn("importCanonicalCw(cwDocument, source = {})", editor)
+        self.assertIn("document.cw = structuredClone(cwDocument)", editor)
+        self.assertIn("canonical_owner_ref: owner.id", editor)
+        self.assertIn("canonical_property_ref: property.id", editor)
+        self.assertIn("typeof parentRef !== 'string' || typeof childRef !== 'string'", editor)
+        self.assertIn("Export CW requires a CW package import", surface)
+
     def test_export_strips_editor_chrome(self):
         exporter = source("ssvg/core/export.js")
         self.assertIn(".ssvg-operation-control", exporter)
