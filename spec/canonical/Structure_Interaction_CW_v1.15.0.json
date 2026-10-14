@@ -361,6 +361,10 @@
         "rule": "A node-local Auto Align solve may change only X for top/bottom sibling groups or only Y for left/right sibling groups. The other axis remains authored."
       },
       {
+        "id": "INTERACTION_AUTO_ALIGN_ALL_FIXED_ANCHORS",
+        "rule": "Every OFF sibling is a fixed anchor in the same ordered sequence. ON siblings are solved piecewise between each adjacent OFF-anchor pair at equal intervals. Leading/trailing ON runs continue the nearest fixed-anchor interval spacing outward; one-anchor and zero-anchor cases use the deterministic normal/all-ON spacing rules."
+      },
+      {
         "id": "INTERACTION_LAYOUT_HANDLE_ONE_GROUP",
         "rule": "Dragging a layout handle MUST translate the complete parent-side child group through child_group_position only and MUST preserve the group's internal Auto Align ON/OFF pattern and relative solved/authored layout."
       },
@@ -378,12 +382,11 @@
     "STRUCTURE_EXPORT_CONTRACT@1.1.0"
   ],
   "gaps": [
-    "Sibling REORDER remains an explicit ordering concern independent from free MOVE; exact reorder affordance placement remains projection-grammar-specific.",
-    "Leading/trailing Auto Align ON runs outside the outermost fixed OFF sibling anchors require one deterministic projection-policy spacing rule; they MUST remain part of the same sibling sequence."
+    "Sibling REORDER remains an explicit ordering concern independent from free MOVE; exact reorder affordance placement remains projection-grammar-specific."
   ],
   "prose": {
     "summary": "Interaction treats Auto Align as a node-local sibling-axis participation toggle and the layout handle as the single whole-group translation control. OFF siblings remain fixed anchors in the same spacing sequence.",
-    "notes": "Successor of v1.14.0. Removes projection/global Auto Align interaction authority and standardizes the current UI term 'layout handle'."
+    "notes": "Successor of v1.14.0. Removes projection/global Auto Align interaction authority, standardizes the current UI term 'layout handle', and closes fixed-anchor spacing behavior for all sibling positions."
   },
   "architecture": {
     "root_ref": "STRUCTURE_INTERACTION_SYSTEM"
