@@ -179,6 +179,19 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("CanonicalLinkAdapter.rebuildDerivedLinks", codec)
         self.assertNotIn("origin: Array.isArray(projection.origin)", codec)
 
+    def test_many_to_one_primary_links_do_not_fall_back_to_secondary_routing(self):
+        editor = source("ssvg/editor.js")
+        routing = editor.split("primaryLinkGroupsForProjection(projection, grammar)", 1)[1].split("openChildGroupSettings", 1)[0]
+        sync = editor.split("syncFloatingGraphAnchors()", 1)[1].split("projectionBounds(", 1)[0]
+        render = editor.split("renderLink(link, recordMap)", 1)[1].split("renderAnchor(", 1)[0]
+
+        self.assertIn("AutoAlignGraph.topologyLinks(this.document, projection, grammar)", routing)
+        self.assertNotIn("parentMap(", routing)
+        self.assertIn("target.output_anchor", routing)
+        self.assertNotIn("parentByChild.get(link.target_ref)", sync)
+        self.assertIn("this.primaryLinkGroupsForProjection(", render)
+        self.assertNotIn("this.childGroupsForProjection(", render.split("let bundle = null", 1)[1].split("const pathData", 1)[0])
+
     def test_primary_hierarchy_links_have_one_junction_routing_style(self):
         editor = source("ssvg/editor.js")
         group_block = editor.split("childGroupsForProjection(projection, grammar)", 1)[1].split("openChildGroupSettings", 1)[0]
