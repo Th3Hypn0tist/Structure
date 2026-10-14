@@ -47,6 +47,83 @@ function oppositeAnchorSide(side) {
   return 'top';
 }
 
+function estimatedTextWidth(text, fontSize) {
+  return String(text ?? '').length * Number(fontSize) * 0.58;
+}
+
+function wrapNodeLabel(text, maxWidth, fontSize) {
+  const words = String(text ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [''];
+
+  const lines = [];
+  let line = '';
+
+  const pushBrokenWord = word => {
+    let chunk = '';
+    for (const char of word) {
+      const candidate = chunk + char;
+      if (chunk && estimatedTextWidth(candidate, fontSize) > maxWidth) {
+        lines.push(chunk);
+        chunk = char;
+      } else {
+        chunk = candidate;
+      }
+    }
+    return chunk;
+  };
+
+  for (const word of words) {
+    if (estimatedTextWidth(word, fontSize) > maxWidth) {
+      if (line) {
+        lines.push(line);
+        line = '';
+      }
+      line = pushBrokenWord(word);
+      continue;
+    }
+
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && estimatedTextWidth(candidate, fontSize) > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function fitNodeLabel(text, width, height, options = {}) {
+  const paddingX = Number(options.paddingX ?? 14);
+  const paddingY = Number(options.paddingY ?? 8);
+  const preferredFontSize = Number(options.preferredFontSize ?? 13);
+  const minFontSize = Number(options.minFontSize ?? 9);
+  const lineHeightRatio = Number(options.lineHeightRatio ?? 1.15);
+  const hardMaxLines = Math.max(1, Number(options.maxLines ?? 4));
+  const maxWidth = Math.max(1, Number(width) - paddingX * 2);
+  const maxHeight = Math.max(1, Number(height) - paddingY * 2);
+
+  for (let fontSize = preferredFontSize; fontSize >= minFontSize; fontSize -= 1) {
+    const lineHeight = fontSize * lineHeightRatio;
+    const maxLines = Math.max(1, Math.min(hardMaxLines, Math.floor(maxHeight / lineHeight)));
+    const lines = wrapNodeLabel(text, maxWidth, fontSize);
+    if (lines.length <= maxLines) {
+      return { lines, fontSize, lineHeight, paddingX, paddingY, clipped: false };
+    }
+  }
+
+  const fontSize = minFontSize;
+  const lineHeight = fontSize * lineHeightRatio;
+  const maxLines = Math.max(1, Math.min(hardMaxLines, Math.floor(maxHeight / lineHeight)));
+  const lines = wrapNodeLabel(text, maxWidth, fontSize).slice(0, maxLines);
+  return { lines, fontSize, lineHeight, paddingX, paddingY, clipped: true };
+}
+
+function nodeLabelClipId(recordRef) {
+  return `ssvg-label-clip-${String(recordRef).replace(/[^A-Za-z0-9_-]/g, '_')}`;
+}
+
 export class SsvgEditor {
   constructor(root, { persistedState = null, onPersist = null, diagnostics = true } = {}) {
     this.root = root;
@@ -3252,13 +3329,39 @@ export class SsvgEditor {
     // This also preserves double-click behavior.
     group.append(itemShape('ssvg-selection-outline'));
 
+    const labelFit = fitNodeLabel(record.label, rect.w, rect.h);
+    const clipId = nodeLabelClipId(record.id);
+    const clipDefs = svg('defs');
+    const clipPath = svg('clipPath', {
+      id: clipId,
+      clipPathUnits: 'userSpaceOnUse',
+    });
+    clipPath.append(svg('rect', {
+      x: -rect.w / 2 + labelFit.paddingX,
+      y: -rect.h / 2 + labelFit.paddingY,
+      width: Math.max(1, rect.w - labelFit.paddingX * 2),
+      height: Math.max(1, rect.h - labelFit.paddingY * 2),
+    }));
+    clipDefs.append(clipPath);
+    group.append(clipDefs);
+
     const label = svg('text', {
       class: 'ssvg-label',
       x: 0,
-      y: 3,
+      y: -((labelFit.lines.length - 1) * labelFit.lineHeight) / 2,
+      style: `font-size:${labelFit.fontSize}px`,
+      'clip-path': `url(#${clipId})`,
       'data-label-ref': record.id,
+      'data-label-clipped': String(labelFit.clipped),
     });
-    label.textContent = record.label;
+    labelFit.lines.forEach((line, index) => {
+      const tspan = svg('tspan', {
+        x: 0,
+        dy: index === 0 ? 0 : labelFit.lineHeight,
+      });
+      tspan.textContent = line;
+      label.append(tspan);
+    });
     group.append(label);
 
     itemPresentation?.decorate?.({ group, label, record, rect });
