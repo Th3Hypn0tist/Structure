@@ -19,7 +19,7 @@ export class EditorWorkspace {
     const editor = this.editor;
     this.persistActiveViewPlacements();
     return {
-      version: '1.1.0',
+      version: '1.2.0',
       document: structuredClone(editor.document),
       workspace_manifest: structuredClone(editor.workspaceManifest),
       workspace_frames: [...editor.workspaceFrames.values()].map(frame => structuredClone(frame)),
@@ -31,12 +31,13 @@ export class EditorWorkspace {
         zoom: Number(editor.view.zoom),
       },
       projection_sequence: Number(editor.projectionSequence),
+      cw_source: editor.cwSource ? structuredClone(editor.cwSource) : null,
     };
   }
 
   restorePersistedState(state) {
     const editor = this.editor;
-    if (!state || state.version !== '1.1.0') throw new Error('unsupported persisted SSVG state');
+    if (!state || state.version !== '1.2.0') throw new Error('unsupported persisted SSVG state');
 
     editor.document = structuredClone(state.document);
     editor.workspaceManifest = structuredClone(state.workspace_manifest);
@@ -53,6 +54,15 @@ export class EditorWorkspace {
       zoom: Number(state.view?.zoom ?? 1),
     };
     editor.projectionSequence = Number(state.projection_sequence ?? 0);
+    editor.cwSource = state.cw_source
+      ? {
+          source_id: String(state.cw_source.source_id ?? ''),
+          name: String(state.cw_source.name ?? 'CW'),
+        }
+      : null;
+    if (editor.cwSource && !editor.cwSource.source_id) {
+      throw new Error('persisted SSVG cw_source requires source_id');
+    }
 
     for (const projection of editor.document.projections ?? []) {
       if (Object.prototype.hasOwnProperty.call(projection, 'auto_align_enabled')) {
