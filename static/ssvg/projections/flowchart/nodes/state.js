@@ -21,6 +21,10 @@ function stateProfile(mode, defaults = {}, extra = {}) {
     anchor_rules: stateRules,
     allowed_children: [],
     behavior: 'state_source',
+    node_flow_type: {
+      type_ref: mode,
+      accepts: [{ link_type_ref: 'state_bind', direction: 'outgoing' }],
+    },
     state: {
       direction: 'out',
       link_type: 'state_bind',
