@@ -371,6 +371,10 @@
       {
         "id": "INTERACTION_NO_GLOBAL_AUTO_ALIGN_TOGGLE",
         "rule": "The current 2D interaction contract has no projection-global or toolbar-global Auto Align toggle. Any such control is superseded behavior and MUST NOT be used as current authority."
+      },
+      {
+        "id": "INTERACTION_NODE_DRAG_NON_OVERLAP_ONLY",
+        "rule": "Node drag remains free except for explicit node-local Auto Align solving on the sibling axis and the hard non-overlap constraint. Collision prevention MUST NOT add hidden snapping, minimum-gap, parent-distance or group-distance constraints."
       }
     ]
   },
@@ -382,7 +386,8 @@
     "STRUCTURE_EXPORT_CONTRACT@1.1.0"
   ],
   "gaps": [
-    "Sibling REORDER remains an explicit ordering concern independent from free MOVE; exact reorder affordance placement remains projection-grammar-specific."
+    "Sibling REORDER remains an explicit ordering concern independent from free MOVE; exact reorder affordance placement remains projection-grammar-specific.",
+    "If a direct user drag requests a geometrically impossible non-overlap result inside fixed-anchor bounds, the exact UI response may clamp or reject that move; it MUST remain explicit and MUST NOT mutate unrelated projection or canonical state."
   ],
   "prose": {
     "summary": "Interaction treats Auto Align as a node-local sibling-axis participation toggle and the layout handle as the single whole-group translation control. OFF siblings remain fixed anchors in the same spacing sequence.",
