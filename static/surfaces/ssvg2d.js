@@ -1,5 +1,6 @@
 import { SsvgEditor } from '../ssvg/editor.js';
-import { readZipEntries } from '../ssvg/core/zip_reader.js';
+import { readZipEntries } from '../core/zip_reader.js';
+import { cwPackageEntries, cwPayloadEntries } from '../core/cw_package.js';
 
 let root = null;
 let editor = null;
