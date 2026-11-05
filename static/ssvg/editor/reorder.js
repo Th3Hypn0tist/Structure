@@ -4,7 +4,7 @@
 // reorder-specific projection-state reindex pass.
 
 import { SsvgModel } from '../core/model.js';
-import { DragGesture } from '../core/drag.js';
+import { DragGesture } from '../../websvg/editor/drag.js';
 
 export class EditorReorder {
   constructor(editor) {

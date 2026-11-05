@@ -4,7 +4,7 @@
 // semantics remain in editor/projection capabilities; this service only routes
 // browser gestures into shared editor operations.
 
-import { DragGesture } from '../core/drag.js';
+import { DragGesture } from '../../websvg/editor/drag.js';
 
 export class EditorInteraction {
   constructor(editor) {

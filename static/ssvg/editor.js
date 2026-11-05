@@ -6,7 +6,7 @@ import { BoxLayout } from '../websvg/box_layout.js';
 import { AutoAlignLayout } from '../websvg/layout/auto_align.js';
 import { AutoAlignGraph } from '../websvg/layout/graph.js';
 import { AutoAlignDrag } from '../websvg/layout/drag.js';
-import { DragGesture } from './core/drag.js';
+import { DragGesture } from '../websvg/editor/drag.js';
 import { FloatingGraph } from './core/floating_graph.js';
 import { SemanticCommands } from './core/semantic_commands.js';
 import { CanonicalLinkAdapter } from './core/canonical_link_adapter.js';
@@ -21,16 +21,16 @@ import { EditorWorkspace } from './editor/workspace.js';
 import * as EditorGeometry from '../websvg/geometry.js';
 import { EditorAnchors } from './editor/anchors.js';
 import { EditorTargeting } from './editor/targeting.js';
-import { EditorSelection } from './editor/selection.js';
+import { EditorSelection } from '../websvg/editor/selection.js';
 import { EditorReorder } from './editor/reorder.js';
 import { EditorForms } from './editor/forms.js';
 import { EditorCommands } from './editor/commands.js';
-import { EditorControls } from './editor/controls.js';
+import { EditorControls } from '../websvg/editor/controls.js';
 import { svg } from '../websvg/svg.js';
 import { EditorInteraction } from './editor/interaction.js';
 import { EditorRenderer } from '../websvg/editor/render.js';
 import { EditorAddMenu } from './editor/add_menu.js';
-import { EditorPosition } from './editor/position.js';
+import { EditorPosition } from '../websvg/editor/position.js';
 import '../structure_brand.js';
 
 function sideOffset(record, side) {

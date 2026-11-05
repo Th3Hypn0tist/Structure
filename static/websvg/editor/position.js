@@ -4,7 +4,7 @@
 // projection geometry state. Canonical CW semantics never derive from these
 // coordinates.
 
-import { AutoAlignGraph } from '../../websvg/layout/graph.js';
+import { AutoAlignGraph } from '../layout/graph.js';
 
 export class EditorPosition {
   constructor(editor) {

@@ -331,7 +331,7 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_schema_reorder_handles_belong_to_rows_not_reference_column(self):
         schema = source("ssvg/projections/schema.js")
         editor = source("ssvg/editor.js")
-        controls = source("ssvg/editor/controls.js")
+        controls = source("websvg/editor/controls.js")
         css = source("ssvg/editor.css")
         self.assertIn("movement: 'reorder_only'", schema)
         self.assertIn("reference: true", schema)
@@ -719,7 +719,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_layout_handle_drag_has_one_child_group_position_authority(self):
         editor = source("ssvg/editor.js")
-        position = source("ssvg/editor/position.js")
+        position = source("websvg/editor/position.js")
         drag = source("websvg/layout/drag.js")
         self.assertIn("this.position.beginChildGroupDrag(projection, groupState)", editor)
         self.assertIn("this.position.updateChildGroupDrag(drag, move)", editor)
@@ -757,7 +757,7 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_position_policy_owns_drag_while_auto_align_is_node_local(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")
-        position = source("ssvg/editor/position.js")
+        position = source("websvg/editor/position.js")
         self.assertIn("new EditorPosition(this)", editor)
         self.assertIn("toggleNodeAutoAlign(record)", editor)
         self.assertIn("record.auto_align_enabled = enabling", editor)
@@ -808,7 +808,7 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_canvas_and_window_interaction_lifecycle_is_shared(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")
-        position = source("ssvg/editor/position.js")
+        position = source("websvg/editor/position.js")
         self.assertIn("new EditorInteraction(this)", editor)
         self.assertIn("return this.interaction.bind()", editor)
         self.assertIn("canvas.addEventListener('pointermove'", interaction)
@@ -822,7 +822,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_render_controls_and_svg_factory_are_shared(self):
         editor = source("ssvg/editor.js")
-        controls = source("ssvg/editor/controls.js")
+        controls = source("websvg/editor/controls.js")
         svg_primitive = source("websvg/svg.js")
         self.assertIn("new EditorControls(this)", editor)
         self.assertIn("return this.controls.renderOperationControls", editor)
@@ -925,7 +925,7 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_editor_uses_one_shared_drag_gesture_implementation(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")
-        position = source("ssvg/editor/position.js")
+        position = source("websvg/editor/position.js")
         drag = source("ssvg/core/drag.js")
         self.assertIn("DragGesture.beginPointer", editor)
         self.assertIn("DragGesture.movementPointer", interaction)
