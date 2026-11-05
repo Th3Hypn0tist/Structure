@@ -1,4 +1,4 @@
-// Minimal browser ZIP reader for SSVG packages.
+// Minimal shared browser ZIP reader for canonical package transport.
 // Reads the central directory, supports STORE (0) and DEFLATE (8), validates CRC32.
 // Paths are package-relative and traversal is rejected.
 

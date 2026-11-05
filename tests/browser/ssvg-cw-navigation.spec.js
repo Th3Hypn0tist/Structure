@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
-import { createStoreZip } from '../../static/ssvg/core/zip_store.js';
+import { createStoreZip } from '../../static/core/zip_store.js';
 
 function fixturePackage() {
   const root = resolve('StartTemplate/Ultralight_CMS');
