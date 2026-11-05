@@ -1,4 +1,4 @@
-import { createStoreZip } from '../../ssvg/core/zip_store.js';
+import { createStoreZip } from '../../core/zip_store.js';
 import { SsvgPackageModel } from '../../ssvg/core/package_model.js';
 import { SsvgCwSvgCodec } from './cw_svg_codec.js';
 export { TargetAdapterRegistry, TargetExport } from '../../ssvg/core/target_export.js';
