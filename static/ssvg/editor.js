@@ -293,6 +293,7 @@ export class SsvgEditor {
       this.cwNavigationPanel.host,
     );
     this.bindCanvas();
+    this.cwNavigationPanel.render(this.cwNavigation?.absRefs.length ? this.cwNavigation : null, this.cwFocus);
     this.setStatus('Double-click empty canvas to create a projection');
   }
 
@@ -852,6 +853,9 @@ export class SsvgEditor {
     this.persistTimer = null;
     this.workspace.pendingPersist = null;
     this.cwSource = null;
+    this.cwNavigation = null;
+    this.cwFocus = null;
+    this.cwNavigationPanel.render(null, null);
 
     this.document = SsvgModel.createDocument();
     this.geometry = new Map();
