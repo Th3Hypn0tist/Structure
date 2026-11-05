@@ -44,9 +44,10 @@ test('CW archive selection rejects ambiguous or incomplete canonical roots', () 
   assert.throws(() => cwPackageEntries(two), /exactly one Format\/CW\.json/);
 });
 
-test('ZIP transport rejects paths that escape a canonical package', () => {
-  assert.throws(
-    () => createStoreZip([{ name: '../outside', data: utf8('bad') }]),
+test('ZIP transport rejects paths that escape a canonical package', async () => {
+  const archive = createStoreZip([{ name: '../outside', data: utf8('bad') }]);
+  await assert.rejects(
+    readZipEntries(archiveBuffer(archive)),
     /unsafe|invalid|path/i,
   );
 });
