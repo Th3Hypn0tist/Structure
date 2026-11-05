@@ -24,6 +24,9 @@ test('CW Open projects ABS MEMBERS without losing unrelated canonical entities, 
   await page.request.post('/api/ssvg/state/reset');
   await page.goto('/');
   await expect(page.locator('#surface-ssvg')).toBeVisible();
+  // The CW package Save is the only supported export action. The former
+  // SSVG archive exporter is intentionally unavailable in the live editor.
+  await expect(page.getByRole('button', { name: 'Export', exact: true })).toHaveCount(0);
   await page.waitForFunction(() => document.documentElement.dataset.structureSurface === 'ssvg');
 
   await page.locator('input[type=file][accept*=".cwpkg"]').setInputFiles({

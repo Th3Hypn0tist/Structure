@@ -4,9 +4,9 @@
 // SVG/editor records and geometry are explicit noncanonical projection state.
 // Only the current codec version is accepted; older formats require explicit migration.
 
-import { SsvgModel } from './model.js';
-import { CanonicalLinkAdapter } from './canonical_link_adapter.js';
-import { RuntimeState } from './runtime_state.js';
+import { SsvgModel } from '../../ssvg/core/model.js';
+import { CanonicalLinkAdapter } from '../../ssvg/core/canonical_link_adapter.js';
+import { RuntimeState } from '../../ssvg/core/runtime_state.js';
 
 const META_ID = 'ssvg-cw-parent';
 const FORMAT = 'SSVG_CW_PARENT';
