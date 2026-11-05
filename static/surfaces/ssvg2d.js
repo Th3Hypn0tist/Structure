@@ -49,7 +49,7 @@ async function persistState(state) {
 async function importCwArchive(file) {
   const entries = await readZipEntries(file);
   const selection = cwPackageEntries(entries);
-  const sourceId = `ssvg:cw:${Date.now()}`;
+  const sourceId = `cw:package:${Date.now()}`;
   const response = await fetch('/api/cw/projection', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
