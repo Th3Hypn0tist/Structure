@@ -1,6 +1,6 @@
 import { SsvgModel } from './core/model.js';
 import { cwNavigation } from '../cw/navigation.js';
-import { CwNavigationPanel } from './editor/cw_navigation_panel.js';
+import { CwNavigationPanel } from '../cw/navigation_panel.js';
 import { WebSvgAnchors } from '../websvg/anchors.js';
 import { BoxLayout } from '../websvg/box_layout.js';
 import { AutoAlignLayout } from '../websvg/layout/auto_align.js';
@@ -28,7 +28,7 @@ import { EditorCommands } from './editor/commands.js';
 import { EditorControls } from './editor/controls.js';
 import { svg } from '../websvg/svg.js';
 import { EditorInteraction } from './editor/interaction.js';
-import { EditorRenderer } from './editor/render.js';
+import { EditorRenderer } from '../websvg/editor/render.js';
 import { EditorAddMenu } from './editor/add_menu.js';
 import { EditorPosition } from './editor/position.js';
 import '../structure_brand.js';

@@ -1,4 +1,4 @@
-import { ProjectionRegistry } from '../core/projection_registry.js';
+import { ProjectionRegistry } from '../../websvg/projection_registry.js';
 import { MindmapProjection } from './mindmap/index.js';
 import { MatrixProjection } from './matrix.js';
 import { SchemaProjection } from './schema.js';

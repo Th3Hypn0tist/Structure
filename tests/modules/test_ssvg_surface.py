@@ -477,7 +477,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("flex-direction:column", css)
 
     def test_projection_registry_supports_optional_capabilities(self):
-        registry = source("ssvg/core/projection_registry.js")
+        registry = source("websvg/projection_registry.js")
         projections = source("ssvg/projections/index.js")
         self.assertIn("function registerPlugin(plugin)", registry)
         self.assertIn("function capability(id, name)", registry)
@@ -706,7 +706,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_render_orchestration_is_shared_and_atomic(self):
         editor = source("ssvg/editor.js")
-        renderer = source("ssvg/editor/render.js")
+        renderer = source("websvg/editor/render.js")
         self.assertIn("new EditorRenderer(this)", editor)
         self.assertIn("return this.renderer.render()", editor)
         self.assertIn("document.createDocumentFragment()", renderer)
@@ -1136,7 +1136,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
 
     def test_explicit_links_render_above_semantic_elements(self):
-        renderer = source("ssvg/editor/render.js")
+        renderer = source("websvg/editor/render.js")
         editor = source("ssvg/editor.js")
         self.assertLess(
             renderer.index("const rendered = editor.renderItem(item)"),
@@ -1149,7 +1149,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("CanonicalLinkAdapter", editor)
 
     def test_projection_registry_accepts_box_only_grammars(self):
-        registry = source("ssvg/core/projection_registry.js")
+        registry = source("websvg/projection_registry.js")
         self.assertIn("const hasBoxes = descriptor.box_types", registry)
         self.assertIn("if (!hasItems && !hasBoxes)", registry)
 
