@@ -451,3 +451,51 @@ test('reload restores the same persisted 2D workspace and view while transient c
   expect(restored.view).toEqual({ x: 77, y: -33, zoom: 0.72 });
   expect(errors).toEqual([]);
 });
+
+
+test('canonical CW parent import uses the same shared layout junction as authored nodes', async ({ page }) => {
+  const errors = await waitForSsvg(page);
+  const result = await page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const editor = SsvgSurface.editor();
+    const cw = {
+      entities: [
+        {
+          id: '#ROOT',
+          name: 'Root',
+          entity_type_ref: 'generic',
+          properties: [{
+            id: 'parent-link',
+            property_type_ref: 'link',
+            value: { link_type_ref: 'parent', parent_ref: '#ROOT', child_ref: '#CHILD' },
+          }],
+        },
+        { id: '#CHILD', name: 'Child', entity_type_ref: 'generic', properties: [] },
+      ],
+    };
+    editor.importCanonicalCw(cw, { name: 'CW parent import' });
+    const root = editor.document.items.find(item => item.entity_ref === '#ROOT');
+    const child = editor.document.items.find(item => item.entity_ref === '#CHILD');
+    const link = editor.document.links.find(item => item.link_type === 'parent');
+    return {
+      rootRef: root.id,
+      childRef: child.id,
+      primaryType: root.primary_link_type_ref,
+      hasCanonicalLink: Boolean(link?.canonical_property_ref),
+      canonicalEntities: editor.document.cw.entities.length,
+    };
+  });
+  expect(result.primaryType).toBe('parent');
+  expect(result.hasCanonicalLink).toBe(true);
+  expect(result.canonicalEntities).toBe(2);
+  await expect(page.locator(`.ssvg-child-group-handle[data-parent-ref="${result.rootRef}"][data-side="right"]`)).toBeVisible();
+  await expect(page.locator('.ssvg-link-group[data-link-type="parent"]')).toHaveCount(1);
+
+  // The noncanonical editor snapshot must be accepted by the persistence API.
+  await expect.poll(async () => {
+    const response = await page.request.get('/api/ssvg/state');
+    const payload = await response.json();
+    return payload.state?.document?.cw?.entities?.length ?? 0;
+  }).toBe(2);
+  expect(errors).toEqual([]);
+});
