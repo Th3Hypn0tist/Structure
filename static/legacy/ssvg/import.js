@@ -4,7 +4,7 @@
 // SVG geometry is never interpreted as semantics.
 // Unsupported package formats fail explicitly; this importer has no legacy fallback.
 
-import { readZipEntries } from '../../ssvg/core/zip_reader.js';
+import { readZipEntries } from '../../core/zip_reader.js';
 import { SsvgModel } from '../../ssvg/core/model.js';
 import { SsvgPackageModel } from '../../ssvg/core/package_model.js';
 import { SsvgCwSvgCodec } from './cw_svg_codec.js';
