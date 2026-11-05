@@ -112,8 +112,22 @@ class SsvgStateStoreTests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as directory:
             store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
-            self.assertEqual(store.save(state), state)
+            saved = store.save(state)
+            self.assertEqual(saved["cw_source"], state["cw_source"])
+            self.assertNotIn("cw", saved["document"])
+            self.assertNotIn("cw", store.load()["document"])
+            self.assertEqual(state["document"]["cw"], {"entities": []})
             self.assertEqual(store.load()["cw_source"], state["cw_source"])
+
+    def test_legacy_bound_cw_copy_is_not_returned_as_semantic_authority(self):
+        state = sample_state()
+        state["cw_source"] = {"source_id": "cw:package:test", "name": "Test CW"}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ssvg-state.json"
+            path.write_text(__import__("json").dumps(state), encoding="utf-8")
+            restored = SsvgStateStore(str(path)).load()
+            self.assertNotIn("cw", restored["document"])
+            self.assertEqual(restored["cw_source"], state["cw_source"])
 
     def test_invalid_cw_source_binding_is_rejected(self):
         state = sample_state()
