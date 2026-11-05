@@ -879,7 +879,7 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_selection_mutation_is_owned_by_one_service(self):
         editor = source("ssvg/editor.js")
         workspace = source("ssvg/editor/workspace.js")
-        selection = source("ssvg/editor/selection.js")
+        selection = source("websvg/editor/selection.js")
         self.assertIn("new EditorSelection()", editor)
         self.assertIn("return this.selection.records", editor)
         self.assertIn("return this.selection.linkRef", editor)
@@ -926,7 +926,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")
         position = source("websvg/editor/position.js")
-        drag = source("ssvg/core/drag.js")
+        drag = source("websvg/editor/drag.js")
         self.assertIn("DragGesture.beginPointer", editor)
         self.assertIn("DragGesture.movementPointer", interaction)
         self.assertIn("editor.position.updateItemDrag(editor.drag, move)", interaction)
