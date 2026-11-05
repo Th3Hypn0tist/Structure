@@ -244,3 +244,21 @@
   pointer-events:none;
   visibility:hidden;
 }
+
+
+/* #ABS title-list navigation is a projection of CW MEMBERS, not a semantic store. */
+.ssvg-cw-navigation{position:absolute;top:114px;bottom:52px;left:12px;width:276px;z-index:4;box-sizing:border-box;overflow:auto;background:#0c121d;border:1px solid #29374c;border-radius:8px;padding:12px;color:#dbe7f7}
+.ssvg-cw-navigation[hidden]{display:none}
+.ssvg-cw-navigation h2{font-size:15px;margin:0 0 4px;letter-spacing:.02em}
+.ssvg-cw-navigation-subtitle{color:#8295ad;margin:0 0 14px;font-size:11px}
+.ssvg-cw-navigation nav{font-size:12px}
+.ssvg-cw-heading{margin:1px 0}
+.ssvg-cw-heading summary{cursor:pointer;border-radius:4px;padding:5px 4px;overflow-wrap:anywhere;list-style-position:inside}
+.ssvg-cw-heading summary:hover{background:#1a2a3f}
+.ssvg-cw-heading.selected>summary{background:#203752;color:#f0f6ff;font-weight:700}
+.ssvg-cw-heading-children{margin-left:11px;padding-left:8px;border-left:1px solid #30415b}
+.ssvg-cw-navigation-footer{border-top:1px solid #29374c;margin-top:16px;padding-top:10px;color:#8497b1;font-size:11px}
+.ssvg-cw-navigation-pager{display:flex;align-items:center;gap:12px;margin-top:8px}
+.ssvg-cw-navigation-pager button{background:#18263a;color:#dbe7f7;border:1px solid #344960;border-radius:4px;padding:4px 9px;cursor:pointer}
+.ssvg-cw-navigation-pager button:disabled{opacity:.35;cursor:default}
+.ssvg-has-cw-navigation .ssvg-canvas{left:302px;width:calc(100% - 302px)}
