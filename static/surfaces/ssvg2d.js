@@ -35,10 +35,14 @@ async function persistState(state) {
     }
   }
 
+  // The projection snapshot is not a second semantic store. Canonical CW is
+  // committed above and rehydrated from the mounted source on workspace load.
+  const workspaceState = structuredClone(state);
+  if (sourceId) delete workspaceState.document.cw;
   const response = await fetch('/api/ssvg/state', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(state),
+    body: JSON.stringify(workspaceState),
   });
   const payload = await response.json();
   if (!payload.ok) throw new Error(payload.error ?? 'failed to persist SSVG state');
