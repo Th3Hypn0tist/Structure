@@ -28,7 +28,10 @@ class SsvgStateStore:
             if not os.path.exists(self.path):
                 return None
             with open(self.path, "r", encoding="utf-8") as fh:
-                return self._validate(json.load(fh))
+                state = self._validate(json.load(fh))
+            # Legacy snapshots may still contain a copied CW document. The
+            # mounted canonical CW source, not this cache, is authoritative.
+            return self._without_bound_cw(state)
 
     def _direct_write(self, serialized: str, directory: str) -> None:
         last_error: FileNotFoundError | None = None
@@ -46,8 +49,18 @@ class SsvgStateStore:
         if last_error is not None:
             raise last_error
 
+    @staticmethod
+    def _without_bound_cw(state: dict[str, Any]) -> dict[str, Any]:
+        if state.get("cw_source") is None:
+            return state
+        # Work on a copy: callers may retain the live canonical model in the
+        # editor and must not lose it when saving projection-only state.
+        state = {**state, "document": dict(state["document"])}
+        state["document"].pop("cw", None)
+        return state
+
     def save(self, state: dict[str, Any]) -> dict[str, Any]:
-        state = self._validate(state)
+        state = self._without_bound_cw(self._validate(state))
         directory = os.path.dirname(self.path) or "."
 
         # The state path may live on a mounted filesystem (for example /mnt/d).
