@@ -15,7 +15,6 @@ import { ProjectionRegistry } from './projections/index.js';
 import { FlowchartProjection } from './projections/flowchart/index.js';
 import { SDOM } from '../webgui/sdom.js';
 import '../webgui/context_menu.js';
-import { downloadCurrentWorkspacePackage } from './core/export.js';
 import { SsvgPackageModel } from './core/package_model.js';
 import { EditorDiagnostics } from './editor/diagnostics.js';
 import { EditorWorkspace } from './editor/workspace.js';
@@ -223,7 +222,6 @@ export class SsvgEditor {
         title: 'Solve hierarchy from the selected node',
         on: { click: event => this.solveHierarchyFromToolbar(event) },
       }),
-      SDOM.button('Export', { on: { click: () => this.exportSsvg() } }),
       SDOM.button('Duplicate', { on: { click: () => this.duplicateSelected() } }),
       SDOM.button('Delete', { on: { click: () => this.deleteSelected() } }),
       SDOM.button('Clear', { on: { click: () => this.reset() } }),
@@ -833,21 +831,6 @@ export class SsvgEditor {
       ? `CW opened · ${cwDocument.entities.length} Entities · ${focus.ref} · ${focus.total_members} members (${focus.page + 1}/${focus.pages})`
       : `CW opened · ${cwDocument.entities.length} Entities`);
     return projection;
-  }
-
-  exportSsvg() {
-    this.persistActiveViewPlacements();
-    this.render();
-    downloadCurrentWorkspacePackage({
-      world: this.world,
-      semantic: this.snapshot(),
-      geometry: Object.fromEntries(this.geometry),
-      manifest: this.workspaceManifest,
-      frames: this.workspaceFrames,
-      allView: this.allView,
-      filename: 'structure.ssvg',
-    });
-    this.setStatus('exported structure.ssvg');
   }
 
   reset() {

@@ -166,7 +166,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         editor = source("ssvg/editor.js")
         drag = source("ssvg/core/auto_align_drag.js")
         graph = source("ssvg/core/auto_align_graph.js")
-        codec = source("ssvg/core/cw_svg_codec.js")
+        codec = source("legacy/ssvg/cw_svg_codec.js")
         self.assertIn("beginChildGroupDrag", editor)
         self.assertIn("updateChildGroupDrag", editor)
         self.assertIn("finishChildGroupDrag", editor)
@@ -210,7 +210,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         editor = source("ssvg/editor.js")
         graph = source("ssvg/core/auto_align_graph.js")
         layout = source("ssvg/core/auto_align_layout.js")
-        codec = source("ssvg/core/cw_svg_codec.js")
+        codec = source("legacy/ssvg/cw_svg_codec.js")
         menu = source("webgui/context_menu.js")
         self.assertIn("openChildGroupSettings", editor)
         self.assertIn("handle.addEventListener('dblclick'", editor)
@@ -264,7 +264,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_output_anchor_is_projection_state_not_cw_semantics(self):
         model = source("ssvg/core/model.js")
-        codec = source("ssvg/core/cw_svg_codec.js")
+        codec = source("legacy/ssvg/cw_svg_codec.js")
         adapter = source("ssvg/core/canonical_link_adapter.js")
         self.assertIn("output_anchor:", model)
         self.assertIn("editor_state:", codec)
@@ -1010,7 +1010,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_flowchart_node_types_have_semantic_color_palette(self):
         css = source("ssvg/editor.css")
-        exporter = source("ssvg/core/export.js")
+        exporter = source("legacy/ssvg/export.js")
         for node_type in (
             "general", "process", "decision", "fork", "merge", "join",
             "start", "end", "delay", "input", "output", "subprocess",
@@ -1127,7 +1127,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("Export CW requires a CW package import", surface)
 
     def test_export_strips_editor_chrome(self):
-        exporter = source("ssvg/core/export.js")
+        exporter = source("legacy/ssvg/export.js")
         self.assertIn(".ssvg-operation-control", exporter)
         self.assertIn(".ssvg-selection-outline", exporter)
         self.assertIn("contentBoundsForRefs", exporter)
