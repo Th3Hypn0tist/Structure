@@ -22,6 +22,16 @@ class LegacySsvgIsolationTests(unittest.TestCase):
                 self.assertNotIn("/ssvg/core/import.js", text)
                 self.assertNotIn("/ssvg/core/cw_svg_codec.js", text)
 
+    def test_shared_zip_transport_is_not_owned_by_ssvg(self):
+        for filename in ("zip_store.js", "zip_reader.js"):
+            self.assertTrue((STATIC / "core" / filename).is_file(), filename)
+            self.assertFalse((STATIC / "ssvg" / "core" / filename).exists(), filename)
+
+        surface = (STATIC / "surfaces" / "ssvg2d.js").read_text(encoding="utf-8")
+        self.assertIn("../core/zip_reader.js", surface)
+        self.assertIn("../core/cw_package.js", surface)
+        self.assertNotIn("ssvg/core/zip_reader.js", surface)
+
     def test_cw_save_stays_and_obsolete_ssvg_export_is_absent(self):
         editor = (STATIC / "ssvg" / "editor.js").read_text(encoding="utf-8")
         surface = (STATIC / "surfaces" / "ssvg2d.js").read_text(encoding="utf-8")
