@@ -2049,7 +2049,14 @@ export class SsvgEditor {
     const projection = this.document.projections.find(candidate => candidate.id === link.projection_ref);
     if (!projection) return null;
     const grammar = ProjectionRegistry.get(projection.type);
-    if (!grammar?.graph || grammar.graph.topology_link_type !== link.link_type) return null;
+    if (!grammar?.graph) return null;
+    // Imported CW parent links use the same primary topology authority as
+    // AutoAlignGraph instead of an unrelated render-only link decision.
+    const source = this.document.items.find(item => item.id === link.source_ref);
+    const primaryType = source?.primary_link_type_ref
+      ?? projection.primary_link_type_ref
+      ?? grammar.graph.topology_link_type;
+    if (link.link_type !== primaryType) return null;
     return { projection, grammar };
   }
 
