@@ -1100,20 +1100,20 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("this.workspace.pendingPersist = null", reset)
         self.assertIn("clearTimeout(this.persistTimer)", reset)
 
-    def test_cw_io_supports_cwpgk_and_zip_packages(self):
+    def test_cw_io_supports_cwpkg_packages(self):
         surface = source("surfaces/ssvg2d.js")
         app = (ROOT / "app.py").read_text(encoding="utf-8")
-        self.assertIn("cwPicker.accept = '.cwpgk,.zip,application/zip'", surface)
-        self.assertIn("Supported: .cwpgk, .zip", surface)
-        self.assertIn("file.name.replace(/\\.(?:cwpgk|zip)$/i", surface)
-        self.assertIn(".cwpgk", surface)
-        self.assertIn('endswith((".cwpgk", ".zip"))', app)
+        self.assertIn("cwPicker.accept = '.cwpkg,application/zip'", surface)
+        self.assertIn("Supported: .cwpkg", surface)
+        self.assertIn("file.name.replace(/\\.(?:cwpkg|zip)$/i", surface)
+        self.assertIn(".cwpkg", surface)
+        self.assertIn('filename.endswith(".cwpkg")', app)
 
     def test_ssvg_surface_imports_and_exports_canonical_cw_packages(self):
         surface = source("surfaces/ssvg2d.js")
         editor = source("ssvg/editor.js")
-        self.assertIn("Import CW", surface)
-        self.assertIn("Export CW", surface)
+        self.assertIn("importButton.textContent = 'Open'", surface)
+        self.assertIn("exportButton.textContent = 'Save'", surface)
         self.assertIn("readZipEntries", surface)
         self.assertIn("/api/cw/projection", surface)
         self.assertIn("/api/cw/model/replace", surface)
