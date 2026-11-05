@@ -134,6 +134,29 @@ export class EditorWorkspace {
     }
   }
 
+  async flushPersist() {
+    const editor = this.editor;
+    if (!editor.onPersist) throw new Error('CW Save requires a persistence handler');
+    clearTimeout(editor.persistTimer);
+    editor.persistTimer = null;
+
+    // Persist exactly the current full canonical CW, including edits that have
+    // not yet reached the normal debounce timer.
+    const state = this.persistedState();
+    const serialized = JSON.stringify(state);
+    if (serialized !== editor.lastPersistedJson) {
+      this.pendingPersist = { state, serialized };
+    }
+
+    while (this.persistInFlight) {
+      await new Promise(resolve => setTimeout(resolve, 15));
+    }
+    await this.drainPersistQueue();
+    if (editor.lastPersistedJson !== serialized) {
+      throw new Error('CW Save aborted: current canonical model was not persisted');
+    }
+  }
+
   renderViewTabs() {
     const editor = this.editor;
     if (!editor.viewTabs) return;
