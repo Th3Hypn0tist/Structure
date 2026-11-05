@@ -28,4 +28,4 @@ function closestAnchorPair(source, target) {
   return best;
 }
 
-export const SsvgAnchors = Object.freeze({ SIDES, anchorPoint, closestAnchorPair });
+export const WebSvgAnchors = Object.freeze({ SIDES, anchorPoint, closestAnchorPair });

@@ -11,8 +11,8 @@
 // changes semantic containment or Link topology, and child/group movement never
 // moves the parent or projection origin.
 
-import { AutoAlignGraph } from './auto_align_graph.js';
-import { AutoAlignLayout } from './auto_align_layout.js';
+import { AutoAlignGraph } from './graph.js';
+import { AutoAlignLayout } from './auto_align.js';
 
 const { SIDES, normalizeOutputAnchor } = AutoAlignGraph;
 

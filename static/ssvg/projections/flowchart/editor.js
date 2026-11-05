@@ -4,7 +4,7 @@ import { CanonicalLinkAdapter } from '../../core/canonical_link_adapter.js';
 import { SemanticCommands } from '../../core/semantic_commands.js';
 import { FlowReadiness } from '../../core/flow_readiness.js';
 import { FloatingPorts } from '../../core/floating_ports.js';
-import { svg } from '../../editor/svg.js';
+import { svg } from '../../../websvg/svg.js';
 
 export const FlowchartEditor = Object.freeze({
   nodePortSettings(editor, record) {

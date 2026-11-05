@@ -1,4 +1,4 @@
-// Deterministic SSVG BOX layout.
+// Deterministic WebSVG box layout.
 // Phase 1: MEASURE bottom-up.
 // Phase 2: ARRANGE top-down.
 // BOX identity and relationships are semantic; x/y/w/h are projection geometry.
