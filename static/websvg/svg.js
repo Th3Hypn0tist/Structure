@@ -1,4 +1,4 @@
-// Shared SVG DOM primitive for the SSVG editor.
+// Shared SVG DOM primitive for WebSVG projections.
 //
 // All SVG element construction goes through this helper so editor modules do not
 // create their own factories.

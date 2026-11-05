@@ -40,12 +40,12 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_geometry_is_projection_state_not_structure(self):
         model = source("ssvg/core/model.js")
-        layout = source("ssvg/core/box_layout.js")
+        layout = source("websvg/box_layout.js")
         self.assertIn("Geometry MUST NOT be used to infer", model)
         self.assertIn("x/y/w/h are projection geometry", layout)
 
     def test_box_layout_is_measure_then_arrange(self):
-        layout = source("ssvg/core/box_layout.js")
+        layout = source("websvg/box_layout.js")
         self.assertIn("Phase 1: MEASURE bottom-up.", layout)
         self.assertIn("Phase 2: ARRANGE top-down.", layout)
         self.assertIn("function measureRecord", layout)
@@ -823,13 +823,13 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_render_controls_and_svg_factory_are_shared(self):
         editor = source("ssvg/editor.js")
         controls = source("ssvg/editor/controls.js")
-        svg_primitive = source("ssvg/editor/svg.js")
+        svg_primitive = source("websvg/svg.js")
         self.assertIn("new EditorControls(this)", editor)
         self.assertIn("return this.controls.renderOperationControls", editor)
         self.assertIn("return this.controls.renderAddControl", editor)
         self.assertIn("return this.controls.renderReorderHandle", editor)
-        self.assertIn("from './editor/svg.js'", editor)
-        self.assertIn("from './svg.js'", controls)
+        self.assertIn("from '../websvg/svg.js'", editor)
+        self.assertIn("from '../../websvg/svg.js'", controls)
         self.assertIn("document.createElementNS", svg_primitive)
         self.assertNotIn("document.createElementNS", editor)
         self.assertIn("ssvg-operation-control", controls)
@@ -903,7 +903,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("return this.targeting.acquireLinkEndpoint", editor)
         self.assertIn("DensityAdaptiveTargeting.acquire", targeting)
         self.assertNotIn("DensityAdaptiveTargeting.acquire", editor)
-        self.assertIn("SsvgAnchors.anchorPoint", anchors)
+        self.assertIn("WebSvgAnchors.anchorPoint", anchors)
 
     def test_html_ui_primitives_converge_on_sdom(self):
         editor = source("ssvg/editor.js")
@@ -951,7 +951,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_editor_geometry_and_link_paths_are_extracted(self):
         editor = source("ssvg/editor.js")
-        geometry = source("ssvg/editor/geometry.js")
+        geometry = source("websvg/geometry.js")
         self.assertIn("EditorGeometry.visualRecord", editor)
         self.assertIn("EditorGeometry.projectionBounds", editor)
         self.assertIn("EditorGeometry.clientToWorld", editor)

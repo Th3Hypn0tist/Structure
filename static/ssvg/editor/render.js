@@ -4,7 +4,7 @@
 // stay in projection capabilities / editor render primitives.
 
 import { ProjectionRegistry } from '../projections/index.js';
-import { svg } from './svg.js';
+import { svg } from '../../websvg/svg.js';
 
 // MEMBERS edges are derived visualization only; never inserted into document.links.
 function visibleMembershipEdges(editor) {

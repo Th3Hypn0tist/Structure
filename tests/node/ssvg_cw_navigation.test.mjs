@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cwNavigation } from '../../static/ssvg/core/cw_navigation.js';
+import { cwNavigation } from '../../static/cw/navigation.js';
 
 const members = member_refs => ({
   id: 'MEMBERS',

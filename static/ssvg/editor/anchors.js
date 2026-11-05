@@ -4,7 +4,7 @@
 // are data supplied through projection definitions. Geometry stays in
 // core/anchors.js.
 
-import { SsvgAnchors } from '../core/anchors.js';
+import { WebSvgAnchors } from '../../websvg/anchors.js';
 
 export class EditorAnchors {
   constructor(editor) {
@@ -25,7 +25,7 @@ export class EditorAnchors {
   sides(record) {
     const sides = new Set(record?.anchors ?? []);
     if (this.isBindable(record)) {
-      for (const side of this.editor.definitionFor(record)?.bind_sides ?? SsvgAnchors.SIDES) {
+      for (const side of this.editor.definitionFor(record)?.bind_sides ?? WebSvgAnchors.SIDES) {
         sides.add(side);
       }
     }
@@ -48,10 +48,10 @@ export class EditorAnchors {
   }
 
   point(record, side) {
-    return SsvgAnchors.anchorPoint(record, side);
+    return WebSvgAnchors.anchorPoint(record, side);
   }
 
   closestPair(source, target) {
-    return SsvgAnchors.closestAnchorPair(source, target);
+    return WebSvgAnchors.closestAnchorPair(source, target);
   }
 }

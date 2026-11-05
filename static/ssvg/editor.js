@@ -1,8 +1,8 @@
 import { SsvgModel } from './core/model.js';
-import { cwNavigation } from './core/cw_navigation.js';
+import { cwNavigation } from '../cw/navigation.js';
 import { CwNavigationPanel } from './editor/cw_navigation_panel.js';
-import { SsvgAnchors } from './core/anchors.js';
-import { BoxLayout } from './core/box_layout.js';
+import { WebSvgAnchors } from '../websvg/anchors.js';
+import { BoxLayout } from '../websvg/box_layout.js';
 import { AutoAlignLayout } from './core/auto_align_layout.js';
 import { AutoAlignGraph } from './core/auto_align_graph.js';
 import { AutoAlignDrag } from './core/auto_align_drag.js';
@@ -18,7 +18,7 @@ import '../webgui/context_menu.js';
 import { SsvgPackageModel } from './core/package_model.js';
 import { EditorDiagnostics } from './editor/diagnostics.js';
 import { EditorWorkspace } from './editor/workspace.js';
-import * as EditorGeometry from './editor/geometry.js';
+import * as EditorGeometry from '../websvg/geometry.js';
 import { EditorAnchors } from './editor/anchors.js';
 import { EditorTargeting } from './editor/targeting.js';
 import { EditorSelection } from './editor/selection.js';
@@ -26,7 +26,7 @@ import { EditorReorder } from './editor/reorder.js';
 import { EditorForms } from './editor/forms.js';
 import { EditorCommands } from './editor/commands.js';
 import { EditorControls } from './editor/controls.js';
-import { svg } from './editor/svg.js';
+import { svg } from '../websvg/svg.js';
 import { EditorInteraction } from './editor/interaction.js';
 import { EditorRenderer } from './editor/render.js';
 import { EditorAddMenu } from './editor/add_menu.js';
@@ -2884,10 +2884,10 @@ export class SsvgEditor {
       ? {
           sourceSide: link.source_anchor,
           targetSide: link.target_anchor,
-          source: SsvgAnchors.anchorPoint(sourceVisual, link.source_anchor),
-          target: SsvgAnchors.anchorPoint(targetVisual, link.target_anchor),
+          source: WebSvgAnchors.anchorPoint(sourceVisual, link.source_anchor),
+          target: WebSvgAnchors.anchorPoint(targetVisual, link.target_anchor),
         }
-      : SsvgAnchors.closestAnchorPair(sourceVisual, targetVisual);
+      : WebSvgAnchors.closestAnchorPair(sourceVisual, targetVisual);
 
     const crossProjection = source.projection_ref !== target.projection_ref;
     const sourceProjection = this.projectionFor(source);
@@ -3014,7 +3014,7 @@ export class SsvgEditor {
     const id = `${record.id}:${side}`;
     const hovered = this.hoverAnchorId === id;
     const local = { ...record, x: 0, y: 0, w: rect.w, h: rect.h };
-    const [x, y] = SsvgAnchors.anchorPoint(local, side);
+    const [x, y] = WebSvgAnchors.anchorPoint(local, side);
     const anchor = svg('g', {
       class: `ssvg-anchor${hovered ? ' hovered' : ''}`,
       'data-anchor-id': id,
@@ -3509,7 +3509,7 @@ export class SsvgEditor {
     if (!this.anchorDrag) return null;
     const sourceRecord = recordMap.get(this.anchorDrag.source_ref);
     if (!sourceRecord) return null;
-    const source = SsvgAnchors.anchorPoint(this.visualRecord(sourceRecord), this.anchorDrag.source_side);
+    const source = WebSvgAnchors.anchorPoint(this.visualRecord(sourceRecord), this.anchorDrag.source_side);
     const target = this.anchorDrag.target
       ? [this.anchorDrag.target.world_x, this.anchorDrag.target.world_y]
       : [this.anchorDrag.pointer.x, this.anchorDrag.pointer.y];
@@ -3538,10 +3538,10 @@ export class SsvgEditor {
     const targetVisual = this.visualRecord(targetRecord);
     const pair = link.source_anchor && link.target_anchor
       ? {
-          source: SsvgAnchors.anchorPoint(sourceVisual, link.source_anchor),
-          target: SsvgAnchors.anchorPoint(targetVisual, link.target_anchor),
+          source: WebSvgAnchors.anchorPoint(sourceVisual, link.source_anchor),
+          target: WebSvgAnchors.anchorPoint(targetVisual, link.target_anchor),
         }
-      : SsvgAnchors.closestAnchorPair(sourceVisual, targetVisual);
+      : WebSvgAnchors.closestAnchorPair(sourceVisual, targetVisual);
 
     const pointer = drag.target
       ? [drag.target.world_x, drag.target.world_y]

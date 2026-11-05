@@ -6,7 +6,7 @@
 
 import { SsvgPackageModel } from '../core/package_model.js';
 import { CanonicalLinkAdapter } from '../core/canonical_link_adapter.js';
-import { cwNavigation } from '../core/cw_navigation.js';
+import { cwNavigation } from '../../cw/navigation.js';
 import { SDOM } from '../../webgui/sdom.js';
 
 export class EditorWorkspace {
