@@ -12,7 +12,7 @@
 // The orthogonal axis is always authored. OFF siblings remain fixed anchors in
 // the same sequence; ON siblings interpolate between every adjacent OFF pair.
 
-import { AutoAlignGraph } from './auto_align_graph.js';
+import { AutoAlignGraph } from './graph.js';
 
 const { SIDES, normalizeOutputAnchor } = AutoAlignGraph;
 

@@ -2,7 +2,7 @@
 //
 // Mindmap and Flowchart intentionally use the same graph mechanics.
 // Semantic topology is always explicit LINK data selected by
-// grammar.graph.topology_link_type. parent_ref remains SSVG containment only.
+// grammar.graph.topology_link_type. parent_ref remains projection containment only.
 // output_anchor is projection-only state and never changes semantic topology.
 
 const SIDES = Object.freeze(['left', 'right', 'top', 'bottom']);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { SsvgModel } from '../../static/ssvg/core/model.js';
-import { AutoAlignLayout } from '../../static/ssvg/core/auto_align_layout.js';
+import { AutoAlignLayout } from '../../static/websvg/layout/auto_align.js';
 import { FlowchartProjection } from '../../static/ssvg/projections/flowchart/index.js';
 
 test('auto-align preserves authored positions for disconnected roots', () => {

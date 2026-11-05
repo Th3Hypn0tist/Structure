@@ -71,7 +71,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         mindmap = source("ssvg/projections/mindmap/projection.js")
         flowchart = source("ssvg/projections/flowchart/projection.js")
         editor = source("ssvg/editor.js")
-        layout = source("ssvg/core/auto_align_layout.js")
+        layout = source("websvg/layout/auto_align.js")
         self.assertIn("topology_link_type: 'parent'", mindmap)
         self.assertIn("topology_link_type: 'flow'", flowchart)
         self.assertIn("auto_align: { default: true }", mindmap)
@@ -87,7 +87,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertNotIn("Auto align:", editor)
 
     def test_auto_align_group_switch_requires_full_node_boundary_crossing(self):
-        drag = source("ssvg/core/auto_align_drag.js")
+        drag = source("websvg/layout/drag.js")
         editor = source("ssvg/editor.js")
         self.assertIn("function sideForDraggedRect(", drag)
         self.assertIn("child.top > parent.bottom", drag)
@@ -99,7 +99,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("const draggedCenter = {", editor)
 
     def test_auto_align_owned_axis_is_transiently_free_during_drag(self):
-        layout = source("ssvg/core/auto_align_layout.js")
+        layout = source("websvg/layout/auto_align.js")
         editor = source("ssvg/editor.js")
         self.assertIn("options.transientFreeRef", layout)
         self.assertIn("auto_align_enabled: false", layout)
@@ -112,7 +112,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_auto_align_item_drag_keeps_projection_origin_out_of_child_drag(self):
         editor = source("ssvg/editor.js")
-        drag = source("ssvg/core/auto_align_drag.js")
+        drag = source("websvg/layout/drag.js")
         self.assertIn("mode: 'auto_align_child'", editor)
         self.assertIn("AutoAlignDrag.update", editor)
         self.assertIn("context.child.output_anchor = targetAnchor", drag)
@@ -121,9 +121,9 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("mode: 'projection'", editor)
 
     def test_auto_align_graph_is_shared_by_mindmap_and_flowchart(self):
-        graph = source("ssvg/core/auto_align_graph.js")
-        layout = source("ssvg/core/auto_align_layout.js")
-        drag = source("ssvg/core/auto_align_drag.js")
+        graph = source("websvg/layout/graph.js")
+        layout = source("websvg/layout/auto_align.js")
+        drag = source("websvg/layout/drag.js")
         self.assertIn("grammar?.graph?.topology_link_type", graph)
         self.assertNotIn("parent_source === 'parent_ref'", graph)
         self.assertNotIn("parent_source === 'flow_link'", graph)
@@ -164,8 +164,8 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_child_group_drag_is_projection_only_and_persisted(self):
         editor = source("ssvg/editor.js")
-        drag = source("ssvg/core/auto_align_drag.js")
-        graph = source("ssvg/core/auto_align_graph.js")
+        drag = source("websvg/layout/drag.js")
+        graph = source("websvg/layout/graph.js")
         codec = source("legacy/ssvg/cw_svg_codec.js")
         self.assertIn("beginChildGroupDrag", editor)
         self.assertIn("updateChildGroupDrag", editor)
@@ -208,8 +208,8 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_child_group_double_click_opens_shared_layout_settings(self):
         editor = source("ssvg/editor.js")
-        graph = source("ssvg/core/auto_align_graph.js")
-        layout = source("ssvg/core/auto_align_layout.js")
+        graph = source("websvg/layout/graph.js")
+        layout = source("websvg/layout/auto_align.js")
         codec = source("legacy/ssvg/cw_svg_codec.js")
         menu = source("webgui/context_menu.js")
         self.assertIn("openChildGroupSettings", editor)
@@ -415,7 +415,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         editor = source("ssvg/editor.js")
         flow_editor = source("ssvg/projections/flowchart/editor.js")
         css = source("ssvg/editor.css")
-        graph = source("ssvg/core/auto_align_graph.js")
+        graph = source("websvg/layout/graph.js")
         self.assertIn("orthogonalLinkPath", editor)
         self.assertIn("connector_type", editor)
         self.assertIn("ssvg-link-angular", editor)
@@ -720,7 +720,7 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_layout_handle_drag_has_one_child_group_position_authority(self):
         editor = source("ssvg/editor.js")
         position = source("ssvg/editor/position.js")
-        drag = source("ssvg/core/auto_align_drag.js")
+        drag = source("websvg/layout/drag.js")
         self.assertIn("this.position.beginChildGroupDrag(projection, groupState)", editor)
         self.assertIn("this.position.updateChildGroupDrag(drag, move)", editor)
         self.assertIn("Layout-handle movement has one authority: child_group_position", position)
@@ -730,7 +730,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertNotIn("record.x = start.x + move.delta.x", position)
 
     def test_shared_auto_align_uses_declared_topology_link_types(self):
-        graph = source("ssvg/core/auto_align_graph.js")
+        graph = source("websvg/layout/graph.js")
         editor = source("ssvg/editor.js")
         general = source("ssvg/projections/flowchart/nodes/general.js")
         flow = source("ssvg/projections/flowchart/nodes/flow.js")
@@ -744,7 +744,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("layout_topology: false", state)
 
     def test_disconnected_roots_keep_authored_positions_and_group_handles_ignore_auto_align_toggle(self):
-        layout = source("ssvg/core/auto_align_layout.js")
+        layout = source("websvg/layout/auto_align.js")
         editor = source("ssvg/editor.js")
         self.assertIn("item.id === projection?.root_ref", layout)
         self.assertIn("Number(item.x ?? 0)", layout)
@@ -779,7 +779,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertNotIn("if (!context) return", block)
 
     def test_floating_graph_side_authority_has_no_anchor_fallbacks(self):
-        graph = source("ssvg/core/auto_align_graph.js")
+        graph = source("websvg/layout/graph.js")
         editor = source("ssvg/editor.js")
         model = source("ssvg/core/model.js")
         self.assertIn("throw new Error(`invalid output_anchor:", graph)
@@ -1040,7 +1040,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("data-label-clipped", editor)
 
     def test_child_subtree_group_gap_is_double_sibling_gap(self):
-        layout = source("ssvg/core/auto_align_layout.js")
+        layout = source("websvg/layout/auto_align.js")
         self.assertIn("const siblingGap = Number(options.siblingGap ?? 18)", layout)
         self.assertIn("options.childGroupGap ?? siblingGap * 2", layout)
         self.assertIn("childGroupGap,", layout)
@@ -1065,7 +1065,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn(".ssvg-box.selected>.ssvg-selection-outline", css)
 
     def test_auto_align_packs_complete_all_on_subtree_envelopes(self):
-        layout = source("ssvg/core/auto_align_layout.js")
+        layout = source("websvg/layout/auto_align.js")
         self.assertIn("function packAutoAlignedSubtrees(", layout)
         self.assertIn("children.every(child => child.auto_align_enabled === true)", layout)
         self.assertIn("const childTrees = children.map(child =>", layout)
