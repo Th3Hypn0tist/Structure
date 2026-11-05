@@ -6,6 +6,7 @@
 
 import { SsvgPackageModel } from '../core/package_model.js';
 import { CanonicalLinkAdapter } from '../core/canonical_link_adapter.js';
+import { cwNavigation } from '../core/cw_navigation.js';
 import { SDOM } from '../../webgui/sdom.js';
 
 export class EditorWorkspace {
@@ -32,6 +33,9 @@ export class EditorWorkspace {
       },
       projection_sequence: Number(editor.projectionSequence),
       cw_source: editor.cwSource ? structuredClone(editor.cwSource) : null,
+      cw_navigation: editor.cwFocus
+        ? { ref: editor.cwFocus.ref, page: editor.cwFocus.page }
+        : null,
     };
   }
 
@@ -62,6 +66,14 @@ export class EditorWorkspace {
       : null;
     if (editor.cwSource && !editor.cwSource.source_id) {
       throw new Error('persisted SSVG cw_source requires source_id');
+    }
+    editor.cwNavigation = editor.cwSource ? cwNavigation(editor.document.cw) : null;
+    editor.cwFocus = null;
+    if (editor.cwNavigation?.absRefs.length) {
+      const requested = state.cw_navigation?.ref;
+      const ref = editor.cwNavigation.absRefs.includes(requested)
+        ? requested : editor.cwNavigation.roots[0];
+      editor.cwFocus = editor.cwNavigation.view(ref, state.cw_navigation?.page ?? 0);
     }
 
     for (const projection of editor.document.projections ?? []) {
