@@ -775,6 +775,13 @@ export class SsvgEditor {
         bounds.top + bounds.height / 2,
       );
       projection.origin = [center.x, center.y];
+      // Root and visible MEMBERS are placed in the same world coordinate space.
+      if (focus) {
+        for (const item of document.items.slice(1)) {
+          item.x += center.x;
+          item.y += center.y;
+        }
+      }
     }
 
     this.document = document;
