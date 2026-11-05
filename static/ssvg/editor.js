@@ -728,6 +728,12 @@ export class SsvgEditor {
         if (!sourceRecord || !targetRecord) continue;
 
         const linkType = property.value.link_type_ref;
+        // A canonical CW parent relation is also the visual hierarchy used by
+        // the shared AutoAlignGraph layout. Without this node-local primary
+        // topology designation, imported nodes render parent links directly
+        // but never acquire the child-group layout junction/handle.
+        // CW remains the semantic authority; this is projection-only state.
+        if (linkType === 'parent') sourceRecord.primary_link_type_ref = 'parent';
         if (NodeFlowCompatibility.managedLinkTypes(FlowchartProjection).has(linkType)) {
           NodeFlowCompatibility.assertPair(
             FlowchartProjection,
