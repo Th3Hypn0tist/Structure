@@ -120,7 +120,7 @@ async function importCwArchive(file) {
   }
   editor.importCanonicalCw(payload.document, {
     source_id: sourceId,
-    name: selection.name || file.name.replace(/\.(?:cwpgk|zip)$/i, '') || 'CW',
+    name: selection.name || file.name.replace(/\.(?:cwpkg|zip)$/i, '') || 'CW',
     projection: payload.projection,
   });
 }
@@ -132,7 +132,8 @@ async function exportCurrentCw() {
 
   // document.cw is committed continuously by persistState(). Export itself
   // performs no semantic write: it only ZIPs the already-current CW package.
-  const filename = `${editor.cwSource.name || 'CW'}.cwpgk`;
+  await editor.workspace.flushPersist();
+  const filename = `${editor.cwSource.name || 'CW'}.cwpkg`;
   const response = await fetch('/api/cw/export', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -164,7 +165,7 @@ async function exportCurrentCw() {
   } finally {
     URL.revokeObjectURL(url);
   }
-  editor.setStatus(`CW exported · ${editor.cwSource.name || editor.cwSource.source_id}`);
+  editor.setStatus(`CW saved · ${editor.cwSource.name || editor.cwSource.source_id}`);
 }
 
 function installCwIo() {
@@ -172,24 +173,24 @@ function installCwIo() {
 
   cwPicker = document.createElement('input');
   cwPicker.type = 'file';
-  cwPicker.accept = '.cwpgk,.zip,application/zip';
+  cwPicker.accept = '.cwpkg,application/zip';
   cwPicker.multiple = false;
   cwPicker.hidden = true;
   root.append(cwPicker);
 
   const importButton = document.createElement('button');
   importButton.type = 'button';
-  importButton.textContent = 'Import CW';
-  importButton.title = 'Import CW package · supported: .cwpgk, .zip';
+  importButton.textContent = 'Open';
+  importButton.title = 'Open CW package (.cwpkg)';
 
   const exportButton = document.createElement('button');
   exportButton.type = 'button';
-  exportButton.textContent = 'Export CW';
-  exportButton.title = 'Export canonical CW package (.cwpgk)';
+  exportButton.textContent = 'Save';
+  exportButton.title = 'Save canonical CW package (.cwpkg)';
 
   const supportedTypes = document.createElement('span');
   supportedTypes.className = 'muted';
-  supportedTypes.textContent = 'Supported: .cwpgk, .zip';
+  supportedTypes.textContent = 'Supported: .cwpkg';
 
   const firstToolbarButton = editor.toolbar.querySelector('button');
   editor.toolbar.insertBefore(importButton, firstToolbarButton);
