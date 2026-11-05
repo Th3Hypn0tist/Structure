@@ -1,4 +1,6 @@
 import { SsvgModel } from './core/model.js';
+import { cwNavigation } from './core/cw_navigation.js';
+import { CwNavigationPanel } from './editor/cw_navigation_panel.js';
 import { SsvgAnchors } from './core/anchors.js';
 import { BoxLayout } from './core/box_layout.js';
 import { AutoAlignLayout } from './core/auto_align_layout.js';
@@ -142,6 +144,9 @@ export class SsvgEditor {
     this.view = { x: 0, y: 0, zoom: 1 };
     this.projectionSequence = 0;
     this.cwSource = null;
+    this.cwNavigation = null;
+    this.cwFocus = null;
+    this.cwNavigationPanel = new CwNavigationPanel(this);
     this.palette = null;
     this.contextMenu = null;
     this.onPersist = typeof onPersist === 'function' ? onPersist : null;
@@ -285,6 +290,7 @@ export class SsvgEditor {
       this.status,
       this.diagnosticDock,
       this.contextMenu,
+      this.cwNavigationPanel.host,
     );
     this.bindCanvas();
     this.setStatus('Double-click empty canvas to create a projection');
@@ -619,11 +625,32 @@ export class SsvgEditor {
     return true;
   }
 
+  showCwFocus(ref, page = 0) {
+    if (!this.cwSource?.source_id) return;
+    // Only the derived visible projection changes. The complete canonical model is retained.
+    this.importCanonicalCw(this.document.cw, {
+      ...this.cwSource,
+      focus_ref: ref,
+      focus_page: page,
+    });
+  }
+
   importCanonicalCw(cwDocument, source = {}) {
     if (!cwDocument || typeof cwDocument !== 'object' || !Array.isArray(cwDocument.entities)) {
       throw new Error('CW import requires a canonical document with entities');
     }
 
+    const navigation = cwNavigation(cwDocument);
+    const hasAbstractions = navigation.absRefs.length > 0;
+    const requestedRef = source.focus_ref;
+    const focusRef = hasAbstractions
+      ? (navigation.byRef.has(requestedRef) && navigation.absRefs.includes(requestedRef)
+        ? requestedRef : navigation.roots[0])
+      : null;
+    const focus = focusRef ? navigation.view(focusRef, source.focus_page ?? 0) : null;
+    const projectedEntities = focus
+      ? focus.refs.map(ref => navigation.byRef.get(ref))
+      : cwDocument.entities;
     const document = SsvgModel.createDocument();
     document.cw = structuredClone(cwDocument);
 
@@ -652,7 +679,7 @@ export class SsvgEditor {
     document.projections.push(projection);
 
     const byEntityRef = new Map();
-    cwDocument.entities.forEach((entity, index) => {
+    projectedEntities.forEach((entity, index) => {
       if (!entity || typeof entity.id !== 'string' || !entity.id) {
         throw new Error(`CW import Entity at index ${index} has no canonical id`);
       }
@@ -670,8 +697,8 @@ export class SsvgEditor {
         output_anchor: 'right',
         auto_align_enabled: true,
         auto_align_position: null,
-        x: (index % 4) * 240,
-        y: Math.floor(index / 4) * 110,
+        x: focus ? (index === 0 ? 0 : 280 + ((index - 1) % 3) * 245) : (index % 4) * 240,
+        y: focus ? (index === 0 ? 0 : (Math.floor((index - 1) / 3) - 3) * 92) : Math.floor(index / 4) * 110,
         w: Number(defaults.w ?? 150),
         h: Number(defaults.h ?? 48),
         entity_ref: entity.id,
@@ -751,6 +778,8 @@ export class SsvgEditor {
     }
 
     this.document = document;
+    this.cwNavigation = navigation;
+    this.cwFocus = focus;
     this.geometry = new Map();
     this.selection.clearRecords();
     this.selection.clearLink();
@@ -784,8 +813,11 @@ export class SsvgEditor {
     this.parentSelection.clear();
 
     this.renderViewTabs();
+    this.cwNavigationPanel.render(hasAbstractions ? navigation : null, focus);
     this.render();
-    this.setStatus(`CW imported · ${cwDocument.entities.length} Entities`);
+    this.setStatus(focus
+      ? `CW opened · ${cwDocument.entities.length} Entities · ${focus.ref} · ${focus.total_members} members (${focus.page + 1}/${focus.pages})`
+      : `CW opened · ${cwDocument.entities.length} Entities`);
     return projection;
   }
 
