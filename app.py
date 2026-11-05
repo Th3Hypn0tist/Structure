@@ -129,7 +129,13 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/workspace":
                 return self._json({"ok": True, "workspace": STORE.load()})
             if path == "/api/ssvg/state":
-                return self._json({"ok": True, "state": SSVG_STATE.load()})
+                state = SSVG_STATE.load()
+                if state is not None and state.get("cw_source") is not None:
+                    source_id = state["cw_source"]["source_id"]
+                    # A workspace snapshot stores projection data only. Always
+                    # rehydrate semantics from the canonical mounted CW source.
+                    state["document"]["cw"] = CW_EDITOR.document(source_id=source_id)
+                return self._json({"ok": True, "state": state})
             if path == "/api/workspace/new":
                 return self._json({"ok": True, "workspace": STORE._validate(starting_workspace())})
             if path == "/api/start-templates":
