@@ -331,7 +331,7 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_schema_reorder_handles_belong_to_rows_not_reference_column(self):
         schema = source("ssvg/projections/schema.js")
         editor = source("ssvg/editor.js")
-        controls = source("ssvg/editor/controls.js")
+        controls = source("websvg/editor/controls.js")
         css = source("ssvg/editor.css")
         self.assertIn("movement: 'reorder_only'", schema)
         self.assertIn("reference: true", schema)
@@ -477,7 +477,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("flex-direction:column", css)
 
     def test_projection_registry_supports_optional_capabilities(self):
-        registry = source("ssvg/core/projection_registry.js")
+        registry = source("websvg/projection_registry.js")
         projections = source("ssvg/projections/index.js")
         self.assertIn("function registerPlugin(plugin)", registry)
         self.assertIn("function capability(id, name)", registry)
@@ -706,7 +706,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_render_orchestration_is_shared_and_atomic(self):
         editor = source("ssvg/editor.js")
-        renderer = source("ssvg/editor/render.js")
+        renderer = source("websvg/editor/render.js")
         self.assertIn("new EditorRenderer(this)", editor)
         self.assertIn("return this.renderer.render()", editor)
         self.assertIn("document.createDocumentFragment()", renderer)
@@ -719,7 +719,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_layout_handle_drag_has_one_child_group_position_authority(self):
         editor = source("ssvg/editor.js")
-        position = source("ssvg/editor/position.js")
+        position = source("websvg/editor/position.js")
         drag = source("websvg/layout/drag.js")
         self.assertIn("this.position.beginChildGroupDrag(projection, groupState)", editor)
         self.assertIn("this.position.updateChildGroupDrag(drag, move)", editor)
@@ -757,7 +757,7 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_position_policy_owns_drag_while_auto_align_is_node_local(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")
-        position = source("ssvg/editor/position.js")
+        position = source("websvg/editor/position.js")
         self.assertIn("new EditorPosition(this)", editor)
         self.assertIn("toggleNodeAutoAlign(record)", editor)
         self.assertIn("record.auto_align_enabled = enabling", editor)
@@ -808,7 +808,7 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_canvas_and_window_interaction_lifecycle_is_shared(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")
-        position = source("ssvg/editor/position.js")
+        position = source("websvg/editor/position.js")
         self.assertIn("new EditorInteraction(this)", editor)
         self.assertIn("return this.interaction.bind()", editor)
         self.assertIn("canvas.addEventListener('pointermove'", interaction)
@@ -822,7 +822,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
     def test_render_controls_and_svg_factory_are_shared(self):
         editor = source("ssvg/editor.js")
-        controls = source("ssvg/editor/controls.js")
+        controls = source("websvg/editor/controls.js")
         svg_primitive = source("websvg/svg.js")
         self.assertIn("new EditorControls(this)", editor)
         self.assertIn("return this.controls.renderOperationControls", editor)
@@ -879,7 +879,7 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_selection_mutation_is_owned_by_one_service(self):
         editor = source("ssvg/editor.js")
         workspace = source("ssvg/editor/workspace.js")
-        selection = source("ssvg/editor/selection.js")
+        selection = source("websvg/editor/selection.js")
         self.assertIn("new EditorSelection()", editor)
         self.assertIn("return this.selection.records", editor)
         self.assertIn("return this.selection.linkRef", editor)
@@ -925,8 +925,8 @@ class SsvgSurfaceTests(unittest.TestCase):
     def test_editor_uses_one_shared_drag_gesture_implementation(self):
         editor = source("ssvg/editor.js")
         interaction = source("ssvg/editor/interaction.js")
-        position = source("ssvg/editor/position.js")
-        drag = source("ssvg/core/drag.js")
+        position = source("websvg/editor/position.js")
+        drag = source("websvg/editor/drag.js")
         self.assertIn("DragGesture.beginPointer", editor)
         self.assertIn("DragGesture.movementPointer", interaction)
         self.assertIn("editor.position.updateItemDrag(editor.drag, move)", interaction)
@@ -1136,7 +1136,7 @@ class SsvgSurfaceTests(unittest.TestCase):
 
 
     def test_explicit_links_render_above_semantic_elements(self):
-        renderer = source("ssvg/editor/render.js")
+        renderer = source("websvg/editor/render.js")
         editor = source("ssvg/editor.js")
         self.assertLess(
             renderer.index("const rendered = editor.renderItem(item)"),
@@ -1149,7 +1149,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("CanonicalLinkAdapter", editor)
 
     def test_projection_registry_accepts_box_only_grammars(self):
-        registry = source("ssvg/core/projection_registry.js")
+        registry = source("websvg/projection_registry.js")
         self.assertIn("const hasBoxes = descriptor.box_types", registry)
         self.assertIn("if (!hasItems && !hasBoxes)", registry)
 

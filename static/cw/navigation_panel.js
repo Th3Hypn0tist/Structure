@@ -1,4 +1,5 @@
 // A heading-list view over canonical #ABS MEMBERS; never writes model semantics.
+// The host editor is an injected integration boundary, not a semantic store.
 export class CwNavigationPanel {
   constructor(editor) {
     this.editor = editor;

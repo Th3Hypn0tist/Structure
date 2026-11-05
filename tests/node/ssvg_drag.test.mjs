@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { DragGesture } from '../../static/ssvg/core/drag.js';
+import { DragGesture } from '../../static/websvg/editor/drag.js';
 
 test('one pointer drag primitive owns threshold, movement and capture', () => {
   const captures = [];

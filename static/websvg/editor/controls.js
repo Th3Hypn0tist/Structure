@@ -3,7 +3,7 @@
 // Owns generic operation/add/reorder affordances. Projection semantics only
 // provide operation/control metadata and callbacks through the editor.
 
-import { svg } from '../../websvg/svg.js';
+import { svg } from '../svg.js';
 
 export class EditorControls {
   constructor(editor) {
