@@ -33,9 +33,6 @@ export class EditorWorkspace {
       },
       projection_sequence: Number(editor.projectionSequence),
       cw_source: editor.cwSource ? structuredClone(editor.cwSource) : null,
-      cw_navigation: editor.cwFocus
-        ? { ref: editor.cwFocus.ref, page: editor.cwFocus.page }
-        : null,
     };
   }
 

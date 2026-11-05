@@ -728,6 +728,12 @@ export class SsvgEditor {
         if (!sourceRecord || !targetRecord) continue;
 
         const linkType = property.value.link_type_ref;
+        // A canonical CW parent relation is also the visual hierarchy used by
+        // the shared AutoAlignGraph layout. Without this node-local primary
+        // topology designation, imported nodes render parent links directly
+        // but never acquire the child-group layout junction/handle.
+        // CW remains the semantic authority; this is projection-only state.
+        if (linkType === 'parent') sourceRecord.primary_link_type_ref = 'parent';
         if (NodeFlowCompatibility.managedLinkTypes(FlowchartProjection).has(linkType)) {
           NodeFlowCompatibility.assertPair(
             FlowchartProjection,
@@ -2043,7 +2049,14 @@ export class SsvgEditor {
     const projection = this.document.projections.find(candidate => candidate.id === link.projection_ref);
     if (!projection) return null;
     const grammar = ProjectionRegistry.get(projection.type);
-    if (!grammar?.graph || grammar.graph.topology_link_type !== link.link_type) return null;
+    if (!grammar?.graph) return null;
+    // Imported CW parent links use the same primary topology authority as
+    // AutoAlignGraph instead of an unrelated render-only link decision.
+    const source = this.document.items.find(item => item.id === link.source_ref);
+    const primaryType = source?.primary_link_type_ref
+      ?? projection.primary_link_type_ref
+      ?? grammar.graph.topology_link_type;
+    if (link.link_type !== primaryType) return null;
     return { projection, grammar };
   }
 
