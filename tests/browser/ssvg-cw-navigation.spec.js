@@ -85,9 +85,12 @@ test('CW Open projects ABS MEMBERS without losing unrelated canonical entities, 
   expect(created.entity?.properties[0].property_type_ref).toBe('members');
   expect(created.refs).toContain('#ABS:UltralightCMS:RenderPipeline:Dogfood_sketch');
 
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Save', exact: true }).click(),
-  ]);
+  const downloadPromise = page.waitForEvent('download', { timeout: 10_000 }).catch(() => null);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const download = await downloadPromise;
+  if (!download) {
+    const status = await page.locator('.ssvg-status').textContent();
+    throw new Error(`CW Save did not produce a download; status: ${status}`);
+  }
   expect(download.suggestedFilename()).toMatch(/\.cwpkg$/);
 });
