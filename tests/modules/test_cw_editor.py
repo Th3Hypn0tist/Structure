@@ -9,7 +9,7 @@ from CIC.cw import CWValidationError, validate_cw
 from CIC.cw_version import verify_entity_version
 from server.cw_batch import create_properties_batch
 from server.cw_editor import CWEditorError, CWEditorStore
-from server.cw_package_reader import CWPackageError
+from server.cw_package_reader import CWPackageError, read_cw_input
 from cw_test_fixture import non_package_cw_upload
 from test_cw_package_reader import editable_entity_and_property, package_upload
 
@@ -258,6 +258,34 @@ class StructureCWEditorTests(unittest.TestCase):
                 ],
             )
         self.assertEqual(store.entity(source_id="dogfood", entity_ref=entity_ref), before)
+
+    def test_export_current_document_uses_latest_browser_snapshot(self):
+        store = CWEditorStore()
+        store.project(self._package_upload(), source_id="dogfood")
+        document = store.document(source_id="dogfood")
+        selected = document["entities"][0]
+        selected["name"] = "Unsaved current browser edit"
+
+        files = store.export_document_files(source_id="dogfood", document=document)
+
+        self.assertEqual(
+            store.entity(source_id="dogfood", entity_ref=selected["id"])["name"],
+            "Unsaved current browser edit",
+        )
+        self.assertEqual(
+            read_cw_input(files)["document"]["entities"][0]["name"],
+            "Unsaved current browser edit",
+        )
+
+    def test_export_rejects_invalid_current_document_without_mutating_source(self):
+        store = CWEditorStore()
+        store.project(self._package_upload(), source_id="dogfood")
+        before = store.files(source_id="dogfood")
+        invalid = store.document(source_id="dogfood")
+        invalid["entities"][0]["entity_type_ref"] = "missing-node-type"
+        with self.assertRaises(CWPackageError):
+            store.export_document_files(source_id="dogfood", document=invalid)
+        self.assertEqual(store.files(source_id="dogfood"), before)
 
     def test_replace_document_noop_preserves_package_bytes_exactly(self):
         store = CWEditorStore()
