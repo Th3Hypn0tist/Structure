@@ -66,8 +66,11 @@ test('CW Open projects ABS MEMBERS without losing unrelated canonical entities, 
   expect(after.visible).toBeLessThanOrEqual(before.visible);
 
   // Author a real #ABS Entity using the existing canonical model, not a visual-only item.
-  page.once('dialog', dialog => dialog.accept('Dogfood sketch'));
   await menu.locator('[data-cw-create-general]').click();
+  const context = page.locator('webgui-context-menu');
+  await expect(context).toHaveAttribute('open', '');
+  await context.locator('[data-context-field="name"]').fill('Dogfood sketch');
+  await context.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(menu.locator('[data-cw-heading="#ABS:UltralightCMS:RenderPipeline:Dogfood_sketch"]')).toBeVisible();
   const created = await page.evaluate(async () => {
     const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
