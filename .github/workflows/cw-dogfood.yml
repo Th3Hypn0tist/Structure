@@ -1,0 +1,33 @@
+name: CW Dogfood Open and Draw
+
+on:
+  push:
+    paths:
+      - 'static/ssvg/**'
+      - 'static/surfaces/ssvg2d.js'
+      - 'static/webgui/**'
+      - 'server/cw_*.py'
+      - 'tests/browser/ssvg-cw-navigation.spec.js'
+      - '.github/workflows/cw-dogfood.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dogfood:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify CW Open, ABS navigation, General drawing and Save
+        run: npx playwright test tests/browser/ssvg-cw-navigation.spec.js --project=chromium
