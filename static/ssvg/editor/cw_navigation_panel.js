@@ -12,7 +12,7 @@ export class CwNavigationPanel {
 
   onClick(event) {
     if (event.target.closest('[data-cw-create-general]')) {
-      this.editor.addCwGeneral();
+      this.editor.openCwGeneralForm();
       return;
     }
     const heading = event.target.closest('[data-cw-heading]');
