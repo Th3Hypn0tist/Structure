@@ -65,6 +65,23 @@ test('CW Open projects ABS MEMBERS without losing unrelated canonical entities, 
   expect(after.total).toBe(before.total);
   expect(after.visible).toBeLessThanOrEqual(before.visible);
 
+  // Author a real #ABS Entity using the existing canonical model, not a visual-only item.
+  page.once('dialog', dialog => dialog.accept('Dogfood sketch'));
+  await menu.locator('[data-cw-create-general]').click();
+  await expect(menu.locator('[data-cw-heading="#ABS:UltralightCMS:RenderPipeline:Dogfood_sketch"]')).toBeVisible();
+  const created = await page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const editor = SsvgSurface.editor();
+    const parent = editor.document.cw.entities.find(e => e.id === '#ABS:UltralightCMS:RenderPipeline');
+    return {
+      entity: editor.document.cw.entities.find(e => e.id === '#ABS:UltralightCMS:RenderPipeline:Dogfood_sketch'),
+      refs: parent.properties.find(p => p.id === 'MEMBERS').value.member_refs,
+    };
+  });
+  expect(created.entity?.entity_type_ref).toBe('ABS');
+  expect(created.entity?.properties[0].property_type_ref).toBe('members');
+  expect(created.refs).toContain('#ABS:UltralightCMS:RenderPipeline:Dogfood_sketch');
+
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Save', exact: true }).click(),
