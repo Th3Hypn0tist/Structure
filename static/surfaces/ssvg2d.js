@@ -132,7 +132,27 @@ async function exportCurrentCw() {
 
   // document.cw is committed continuously by persistState(). Export itself
   // performs no semantic write: it only ZIPs the already-current CW package.
-  await editor.workspace.flushPersist();
+  // Save commits the current COMPLETE CW directly, rather than waiting on a
+  // projection-state debounce. Reuse the existing canonical replace endpoint.
+  // No second model or new persistence authority is introduced.
+  clearTimeout(editor.persistTimer);
+  editor.persistTimer = null;
+  while (editor.workspace.persistInFlight) {
+    await new Promise(resolve => setTimeout(resolve, 15));
+  }
+  editor.workspace.pendingPersist = null;
+  const modelResponse = await fetch('/api/cw/model/replace', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      source_id: editor.cwSource.source_id,
+      document: editor.document.cw,
+    }),
+  });
+  const modelResult = await modelResponse.json();
+  if (!modelResponse.ok || !modelResult.ok) {
+    throw new Error(modelResult.error ?? `CW model commit failed: ${modelResponse.status}`);
+  }
   const filename = `${editor.cwSource.name || 'CW'}.cwpkg`;
   const response = await fetch('/api/cw/export', {
     method: 'POST',
