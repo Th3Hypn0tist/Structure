@@ -265,3 +265,6 @@
 
 .ssvg-cw-membership-edge{fill:none;stroke:#587ba5;stroke-width:1.6;opacity:.7;pointer-events:none;vector-effect:non-scaling-stroke}
 .ssvg-cw-membership-edge.file{stroke:#465872;stroke-dasharray:4 5;opacity:.55}
+
+.ssvg-cw-create-general{display:block;width:100%;margin:0 0 12px;padding:7px 10px;background:#203752;border:1px solid #557397;border-radius:5px;color:#f4f8ff;font:600 12px system-ui,sans-serif;text-align:left;cursor:pointer}
+.ssvg-cw-create-general:hover{background:#294967}
