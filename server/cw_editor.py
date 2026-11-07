@@ -463,6 +463,18 @@ class CWEditorStore:
             "projection": projection,
         }
 
+    def export_document_files(self, *, source_id: str, document: Any) -> list[dict[str, str]]:
+        """Package the caller's current CW, never a stale mounted snapshot.
+
+        The Model replacement is fully validated and committed before the
+        exact accepted package files are copied under the same source lock.
+        Other package declarations and binary assets remain unchanged.
+        """
+        source_id = _source_key(source_id)
+        with self._lock:
+            self.replace_document(source_id=source_id, document=document)
+            return self.files(source_id=source_id)
+
     def mutate(self, *, source_id: str, mutations: Any) -> dict[str, Any]:
         source_id = _source_key(source_id)
         if not isinstance(mutations, list) or not mutations or len(mutations) > 128:
