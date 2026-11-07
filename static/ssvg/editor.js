@@ -626,6 +626,60 @@ export class SsvgEditor {
     return true;
   }
 
+  addCwGeneral() {
+    const parentRef = this.cwFocus?.ref;
+    if (!parentRef || !this.cwNavigation?.absRefs.includes(parentRef)) {
+      this.setStatus('Create General requires a selected #ABS abstraction');
+      return null;
+    }
+    const raw = window.prompt('New General node name');
+    if (raw === null) return null;
+    const name = raw.trim();
+    if (!name) {
+      this.setStatus('General node name cannot be empty');
+      return null;
+    }
+
+    const source = structuredClone(this.document.cw);
+    const parent = source.entities.find(entity => entity.id === parentRef);
+    const membership = parent?.properties?.find(property =>
+      property?.property_type_ref === 'members' && property.id === 'MEMBERS'
+    );
+    if (!membership || !Array.isArray(membership.value?.member_refs)) {
+      throw new Error(`#ABS parent is missing canonical MEMBERS: ${parentRef}`);
+    }
+    const segment = name.normalize('NFKD')
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'General';
+    const ids = new Set(source.entities.map(entity => entity.id));
+    let ref = `${parentRef}:${segment}`;
+    let next = 2;
+    while (ids.has(ref)) ref = `${parentRef}:${segment}_${next++}`;
+
+    source.entities.push({
+      id: ref,
+      name,
+      entity_type_ref: 'ABS',
+      status: 'unlocked',
+      properties: [{
+        id: 'MEMBERS',
+        property_type_ref: 'members',
+        ruleset_ref: 'RULESET_MEMBERS',
+        status: 'unlocked',
+        value: { member_refs: [], properties: {} },
+      }],
+    });
+    membership.value.member_refs.push(ref);
+    const active = this.cwSource;
+    this.importCanonicalCw(source, {
+      ...active,
+      focus_ref: parentRef,
+      focus_page: Math.max(0, Math.ceil(membership.value.member_refs.length / 48) - 1),
+    });
+    this.setStatus(`General created · ${ref} · Save to export the updated CW package`);
+    return ref;
+  }
+
   showCwFocus(ref, page = 0) {
     if (!this.cwSource?.source_id) return;
     // Only the derived visible projection changes. The complete canonical model is retained.
