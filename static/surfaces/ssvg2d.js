@@ -78,15 +78,16 @@ async function exportCurrentCw() {
     throw new Error('Export CW requires a CW package import so Format/NodeTypes authority is explicit');
   }
 
-  // document.cw is committed continuously by persistState(). Export itself
-  // performs no semantic write: it only ZIPs the already-current CW package.
-  await editor.workspace.flushPersist();
+  // Save submits the exact current canonical CW snapshot. It must not rely
+  // on a debounced or previously persisted workspace snapshot.
+  const documentSnapshot = structuredClone(editor.document.cw);
   const filename = `${editor.cwSource.name || 'CW'}.cwpkg`;
   const response = await fetch('/api/cw/export', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       source_id: editor.cwSource.source_id,
+      document: documentSnapshot,
       filename,
     }),
   });
