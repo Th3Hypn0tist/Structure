@@ -626,15 +626,35 @@ export class SsvgEditor {
     return true;
   }
 
-  addCwGeneral() {
+  openCwGeneralForm() {
     const parentRef = this.cwFocus?.ref;
     if (!parentRef || !this.cwNavigation?.absRefs.includes(parentRef)) {
       this.setStatus('Create General requires a selected #ABS abstraction');
       return null;
     }
-    const raw = window.prompt('New General node name');
-    if (raw === null) return null;
-    const name = raw.trim();
+    return this.forms.open({
+      id: 'cw-add-general',
+      kind: 'form',
+      title: 'New General node',
+      fields: [{ id: 'name', label: 'Name', type: 'text', value: '' }],
+      submitLabel: 'Create',
+      onSubmit: values => {
+        if (!String(values.name ?? '').trim()) {
+          this.setStatus('General node name cannot be empty');
+          return false;
+        }
+        return this.addCwGeneral(values.name) ? true : false;
+      },
+    });
+  }
+
+  addCwGeneral(rawName) {
+    const parentRef = this.cwFocus?.ref;
+    if (!parentRef || !this.cwNavigation?.absRefs.includes(parentRef)) {
+      this.setStatus('Create General requires a selected #ABS abstraction');
+      return null;
+    }
+    const name = String(rawName ?? '').trim();
     if (!name) {
       this.setStatus('General node name cannot be empty');
       return null;
