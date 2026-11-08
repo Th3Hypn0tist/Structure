@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { SsvgModel } from '../../static/ssvg/core/model.js';
 import { NodeCreation } from '../../static/ssvg/core/node_creation.js';
 import { SemanticCommands } from '../../static/ssvg/core/semantic_commands.js';
+import { CanonicalLinkAdapter } from '../../static/ssvg/core/canonical_link_adapter.js';
 import { FlowReadiness } from '../../static/ssvg/core/flow_readiness.js';
 import { FlowchartProjection } from '../../static/ssvg/projections/flowchart/index.js';
 
@@ -112,14 +113,15 @@ test('Used Decision condition bind point removes State candidates', () => {
     y: 100,
     data: { behavior: 'state_source', source: { mode: 'button' } },
   });
-  document.links.push({
-    id: 'legacy_state_bind',
+  const link = CanonicalLinkAdapter.create(document, {
     projection_ref: projection.id,
-    source_ref: state.id,
-    target_ref: source.id,
+    source_record: state,
+    target_record: source,
     link_type: 'state_bind',
-    bind_point_ref: 'condition',
   });
+  // Bind-point capacity must derive from the canonical Link Property,
+  // not an unowned legacy projection-only link.
+  CanonicalLinkAdapter.canonicalLink(document, link.id).property.value.properties.bind_point_ref = 'condition';
 
   assert.ok(!groups(document, source).some(group => group.id === 'state'));
 });
