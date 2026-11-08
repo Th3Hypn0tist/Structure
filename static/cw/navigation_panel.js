@@ -12,6 +12,10 @@ export class CwNavigationPanel {
   }
 
   onClick(event) {
+    if (event.target.closest('[data-cw-create-general]')) {
+      this.editor.openCwGeneralForm();
+      return;
+    }
     const heading = event.target.closest('[data-cw-heading]');
     if (heading) {
       const ref = heading.dataset.cwHeading;
@@ -36,6 +40,12 @@ export class CwNavigationPanel {
     }
     const title = document.createElement('h2');
     title.textContent = '#ABS';
+    const create = document.createElement('button');
+    create.type = 'button';
+    create.dataset.cwCreateGeneral = '';
+    create.className = 'ssvg-cw-create-general';
+    create.textContent = '+ General';
+    create.title = 'Create a canonical #ABS General node under the selected abstraction';
     const subtitle = document.createElement('p');
     subtitle.className = 'ssvg-cw-navigation-subtitle';
     subtitle.textContent = 'Canonical MEMBERS hierarchy';
@@ -100,6 +110,6 @@ export class CwNavigationPanel {
       );
       footer.append(pager);
     }
-    this.host.replaceChildren(title, subtitle, tree, footer);
+    this.host.replaceChildren(title, subtitle, create, tree, footer);
   }
 }
