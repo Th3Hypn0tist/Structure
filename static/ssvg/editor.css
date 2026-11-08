@@ -251,6 +251,8 @@
 .ssvg-cw-navigation[hidden]{display:none}
 .ssvg-cw-navigation h2{font-size:15px;margin:0 0 4px;letter-spacing:.02em}
 .ssvg-cw-navigation-subtitle{color:#8295ad;margin:0 0 14px;font-size:11px}
+.ssvg-cw-create-general{display:block;width:100%;margin:0 0 12px;padding:7px 10px;background:#203752;border:1px solid #557397;border-radius:5px;color:#f4f8ff;font:600 12px system-ui,sans-serif;text-align:left;cursor:pointer}
+.ssvg-cw-create-general:hover{background:#294967}
 .ssvg-cw-navigation nav{font-size:12px}
 .ssvg-cw-heading{margin:1px 0}
 .ssvg-cw-heading summary{cursor:pointer;border-radius:4px;padding:5px 4px;overflow-wrap:anywhere;list-style-position:inside}
