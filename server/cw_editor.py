@@ -208,7 +208,35 @@ def _safe_model_artifact_ref(value: Any) -> str:
     return str(path)
 
 
-def _default_model_artifact_ref(entity: dict[str, Any], package: dict[str, Any]) -> str:
+def _family_model_directory(
+    family_ref: str, shards: list[dict[str, Any]]
+) -> str:
+    """Read physical directory from the manifest, not canonical identity.
+
+    #FILE remains the Entity identity even if a later CW package stores its
+    Model shards in LOGIC/. Existing packages retain their declared paths.
+    """
+    directories: set[str] = set()
+    for record in shards:
+        if not isinstance(record, dict) or not str(record.get("entity_ref", "")).startswith(f"{family_ref}:"):
+            continue
+        artifact_ref = _safe_model_artifact_ref(record.get("artifact_ref"))
+        parts = PurePosixPath(artifact_ref).parts
+        directories.add(parts[0] if len(parts) > 1 else "")
+
+    if len(directories) > 1:
+        raise CWEditorError(
+            f"Model storage directory is ambiguous for {family_ref}; "
+            "provide an explicit artifact_ref for the new Entity"
+        )
+    return next(iter(directories)) if directories else family_ref.removeprefix("#")
+
+
+def _default_model_artifact_ref(
+    entity: dict[str, Any],
+    package: dict[str, Any],
+    shards: list[dict[str, Any]] | None = None,
+) -> str:
     entity_ref = entity.get("id")
     entity_type_ref = entity.get("entity_type_ref")
     if not isinstance(entity_ref, str) or not entity_ref:
@@ -223,8 +251,8 @@ def _default_model_artifact_ref(entity: dict[str, Any], package: dict[str, Any])
     parts = raw.split(":") if raw else []
     if not parts or any(not part or part in {".", ".."} or "/" in part or "\\" in part for part in parts):
         raise CWEditorError(f"new CW Entity id cannot derive a safe shard path: {entity_ref}")
-    family_id = family_ref.removeprefix("#")
-    return str(PurePosixPath(family_id, *parts[:-1], f"{parts[-1]}.cw"))
+    directory = _family_model_directory(family_ref, shards or [])
+    return str(PurePosixPath(directory, *parts[:-1], f"{parts[-1]}.cw"))
 
 
 def _asset_payload_paths(entity: dict[str, Any], package_root: str) -> set[str]:
@@ -428,7 +456,7 @@ class CWEditorStore:
             ]
             known_refs = {record["entity_ref"] for record in next_shards}
             for entity_ref in sorted(set(incoming) - known_refs):
-                artifact_ref = _default_model_artifact_ref(incoming[entity_ref], package)
+                artifact_ref = _default_model_artifact_ref(incoming[entity_ref], package, next_shards)
                 next_shards.append({"entity_ref": entity_ref, "artifact_ref": artifact_ref})
 
             for record in next_shards:
@@ -564,7 +592,7 @@ class CWEditorStore:
             if entity_ref in package["entity_index"]:
                 raise CWEditorError(f"canonical Entity identity already exists: {entity_ref}")
 
-            relative_ref = _safe_model_artifact_ref(artifact_ref) if artifact_ref is not None else _default_model_artifact_ref(draft, package)
+            relative_ref = _safe_model_artifact_ref(artifact_ref) if artifact_ref is not None else _default_model_artifact_ref(draft, package, manifest["shards"])
             shard_path = str(PurePosixPath(package["model_root"], relative_ref))
             if any(item["path"] == shard_path for item in candidate):
                 raise CWEditorError(f"CW Entity artifact already exists: {shard_path}")
