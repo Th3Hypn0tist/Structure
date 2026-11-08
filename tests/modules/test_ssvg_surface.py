@@ -829,7 +829,7 @@ class SsvgSurfaceTests(unittest.TestCase):
         self.assertIn("return this.controls.renderAddControl", editor)
         self.assertIn("return this.controls.renderReorderHandle", editor)
         self.assertIn("from '../websvg/svg.js'", editor)
-        self.assertIn("from '../../websvg/svg.js'", controls)
+        self.assertIn("from '../svg.js'", controls)
         self.assertIn("document.createElementNS", svg_primitive)
         self.assertNotIn("document.createElementNS", editor)
         self.assertIn("ssvg-operation-control", controls)
