@@ -243,3 +243,36 @@ test('Multi Link creates two canonical dependencies in one undoable transaction'
   await expect(page.locator('.cw2d-link[data-canonical-property-ref^="LINK_DEPENDENCY_"]'))
     .toHaveCount(2);
 });
+
+test('MEMBERS reorder changes only focused #ABS without altering shared child membership',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  await page.locator('[data-entity-ref="#FILE:index"] rect').click();
+  await page.getByRole('button',{name:'Move later'}).click();
+  await expect.poll(async()=>page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const editor=Cw2dSurface.editor();
+    const main=editor.cw.entities.find(e=>e.id==='#ABS:UltralightCMS');
+    return main.properties.find(p=>p.id==='MEMBERS').value.member_refs.indexOf('#FILE:index');
+  })).toBe(3);
+  const membership=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const editor=Cw2dSurface.editor();
+    const parent=id=>editor.cw.entities.find(e=>e.id===id)
+      .properties.find(p=>p.id==='MEMBERS').value.member_refs;
+    return {main:parent('#ABS:UltralightCMS'),nested:parent('#ABS:UltralightCMS:RenderPipeline')};
+  });
+  expect(membership.main.indexOf('#FILE:index')).toBe(
+    membership.main.indexOf('#FILE:renderer')+1);
+  expect(membership.nested.indexOf('#FILE:index')).toBe(0);
+  await page.getByRole('button',{name:'Undo'}).click();
+  await expect.poll(async()=>page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const p=Cw2dSurface.editor().cw.entities.find(e=>e.id==='#ABS:UltralightCMS')
+      .properties.find(p=>p.id==='MEMBERS');
+    return p.value.member_refs.indexOf('#FILE:index');
+  })).toBe(2);
+});
