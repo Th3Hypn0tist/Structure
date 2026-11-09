@@ -149,7 +149,13 @@ function parentMap(document, projection, grammar, items = projectionItems(docume
   const outgoing = new Map();
   const incomingCount = new Map(orderedItems.map(item => [item.id, 0]));
 
-  for (const link of topologyLinks(document, projection, grammar)) {
+  // CW MEMBERS is already an explicit canonical relation, but NOT a Link
+  // Property. A focused CW view supplies rebuildable, presentation-only pairs.
+  // Layout may use them; canonical Link traversal must never use them.
+  const layoutPairs = projection?.layout_topology?.source === 'cw-members'
+    ? (projection.layout_topology.pairs ?? [])
+    : topologyLinks(document, projection, grammar);
+  for (const link of layoutPairs) {
     const source = byId.get(link.source_ref);
     const target = byId.get(link.target_ref);
     if (!source || !target) continue;
