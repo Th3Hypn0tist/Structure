@@ -53,6 +53,7 @@ export class StructureCwEditor {
     this.selectedProperty = null;
     this.selectedLink = null;
     this.showLinkLines = true;
+    this.linkTypeFilter = '*';
     this.layout = null;
     this.views = new Map();
     this.view = { x: 0, y: 0, zoom: 1 };
@@ -422,9 +423,84 @@ export class StructureCwEditor {
       }
     }
   }
+  renderLinkInspector(){
+    const links=this.links();
+    const title=document.createElement('h4');
+    title.textContent=`Canonical Links (${links.length})`;
+    this.details.append(title);
+    if(!links.length)return;
+    const select=document.createElement('select');
+    select.className='cw2d-filter';
+    const types=['*',...new Set(links.map(link=>link.link_type_ref).filter(Boolean))].sort();
+    for(const type of types){
+      const option=document.createElement('option');
+      option.value=type;option.textContent=type==='*'?'All Link types':type;
+      option.selected=this.linkTypeFilter===type;select.append(option);
+    }
+    select.addEventListener('change',()=>{
+      this.linkTypeFilter=select.value;this.render();
+    });
+    this.details.append(select);
+    const matches=links.filter(l=>this.linkTypeFilter==='*'||l.link_type_ref===this.linkTypeFilter);
+    const unresolved=matches.filter(l=>l.status!=='resolved').length;
+    const summary=document.createElement('p');
+    summary.textContent=`${matches.length} Links · ${unresolved} unresolved endpoints`;
+    this.details.append(summary);
+    const list=document.createElement('div');list.className='cw2d-link-list';
+    for(const link of matches.slice(0,100)){
+      const label=`${link.property_ref} · ${link.link_type_ref??'?'}${link.status!=='resolved'?' ⚠':''}`;
+      const button=control(label,()=>this.chooseLink(link),link.owner_entity_ref);
+      button.dataset.canonicalOwnerRef=link.owner_entity_ref;
+      button.dataset.canonicalPropertyRef=link.property_ref;
+      list.append(button);
+    }
+    if(matches.length>100){
+      const notice=document.createElement('p');
+      notice.textContent=`Showing 100 of ${matches.length} Links`;
+      list.append(notice);
+    }
+    this.details.append(list);
+  }
   renderDetails(){
     this.details.replaceChildren();
-    const title=document.createElement('h3');title.textContent='CW Entity';this.details.append(title);
+    const title=document.createElement('h3');title.textContent='CW Inspector';this.details.append(title);
+    const inspected=this.selectedLink??this.selectedProperty;
+    if(inspected) {
+      const entity=this.navigation?.byRef.get(inspected.entity_ref);
+      const property=entity?.properties?.find(p=>p.id===inspected.property_ref);
+      if(property){
+        const kind=document.createElement('h4');
+        kind.textContent=`${property.property_type_ref} · ${property.id}`;
+        this.details.append(kind);
+        const owner=control(entity.name||entity.id,()=>this.locateEntity(entity.id),entity.id);
+        this.details.append(owner);
+        const ruleset=document.createElement('code');
+        ruleset.textContent=property.ruleset_ref||'No Ruleset';
+        this.details.append(ruleset);
+        const value=document.createElement('pre');
+        value.textContent=JSON.stringify(property.value,null,2);
+        this.details.append(value);
+        if(property.property_type_ref==='link'){
+          const link=this.links().find(l=>l.owner_entity_ref===entity.id
+            &&l.property_ref===property.id);
+          if(link){
+            const status=document.createElement('p');
+            status.textContent=`Link status: ${link.status}`;
+            this.details.append(status);
+            for(const [role,endpoint] of [['Parent',link.from],['Child',link.to]]){
+              const target=endpoint.status==='resolved'
+                ? `${endpoint.entity_ref}${endpoint.type==='prop'?'/'+endpoint.property_ref:''}`
+                : endpoint.reason;
+              const button=control(`${role}: ${target}`,()=>{
+                if(endpoint.status==='resolved')this.locateEntity(endpoint.entity_ref);
+              });
+              button.disabled=endpoint.status!=='resolved';
+              this.details.append(button);
+            }
+          }
+        }
+      }
+    }
     const entity=this.selectedEntity()??this.navigation?.byRef.get(this.focus);
     if(!entity){this.details.append('Select a canonical Entity');return;}
     const name=document.createElement('strong');name.textContent=entity.name||entity.id;this.details.append(name);
@@ -438,7 +514,12 @@ export class StructureCwEditor {
       item.append(summary);
       const value=document.createElement('pre');value.textContent=JSON.stringify(p.value,null,2);
       item.append(value);this.details.append(item);
+      if(!inspected){
+        const inspect=control('Inspect',()=>this.chooseProperty(entity.id,p.id));
+        item.append(inspect);
+      }
     }
+    this.renderLinkInspector();
     const heading=document.createElement('h4');heading.textContent='Layout handle';this.details.append(heading);
     const picker=document.createElement('div');picker.className='cw2d-sides';
     for(const side of SIDES){
