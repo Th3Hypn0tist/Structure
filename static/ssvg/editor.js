@@ -2162,6 +2162,10 @@ export class SsvgEditor {
       return;
     }
     if (this.selectedLinkRef) {
+      if (this.cwSource?.source_id) {
+        this.setStatus('CW Link deletion requires canonical reference preflight');
+        return;
+      }
       CanonicalLinkAdapter.remove(this.document, this.selectedLinkRef);
       this.selection.clearLink();
       this.render();
@@ -2229,6 +2233,10 @@ export class SsvgEditor {
   }
 
   beginLinkEndpointDrag(link, endpoint, event) {
+    if (this.cwSource?.source_id) {
+      this.setStatus('CW Link rewiring requires pinned Link Ruleset validation');
+      return;
+    }
     const context = this.graphLinkGrammar(link);
     if (!context || !['source', 'target'].includes(endpoint)) return;
 
