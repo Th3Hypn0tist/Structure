@@ -368,25 +368,39 @@ export class StructureCwEditor {
     this.showStatus('Entity has no resolvable #ABS MEMBERS parent in this projection');
   }
   openCreate(parentRef=this.focus) {
-    if(!this.source || !parentRef) return this.showStatus('Open a CW package and select an #ABS parent');
-    const name=window.prompt('New General name');
-    if(name===null) return;
-    try {
-      const {model,entity_ref}=createGeneral(this.cw,parentRef,name);
-      void this.commit(model,`Created ${entity_ref}`,{focus:parentRef,
-        page:Math.floor((this.navigation.members(parentRef).length)/48)})
-        .catch(error=>this.report(error,'cw_create'));
-    } catch(error){this.report(error,'cw_create');}
+    if(!this.source || !parentRef || !this.navigation?.absRefs.includes(parentRef))
+      return this.showStatus('Select an explicit canonical #ABS parent');
+    this.menu.open({
+      kind:'form',title:'Create canonical General',
+      fields:[{id:'name',label:'Name',type:'text',value:''}],
+      submitLabel:'Create',
+      onSubmit:values=>{
+        try{
+          const {model,entity_ref}=createGeneral(this.cw,parentRef,values.name);
+          void this.commit(model,`Created ${entity_ref}`,{
+            focus:parentRef,page:Math.floor(this.navigation.members(parentRef).length/48),
+          }).catch(error=>this.report(error,'cw_create'));
+          return true;
+        }catch(error){this.report(error,'cw_create');return false;}
+      },
+    });
   }
   rename() {
     const entity=this.selectedEntity();
-    if(!entity) return this.showStatus('Select exactly one Entity to rename');
-    const name=window.prompt('Entity name',entity.name||'');
-    if(name===null) return;
-    try{
-      const {model}=renameGeneral(this.cw,entity.id,name);
-      void this.commit(model,`Renamed ${entity.id}`).catch(error=>this.report(error,'cw_rename'));
-    }catch(error){this.report(error,'cw_rename');}
+    if(!entity)return this.showStatus('Select exactly one Entity to rename');
+    this.menu.open({
+      kind:'form',title:'Rename canonical Entity',
+      fields:[{id:'name',label:'Name',type:'text',value:entity.name||''}],
+      submitLabel:'Rename',
+      onSubmit:values=>{
+        try{
+          const {model}=renameGeneral(this.cw,entity.id,values.name);
+          void this.commit(model,`Renamed ${entity.id}`)
+            .catch(error=>this.report(error,'cw_rename'));
+          return true;
+        }catch(error){this.report(error,'cw_rename');return false;}
+      },
+    });
   }
   duplicate(){
     const entity=this.selectedEntity();
