@@ -370,3 +370,31 @@ test('FlowNode package without #ABS renders exact Flow and StateBind CW metadata
   expect(result.unchanged).toBe(before.cw);
   expect(result.legacyActive).toBe(false);
 });
+
+test('Event/Function/Data behavior inspector resolves exact owner-local CW addresses',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  await page.locator('[data-entity-ref="#FILE:index"] rect').click();
+  const behavior=page.locator('.cw2d-behavior-edge');
+  await expect(behavior).toHaveCount(4);
+  const causal=behavior.filter({hasText:'event_handler'});
+  await expect(causal).toHaveCount(1);
+  await causal.locator('summary').click();
+  const from=causal.getByRole('button',{name:'From: #FILE:index/EVENT_OPEN_PAGE'});
+  await from.click();
+  const address=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().selectedProperty;
+  });
+  expect(address).toEqual({entity_ref:'#FILE:index',property_ref:'EVENT_OPEN_PAGE'});
+  const raw=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    return e.cw.entities.find(ent=>ent.id==='#FILE:index')
+      .properties.find(p=>p.id==='EVENT_OPEN_PAGE').property_type_ref;
+  });
+  expect(raw).toBe('event');
+});
