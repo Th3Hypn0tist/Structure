@@ -32,7 +32,10 @@ function newAbsRef(model, parentRef, name) {
   const segment = name.normalize('NFKD')
     .replace(/[^a-zA-Z0-9_-]+/g, '_')
     .replace(/^_+|_+$/g, '') || 'General';
-  const ids = new Set(model.entities.map(entity => entity.id));
+  // CCF gives active Entity and Property identities one canonical namespace.
+  const ids = new Set(model.entities.flatMap(entity => [
+    entity.id, ...(entity.properties ?? []).map(property => property.id),
+  ]));
   let ref = `${parentRef}:${segment}`;
   let next = 2;
   while (ids.has(ref)) ref = `${parentRef}:${segment}_${next++}`;
