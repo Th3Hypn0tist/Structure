@@ -282,11 +282,12 @@ export class StructureCwEditor {
     this.persistView();this.render();
   }
   drawingCoordinates(event) {
-    const rect=this.svg.getBoundingClientRect();
-    // SVG user coordinates follow viewBox, then pan/zoom world transform.
-    const x=((event.clientX-rect.left)/rect.width*2200-1100-this.view.x)/this.view.zoom;
-    const y=((event.clientY-rect.top)/rect.height*1520-760-this.view.y)/this.view.zoom;
-    return [x,y];
+    // Inverse SVG screen transform accounts for preserveAspectRatio, zoom,
+    // viewport size and the presentation-only world transform.
+    const matrix=this.world.getScreenCTM();
+    if(!matrix)throw Error('CW projection screen transform unavailable');
+    const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+    return [p.x,p.y];
   }
   startGesture(kind,ref,event,other={}) {
     if(event.button!==0) return;
@@ -313,10 +314,11 @@ export class StructureCwEditor {
       v.offset=[Number(g.originView.offset?.[0]||0)+dx,Number(g.originView.offset?.[1]||0)+dy];
       this.render();
     }else if(g.kind==='pan'){
-      const rect=this.svg.getBoundingClientRect();
+      const matrix=this.svg.getScreenCTM();
+      if(!matrix) return;
       this.view={...g.startView,
-        x:g.startView.x+(event.clientX-g.startClient[0])*2200/rect.width,
-        y:g.startView.y+(event.clientY-g.startClient[1])*1520/rect.height};
+        x:g.startView.x+(event.clientX-g.startClient[0])/matrix.a,
+        y:g.startView.y+(event.clientY-g.startClient[1])/matrix.d};
       this.render();
     }
   }
