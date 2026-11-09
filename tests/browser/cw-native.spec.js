@@ -169,3 +169,44 @@ test('Entity search and named view presets preserve canonical CW unchanged',asyn
   expect(state.side).toBe('bottom');
   expect(state.document).toBe(snapshot);
 });
+
+test('six 2D WebSVG projections preserve canonical CW and use no SSVG',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const initial=await page.evaluate(async()=>{
+    const { Cw2dSurface }=await import('/static/surfaces/cw2d.js');
+    return JSON.stringify(Cw2dSurface.editor().cw);
+  });
+  const modes=['hierarchy','mindmap','flowchart','matrix','relational_schema','timeline'];
+  const picker=page.getByRole('combobox',{name:'2D projection'});
+  for(const mode of modes){
+    await picker.selectOption(mode);
+    const result=await page.evaluate(async()=>{
+      const { Cw2dSurface }=await import('/static/surfaces/cw2d.js');
+      const editor=Cw2dSurface.editor();
+      return {
+        projection:editor.projectionType,
+        count:editor.layout?.nodes.size,
+        allCanonical:[...editor.layout.nodes.keys()].every(ref=>editor.navigation.byRef.has(ref)),
+        unchanged:JSON.stringify(editor.cw),
+        legacyRuntime:document.querySelector('#surface-ssvg')!==null,
+      };
+    });
+    expect(result.projection).toBe(mode);
+    expect(result.count).toBeGreaterThan(1);
+    expect(result.allCanonical).toBe(true);
+    expect(result.unchanged).toBe(initial);
+    expect(result.legacyRuntime).toBe(false);
+  }
+  await expect(page.locator('.cw2d-projection-notice')).toContainText(
+    'No explicit temporal bindings');
+  await picker.selectOption('relational_schema');
+  await expect(page.locator('.cw2d-schema-row').first()).toBeAttached();
+  await picker.selectOption('mindmap');
+  await expect(page.locator('.cw2d-layout-handle')).toHaveCount(2);
+  await page.reload();
+  await expect(picker).toHaveValue('mindmap');
+});
