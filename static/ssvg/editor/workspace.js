@@ -33,6 +33,11 @@ export class EditorWorkspace {
       },
       projection_sequence: Number(editor.projectionSequence),
       cw_source: editor.cwSource ? structuredClone(editor.cwSource) : null,
+      cw_navigation: editor.cwFocus
+        ? { ref: editor.cwFocus.ref, page: editor.cwFocus.page } : null,
+      cw_view_states: [...editor.cwViewStates.entries()].map(
+        ([key, value]) => [key, structuredClone(value)]),
+
     };
   }
 
@@ -41,6 +46,7 @@ export class EditorWorkspace {
     if (!state || state.version !== '1.2.0') throw new Error('unsupported persisted SSVG state');
 
     editor.document = structuredClone(state.document);
+    editor.cwViewStates = new Map(state.cw_view_states ?? []);
     editor.workspaceManifest = structuredClone(state.workspace_manifest);
     editor.workspaceFrames = new Map(
       (state.workspace_frames ?? []).map(frame => [frame.id, structuredClone(frame)]),
