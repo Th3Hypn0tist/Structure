@@ -152,6 +152,7 @@ export class StructureCwEditor {
     const key = this.focusKey();
     if (!this.views.has(key)) this.views.set(key,{
       positions:{},nodeModes:{},offset:[0,0],side:'right',auto:true,
+      layoutMode:null,arrayWidth:4,connectorType:'curved',
     });
     return this.views.get(key);
   }
@@ -401,6 +402,40 @@ export class StructureCwEditor {
         .catch(error=>this.report(error,'cw_link_delete'));
     }catch(error){this.report(error,'cw_link_delete');}
   }
+  openLayoutSettings(position=null) {
+    if(!this.focus)return;
+    const v=this.focusView();
+    const modes=['top_down_horizontal','left_right_vertical',
+      'top_down_array','left_right_array'];
+    this.menu.open({
+      kind:'form',title:'Layout handle · projection only',
+      position,
+      fields:[
+        {id:'side',label:'Direction',type:'select',value:v.side||'right',
+          options:SIDES},
+        {id:'mode',label:'Layout',type:'select',
+          value:v.layoutMode||((v.side==='left'||v.side==='right')
+            ?'top_down_horizontal':'left_right_vertical'),options:modes},
+        {id:'width',label:'Array width',type:'number',
+          min:1,max:128,step:1,value:v.arrayWidth??4},
+        {id:'connector',label:'Connector',type:'select',
+          value:v.connectorType??'curved',options:['curved','angular']},
+      ],
+      onSubmit:values=>{
+        const width=Number(values.width);
+        if(!Number.isSafeInteger(width)||width<1||width>128){
+          this.showStatus('Layout width must be 1..128');
+          return false;
+        }
+        if(!SIDES.includes(values.side)||!modes.includes(values.mode)
+            ||!['curved','angular'].includes(values.connector))return false;
+        Object.assign(v,{side:values.side,layoutMode:values.mode,
+          arrayWidth:width,connectorType:values.connector});
+        this.persistView();this.render();
+        return true;
+      },
+    });
+  }
   drawingCoordinates(event) {
     // Inverse SVG screen transform accounts for preserveAspectRatio, zoom,
     // viewport size and the presentation-only world transform.
@@ -467,9 +502,11 @@ export class StructureCwEditor {
     }
     this.gesture=null;this.linkStart=null;this.menu.close();this.render();
   }
-  drawLine(start,end,css='cw2d-edge'){
+  drawLine(start,end,css='cw2d-edge',angular=false){
     const dx=end[0]-start[0],dy=end[1]-start[1];
-    const d=Math.abs(dx)>=Math.abs(dy)
+    const d=angular
+      ? `M ${start[0]} ${start[1]} L ${end[0]} ${end[1]}`
+      : Math.abs(dx)>=Math.abs(dy)
       ? `M ${start[0]} ${start[1]} C ${start[0]+dx*.5} ${start[1]}, ${end[0]-dx*.5} ${end[1]}, ${end[0]} ${end[1]}`
       : `M ${start[0]} ${start[1]} C ${start[0]} ${start[1]+dy*.5}, ${end[0]} ${end[1]-dy*.5}, ${end[0]} ${end[1]}`;
     return svg('path',{d,class:css,fill:'none'});
@@ -612,6 +649,7 @@ export class StructureCwEditor {
       picker.append(button);
     }
     this.details.append(picker);
+    this.details.append(control('Layout settings',()=>this.openLayoutSettings()));
     if(entity.id!==this.focus){
       const settings=this.focusView();
       const holder=document.createElement('label');
@@ -641,15 +679,18 @@ export class StructureCwEditor {
       root:this.focus,members,positions:settings.positions||{},
       nodeModes:settings.nodeModes||{},
       offset:settings.offset||[0,0],side:settings.side||'right',
+      layoutMode:settings.layoutMode??null,arrayWidth:settings.arrayWidth??4,
     });
     this.layout=topology;
     this.world.setAttribute('transform',
       `translate(${this.view.x} ${this.view.y}) scale(${this.view.zoom})`);
 
     const edges=svg('g',{class:'cw2d-edges'});
-    edges.append(this.drawLine(topology.origin,topology.junction));
+    edges.append(this.drawLine(topology.origin,topology.junction,
+      'cw2d-edge',settings.connectorType==='angular'));
     for(const edge of topology.edges){
-      edges.append(this.drawLine(edge.from,edge.to));
+      edges.append(this.drawLine(edge.from,edge.to,
+        'cw2d-edge',settings.connectorType==='angular'));
     }
     // Visual relationships are derived from exact CW Link Properties,
     // including Link owners outside this focused MEMBERS view. Bare Property
@@ -721,9 +762,8 @@ export class StructureCwEditor {
       svg('circle',{r:9,class:'cw2d-layout-ring'}),svg('circle',{r:3,class:'cw2d-layout-dot'}));
     handle.addEventListener('pointerdown',event=>this.startGesture('handle',this.focus,event));
     handle.addEventListener('dblclick',event=>{
-      event.stopPropagation();
-      const s=SIDES[(SIDES.indexOf(settings.side)+1)%SIDES.length];
-      this.setAnchorSide(s);
+      event.preventDefault();event.stopPropagation();
+      this.openLayoutSettings({x:event.clientX,y:event.clientY});
     });
     this.world.append(handle);
 
