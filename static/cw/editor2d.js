@@ -8,7 +8,7 @@ import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../web
 import { cwNavigation } from '../cw/navigation.js';
 import { inspectCanonicalLinks, visibleCanonicalLinks }
   from '../cw/link_projection.js';
-import { createDependencyLink, deleteCanonicalLink }
+import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider }
   from '../cw/link_authoring.js';
 import { linkTopologyView } from '../cw/topology.js';
 import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral } from '../cw/authoring.js';
@@ -93,6 +93,8 @@ export class StructureCwEditor {
     this.renameButton = control('Rename', () => this.rename());
     this.duplicateButton = control('Duplicate', () => this.duplicate());
     this.deleteButton = control('Delete', () => this.delete());
+    this.batchLinkButton=control('Multi Link',()=>this.openBatchLink(),
+      'Create canonical dependency links from one explicit provider to selected consumers');
     this.undoButton = control('Undo', () => void this.undo());
     this.redoButton = control('Redo', () => void this.redo());
     this.alignButton = control('Auto Align', () => this.align());
@@ -123,7 +125,7 @@ export class StructureCwEditor {
       finally { this.picker.value=''; }
     });
     this.toolbar.append(this.title,this.openButton,this.saveButton,this.newButton,
-      this.renameButton,this.duplicateButton,this.deleteButton,
+      this.renameButton,this.duplicateButton,this.deleteButton,this.batchLinkButton,
       this.undoButton,this.redoButton,this.projectionSelect,this.alignButton,this.presetsButton,
       this.linksButton,this.resetButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
@@ -546,6 +548,38 @@ export class StructureCwEditor {
     if(!SIDES.includes(side))return;
     this.focusView().side=side;
     this.persistView();this.render();
+  }
+  openBatchLink(){
+    const consumers=[...this.selected].filter(ref=>this.navigation?.byRef.has(ref));
+    if(!consumers.length){
+      this.showStatus('Select one or more consumers with Ctrl/Shift+click');
+      return;
+    }
+    if(!this.availableMainLinks().length){
+      this.showStatus('No package-pinned dependency Link Ruleset is available');
+      return;
+    }
+    this.menu.open({
+      kind:'form',title:`Dependency: provider → ${consumers.length} selected consumer(s)`,
+      fields:[{id:'provider',label:'Provider Entity.id',type:'text',value:this.focus||''}],
+      submitLabel:'Create dependencies',
+      onSubmit:values=>{
+        try{
+          const result=batchDependencyOnProvider(this.cw,this.catalog,{
+            provider_entity_ref:String(values.provider??'').trim(),
+            consumer_entity_refs:consumers,
+          });
+          if(!result.created.length){
+            this.showStatus('Every selected dependency already exists');
+            return true;
+          }
+          void this.commit(result.model,
+            `Added ${result.created.length} canonical dependency Links`)
+            .catch(error=>this.report(error,'cw_batch_link'));
+          return true;
+        }catch(error){this.report(error,'cw_batch_link');return false;}
+      },
+    });
   }
   availableMainLinks() {
     const rules=(this.catalog?.link_rulesets??[]).filter(rule=>
