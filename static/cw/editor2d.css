@@ -60,3 +60,25 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
 .cw2d-filter {width:100%;padding:6px 8px;background:#15243a;border:1px solid #465a73;
   color:#e3eef8;border-radius:5px;font:12px system-ui,sans-serif;}
 .cw2d-auto-align {display:flex;gap:8px;align-items:center;font-size:12px;margin:12px 0;color:#b9c7dd;}
+
+/* Generic WebSVG projection modes — appearance only, no semantic authority. */
+.cw2d-toolbar .cw2d-projection-select {
+  appearance:auto;background:#152640;color:#e1ebfb;
+  border:1px solid #526b8b;border-radius:5px;
+  font:12px/1.3 system-ui,sans-serif;padding:7px 9px;min-width:155px;
+}
+.cw2d-schema-row {
+  fill:#a8c4e1;font-size:11px;font-family:ui-monospace,Consolas,monospace;
+  pointer-events:none;
+}
+.cw2d-projection-notice {
+  font:13px system-ui,sans-serif;fill:#e9be76;
+  pointer-events:none;
+}
+.cw2d-timeline-date {
+  text-anchor:middle;fill:#a9c9e6;font-size:12px;
+  font-family:ui-monospace,Consolas,monospace;pointer-events:none;
+}
+.cw2d-timeline-legend {
+  fill:#a9c9e6;font:12px system-ui,sans-serif;pointer-events:none;
+}
