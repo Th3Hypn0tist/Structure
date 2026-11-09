@@ -55,3 +55,21 @@ test('never clone complex canonical references or overwrite locked identity', ()
   assert.throws(() => renameGeneral(model,'#ABS:A','new'), /Locked/);
   assert.throws(() => deleteLeafGeneral(model,'#ABS:A'), /Locked/);
 });
+
+test('locked canonical parent MEMBERS blocks implicit mutation', () => {
+  const lockedParent = abs('#ABS:Root', ['#ABS:Child']);
+  lockedParent.properties[0].status = 'locked';
+  const model = { entities: [lockedParent, abs('#ABS:Child')] };
+  const original = structuredClone(model);
+  assert.throws(() => createGeneral(model, '#ABS:Root', 'new'), /Locked parent/);
+  assert.throws(() => deleteLeafGeneral(model, '#ABS:Child'), /Locked parent/);
+  assert.deepEqual(model, original);
+});
+
+test('contract references outside entities also block canonical deletion', () => {
+  const model = {
+    entities: [abs('#ABS:Root', ['#ABS:Child']), abs('#ABS:Child')],
+    references: [{ id: 'ref', target_ref: '#ABS:Child', purpose: 'link' }],
+  };
+  assert.throws(() => deleteLeafGeneral(model, '#ABS:Child'), /External canonical contract/);
+});
