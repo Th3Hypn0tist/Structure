@@ -4,7 +4,7 @@ import '../structure_brand.js';
 import '../webgui/context_menu.js';
 import { svg } from '../websvg/svg.js';
 import { WebSvgAnchors } from '../websvg/anchors.js';
-import { projectWebSvgLayout, WEB_SVG_PROJECTIONS } from '../websvg/layout/projections.js';
+import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
 import { inspectCanonicalLinks, visibleCanonicalLinks }
   from '../cw/link_projection.js';
@@ -399,10 +399,38 @@ export class StructureCwEditor {
   setProjection(id){
     if(!WEB_SVG_PROJECTIONS.some(record=>record.id===id))return;
     this.projectionType=id;
+    this.projectionSelect.value=id;
     this.page=0;
     this.selected.clear();this.selectedProperty=null;this.selectedLink=null;
     this.saveActiveSource();
     this.render();
+  }
+  editTimelineBinding(entityRef){
+    if(this.projectionType!=='timeline')return;
+    if(!this.navigation?.byRef.has(entityRef))return;
+    const view=this.focusView();
+    const existing=view.timeBindings?.[entityRef]??'';
+    this.menu.open({
+      kind:'form',title:'Explicit timeline date · view-only',
+      fields:[{
+        id:'when',label:'Date (UTC)',type:'date',value:existing,
+      }],
+      submitLabel:'Set date',
+      onSubmit:values=>{
+        const date=String(values.when??'');
+        if(date&&!Number.isFinite(parseBoundTime(date))){
+          this.showStatus('Invalid explicit timeline date');
+          return false;
+        }
+        view.timeBindings??={};
+        if(date)view.timeBindings[entityRef]=date;
+        else delete view.timeBindings[entityRef];
+        this.persistView();this.render();
+        this.showStatus(date?`Bound ${entityRef} to ${date} (view-only)`:
+          `Cleared timeline binding: ${entityRef}`);
+        return true;
+      },
+    });
   }
   selectWorkingTopology(topology) {
     if(topology!=='members'&&!topology.startsWith('link:'))return;
@@ -866,6 +894,17 @@ export class StructureCwEditor {
     }
     this.details.append(picker);
     this.details.append(control('Layout settings',()=>this.openLayoutSettings()));
+    if(this.projectionType==='timeline'){
+      const current=this.focusView().timeBindings?.[entity.id];
+      const temporal=document.createElement('h4');temporal.textContent='Temporal binding';
+      this.details.append(temporal);
+      const known=document.createElement('p');
+      known.textContent=current?`Explicit date: ${current}`:'Unknown (no explicit binding)';
+      this.details.append(known);
+      if(entity.id!==this.focus){
+        this.details.append(control('Set / clear date',()=>this.editTimelineBinding(entity.id)));
+      }
+    }
     if(entity.id!==this.focus){
       const settings=this.focusView();
       const holder=document.createElement('label');
@@ -1024,6 +1063,27 @@ export class StructureCwEditor {
       label.textContent=name.length>24?name.slice(0,23)+'…':name;
       const title=svg('title');title.textContent=`${name}\n${ref}`;
       group.append(type,label,title);
+      if(this.projectionType==='relational_schema'){
+        const maxRows=Math.min(8,entity.properties?.length??0);
+        for(let i=0;i<maxRows;i++){
+          const p=entity.properties[i];
+          const row=svg('text',{x:-node.w/2+12,y:36+i*17,
+            class:'cw2d-schema-row'});
+          const name=p.id.length>18?p.id.slice(0,17)+'…':p.id;
+          row.textContent=`${name} · ${p.property_type_ref}`;
+          const hint=svg('title');
+          hint.textContent=`${entity.id}/${p.id} · ${p.ruleset_ref??'no Ruleset'}`;
+          row.append(hint);
+          group.append(row);
+        }
+      }
+      if(this.projectionType==='timeline'&&ref!==this.focus){
+        const date=settings.timeBindings?.[ref];
+        const dateLabel=svg('text',{x:0,y:-node.h/2-14,
+          class:'cw2d-timeline-date'});
+        dateLabel.textContent=date??'Unbound';
+        group.append(dateLabel);
+      }
       group.addEventListener('pointerdown',event=>{
         if(event.button!==0)return;
         if(!event.ctrlKey&&!event.shiftKey)this.selected.clear();
