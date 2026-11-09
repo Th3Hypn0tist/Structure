@@ -567,23 +567,44 @@ export class StructureCwEditor {
     for(const edge of topology.edges){
       edges.append(this.drawLine(edge.from,edge.to));
     }
-    // Only canonical link Properties are semantic links. MEMBERS edges above
-    // remain their own derived visualization, never stored as Link Properties.
-    const visible=new Set(view.refs);
-    for(const entity of view.refs.map(ref=>this.navigation.byRef.get(ref))){
-      for(const property of entity?.properties||[]){
-        if(property.property_type_ref!=='link')continue;
-        const fromRef=visualEndpoint(property.value?.parent_ref);
-        const toRef=visualEndpoint(property.value?.child_ref);
-        if(!visible.has(fromRef)||!visible.has(toRef))continue;
-        const a=topology.nodes.get(fromRef),b=topology.nodes.get(toRef);
+    // Visual relationships are derived from exact CW Link Properties,
+    // including Link owners outside this focused MEMBERS view. Bare Property
+    // refs resolve only within the declaring Entity, never model-globally.
+    const visible=view.refs;
+    const canonicalLinks=visibleCanonicalLinks(this.links(),visible,
+      this.linkTypeFilter==='*'?null:[this.linkTypeFilter]);
+    if(this.showLinkLines){
+      for(const link of canonicalLinks){
+        const a=topology.nodes.get(link.from.entity_ref);
+        const b=topology.nodes.get(link.to.entity_ref);
         if(!a||!b)continue;
-        const anchors=WebSvgAnchors.closestAnchorPair({...a,anchors:SIDES},{...b,anchors:SIDES});
-        const line=this.drawLine(anchors.source,anchors.target,'cw2d-link');
-        line.dataset.canonicalOwnerRef=entity.id;
-        line.dataset.canonicalPropertyRef=property.id;
-        const title=svg('title');title.textContent=`${entity.id}/${property.id}: ${property.value?.link_type_ref||'link'}`;
-        line.append(title);edges.append(line);
+        const direction=WebSvgAnchors.closestAnchorPair(
+          {...a,anchors:SIDES},{...b,anchors:SIDES});
+        const endpoint=(node,ref,side)=>{
+          if(ref.type==='main')return point(node,side);
+          const entity=this.navigation.byRef.get(ref.entity_ref);
+          const index=(entity?.properties??[]).findIndex(p=>p.id===ref.property_ref);
+          if(index<0)return null;
+          const count=entity.properties.length;
+          const along=(index+1)/(count+1)-.5;
+          return WebSvgAnchors.placedAnchorPoint(node,{side,along,inset:11});
+        };
+        const source=endpoint(a,link.from,direction.sourceSide);
+        const target=endpoint(b,link.to,direction.targetSide);
+        if(!source||!target)continue;
+        const selected=this.selectedLink?.entity_ref===link.owner_entity_ref
+          &&this.selectedLink?.property_ref===link.property_ref;
+        const line=this.drawLine(source,target,
+          selected?'cw2d-link selected':'cw2d-link');
+        line.dataset.canonicalOwnerRef=link.owner_entity_ref;
+        line.dataset.canonicalPropertyRef=link.property_ref;
+        const title=svg('title');
+        title.textContent=`${link.owner_entity_ref}/${link.property_ref}: ${link.link_type_ref||'link'}`;
+        line.append(title);
+        line.addEventListener('click',event=>{
+          event.stopPropagation();this.chooseLink(link);
+        });
+        edges.append(line);
       }
     }
     this.world.append(edges);
