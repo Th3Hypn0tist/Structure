@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import tempfile
 import time
@@ -127,7 +128,11 @@ class SsvgStateStore:
             "projection_sequence",
             "cw_source",
         }
-        extra = set(state) - allowed
+        # CW focus and per-page geometry were added after the initial 1.2.0
+        # workspace contract. They are optional to preserve existing snapshots;
+        # both are noncanonical view state, not a second copy of CW semantics.
+        optional = {"cw_navigation", "cw_view_states"}
+        extra = set(state) - allowed - optional
         if extra:
             raise ValueError(f"SSVG state has unsupported fields: {sorted(extra)}")
         missing = allowed - set(state)
@@ -146,6 +151,85 @@ class SsvgStateStore:
                 raise ValueError("SSVG state cw_source.source_id must be a non-empty string")
             if not isinstance(cw_source["name"], str):
                 raise ValueError("SSVG state cw_source.name must be a string")
+
+        navigation = state.get("cw_navigation")
+        if navigation is not None:
+            if cw_source is None:
+                raise ValueError("SSVG state cw_navigation requires cw_source")
+            if not isinstance(navigation, dict) or set(navigation) != {"ref", "page"}:
+                raise ValueError("SSVG state cw_navigation requires exactly ref and page")
+            if not isinstance(navigation["ref"], str) or not navigation["ref"]:
+                raise ValueError("SSVG state cw_navigation.ref must be a non-empty string")
+            if (not isinstance(navigation["page"], int)
+                    or isinstance(navigation["page"], bool)
+                    or navigation["page"] < 0):
+                raise ValueError("SSVG state cw_navigation.page must be a non-negative integer")
+
+        views = state.get("cw_view_states", [])
+        if not isinstance(views, list):
+            raise ValueError("SSVG state cw_view_states must be an array")
+        if views and cw_source is None:
+            raise ValueError("SSVG state cw_view_states requires cw_source")
+        seen_views: set[str] = set()
+        for entry in views:
+            if (not isinstance(entry, list) or len(entry) != 2
+                    or not isinstance(entry[0], str) or not isinstance(entry[1], dict)):
+                raise ValueError("SSVG state cw_view_states entries require [key, view]")
+            key, view_state = entry
+            try:
+                address = json.loads(key)
+            except (ValueError, TypeError) as exc:
+                raise ValueError("SSVG state cw_view_states key is not a valid address") from exc
+            if (not isinstance(address, list) or len(address) != 3
+                    or not all(isinstance(value, str) and value for value in address[:2])
+                    or not isinstance(address[2], int) or isinstance(address[2], bool)
+                    or address[2] < 0 or address[0] != cw_source["source_id"]):
+                raise ValueError("SSVG state cw_view_states key has invalid CW source/focus/page")
+            if key in seen_views:
+                raise ValueError("SSVG state cw_view_states has duplicate address")
+            seen_views.add(key)
+
+            required_view = {"origin", "items", "child_group_positions", "child_group_settings"}
+            if set(view_state) != required_view:
+                raise ValueError("SSVG state cw_view_states view has unsupported/missing fields")
+            origin = view_state["origin"]
+            if (not isinstance(origin, list) or len(origin) != 2
+                    or any(not isinstance(v, (int, float)) or isinstance(v, bool)
+                           or not math.isfinite(v) for v in origin)):
+                raise ValueError("SSVG state cw_view_states origin must be finite [x, y]")
+            if not isinstance(view_state["items"], dict):
+                raise ValueError("SSVG state cw_view_states items must be an object")
+            for entity_ref, item_state in view_state["items"].items():
+                if not isinstance(entity_ref, str) or not entity_ref or not isinstance(item_state, dict):
+                    raise ValueError("SSVG state cw_view_states items must map Entity refs to objects")
+                required_item = {
+                    "x", "y", "output_anchor", "auto_align_enabled",
+                    "auto_align_position", "primary_link_type_ref",
+                }
+                if set(item_state) != required_item:
+                    raise ValueError("SSVG state cw_view_states item has unsupported/missing fields")
+                for axis in ("x", "y"):
+                    value = item_state[axis]
+                    if (not isinstance(value, (int, float)) or isinstance(value, bool)
+                            or not math.isfinite(value)):
+                        raise ValueError(f"SSVG state cw_view_states item.{axis} must be finite")
+                if item_state["output_anchor"] not in {"top", "right", "bottom", "left"}:
+                    raise ValueError("SSVG state cw_view_states output_anchor is invalid")
+                if not isinstance(item_state["auto_align_enabled"], bool):
+                    raise ValueError("SSVG state cw_view_states auto_align_enabled must be boolean")
+                local = item_state["auto_align_position"]
+                if local is not None and (
+                    not isinstance(local, list) or len(local) != 2
+                    or any(not isinstance(v, (int, float)) or isinstance(v, bool)
+                           or not math.isfinite(v) for v in local)
+                ):
+                    raise ValueError("SSVG state cw_view_states auto_align_position must be null or finite [x, y]")
+                primary = item_state["primary_link_type_ref"]
+                if primary is not None and not isinstance(primary, str):
+                    raise ValueError("SSVG state cw_view_states primary_link_type_ref must be null or string")
+            for field in ("child_group_positions", "child_group_settings"):
+                if not isinstance(view_state[field], dict):
+                    raise ValueError(f"SSVG state cw_view_states {field} must be an object")
 
         if not isinstance(state["document"], dict):
             raise ValueError("SSVG state document must be an object")
