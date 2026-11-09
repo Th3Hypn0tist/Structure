@@ -14,8 +14,9 @@ test('layout creates stable keyed nodes from canonical Entity refs, never sequen
 test('authored positions survive recomputation and change only projection geometry',()=>{
   const positions={'#ABS:Root:A':[344,102]};
   const input=structuredClone(positions);
-  const first=treeLayout({root:'#ABS:Root',members:['#ABS:Root:A'],positions});
-  const second=treeLayout({root:'#ABS:Root',members:['#ABS:Root:A'],positions});
+  const nodeModes={'#ABS:Root:A':false};
+  const first=treeLayout({root:'#ABS:Root',members:['#ABS:Root:A'],positions,nodeModes});
+  const second=treeLayout({root:'#ABS:Root',members:['#ABS:Root:A'],positions,nodeModes});
   assert.deepEqual(positions,input);
   assert.deepEqual(first.nodes.get('#ABS:Root:A'),second.nodes.get('#ABS:Root:A'));
   assert.equal(first.nodes.get('#ABS:Root:A').x,344);
