@@ -49,6 +49,9 @@ export function createGeneral(model, parentRef, rawName) {
   const result = clone(model);
   const parent = absEntity(result, parentRef);
   const membership = membershipOf(parent);
+  if (parent.status === 'locked' || membership.status === 'locked') {
+    throw new Error('Locked parent MEMBERS cannot be changed in-place');
+  }
   const ref = newAbsRef(result, parentRef, name);
   result.entities.push({
     id: ref,
@@ -120,6 +123,9 @@ export function deleteLeafGeneral(model, ref) {
     throw new Error('External canonical contract reference blocks implicit deletion');
   }
 
+  if (parents[0].candidate.status === 'locked' || parents[0].property.status === 'locked') {
+    throw new Error('Locked parent MEMBERS cannot be changed in-place');
+  }
   parents[0].property.value.member_refs =
     parents[0].property.value.member_refs.filter(value => value !== ref);
   result.entities = result.entities.filter(candidate => candidate.id !== ref);
