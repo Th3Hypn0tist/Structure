@@ -13,6 +13,7 @@ import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider }
 import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
 import {flowVisualProfile,flowLinkVisual,flowProjectionDiagnostics} from '../cw/flow_projection.js';
+import {projectBehavior} from '../cw/behavior_projection.js';
 import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral, reorderMember } from '../cw/authoring.js';
 import { readZipEntries } from '../core/zip_reader.js';
 import { cwPackageEntries, cwPayloadEntries } from '../core/cw_package.js';
@@ -876,6 +877,40 @@ export class StructureCwEditor {
     }
     this.details.append(list);
   }
+  renderBehaviorInspector(entityRef){
+    // This view never claims to execute a Function or Event: the model may
+    // declare structure only, and runtime conditions are context-dependent.
+    const graph=projectBehavior(this.cw,this.links(),entityRef);
+    const title=document.createElement('h4');
+    title.textContent=`Behavior boundaries (${graph.edges.length})`;
+    this.details.append(title);
+    const note=document.createElement('p');
+    note.textContent='Explicit CW Property relations only; runtime state is not inferred.';
+    this.details.append(note);
+    const address=endpoint=>endpoint.property_ref==null?endpoint.entity_ref
+      :`${endpoint.entity_ref}/${endpoint.property_ref}`;
+    for(const edge of graph.edges.slice(0,80)){
+      const row=document.createElement('details');
+      row.className='cw2d-behavior-edge';
+      const summary=document.createElement('summary');
+      summary.textContent=`${edge.type} · ${edge.property_ref}`;
+      row.append(summary);
+      const from=control(`From: ${address(edge.from)}`,()=>{
+        if(edge.from.property_ref)this.chooseProperty(edge.from.entity_ref,edge.from.property_ref);
+        else this.locateEntity(edge.from.entity_ref);
+      });
+      const to=control(`To: ${address(edge.to)}`,()=>{
+        if(edge.to.property_ref)this.chooseProperty(edge.to.entity_ref,edge.to.property_ref);
+        else this.locateEntity(edge.to.entity_ref);
+      });
+      row.append(from,to);this.details.append(row);
+    }
+    if(graph.gaps.length){
+      const gap=document.createElement('p');gap.className='cw2d-behavior-gap';
+      gap.textContent=`${graph.gaps.length} unresolved behavior Link(s); not rendered as inferred edges`;
+      this.details.append(gap);
+    }
+  }
   renderDetails(){
     this.details.replaceChildren();
     const title=document.createElement('h3');title.textContent='CW Inspector';this.details.append(title);
@@ -938,6 +973,7 @@ export class StructureCwEditor {
       }
     }
     this.renderLinkInspector();
+    this.renderBehaviorInspector(entity.id);
     const topologyHeading=document.createElement('h4');
     topologyHeading.textContent='Working topology';this.details.append(topologyHeading);
     const topologyPicker=document.createElement('select');
