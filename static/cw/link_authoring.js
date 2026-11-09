@@ -1,0 +1,90 @@
+// Canonical Link authoring: dependency is the only currently supported
+// main→main route. Its Ruleset must exist in the mounted package catalog.
+// Other route types require their own explicit endpoint/bind-point contracts.
+
+const clone = value => structuredClone(value);
+function entity(model, ref) {
+  const found=model?.entities?.find(e=>e.id===ref);
+  if(!found)throw new Error(`Entity does not resolve: ${ref}`);
+  return found;
+}
+function availableDependency(catalog) {
+  if(catalog?.forbidden_link_types?.includes('dependency')) {
+    throw new Error('Dependency Link forbidden by this package');
+  }
+  const matching=(catalog?.link_rulesets??[]).filter(r=>
+    r?.property_type_ref==='link' && r?.link_type_ref==='dependency'
+    && Array.isArray(r?.required_fields) && !r.required_fields.length);
+  if(matching.length!==1)throw new Error(
+    'Dependency Link requires exactly one unambiguous no-extra-fields Ruleset');
+  return matching[0];
+}
+function refsOf(value, entityRef, propertyRef) {
+  if(value==null)return false;
+  if(Array.isArray(value))return value.some(v=>refsOf(v,entityRef,propertyRef));
+  if(typeof value==='object'){
+    if(value.entity_ref===entityRef && value.property_ref===propertyRef)return true;
+    return Object.values(value).some(v=>refsOf(v,entityRef,propertyRef));
+  }
+  return false;
+}
+export function createDependencyLink(model,catalog,{
+  source_entity_ref,target_entity_ref,declaring_entity_ref,
+}={}) {
+  if(!model||!Array.isArray(model.entities))throw new Error('Canonical Model required');
+  const rule=availableDependency(catalog);
+  const next=clone(model);
+  const from=entity(next,source_entity_ref);
+  entity(next,target_entity_ref);
+  const owner=entity(next,declaring_entity_ref);
+  if(owner.status==='locked')throw new Error('Cannot mutate a locked declaring Entity');
+  if(!Array.isArray(owner.properties))throw new Error('Declaring Entity needs properties[]');
+  const prior=owner.properties.find(p=>p.property_type_ref==='link'
+    &&p.ruleset_ref===rule.id
+    &&p.value?.link_type_ref==='dependency'
+    &&p.value?.parent_ref===from.id
+    &&p.value?.child_ref===target_entity_ref);
+  if(prior)return {model:next,owner_entity_ref:owner.id,property_ref:prior.id,
+    existing:true};
+  const ids=new Set(owner.properties.map(p=>p.id));
+  let i=1;
+  let id;
+  do{id=`LINK_DEPENDENCY_${String(i++).padStart(4,'0')}`;}while(ids.has(id));
+  owner.properties.push({
+    id,property_type_ref:'link',ruleset_ref:rule.id,status:'unlocked',
+    value:{link_type_ref:'dependency',parent_ref:from.id,
+      child_ref:target_entity_ref,properties:{}},
+  });
+  return {model:next,owner_entity_ref:owner.id,property_ref:id,existing:false};
+}
+
+export function deleteCanonicalLink(model,{owner_entity_ref,property_ref}={}){
+  if(!model||!Array.isArray(model.entities))throw new Error('Canonical Model required');
+  const next=clone(model);
+  const owner=entity(next,owner_entity_ref);
+  const property=owner.properties?.find(p=>p.id===property_ref);
+  if(property?.property_type_ref!=='link')throw new Error('Canonical Link Property not found');
+  if(owner.status==='locked'||property.status==='locked'){
+    throw new Error('Locked Link or declaring Entity cannot be deleted');
+  }
+  // Treat explicit cross-Entity references as blockers. Bare Property refs
+  // in another owner are NOT references to this owner-local id.
+  for(const entityRecord of next.entities){
+    for(const p of entityRecord.properties??[]){
+      if(p===property)continue;
+      if(refsOf(p.value,owner_entity_ref,property_ref)){
+        throw new Error(`Link is referenced by ${entityRecord.id}/${p.id}`);
+      }
+      if(entityRecord.id===owner_entity_ref
+         &&JSON.stringify(p.value).includes(JSON.stringify(property_ref))){
+        throw new Error(`Link has owner-local references in ${p.id}`);
+      }
+    }
+  }
+  const {entities:_,...outside}=next;
+  if(refsOf(outside,owner_entity_ref,property_ref)){
+    throw new Error('Link is referenced outside the Entity model');
+  }
+  owner.properties=owner.properties.filter(p=>p.id!==property_ref);
+  return {model:next,owner_entity_ref,property_ref};
+}
