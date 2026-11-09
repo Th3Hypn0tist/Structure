@@ -126,6 +126,10 @@ test('main anchor draws a dependency Link through mounted Ruleset and survives r
   expect(topology.visible).toEqual([root,target]);
   expect(topology.membershipLines).toBe(0);
   await page.reload();
-  await expect(page.locator('.cw2d-link[data-canonical-property-ref^="LINK_DEPENDENCY_"]'))
-    .toBeVisible();
+  const restoredLink=page.locator('.cw2d-link[data-canonical-property-ref^="LINK_DEPENDENCY_"]');
+  await expect(restoredLink).toHaveCount(1);
+  // A horizontal SVG path has a zero-height geometric bounding box, so
+  // Playwright's toBeVisible() can report "hidden" despite a drawn stroke.
+  expect(await restoredLink.evaluate(el=>el.getTotalLength())).toBeGreaterThan(50);
+  expect(await restoredLink.evaluate(el=>getComputedStyle(el).stroke)).not.toBe('none');
 });
