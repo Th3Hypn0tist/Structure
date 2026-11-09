@@ -132,7 +132,10 @@ export class StructureCwEditor {
     window.addEventListener('keydown', event => {
       if (event.target.closest('input,textarea,[contenteditable]')) return;
       if (event.key === 'Escape') this.cancelGesture();
-      if (event.key === 'Delete') this.delete();
+      if (event.key === 'Delete') {
+        if(this.selectedLink)this.confirmLinkDelete();
+        else this.delete();
+      }
       if (event.key.toLowerCase() === 'd' && event.ctrlKey) { event.preventDefault(); this.duplicate(); }
     });
   }
@@ -344,6 +347,58 @@ export class StructureCwEditor {
     this.focusView().side=side;
     this.persistView();this.render();
   }
+  availableMainLinks() {
+    const rules=(this.catalog?.link_rulesets??[]).filter(rule=>
+      rule?.property_type_ref==='link' && rule?.link_type_ref==='dependency'
+      && Array.isArray(rule.required_fields) && !rule.required_fields.length);
+    return rules.length===1 && !this.catalog?.forbidden_link_types?.includes('dependency')
+      ? rules : [];
+  }
+  openLinkMenu(sourceRef,targetRef,event){
+    if(!this.navigation?.byRef.has(sourceRef)||!this.navigation?.byRef.has(targetRef))
+      return this.showStatus('Link rejected: canonical endpoint does not resolve');
+    const options=this.availableMainLinks();
+    if(!options.length)
+      return this.showStatus('No package-pinned compatible main→main Link Ruleset');
+    this.menu.open({
+      kind:'choices',title:'Canonical Link · source → target',
+      position:{x:event.clientX,y:event.clientY},
+      choices:options.map(rule=>({
+        id:rule.id,label:rule.link_type_ref,detail:
+          `${rule.parent_role??'source'} → ${rule.child_role??'target'}`,
+      })),
+      onChoose:choice=>{
+        if(!options.some(rule=>rule.id===choice.id))return false;
+        try{
+          const result=createDependencyLink(this.cw,this.catalog,{
+            source_entity_ref:sourceRef,target_entity_ref:targetRef,
+            declaring_entity_ref:sourceRef,
+          });
+          if(result.existing){
+            this.showStatus('This exact canonical Link already exists');
+            return true;
+          }
+          void this.commit(result.model,
+            `Created ${result.owner_entity_ref}/${result.property_ref}`)
+            .catch(error=>this.report(error,'cw_link_create'));
+        }catch(error){this.report(error,'cw_link_create');return false;}
+        return true;
+      },
+    });
+  }
+  confirmLinkDelete(){
+    const selected=this.selectedLink;
+    if(!selected)return this.showStatus('Select a canonical Link Property first');
+    if(!window.confirm(`Delete canonical Link ${selected.entity_ref}/${selected.property_ref}?`))
+      return;
+    try{
+      const {model}=deleteCanonicalLink(this.cw,{
+        owner_entity_ref:selected.entity_ref,property_ref:selected.property_ref,
+      });
+      void this.commit(model,`Deleted Link ${selected.property_ref}`)
+        .catch(error=>this.report(error,'cw_link_delete'));
+    }catch(error){this.report(error,'cw_link_delete');}
+  }
   drawingCoordinates(event) {
     // Inverse SVG screen transform accounts for preserveAspectRatio, zoom,
     // viewport size and the presentation-only world transform.
@@ -364,7 +419,9 @@ export class StructureCwEditor {
     if(!this.gesture)return;
     const g=this.gesture;const [x,y]=this.drawingCoordinates(event);
     const dx=x-g.start[0],dy=y-g.start[1];
-    if(g.kind==='node'){
+    if(g.kind==='link'){
+      g.pointer=[x,y];this.render();
+    }else if(g.kind==='node'){
       const v=this.focusView();
       const original=g.originView.positions[g.ref]||(()=> {
         const n=this.layout?.nodes.get(g.ref);
@@ -393,12 +450,20 @@ export class StructureCwEditor {
     this.gesture=null;
     if(this.svg.hasPointerCapture(event.pointerId))this.svg.releasePointerCapture(event.pointerId);
     if(g.kind==='node'||g.kind==='handle') this.persistView();
+    if(g.kind==='link'){
+      const hit=document.elementFromPoint(event.clientX,event.clientY);
+      const target=hit?.closest?.('[data-entity-ref]')?.dataset?.entityRef;
+      if(target&&target!==g.ref)this.openLinkMenu(g.ref,target,event);
+      else if(!target&&this.navigation?.absRefs.includes(g.ref))this.openCreate(g.ref);
+      else this.showStatus('Main anchor: drop on Entity for Link, empty for child Add');
+      this.render();
+    }
   }
   cancelGesture(){
     if(this.gesture?.originView){
       this.views.set(this.focusKey(),this.gesture.originView);
     }
-    this.gesture=null;this.linkStart=null;this.render();
+    this.gesture=null;this.linkStart=null;this.menu.close();this.render();
   }
   drawLine(start,end,css='cw2d-edge'){
     const dx=end[0]-start[0],dy=end[1]-start[1];
@@ -721,8 +786,8 @@ export class StructureCwEditor {
           'data-anchor-side':side,
         });
         anchor.addEventListener('pointerdown',event=>{
-          event.stopPropagation();event.preventDefault();
-          this.showStatus('CW Link authoring requires an explicit compatible Link Ruleset');
+          this.startGesture('link',ref,event,{source_side:side});
+          this.showStatus('Anchor: drop on Entity to choose pinned Link Ruleset');
         });
         group.append(anchor);
       }
