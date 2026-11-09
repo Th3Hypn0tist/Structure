@@ -10,6 +10,7 @@ import { inspectCanonicalLinks, visibleCanonicalLinks }
   from '../cw/link_projection.js';
 import { createDependencyLink, deleteCanonicalLink }
   from '../cw/link_authoring.js';
+import { linkTopologyView } from '../cw/topology.js';
 import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral } from '../cw/authoring.js';
 import { readZipEntries } from '../core/zip_reader.js';
 import { cwPackageEntries, cwPayloadEntries } from '../core/cw_package.js';
@@ -59,6 +60,8 @@ export class StructureCwEditor {
     this.selectedLink = null;
     this.showLinkLines = true;
     this.linkTypeFilter = '*';
+    this.workingTopology = 'members';
+    this.primaryLinkTypeRef = null; // Layout selector; distinct from working topology.
     this.layout = null;
     this.views = new Map();
     this.view = { x: 0, y: 0, zoom: 1 };
@@ -147,7 +150,11 @@ export class StructureCwEditor {
     if (typeof this.onError === 'function') this.onError(error,context);
   }
   showStatus(message) { this.status.textContent = String(message); }
-  focusKey() { return encode([this.source?.id,this.focus,this.page]); }
+  focusKey() {
+    return this.workingTopology==='members'
+      ? encode([this.source?.id,this.focus,this.page])
+      : encode([this.source?.id,this.focus,this.page,this.workingTopology]);
+  }
   focusView() {
     const key = this.focusKey();
     if (!this.views.has(key)) this.views.set(key,{
@@ -178,7 +185,8 @@ export class StructureCwEditor {
       {catalog:result.projection?.authoring_catalog});
     this.showStatus(`CW loaded: ${this.cw.entities.length} Entities`);
   }
-  loadCw(document,source,{ focus=null,page=0,catalog=this.catalog }={}) {
+  loadCw(document,source,{ focus=null,page=0,catalog=this.catalog,
+    topology=this.workingTopology }={}) {
     const nav = cwNavigation(document);
     this.cw = clone(document);
     this.linkIndex = inspectCanonicalLinks(this.cw);
@@ -186,6 +194,8 @@ export class StructureCwEditor {
     this.catalog = catalog??null;
     this.navigation = nav;
     this.focus = focus && nav.absRefs.includes(focus) ? focus : nav.roots[0] ?? null;
+    this.workingTopology=typeof topology==='string'&&(
+      topology==='members'||topology.startsWith('link:'))?topology:'members';
     this.page = Math.max(0,Number(page)||0);
     this.selected.clear();
     this.selectedProperty=null;
@@ -198,6 +208,7 @@ export class StructureCwEditor {
     if (!this.source) return;
     try { localStorage.setItem(ACTIVE_KEY,JSON.stringify({
       source:this.source,focus:this.focus,page:this.page,
+      workingTopology:this.workingTopology,
     })); } catch(error) { this.report(error,'workspace_persist'); }
   }
   async restoreLastSource() {
@@ -212,6 +223,7 @@ export class StructureCwEditor {
         encodeURIComponent(state.source.id));
       this.loadCw(result.document,state.source,{
         focus:state.focus,page:state.page,catalog:catalog.catalog,
+        topology:state.workingTopology??'members',
       });
       this.showStatus(`CW restored: ${this.cw.entities.length} Entities`);
     } catch(error) {
@@ -230,6 +242,7 @@ export class StructureCwEditor {
     });
     this.loadCw(accepted.document??next,this.source,{
       focus,page,catalog:accepted.projection?.authoring_catalog??this.catalog,
+      topology:this.workingTopology,
     });
     this.showStatus(description);
   }
@@ -254,7 +267,16 @@ export class StructureCwEditor {
   }
   currentView() {
     if (!this.focus || !this.navigation) return null;
-    return this.navigation.view(this.focus,this.page);
+    if(this.workingTopology==='members')return this.navigation.view(this.focus,this.page);
+    return linkTopologyView(this.links(),this.focus,
+      this.workingTopology.slice('link:'.length),this.page);
+  }
+  selectWorkingTopology(topology) {
+    if(topology!=='members'&&!topology.startsWith('link:'))return;
+    this.workingTopology=topology;
+    this.page=0;this.selected.clear();
+    this.selectedLink=null;this.selectedProperty=null;
+    this.saveActiveSource();this.render();
   }
   navigate(ref,page=0) {
     if (!this.navigation?.absRefs.includes(ref)) return;
@@ -532,7 +554,8 @@ export class StructureCwEditor {
     const view=this.currentView();
     if(view){
       const label=document.createElement('p');
-      label.textContent=`${view.total_members} members · page ${view.page+1}/${view.pages}`;
+      label.textContent=`${view.total_members} ${this.workingTopology==='members'
+        ?'members':'connected Entities'} · page ${view.page+1}/${view.pages}`;
       this.nav.append(label);
       if(view.pages>1){
         const prev=control('‹',()=>this.navigate(this.focus,view.page-1));prev.disabled=view.page===0;
@@ -641,6 +664,23 @@ export class StructureCwEditor {
       }
     }
     this.renderLinkInspector();
+    const topologyHeading=document.createElement('h4');
+    topologyHeading.textContent='Working topology';this.details.append(topologyHeading);
+    const topologyPicker=document.createElement('select');
+    topologyPicker.className='cw2d-filter';
+    const available=['members','link:*',...new Set(this.links().map(l=>
+      l.link_type_ref? `link:${l.link_type_ref}` : null).filter(Boolean))];
+    for(const type of available){
+      const opt=document.createElement('option');
+      opt.value=type;opt.textContent=type==='members'?'MEMBERS hierarchy'
+        :type==='link:*'?'All canonical Link relations'
+        :`Link: ${type.slice(5)}`;
+      opt.selected=this.workingTopology===type;topologyPicker.append(opt);
+    }
+    topologyPicker.addEventListener('change',()=>{
+      this.selectWorkingTopology(topologyPicker.value);
+    });
+    this.details.append(topologyPicker);
     const heading=document.createElement('h4');heading.textContent='Layout handle';this.details.append(heading);
     const picker=document.createElement('div');picker.className='cw2d-sides';
     for(const side of SIDES){
@@ -686,11 +726,13 @@ export class StructureCwEditor {
       `translate(${this.view.x} ${this.view.y}) scale(${this.view.zoom})`);
 
     const edges=svg('g',{class:'cw2d-edges'});
-    edges.append(this.drawLine(topology.origin,topology.junction,
-      'cw2d-edge',settings.connectorType==='angular'));
-    for(const edge of topology.edges){
-      edges.append(this.drawLine(edge.from,edge.to,
+    if(this.workingTopology==='members'){
+      edges.append(this.drawLine(topology.origin,topology.junction,
         'cw2d-edge',settings.connectorType==='angular'));
+      for(const edge of topology.edges){
+        edges.append(this.drawLine(edge.from,edge.to,
+          'cw2d-edge',settings.connectorType==='angular'));
+      }
     }
     // Visual relationships are derived from exact CW Link Properties,
     // including Link owners outside this focused MEMBERS view. Bare Property
