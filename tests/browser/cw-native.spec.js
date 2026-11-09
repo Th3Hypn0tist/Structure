@@ -276,3 +276,37 @@ test('MEMBERS reorder changes only focused #ABS without altering shared child me
     return p.value.member_refs.indexOf('#FILE:index');
   })).toBe(2);
 });
+
+test('timeline date is explicit view binding and never rewrites canonical CW',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const before=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return JSON.stringify(Cw2dSurface.editor().cw);
+  });
+  await page.getByRole('combobox',{name:'2D projection'}).selectOption('timeline');
+  await expect(page.locator('.cw2d-projection-notice'))
+    .toContainText('No explicit temporal bindings');
+  await page.locator('[data-entity-ref="#FILE:index"] rect').click();
+  await page.getByRole('button',{name:'Set / clear date'}).click();
+  const menu=page.locator('webgui-context-menu');
+  await menu.locator('[data-context-field="when"]').fill('2026-11-09');
+  await menu.getByRole('button',{name:'Set date'}).click();
+  await expect(page.locator('.cw2d-timeline-legend')).toContainText('2026-11-09');
+  const data=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const editor=Cw2dSurface.editor();
+    return {
+      binding:editor.focusView().timeBindings?.['#FILE:index'],
+      cw:JSON.stringify(editor.cw),
+    };
+  });
+  expect(data.binding).toBe('2026-11-09');
+  expect(data.cw).toBe(before);
+  await page.reload();
+  await expect(page.getByRole('combobox',{name:'2D projection'})).toHaveValue('timeline');
+  await expect(page.locator('.cw2d-timeline-legend')).toContainText('2026-11-09');
+});
