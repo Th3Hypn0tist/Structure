@@ -108,6 +108,34 @@ test('CW Open projects ABS MEMBERS without losing unrelated canonical entities, 
   expect(created.entity?.properties[0].property_type_ref).toBe('members');
   expect(created.refs).toContain('#ABS:UltralightCMS:RenderPipeline:Dogfood_sketch');
 
+  // Duplicate/Delete must edit CW itself, not leave stray SSVG-only items.
+  const lifecycle = await page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const editor = SsvgSurface.editor();
+    const originalRef = '#ABS:UltralightCMS:RenderPipeline:Dogfood_sketch';
+    const original = editor.document.items.find(item => item.entity_ref === originalRef);
+    editor.selection.replaceRecords([original.id]);
+    editor.duplicateSelected();
+    const copied = editor.document.cw.entities.find(entity =>
+      entity.id !== originalRef && entity.name === 'Dogfood sketch copy');
+    const duplicateWasCanonical = Boolean(copied);
+    const copyItem = editor.document.items.find(item => item.entity_ref === copied?.id);
+    editor.selection.replaceRecords([copyItem.id]);
+    editor.deleteSelected();
+    return {
+      duplicateWasCanonical,
+      copyRemovedFromCw: !editor.document.cw.entities.some(entity => entity.id === copied.id),
+      copyRemovedFromView: !editor.document.items.some(item => item.entity_ref === copied.id),
+      originalPreserved: editor.document.cw.entities.some(entity => entity.id === originalRef),
+    };
+  });
+  expect(lifecycle).toEqual({
+    duplicateWasCanonical: true,
+    copyRemovedFromCw: true,
+    copyRemovedFromView: true,
+    originalPreserved: true,
+  });
+
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Save', exact: true }).click(),
