@@ -63,6 +63,11 @@ test('CW-native creates valid ABS MEMBERS and exports without derived model obje
     };
   });
   expect(result).toEqual({hasNew:true,membership:true,hasLegacyGraph:false});
+  // Reload reads the mounted canonical source from /api/cw/document; it must
+  // not restore an SSVG document snapshot or recreate node IDs.
+  await page.reload();
+  await expect(page.locator('[data-entity-ref="#ABS:UltralightCMS:Native_Dogfood"]')).toBeVisible();
+  await expect(page.locator('#surface-ssvg')).toHaveCount(0);
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Save'}).click()]);
   expect(download.suggestedFilename()).toMatch(/\.cwpkg$/);
 });
