@@ -891,20 +891,32 @@ export class StructureCwEditor {
     this.page=view.page;
     const settings=this.focusView();
     const members=view.refs.slice(1);
-    const topology=treeLayout({
-      root:this.focus,members,positions:settings.positions||{},
-      nodeModes:settings.nodeModes||{},
+    const visibleRefs=new Set(view.refs);
+    const topology=projectWebSvgLayout({
+      projection:this.projectionType,root:this.focus,members,
+      positions:settings.positions||{},nodeModes:settings.nodeModes||{},
       offset:settings.offset||[0,0],side:settings.side||'right',
       layoutMode:settings.layoutMode??null,arrayWidth:settings.arrayWidth??4,
+      // Flowchart topology is supplied by explicit CW Link Properties.
+      links:this.links().filter(link=>link.status==='resolved'
+        &&visibleRefs.has(link.from.entity_ref)&&visibleRefs.has(link.to.entity_ref)),
+      entities:Object.fromEntries(view.refs.map(ref=>[ref,this.navigation.byRef.get(ref)])),
+      // A timeline only consumes explicit user-bound dates in view state.
+      // Canonical dates, if present, are not silently guessed from labels.
+      timeBindings:settings.timeBindings??{},
     });
     this.layout=topology;
     this.world.setAttribute('transform',
       `translate(${this.view.x} ${this.view.y}) scale(${this.view.zoom})`);
 
     const edges=svg('g',{class:'cw2d-edges'});
-    if(this.workingTopology==='members'){
-      edges.append(this.drawLine(topology.origin,topology.junction,
-        'cw2d-edge',settings.connectorType==='angular'));
+    if(this.workingTopology==='members'&&topology.membershipEdges){
+      // Generic layout may expose more than one valid group handle (mindmap).
+      // MEMBER lines are always derived geometry, never Link Properties.
+      if(this.projectionType==='hierarchy'){
+        edges.append(this.drawLine(topology.origin,topology.junction,
+          'cw2d-edge',settings.connectorType==='angular'));
+      }
       for(const edge of topology.edges){
         edges.append(this.drawLine(edge.from,edge.to,
           'cw2d-edge',settings.connectorType==='angular'));
@@ -972,18 +984,26 @@ export class StructureCwEditor {
       }
     }
 
-    const handle=svg('g',{
-      class:'cw2d-layout-handle',transform:`translate(${topology.junction[0]} ${topology.junction[1]})`,
-      'data-layout-parent':this.focus,
-    });
-    handle.append(svg('circle',{r:18,class:'cw2d-layout-hit'}),
-      svg('circle',{r:9,class:'cw2d-layout-ring'}),svg('circle',{r:3,class:'cw2d-layout-dot'}));
-    handle.addEventListener('pointerdown',event=>this.startGesture('handle',this.focus,event));
-    handle.addEventListener('dblclick',event=>{
-      event.preventDefault();event.stopPropagation();
-      this.openLayoutSettings({x:event.clientX,y:event.clientY});
-    });
-    this.world.append(handle);
+    const handles=topology.handles?.length?topology.handles
+      :[{x:topology.junction[0],y:topology.junction[1],side:topology.side}];
+    if(this.projectionType==='hierarchy'||this.projectionType==='mindmap'){
+      for(const h of handles){
+        const handle=svg('g',{
+          class:'cw2d-layout-handle',
+          transform:`translate(${h.x} ${h.y})`,
+          'data-layout-parent':this.focus,'data-layout-side':h.side,
+        });
+        handle.append(svg('circle',{r:18,class:'cw2d-layout-hit'}),
+          svg('circle',{r:9,class:'cw2d-layout-ring'}),
+          svg('circle',{r:3,class:'cw2d-layout-dot'}));
+        handle.addEventListener('pointerdown',event=>this.startGesture('handle',this.focus,event));
+        handle.addEventListener('dblclick',event=>{
+          event.preventDefault();event.stopPropagation();
+          this.openLayoutSettings({x:event.clientX,y:event.clientY});
+        });
+        this.world.append(handle);
+      }
+    }
 
     const layer=svg('g',{class:'cw2d-nodes'});
     for(const [ref,node] of topology.nodes){
@@ -1067,5 +1087,18 @@ export class StructureCwEditor {
       layer.append(group);
     }
     this.world.append(layer);
+    if(topology.notice){
+      const notice=svg('text',{x:-1060,y:-698,class:'cw2d-projection-notice'});
+      notice.textContent=topology.notice;
+      this.world.append(notice);
+    }
+    if(this.projectionType==='timeline'&&topology.timeAxis?.bound?.length){
+      const legend=svg('text',{x:-1040,y:-650,class:'cw2d-timeline-legend'});
+      const bound=topology.timeAxis.bound;
+      const begin=new Date(bound[0].time).toISOString().slice(0,10);
+      const end=new Date(bound.at(-1).time).toISOString().slice(0,10);
+      legend.textContent=`Explicit bindings: ${begin} → ${end}`;
+      this.world.append(legend);
+    }
   }
 }
