@@ -573,6 +573,15 @@ export class StructureCwEditor {
     const visible=view.refs;
     const canonicalLinks=visibleCanonicalLinks(this.links(),visible,
       this.linkTypeFilter==='*'?null:[this.linkTypeFilter]);
+    const propertyMarkers=new Map();
+    const mark=(ref,xy)=>{
+      if(ref.type!=='prop')return;
+      if(!propertyMarkers.has(ref.entity_ref))propertyMarkers.set(ref.entity_ref,new Map());
+      const key=encode([ref.property_ref,xy[0],xy[1]]);
+      propertyMarkers.get(ref.entity_ref).set(key,{
+        property_ref:ref.property_ref, point:xy,
+      });
+    };
     if(this.showLinkLines){
       for(const link of canonicalLinks){
         const a=topology.nodes.get(link.from.entity_ref);
@@ -592,6 +601,7 @@ export class StructureCwEditor {
         const source=endpoint(a,link.from,direction.sourceSide);
         const target=endpoint(b,link.to,direction.targetSide);
         if(!source||!target)continue;
+        mark(link.from,source);mark(link.to,target);
         const selected=this.selectedLink?.entity_ref===link.owner_entity_ref
           &&this.selectedLink?.property_ref===link.property_ref;
         const line=this.drawLine(source,target,
@@ -654,7 +664,41 @@ export class StructureCwEditor {
         event.stopPropagation();
         if(this.navigation.absRefs.includes(ref))this.navigate(ref);
       });
-      // Anchors belong to the Entity (main), not to incidental SVG coordinates.
+      // main anchors represent Entity identities. Property anchors use the
+      // owner-scoped canonical address; their positions are view geometry.
+      const propertyRefs=new Set(
+        [...(propertyMarkers.get(ref)?.values()??[])].map(x=>x.property_ref));
+      for(const p of (entity.properties??[]).slice(0,6))propertyRefs.add(p.id);
+      if(this.selectedProperty?.entity_ref===ref)
+        propertyRefs.add(this.selectedProperty.property_ref);
+      for(const propertyRef of propertyRefs){
+        const index=(entity.properties??[]).findIndex(p=>p.id===propertyRef);
+        if(index<0)continue;
+        const count=entity.properties.length;
+        const along=(index+1)/(count+1)-.5;
+        const locations=[WebSvgAnchors.placedAnchorPoint(
+          {x:0,y:0,w:node.w,h:node.h},{side:'right',along,inset:11})];
+        for(const linked of propertyMarkers.get(ref)?.values()??[]){
+          if(linked.property_ref===propertyRef)
+            locations.push([linked.point[0]-node.x,linked.point[1]-node.y]);
+        }
+        for(const [x,y] of locations){
+          const anchor=svg('circle',{
+            cx:x,cy:y,r:4,class:'cw2d-anchor cw2d-prop-anchor',
+            'data-anchor-type':'prop','data-anchor-entity-ref':ref,
+            'data-anchor-property-ref':propertyRef,
+          });
+          const tip=svg('title');tip.textContent=`${ref}/${propertyRef}`;
+          anchor.append(tip);
+          anchor.addEventListener('pointerdown',event=>{
+            event.stopPropagation();event.preventDefault();
+          });
+          anchor.addEventListener('click',event=>{
+            event.stopPropagation();this.chooseProperty(ref,propertyRef);
+          });
+          group.append(anchor);
+        }
+      }
       for(const side of SIDES){
         const [ax,ay]=point({...node,x:0,y:0},side);
         const anchor=svg('circle',{
