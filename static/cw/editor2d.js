@@ -50,6 +50,7 @@ export class StructureCwEditor {
     this.cw = null;
     this.source = null;
     this.catalog = null;
+    this.linkIndex = [];
     this.navigation = null;
     this.focus = null;
     this.page = 0;
@@ -179,6 +180,7 @@ export class StructureCwEditor {
   loadCw(document,source,{ focus=null,page=0,catalog=this.catalog }={}) {
     const nav = cwNavigation(document);
     this.cw = clone(document);
+    this.linkIndex = inspectCanonicalLinks(this.cw);
     this.source = { ...source };
     this.catalog = catalog??null;
     this.navigation = nav;
@@ -263,7 +265,7 @@ export class StructureCwEditor {
     if (this.selected.size!==1) return null;
     return this.navigation?.byRef.get([...this.selected][0]) ?? null;
   }
-  links() { return this.cw ? inspectCanonicalLinks(this.cw) : []; }
+  links() { return this.linkIndex; }
   chooseProperty(entityRef, propertyRef) {
     const owner=this.navigation?.byRef.get(entityRef);
     if(!owner?.properties?.some(p=>p.id===propertyRef)) {
