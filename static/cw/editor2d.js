@@ -17,6 +17,7 @@ import { cwPackageEntries, cwPayloadEntries } from '../core/cw_package.js';
 
 const VIEW_KEY = 'structure.cw2d.views.v1';
 const ACTIVE_KEY = 'structure.cw2d.active.v1';
+const PRESET_KEY = 'structure.cw2d.presets.v1';
 const SIDES = WebSvgAnchors.SIDES;
 const clone = value => structuredClone(value);
 const DEFAULT_STATUS = 'Open a canonical CW package (.cwpkg)';
@@ -68,12 +69,14 @@ export class StructureCwEditor {
     this.isCommitting = false;
     this.layout = null;
     this.views = new Map();
+    this.presets = new Map();
     this.view = { x: 0, y: 0, zoom: 1 };
     this.gesture = null;
     this.linkStart = null;
     this.onError = null;
     this.setup();
     this.restoreViews();
+    this.restorePresets();
     this.showStatus(DEFAULT_STATUS);
   }
 
@@ -92,6 +95,7 @@ export class StructureCwEditor {
     this.undoButton = control('Undo', () => void this.undo());
     this.redoButton = control('Redo', () => void this.redo());
     this.alignButton = control('Auto Align', () => this.align());
+    this.presetsButton = control('Presets', () => this.openPresets());
     this.linksButton = control('Links: ON', () => {
       this.showLinkLines = !this.showLinkLines;
       this.linksButton.textContent = this.showLinkLines ? 'Links: ON' : 'Links: OFF';
@@ -107,7 +111,7 @@ export class StructureCwEditor {
     });
     this.toolbar.append(this.title,this.openButton,this.saveButton,this.newButton,
       this.renameButton,this.duplicateButton,this.deleteButton,
-      this.undoButton,this.redoButton,this.alignButton,
+      this.undoButton,this.redoButton,this.alignButton,this.presetsButton,
       this.linksButton,this.resetButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
     this.toolbar.append(this.status);
@@ -187,6 +191,60 @@ export class StructureCwEditor {
   persistView() {
     try { localStorage.setItem(VIEW_KEY,JSON.stringify([...this.views])); }
     catch (error) { this.report(error,'projection_persist'); }
+  }
+  restorePresets(){
+    try{
+      const data=JSON.parse(localStorage.getItem(PRESET_KEY)||'[]');
+      if(Array.isArray(data))this.presets=new Map(data.filter(item=>
+        Array.isArray(item)&&item.length===2&&typeof item[0]==='string'
+        &&item[1]&&typeof item[1]==='object'));
+    }catch{this.presets=new Map();}
+  }
+  persistPresets(){
+    try{localStorage.setItem(PRESET_KEY,JSON.stringify([...this.presets]));}
+    catch(error){this.report(error,'preset_persist');}
+  }
+  openPresets(){
+    if(!this.source||!this.focus)return this.showStatus('Open a CW package first');
+    const prefix=[this.source.id,this.focus,this.page,this.workingTopology];
+    const entries=[...this.presets.entries()].filter(([key])=>{
+      try{
+        const parsed=JSON.parse(key);
+        return Array.isArray(parsed)&&prefix.every((v,i)=>v===parsed[i]);
+      }catch{return false;}
+    });
+    this.menu.open({
+      kind:'choices',title:'Projection presets · view only',
+      choices:[
+        {id:'save',label:'Save current view as preset'},
+        ...entries.map(([key])=>({id:key,label:JSON.parse(key)[4]})),
+      ],
+      onChoose:choice=>{
+        if(choice.id==='save'){
+          this.menu.open({
+            kind:'form',title:'Save layout preset',
+            fields:[{id:'name',label:'Preset name',type:'text',value:''}],
+            submitLabel:'Save',
+            onSubmit:values=>{
+              const name=String(values.name??'').trim();
+              if(!name)return false;
+              const key=encode([...prefix,name]);
+              this.presets.set(key,clone(this.focusView()));
+              this.persistPresets();
+              this.showStatus(`Saved projection preset: ${name}`);
+              return true;
+            },
+          });
+          return false;
+        }
+        const selected=this.presets.get(choice.id);
+        if(!selected)return false;
+        this.views.set(this.focusKey(),clone(selected));
+        this.persistView();this.render();
+        this.showStatus(`Applied projection preset: ${JSON.parse(choice.id)[4]}`);
+        return true;
+      },
+    });
   }
   async openPackage(file) {
     const entries = await readZipEntries(file);
