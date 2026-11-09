@@ -100,7 +100,7 @@ export class StructureCwEditor {
     this.svg.addEventListener('pointerdown', event => {
       if (event.target === this.svg || event.target === this.world) {
         if (event.button !== 0) return;
-        this.gesture = { kind:'pan', start:[event.clientX,event.clientY], startView:{...this.view} };
+        this.gesture = { kind:'pan', startClient:[event.clientX,event.clientY], startView:{...this.view} };
         this.svg.setPointerCapture(event.pointerId);
       }
     });
@@ -214,7 +214,8 @@ export class StructureCwEditor {
     try {
       const {model,entity_ref}=createGeneral(this.cw,parentRef,name);
       void this.commit(model,`Created ${entity_ref}`,{focus:parentRef,
-        page:Math.floor((this.navigation.members(parentRef).length)/48)});
+        page:Math.floor((this.navigation.members(parentRef).length)/48)})
+        .catch(error=>this.report(error,'cw_create'));
     } catch(error){this.report(error,'cw_create');}
   }
   rename() {
@@ -224,7 +225,7 @@ export class StructureCwEditor {
     if(name===null) return;
     try{
       const {model}=renameGeneral(this.cw,entity.id,name);
-      void this.commit(model,`Renamed ${entity.id}`);
+      void this.commit(model,`Renamed ${entity.id}`).catch(error=>this.report(error,'cw_rename'));
     }catch(error){this.report(error,'cw_rename');}
   }
   duplicate(){
@@ -232,7 +233,7 @@ export class StructureCwEditor {
     if(!entity)return this.showStatus('Select exactly one Entity to duplicate');
     try{
       const {model,entity_ref}=duplicateLeafGeneral(this.cw,entity.id);
-      void this.commit(model,`Duplicated ${entity_ref}`);
+      void this.commit(model,`Duplicated ${entity_ref}`).catch(error=>this.report(error,'cw_duplicate'));
     }catch(error){this.report(error,'cw_duplicate');}
   }
   delete(){
@@ -241,7 +242,8 @@ export class StructureCwEditor {
     if(!window.confirm(`Delete canonical Entity ${entity.id}?\nOnly an unreferenced leaf can be deleted.`))return;
     try{
       const {model,parent_ref}=deleteLeafGeneral(this.cw,entity.id);
-      void this.commit(model,`Deleted ${entity.id}`,{focus:this.focus===entity.id?parent_ref:this.focus});
+      void this.commit(model,`Deleted ${entity.id}`,{focus:this.focus===entity.id?parent_ref:this.focus})
+        .catch(error=>this.report(error,'cw_delete'));
     }catch(error){this.report(error,'cw_delete');}
   }
   align(){
@@ -266,6 +268,7 @@ export class StructureCwEditor {
     if(event.button!==0) return;
     event.stopPropagation();event.preventDefault();
     this.gesture={kind,ref,start:this.drawingCoordinates(event),
+      startClient:[event.clientX,event.clientY],startView:{...this.view},
       originView:clone(this.focusView()), ...other };
     this.svg.setPointerCapture(event.pointerId);
   }
@@ -286,9 +289,10 @@ export class StructureCwEditor {
       v.offset=[Number(g.originView.offset?.[0]||0)+dx,Number(g.originView.offset?.[1]||0)+dy];
       this.render();
     }else if(g.kind==='pan'){
+      const rect=this.svg.getBoundingClientRect();
       this.view={...g.startView,
-        x:g.startView.x+(event.clientX-g.start[0])*2200/this.svg.getBoundingClientRect().width,
-        y:g.startView.y+(event.clientY-g.start[1])*1520/this.svg.getBoundingClientRect().height};
+        x:g.startView.x+(event.clientX-g.startClient[0])*2200/rect.width,
+        y:g.startView.y+(event.clientY-g.startClient[1])*1520/rect.height};
       this.render();
     }
   }
