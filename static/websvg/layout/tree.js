@@ -8,8 +8,9 @@ const normalPoint = (item, side) => {
   return [item.x, item.y + item.h / 2];
 };
 
-export function treeLayout({ root, members, positions = {}, offset = [0, 0],
-  side = 'right', nodeWidth = 210, nodeHeight = 66, gap = 24 } = {}) {
+export function treeLayout({ root, members, positions = {}, nodeModes = {},
+  offset = [0, 0], side = 'right', nodeWidth = 210,
+  nodeHeight = 66, gap = 24 } = {}) {
   if (typeof root !== 'string' || !root) throw new Error('treeLayout requires root ref');
   if (!Array.isArray(members) || new Set(members).size !== members.length
       || members.includes(root)) throw new Error('treeLayout requires distinct member refs');
@@ -31,10 +32,18 @@ export function treeLayout({ root, members, positions = {}, offset = [0, 0],
       ? [rootNode.x + sign * across + Number(offset[0]), rootNode.y + middle * along + Number(offset[1])]
       : [rootNode.x + middle * (nodeWidth + gap) + Number(offset[0]),
           rootNode.y + sign * (nodeHeight + 140) + Number(offset[1])];
-    const position = freePosition ?? defaultPosition;
+    const auto = nodeModes[ref] !== false;
+    // Auto Align owns exactly one sibling axis. Authored geometry on the
+    // orthogonal axis remains independently editable in a canonical projection.
+    const position = freePosition
+      ? (auto
+          ? (horizontal ? [freePosition[0], defaultPosition[1]]
+            : [defaultPosition[0], freePosition[1]])
+          : freePosition)
+      : defaultPosition;
     nodes.set(ref, {
       ref, x: Number(position[0]), y: Number(position[1]), w: nodeWidth, h: nodeHeight,
-      authored: Boolean(freePosition),
+      authored: Boolean(freePosition), auto_align_enabled:auto,
     });
   });
 
