@@ -35,12 +35,13 @@ class ArchitectureTests(unittest.TestCase):
     def test_shared_brand_element_is_reused_by_surfaces(self):
         brand = source("structure_brand.js")
         shell = source("ui_shell.js")
-        ssvg = source("ssvg/editor.js")
+        cw_editor = source("cw/editor2d.js")
         self.assertIn("customElements.define(TAG, StructureBrandElement)", brand)
         self.assertIn("AIGM-LOGO-tight.png", brand)
         self.assertIn("<strong>Structure</strong>", brand)
         self.assertIn("h('structure-brand')", shell)
-        self.assertIn("document.createElement('structure-brand')", ssvg)
+        self.assertIn("document.createElement('structure-brand')", cw_editor)
+        self.assertNotIn("/ssvg/", cw_editor)
 
     def test_legacy_workspace_semantic_modules_are_physically_absent(self):
         for module in (
