@@ -12,7 +12,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from server.cw_batch import create_properties_batch
 from server.cw_editor import CWEditorStore
 from server.start_templates import StartTemplateLibrary
-from server.ssvg_state import SsvgStateStore
 from server.test_runner import run_startup_suite
 from server.workspace import WORKSPACE_VERSION, WorkspaceStore, starting_workspace
 
@@ -23,7 +22,6 @@ HOST = os.environ.get("STRUCTURE_HOST", "0.0.0.0")
 PORT = int(os.environ.get("STRUCTURE_PORT", "8765"))
 DISPLAY_HOST = "127.0.0.1" if HOST in {"0.0.0.0", "::"} else HOST
 STORE = WorkspaceStore(os.path.join(BASE_DIR, "workspace.json"))
-SSVG_STATE = SsvgStateStore(os.path.join(BASE_DIR, "ssvg-state.json"))
 CW_EDITOR = CWEditorStore(os.path.join(BASE_DIR, "cw-editor-sources.json"))
 START_TEMPLATES = StartTemplateLibrary(os.path.join(BASE_DIR, "StartTemplate"))
 
@@ -128,14 +126,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "service": "Structure", "version": WORKSPACE_VERSION})
             if path == "/api/workspace":
                 return self._json({"ok": True, "workspace": STORE.load()})
-            if path == "/api/ssvg/state":
-                state = SSVG_STATE.load()
-                if state is not None and state.get("cw_source") is not None:
-                    source_id = state["cw_source"]["source_id"]
-                    # A workspace snapshot stores projection data only. Always
-                    # rehydrate semantics from the canonical mounted CW source.
-                    state["document"]["cw"] = CW_EDITOR.document(source_id=source_id)
-                return self._json({"ok": True, "state": state})
             if path == "/api/workspace/new":
                 return self._json({"ok": True, "workspace": STORE._validate(starting_workspace())})
             if path == "/api/start-templates":
@@ -267,12 +257,6 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/workspace":
                 workspace = STORE.save(self._body())
                 return self._json({"ok": True, "workspace": workspace})
-            if path == "/api/ssvg/state":
-                state = SSVG_STATE.save(self._body())
-                return self._json({"ok": True, "state": state})
-            if path == "/api/ssvg/state/reset":
-                SSVG_STATE.reset()
-                return self._json({"ok": True, "state": None})
             return self._json({"ok": False, "error": "not_found"}, 404)
         except FileExistsError as exc:
             return self._json({"ok": False, "error": str(exc)}, 409)
