@@ -11,6 +11,7 @@ import { inspectCanonicalLinks, visibleCanonicalLinks }
 import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider }
   from '../cw/link_authoring.js';
 import { linkTopologyView } from '../cw/topology.js';
+import { modelClosureView } from '../cw/model_projection.js';
 import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral, reorderMember } from '../cw/authoring.js';
 import { readZipEntries } from '../core/zip_reader.js';
 import { cwPackageEntries, cwPayloadEntries } from '../core/cw_package.js';
@@ -286,12 +287,17 @@ export class StructureCwEditor {
     this.source = { ...source };
     this.catalog = catalog??null;
     this.navigation = nav;
-    this.focus = focus && nav.absRefs.includes(focus) ? focus : nav.roots[0] ?? null;
+    // Some valid CW packages (including FlowNode) have FILE Entities but no ABS.
+    // Focus the first *existing* canonical Entity; never materialize a fake ABS.
+    this.focus=focus&&nav.byRef.has(focus)?focus:
+      nav.roots[0]??nav.byRef.keys().next().value??null;
     this.projectionType=WEB_SVG_PROJECTIONS.some(item=>item.id===projection)
       ? projection:'hierarchy';
     if(this.projectionSelect)this.projectionSelect.value=this.projectionType;
-    this.workingTopology=typeof topology==='string'&&(
-      topology==='members'||topology.startsWith('link:'))?topology:'members';
+    this.workingTopology=(topology==='model'||topology==='members'
+      ||(typeof topology==='string'&&topology.startsWith('link:')))
+      ?topology:'members';
+    if(!nav.absRefs.length&&this.workingTopology==='members')this.workingTopology='model';
     this.page = Math.max(0,Number(page)||0);
     this.selected.clear();
     this.selectedProperty=null;
@@ -334,7 +340,8 @@ export class StructureCwEditor {
     if(!this.source||!this.cw)throw Error('Open a canonical CW package first');
     if(this.isCommitting)throw Error('Canonical CW transaction already in progress');
     const nav=cwNavigation(next);
-    if(focus&&!nav.absRefs.includes(focus))focus=nav.roots[0]??null;
+    if(focus&&!nav.byRef.has(focus))
+      focus=nav.roots[0]??nav.byRef.keys().next().value??null;
     const before=clone(this.cw);
     this.isCommitting=true;
     try{
@@ -394,6 +401,8 @@ export class StructureCwEditor {
   }
   currentView() {
     if (!this.focus || !this.navigation) return null;
+    if(this.workingTopology==='model')
+      return modelClosureView(this.cw,this.focus,this.page);
     if(this.workingTopology==='members')return this.navigation.view(this.focus,this.page);
     return linkTopologyView(this.links(),this.focus,
       this.workingTopology.slice('link:'.length),this.page);
@@ -435,14 +444,17 @@ export class StructureCwEditor {
     });
   }
   selectWorkingTopology(topology) {
-    if(topology!=='members'&&!topology.startsWith('link:'))return;
+    if(topology!=='members'&&topology!=='model'&&!topology.startsWith('link:'))return;
+    if(topology==='members'&&!this.navigation?.absRefs.length)
+      return this.showStatus('This CW package has no #ABS hierarchy');
     this.workingTopology=topology;
     this.page=0;this.selected.clear();
     this.selectedLink=null;this.selectedProperty=null;
     this.saveActiveSource();this.render();
   }
   navigate(ref,page=0) {
-    if (!this.navigation?.absRefs.includes(ref)) return;
+    if (!this.navigation?.byRef.has(ref)) return;
+    if(this.workingTopology==='members'&&!this.navigation.absRefs.includes(ref))return;
     this.focus=ref;this.page=page;this.selected.clear();
     this.selectedProperty=null;this.selectedLink=null;this.linkStart=null;
     this.saveActiveSource();this.render();
@@ -473,6 +485,7 @@ export class StructureCwEditor {
   }
   locateEntity(ref) {
     if(!this.navigation?.byRef.has(ref))return this.showStatus('Entity does not resolve');
+    if(this.workingTopology==='model')return this.navigate(ref);
     if(this.navigation.absRefs.includes(ref))return this.navigate(ref);
     // Navigation requires explicit MEMBERS evidence, not geometry/proximity.
     for(const parentRef of this.navigation.absRefs){
@@ -758,7 +771,9 @@ export class StructureCwEditor {
   renderNav(){
     this.nav.replaceChildren();
     if(!this.navigation){this.nav.textContent='Open a CW package';return;}
-    const h=document.createElement('h3');h.textContent='#ABS';this.nav.append(h);
+    const h=document.createElement('h3');
+    h.textContent=this.navigation.absRefs.length?'#ABS':'#MODEL';
+    this.nav.append(h);
     const search=document.createElement('input');
     search.type='search';search.dataset.cwSearch='';
     search.placeholder='Search canonical Entities';
@@ -800,6 +815,13 @@ export class StructureCwEditor {
       const count=document.createElement('p');
       count.textContent=`${found.length} canonical matches`;
       this.nav.append(count);
+    }else if(this.workingTopology==='model'){
+      for(const ref of this.navigation.byRef.keys()){
+        const e=this.navigation.byRef.get(ref);
+        const btn=control(e?.name??ref,()=>this.navigate(ref),ref);
+        btn.className=ref===this.focus?'cw2d-nav-entry active':'cw2d-nav-entry';
+        list.append(btn);
+      }
     }else this.navigation.roots.forEach(root=>walk(root,0));
     this.nav.append(list);
     const view=this.currentView();
@@ -919,11 +941,14 @@ export class StructureCwEditor {
     topologyHeading.textContent='Working topology';this.details.append(topologyHeading);
     const topologyPicker=document.createElement('select');
     topologyPicker.className='cw2d-filter';
-    const available=['members','link:*',...new Set(this.links().map(l=>
+    const available=[
+      ...(this.navigation.absRefs.length?['members']:[]),'model','link:*',
+      ...new Set(this.links().map(l=>
       l.link_type_ref? `link:${l.link_type_ref}` : null).filter(Boolean))];
     for(const type of available){
       const opt=document.createElement('option');
       opt.value=type;opt.textContent=type==='members'?'MEMBERS hierarchy'
+        :type==='model'?'Model closure (all Entities)'
         :type==='link:*'?'All canonical Link relations'
         :`Link: ${type.slice(5)}`;
       opt.selected=this.workingTopology===type;topologyPicker.append(opt);
