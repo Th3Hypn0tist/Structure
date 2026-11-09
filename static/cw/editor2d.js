@@ -4,7 +4,7 @@ import '../structure_brand.js';
 import '../webgui/context_menu.js';
 import { svg } from '../websvg/svg.js';
 import { WebSvgAnchors } from '../websvg/anchors.js';
-import { treeLayout } from '../websvg/layout/tree.js';
+import { projectWebSvgLayout, WEB_SVG_PROJECTIONS } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
 import { inspectCanonicalLinks, visibleCanonicalLinks }
   from '../cw/link_projection.js';
@@ -63,6 +63,7 @@ export class StructureCwEditor {
     this.linkTypeFilter = '*';
     this.navSearch = '';
     this.workingTopology = 'members';
+    this.projectionType = 'hierarchy';
     this.primaryLinkTypeRef = null; // Layout selector; distinct from working topology.
     this.undoStack = [];
     this.redoStack = [];
@@ -95,6 +96,18 @@ export class StructureCwEditor {
     this.undoButton = control('Undo', () => void this.undo());
     this.redoButton = control('Redo', () => void this.redo());
     this.alignButton = control('Auto Align', () => this.align());
+    this.projectionSelect = document.createElement('select');
+    this.projectionSelect.className = 'cw2d-projection-select';
+    this.projectionSelect.setAttribute('aria-label','2D projection');
+    for(const item of WEB_SVG_PROJECTIONS){
+      const option=document.createElement('option');
+      option.value=item.id;option.textContent=item.label;
+      this.projectionSelect.append(option);
+    }
+    this.projectionSelect.value=this.projectionType;
+    this.projectionSelect.addEventListener('change',()=>{
+      this.setProjection(this.projectionSelect.value);
+    });
     this.presetsButton = control('Presets', () => this.openPresets());
     this.linksButton = control('Links: ON', () => {
       this.showLinkLines = !this.showLinkLines;
@@ -111,7 +124,7 @@ export class StructureCwEditor {
     });
     this.toolbar.append(this.title,this.openButton,this.saveButton,this.newButton,
       this.renameButton,this.duplicateButton,this.deleteButton,
-      this.undoButton,this.redoButton,this.alignButton,this.presetsButton,
+      this.undoButton,this.redoButton,this.projectionSelect,this.alignButton,this.presetsButton,
       this.linksButton,this.resetButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
     this.toolbar.append(this.status);
@@ -169,9 +182,13 @@ export class StructureCwEditor {
   }
   showStatus(message) { this.status.textContent = String(message); }
   focusKey() {
-    return this.workingTopology==='members'
-      ? encode([this.source?.id,this.focus,this.page])
-      : encode([this.source?.id,this.focus,this.page,this.workingTopology]);
+    // Preserve existing hierarchy view keys for backward-compatible positions.
+    if(this.projectionType==='hierarchy'){
+      return this.workingTopology==='members'
+        ? encode([this.source?.id,this.focus,this.page])
+        : encode([this.source?.id,this.focus,this.page,this.workingTopology]);
+    }
+    return encode([this.source?.id,this.focus,this.page,this.workingTopology,this.projectionType]);
   }
   focusView() {
     const key = this.focusKey();
@@ -258,7 +275,7 @@ export class StructureCwEditor {
     this.showStatus(`CW loaded: ${this.cw.entities.length} Entities`);
   }
   loadCw(document,source,{ focus=null,page=0,catalog=this.catalog,
-    topology=this.workingTopology }={}) {
+    topology=this.workingTopology,projection=this.projectionType }={}) {
     const nav = cwNavigation(document);
     const changedSource=!!this.source&&this.source.id!==source.id;
     if(changedSource){this.undoStack=[];this.redoStack=[];}
@@ -268,6 +285,9 @@ export class StructureCwEditor {
     this.catalog = catalog??null;
     this.navigation = nav;
     this.focus = focus && nav.absRefs.includes(focus) ? focus : nav.roots[0] ?? null;
+    this.projectionType=WEB_SVG_PROJECTIONS.some(item=>item.id===projection)
+      ? projection:'hierarchy';
+    if(this.projectionSelect)this.projectionSelect.value=this.projectionType;
     this.workingTopology=typeof topology==='string'&&(
       topology==='members'||topology.startsWith('link:'))?topology:'members';
     this.page = Math.max(0,Number(page)||0);
@@ -282,7 +302,7 @@ export class StructureCwEditor {
     if (!this.source) return;
     try { localStorage.setItem(ACTIVE_KEY,JSON.stringify({
       source:this.source,focus:this.focus,page:this.page,
-      workingTopology:this.workingTopology,
+      workingTopology:this.workingTopology,projectionType:this.projectionType,
     })); } catch(error) { this.report(error,'workspace_persist'); }
   }
   async restoreLastSource() {
@@ -298,6 +318,7 @@ export class StructureCwEditor {
       this.loadCw(result.document,state.source,{
         focus:state.focus,page:state.page,catalog:catalog.catalog,
         topology:state.workingTopology??'members',
+        projection:state.projectionType??'hierarchy',
       });
       this.showStatus(`CW restored: ${this.cw.entities.length} Entities`);
     } catch(error) {
@@ -331,7 +352,7 @@ export class StructureCwEditor {
       }
       this.loadCw(accepted.document??next,this.source,{
         focus,page,catalog:accepted.projection?.authoring_catalog??this.catalog,
-        topology:this.workingTopology,
+        topology:this.workingTopology,projection:this.projectionType,
       });
       this.showStatus(description);
     } finally {this.isCommitting=false;}
@@ -374,6 +395,14 @@ export class StructureCwEditor {
     if(this.workingTopology==='members')return this.navigation.view(this.focus,this.page);
     return linkTopologyView(this.links(),this.focus,
       this.workingTopology.slice('link:'.length),this.page);
+  }
+  setProjection(id){
+    if(!WEB_SVG_PROJECTIONS.some(record=>record.id===id))return;
+    this.projectionType=id;
+    this.page=0;
+    this.selected.clear();this.selectedProperty=null;this.selectedLink=null;
+    this.saveActiveSource();
+    this.render();
   }
   selectWorkingTopology(topology) {
     if(topology!=='members'&&!topology.startsWith('link:'))return;
