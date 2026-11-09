@@ -108,6 +108,15 @@ export function deleteLeafGeneral(model, ref) {
   if (parents.length !== 1) {
     throw new Error('Deleting #ABS requires exactly one canonical parent membership');
   }
+
+  // References may also live outside entities[] (architecture, explicit
+  // references, format demands, constraints, metadata). Refuse an incomplete
+  // cascade rather than silently leaving a dangling canonical reference.
+  const { entities: _entities, ...outsideEntities } = result;
+  if (JSON.stringify(outsideEntities).includes(JSON.stringify(ref))) {
+    throw new Error('External canonical contract reference blocks implicit deletion');
+  }
+
   parents[0].property.value.member_refs =
     parents[0].property.value.member_refs.filter(value => value !== ref);
   result.entities = result.entities.filter(candidate => candidate.id !== ref);
