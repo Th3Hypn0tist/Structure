@@ -10,6 +10,25 @@ function anchorPoint(item, side) {
   throw new Error(`unknown anchor side: ${side}`);
 }
 
+// A generic, element-owned anchor. Semantic endpoint type (Entity/Property)
+// is supplied by the caller and is never inferred from pixel position.
+// along: -0.5..0.5 of the edge length; inset: pixels *inside* the element.
+function placedAnchorPoint(item, { side, along = 0, inset = 0 } = {}) {
+  if (!SIDES.includes(side)) throw new Error(`unknown anchor side: ${side}`);
+  if (![along, inset].every(Number.isFinite) || Math.abs(along) > 0.5 || inset < 0) {
+    throw new Error('anchor placement requires finite along [-0.5,0.5] and nonnegative inset');
+  }
+  const x = Number(item.x), y = Number(item.y);
+  const w = Number(item.w), h = Number(item.h);
+  if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) {
+    throw new Error('anchor placement requires finite nonempty element bounds');
+  }
+  if (side === 'top') return [x + w * along, y - h / 2 + inset];
+  if (side === 'bottom') return [x + w * along, y + h / 2 - inset];
+  if (side === 'left') return [x - w / 2 + inset, y + h * along];
+  return [x + w / 2 - inset, y + h * along];
+}
+
 function closestAnchorPair(source, target) {
   const sourceSides = (source.anchors ?? SIDES).filter(side => SIDES.includes(side));
   const targetSides = (target.anchors ?? SIDES).filter(side => SIDES.includes(side));
@@ -28,4 +47,4 @@ function closestAnchorPair(source, target) {
   return best;
 }
 
-export const WebSvgAnchors = Object.freeze({ SIDES, anchorPoint, closestAnchorPair });
+export const WebSvgAnchors = Object.freeze({ SIDES, anchorPoint, placedAnchorPoint, closestAnchorPair });
