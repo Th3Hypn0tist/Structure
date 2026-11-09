@@ -12,6 +12,7 @@ import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider }
   from '../cw/link_authoring.js';
 import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
+import {flowVisualProfile,flowLinkVisual,flowProjectionDiagnostics} from '../cw/flow_projection.js';
 import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral, reorderMember } from '../cw/authoring.js';
 import { readZipEntries } from '../core/zip_reader.js';
 import { cwPackageEntries, cwPayloadEntries } from '../core/cw_package.js';
@@ -1051,6 +1052,8 @@ export class StructureCwEditor {
     const visible=view.refs;
     const canonicalLinks=visibleCanonicalLinks(this.links(),visible,
       this.linkTypeFilter==='*'?null:[this.linkTypeFilter]);
+    const flowDiagnostics=this.projectionType==='flowchart'
+      ?flowProjectionDiagnostics([...this.navigation.byRef.values()],this.links()):[];
     const propertyMarkers=new Map();
     const mark=(ref,xy)=>{
       if(ref.type!=='prop')return;
@@ -1082,13 +1085,24 @@ export class StructureCwEditor {
         mark(link.from,source);mark(link.to,target);
         const selected=this.selectedLink?.entity_ref===link.owner_entity_ref
           &&this.selectedLink?.property_ref===link.property_ref;
+        const detail=flowLinkVisual(link,this.navigation.byRef.get(link.owner_entity_ref)
+          ?.properties?.find(p=>p.id===link.property_ref));
         const line=this.drawLine(source,target,
-          selected?'cw2d-link selected':'cw2d-link');
+          [selected?'cw2d-link selected':'cw2d-link',
+            this.projectionType==='flowchart'&&detail
+              ? 'cw2d-flow-edge cw2d-flow-'+detail.type : ''].filter(Boolean).join(' '));
         line.dataset.canonicalOwnerRef=link.owner_entity_ref;
         line.dataset.canonicalPropertyRef=link.property_ref;
         const title=svg('title');
         title.textContent=`${link.owner_entity_ref}/${link.property_ref}: ${link.link_type_ref||'link'}`;
         line.append(title);
+        if(this.projectionType==='flowchart'&&detail?.label){
+          const midX=(source[0]+target[0])/2,midY=(source[1]+target[1])/2;
+          const label=svg('text',{x:midX,y:midY-9,
+            class:'cw2d-flow-link-label','data-flow-label-for':link.property_ref});
+          label.textContent=detail.label;
+          edges.append(label);
+        }
         line.addEventListener('click',event=>{
           event.stopPropagation();this.chooseLink(link);
         });
@@ -1140,10 +1154,24 @@ export class StructureCwEditor {
         'data-entity-ref':ref,
       });
       const isRoot=ref===this.focus;
-      group.append(svg('rect',{x:-node.w/2,y:-node.h/2,
-        width:node.w,height:node.h,rx:8,class:isRoot?'cw2d-node-root':'cw2d-node-body'}));
+      const profile=this.projectionType==='flowchart'?flowVisualProfile(entity):null;
+      if(profile){
+        group.dataset.flowProfile=profile.role;
+        group.dataset.flowKind=profile.kind;
+      }
+      const outline={x:-node.w/2,y:-node.h/2,width:node.w,height:node.h,
+        rx:profile?.kind==='terminal'?node.h/2:8,
+        class:isRoot?'cw2d-node-root':'cw2d-node-body'};
+      if(profile?.kind==='decision'){
+        const halfX=node.w/2,halfY=node.h/2;
+        const diamond=svg('path',{
+          d:`M 0 ${-halfY} L ${halfX} 0 L 0 ${halfY} L ${-halfX} 0 Z`,
+          class:isRoot?'cw2d-node-root cw2d-flow-decision':'cw2d-node-body cw2d-flow-decision',
+        });
+        group.append(diamond);
+      }else group.append(svg('rect',outline));
       const type=svg('text',{x:-node.w/2+12,y:-10,class:'cw2d-node-type'});
-      type.textContent=entity.entity_type_ref||'Entity';
+      type.textContent=profile?.role??entity.entity_type_ref??'Entity';
       const label=svg('text',{x:-node.w/2+12,y:14,class:'cw2d-node-label'});
       const name=entity.name||ref;
       label.textContent=name.length>24?name.slice(0,23)+'…':name;
@@ -1233,6 +1261,12 @@ export class StructureCwEditor {
       layer.append(group);
     }
     this.world.append(layer);
+    if(this.projectionType==='flowchart'&&flowDiagnostics.length){
+      const report=svg('text',{x:-1040,y:-698,class:'cw2d-projection-notice',
+        'data-flow-diagnostics':String(flowDiagnostics.length)});
+      report.textContent=`${flowDiagnostics.length} Flowchart Link(s) lack resolved endpoints or explicit node profiles`;
+      this.world.append(report);
+    }
     if(topology.notice){
       const notice=svg('text',{x:-1060,y:-698,class:'cw2d-projection-notice'});
       notice.textContent=topology.notice;
