@@ -1,5 +1,6 @@
 // Structure CW-first 2D surface.
 // Canonical authority: server CWEditorStore. WebSVG only renders and handles geometry.
+import '../structure_brand.js';
 import { svg } from '../websvg/svg.js';
 import { WebSvgAnchors } from '../websvg/anchors.js';
 import { treeLayout } from '../websvg/layout/tree.js';
@@ -63,7 +64,7 @@ export class StructureCwEditor {
     this.root.className = 'structure-cw2d';
     this.toolbar = document.createElement('header');
     this.toolbar.className = 'cw2d-toolbar';
-    this.title = document.createElement('strong'); this.title.textContent = 'Structure';
+    this.title = document.createElement('structure-brand');
     this.openButton = control('Open', () => this.picker.click(), 'Open .cwpkg');
     this.saveButton = control('Save', () => void this.save(), 'Export canonical .cwpkg');
     this.newButton = control('+ General', () => this.openCreate());
