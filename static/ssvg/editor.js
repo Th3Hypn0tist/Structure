@@ -661,7 +661,9 @@ export class SsvgEditor {
 
     const { model, entity_ref } = createGeneral(this.document.cw, parentRef, rawName);
     const active = this.cwSource;
-    const focusRef = this.cwFocus?.ref ?? parentRef;
+    // Node-local anchor authoring enters that node's own MEMBERS view,
+    // where the newly created canonical child is actually visible.
+    const focusRef = explicitParentRef ?? this.cwFocus?.ref ?? parentRef;
     const memberCount = cwNavigation(model).members(focusRef).length;
     this.importCanonicalCw(model, {
       ...active,
