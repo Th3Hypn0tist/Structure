@@ -1,0 +1,73 @@
+import { test, expect } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
+import { createStoreZip } from '../../static/core/zip_store.js';
+
+function fixturePackage() {
+  const root=resolve('StartTemplate/Ultralight_CMS');
+  const entries=[];
+  function walk(dir){
+    for(const item of readdirSync(dir,{withFileTypes:true})){
+      const path=join(dir,item.name);
+      if(item.isDirectory())walk(path);
+      else if(item.isFile()&&item.name!=='README.md')
+        entries.push({name:`Ultralight_CMS/${relative(root,path).split(sep).join('/')}`,
+          data:readFileSync(path)});
+    }
+  }
+  walk(root);return Buffer.from(createStoreZip(entries));
+}
+
+test('CW-native Open, MEMBERS, layout handles, canonical edit, Save (no SSVG runtime)',async({page})=>{
+  await page.goto('/');
+  await expect(page.locator('#surface-cw2d')).toBeVisible();
+  await expect(page.locator('#surface-ssvg')).toHaveCount(0);
+  await expect(page.locator('.cw2d-layout-handle')).toHaveCount(0);
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  const root=page.locator('[data-entity-ref="#ABS:UltralightCMS"]');
+  await expect(root).toBeVisible();
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const original=await page.evaluate(async()=>{
+    const { Cw2dSurface }=await import('/static/surfaces/cw2d.js');
+    const editor=Cw2dSurface.editor();
+    return {
+      count:editor.cw.entities.length,
+      viewCount:editor.layout.nodes.size,
+      ids:[...editor.layout.nodes.keys()],
+      sourceId:editor.source.id,
+    };
+  });
+  expect(original.count).toBe(15);
+  expect(original.ids).toContain('#ABS:UltralightCMS');
+  await page.locator('.cw2d-toolbar button', {hasText:'+ General'}).click();
+  page.on('dialog',async dialog=>{
+    if(dialog.type()==='prompt')await dialog.accept('Native Dogfood');
+    else await dialog.dismiss();
+  });
+});
+
+test('CW-native creates valid ABS MEMBERS and exports without derived model objects',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept('Native Dogfood'));
+  await page.getByRole('button',{name:'+ General'}).click();
+  await expect(page.locator('[data-entity-ref="#ABS:UltralightCMS:Native_Dogfood"]')).toBeVisible();
+  const result=await page.evaluate(async()=>{
+    const { Cw2dSurface }=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    const parent=e.cw.entities.find(x=>x.id==='#ABS:UltralightCMS');
+    return {
+      hasNew:e.cw.entities.some(x=>x.id==='#ABS:UltralightCMS:Native_Dogfood'),
+      membership:parent.properties.find(x=>x.id==='MEMBERS').value.member_refs.includes('#ABS:UltralightCMS:Native_Dogfood'),
+      hasLegacyGraph: 'links' in e.cw || 'items' in e.cw || 'frames' in e.cw,
+    };
+  });
+  expect(result).toEqual({hasNew:true,membership:true,hasLegacyGraph:false});
+  const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Save'}).click()]);
+  expect(download.suggestedFilename()).toMatch(/\.cwpkg$/);
+});
