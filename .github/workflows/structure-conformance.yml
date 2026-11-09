@@ -7,7 +7,7 @@ on:
       - 'static/**'
       - 'tests/modules/**'
       - 'tests/node/**'
-      - 'tests/browser/ssvg-*.spec.js'
+      - 'tests/browser/cw-native.spec.js'
       - 'package.json'
       - 'package-lock.json'
       - 'playwright.config.js'
@@ -62,7 +62,7 @@ jobs:
 
 
   ssvg-browser:
-    name: SSVG live browser interaction gate
+    name: CW native browser interaction gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -87,5 +87,5 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run live SSVG browser tests
-        run: npx playwright test tests/browser/ssvg-editor-e2e.spec.js --project=chromium
+      - name: Run native CW browser tests
+        run: npx playwright test tests/browser/cw-native.spec.js --project=chromium
