@@ -1,12 +1,15 @@
 // Structure CW-first 2D surface.
 // Canonical authority: server CWEditorStore. WebSVG only renders and handles geometry.
 import '../structure_brand.js';
+import '../webgui/context_menu.js';
 import { svg } from '../websvg/svg.js';
 import { WebSvgAnchors } from '../websvg/anchors.js';
 import { treeLayout } from '../websvg/layout/tree.js';
 import { cwNavigation } from '../cw/navigation.js';
 import { inspectCanonicalLinks, visibleCanonicalLinks }
   from '../cw/link_projection.js';
+import { createDependencyLink, deleteCanonicalLink }
+  from '../cw/link_authoring.js';
 import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral } from '../cw/authoring.js';
 import { readZipEntries } from '../core/zip_reader.js';
 import { cwPackageEntries, cwPayloadEntries } from '../core/cw_package.js';
@@ -46,6 +49,7 @@ export class StructureCwEditor {
     this.root = root;
     this.cw = null;
     this.source = null;
+    this.catalog = null;
     this.navigation = null;
     this.focus = null;
     this.page = 0;
@@ -107,6 +111,8 @@ export class StructureCwEditor {
     this.details = document.createElement('aside'); this.details.className='cw2d-details';
     this.shell.append(this.nav,this.stage,this.details);
     this.root.append(this.toolbar,this.shell);
+    this.menu=document.createElement('webgui-context-menu');
+    this.root.append(this.menu);
     this.svg.addEventListener('pointermove', event => this.pointerMove(event));
     this.svg.addEventListener('pointerup', event => this.pointerUp(event));
     this.svg.addEventListener('pointercancel', () => this.cancelGesture());
@@ -163,13 +169,15 @@ export class StructureCwEditor {
     const result = await requestJson('/api/cw/projection',{
       source_id:sourceId,files:cwPayloadEntries(entries,selection),
     });
-    this.loadCw(result.document,{id:sourceId,name:selection.name || file.name});
+    this.loadCw(result.document,{id:sourceId,name:selection.name || file.name},
+      {catalog:result.projection?.authoring_catalog});
     this.showStatus(`CW loaded: ${this.cw.entities.length} Entities`);
   }
-  loadCw(document,source,{ focus=null,page=0 }={}) {
+  loadCw(document,source,{ focus=null,page=0,catalog=this.catalog }={}) {
     const nav = cwNavigation(document);
     this.cw = clone(document);
     this.source = { ...source };
+    this.catalog = catalog??null;
     this.navigation = nav;
     this.focus = focus && nav.absRefs.includes(focus) ? focus : nav.roots[0] ?? null;
     this.page = Math.max(0,Number(page)||0);
@@ -194,7 +202,11 @@ export class StructureCwEditor {
     try {
       const result=await requestJson('/api/cw/document?source_id='+
         encodeURIComponent(state.source.id));
-      this.loadCw(result.document,state.source,{focus:state.focus,page:state.page});
+      const catalog=await requestJson('/api/cw/authoring/catalog?source_id='+
+        encodeURIComponent(state.source.id));
+      this.loadCw(result.document,state.source,{
+        focus:state.focus,page:state.page,catalog:catalog.catalog,
+      });
       this.showStatus(`CW restored: ${this.cw.entities.length} Entities`);
     } catch(error) {
       this.report(error,'cw_restore');
@@ -207,10 +219,12 @@ export class StructureCwEditor {
     if (focus && !nav.absRefs.includes(focus)) focus = nav.roots[0] ?? null;
     // Server validates the full mounted CW closure and commits atomically.
     // The visible model is swapped only after the server accepts the candidate.
-    await requestJson('/api/cw/model/replace',{
+    const accepted=await requestJson('/api/cw/model/replace',{
       source_id:this.source.id,document:next,
     });
-    this.loadCw(next,this.source,{focus,page});
+    this.loadCw(accepted.document??next,this.source,{
+      focus,page,catalog:accepted.projection?.authoring_catalog??this.catalog,
+    });
     this.showStatus(description);
   }
   async save() {
