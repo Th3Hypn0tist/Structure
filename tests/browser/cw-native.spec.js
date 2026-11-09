@@ -133,3 +133,38 @@ test('main anchor draws a dependency Link through mounted Ruleset and survives r
   expect(await restoredLink.evaluate(el=>el.getTotalLength())).toBeGreaterThan(50);
   expect(await restoredLink.evaluate(el=>getComputedStyle(el).stroke)).not.toBe('none');
 });
+
+test('Entity search and named view presets preserve canonical CW unchanged',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  const snapshot=await page.evaluate(async()=>{
+    const { Cw2dSurface }=await import('/static/surfaces/cw2d.js');
+    return JSON.stringify(Cw2dSurface.editor().cw);
+  });
+  await page.locator('[data-cw-search]').fill('renderer');
+  await page.locator('.cw2d-search-result').first().click();
+  expect(await page.evaluate(async()=>{
+    const { Cw2dSurface }=await import('/static/surfaces/cw2d.js');
+    return [...Cw2dSurface.editor().selected];
+  })).toContain('#FILE:renderer');
+
+  await page.getByRole('button',{name:'bottom',exact:true}).click();
+  await page.getByRole('button',{name:'Presets'}).click();
+  const menu=page.locator('webgui-context-menu');
+  await menu.getByRole('button',{name:'Save current view as preset'}).click();
+  await menu.locator('[data-context-field="name"]').fill('Bottom layout');
+  await menu.getByRole('button',{name:'Save'}).click();
+  await page.getByRole('button',{name:'right',exact:true}).click();
+  await page.getByRole('button',{name:'Presets'}).click();
+  await menu.getByRole('button',{name:'Bottom layout'}).click();
+
+  const state=await page.evaluate(async()=>{
+    const { Cw2dSurface }=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    return {side:e.focusView().side,document:JSON.stringify(e.cw)};
+  });
+  expect(state.side).toBe('bottom');
+  expect(state.document).toBe(snapshot);
+});
