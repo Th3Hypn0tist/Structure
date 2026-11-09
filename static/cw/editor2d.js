@@ -1,0 +1,478 @@
+// Structure CW-first 2D surface.
+// Canonical authority: server CWEditorStore. WebSVG only renders and handles geometry.
+import { svg } from '../websvg/svg.js';
+import { WebSvgAnchors } from '../websvg/anchors.js';
+import { treeLayout } from '../websvg/layout/tree.js';
+import { cwNavigation } from '../cw/navigation.js';
+import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral } from '../cw/authoring.js';
+import { readZipEntries } from '../core/zip_reader.js';
+import { cwPackageEntries, cwPayloadEntries } from '../core/cw_package.js';
+
+const VIEW_KEY = 'structure.cw2d.views.v1';
+const SIDES = WebSvgAnchors.SIDES;
+const clone = value => structuredClone(value);
+const DEFAULT_STATUS = 'Open a canonical CW package (.cwpkg)';
+const requestJson = async (url, body) => {
+  const response = await fetch(url, body == null ? { cache: 'no-store' } : {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error(result.error || `HTTP ${response.status}`);
+  return result;
+};
+function visualEndpoint(value) {
+  if (typeof value === 'string') return value;
+  if (!value || typeof value !== 'object') return null;
+  if (typeof value.entity_ref === 'string') return value.entity_ref;
+  return null;
+}
+const encode = value => JSON.stringify(value);
+const control = (label, onClick, title = '') => {
+  const button = document.createElement('button');
+  button.type = 'button'; button.textContent = label;
+  if (title) button.title = title;
+  button.addEventListener('click', onClick);
+  return button;
+};
+const point = (node, side) => WebSvgAnchors.anchorPoint(node, side);
+
+export class StructureCwEditor {
+  constructor(root) {
+    this.root = root;
+    this.cw = null;
+    this.source = null;
+    this.navigation = null;
+    this.focus = null;
+    this.page = 0;
+    this.selected = new Set();
+    this.layout = null;
+    this.views = new Map();
+    this.view = { x: 0, y: 0, zoom: 1 };
+    this.gesture = null;
+    this.linkStart = null;
+    this.onError = null;
+    this.setup();
+    this.restoreViews();
+    this.showStatus(DEFAULT_STATUS);
+  }
+
+  setup() {
+    this.root.replaceChildren();
+    this.root.className = 'structure-cw2d';
+    this.toolbar = document.createElement('header');
+    this.toolbar.className = 'cw2d-toolbar';
+    this.title = document.createElement('strong'); this.title.textContent = 'Structure';
+    this.openButton = control('Open', () => this.picker.click(), 'Open .cwpkg');
+    this.saveButton = control('Save', () => void this.save(), 'Export canonical .cwpkg');
+    this.newButton = control('+ General', () => this.openCreate());
+    this.renameButton = control('Rename', () => this.rename());
+    this.duplicateButton = control('Duplicate', () => this.duplicate());
+    this.deleteButton = control('Delete', () => this.delete());
+    this.alignButton = control('Auto Align', () => this.align());
+    this.resetButton = control('Center', () => { this.view = { x:0, y:0, zoom:1 }; this.render(); });
+    this.picker = document.createElement('input');
+    Object.assign(this.picker, { type:'file', accept:'.cwpkg,application/zip', hidden:true });
+    this.picker.addEventListener('change', async () => {
+      try { if (this.picker.files[0]) await this.openPackage(this.picker.files[0]); }
+      catch (error) { this.report(error, 'cw_import'); }
+      finally { this.picker.value=''; }
+    });
+    this.toolbar.append(this.title,this.openButton,this.saveButton,this.newButton,
+      this.renameButton,this.duplicateButton,this.deleteButton,this.alignButton,
+      this.resetButton,this.picker);
+    this.status = document.createElement('span'); this.status.className = 'cw2d-status';
+    this.toolbar.append(this.status);
+
+    this.shell = document.createElement('div'); this.shell.className='cw2d-shell';
+    this.nav = document.createElement('aside'); this.nav.className='cw2d-navigation';
+    this.stage = document.createElement('section'); this.stage.className='cw2d-stage';
+    this.svg = svg('svg',{ class:'cw2d-svg', viewBox:'-1100 -760 2200 1520',
+      role:'img','aria-label':'Canonical CW projection'});
+    this.world = svg('g',{class:'cw2d-world'});
+    this.svg.append(this.world); this.stage.append(this.svg);
+    this.details = document.createElement('aside'); this.details.className='cw2d-details';
+    this.shell.append(this.nav,this.stage,this.details);
+    this.root.append(this.toolbar,this.shell);
+    this.svg.addEventListener('pointermove', event => this.pointerMove(event));
+    this.svg.addEventListener('pointerup', event => this.pointerUp(event));
+    this.svg.addEventListener('pointercancel', () => this.cancelGesture());
+    this.svg.addEventListener('pointerdown', event => {
+      if (event.target === this.svg || event.target === this.world) {
+        if (event.button !== 0) return;
+        this.gesture = { kind:'pan', start:[event.clientX,event.clientY], startView:{...this.view} };
+        this.svg.setPointerCapture(event.pointerId);
+      }
+    });
+    this.svg.addEventListener('wheel', event => {
+      event.preventDefault();
+      this.view.zoom = Math.max(.12,Math.min(4,this.view.zoom*(event.deltaY>0?.89:1.11)));
+      this.render();
+    },{passive:false});
+    this.stage.addEventListener('contextmenu', event => event.preventDefault());
+    window.addEventListener('keydown', event => {
+      if (event.target.closest('input,textarea,[contenteditable]')) return;
+      if (event.key === 'Escape') this.cancelGesture();
+      if (event.key === 'Delete') this.delete();
+      if (event.key.toLowerCase() === 'd' && event.ctrlKey) { event.preventDefault(); this.duplicate(); }
+    });
+  }
+
+  report(error, context) {
+    const message = error?.message ?? String(error);
+    this.showStatus(`${context}: ${message}`);
+    if (typeof this.onError === 'function') this.onError(error,context);
+  }
+  showStatus(message) { this.status.textContent = String(message); }
+  focusKey() { return encode([this.source?.id,this.focus,this.page]); }
+  focusView() {
+    const key = this.focusKey();
+    if (!this.views.has(key)) this.views.set(key,{
+      positions:{}, offset:[0,0],side:'right',auto:true,
+    });
+    return this.views.get(key);
+  }
+  restoreViews() {
+    try {
+      const previous = JSON.parse(localStorage.getItem(VIEW_KEY) || '[]');
+      if (Array.isArray(previous)) this.views = new Map(previous.filter(row =>
+        Array.isArray(row)&&row.length===2&&typeof row[0]==='string'&&row[1]&&typeof row[1]==='object'));
+    } catch { this.views = new Map(); }
+  }
+  persistView() {
+    try { localStorage.setItem(VIEW_KEY,JSON.stringify([...this.views])); }
+    catch (error) { this.report(error,'projection_persist'); }
+  }
+  async openPackage(file) {
+    const entries = await readZipEntries(file);
+    const selection = cwPackageEntries(entries);
+    const sourceId = `cw:package:${Date.now()}:${Math.random().toString(36).slice(2,8)}`;
+    const result = await requestJson('/api/cw/projection',{
+      source_id:sourceId,files:cwPayloadEntries(entries,selection),
+    });
+    this.loadCw(result.document,{id:sourceId,name:selection.name || file.name});
+    this.showStatus(`CW loaded: ${this.cw.entities.length} Entities`);
+  }
+  loadCw(document,source,{ focus=null,page=0 }={}) {
+    const nav = cwNavigation(document);
+    this.cw = clone(document);
+    this.source = { ...source };
+    this.navigation = nav;
+    this.focus = focus && nav.absRefs.includes(focus) ? focus : nav.roots[0] ?? null;
+    this.page = Math.max(0,Number(page)||0);
+    this.selected.clear();
+    this.linkStart=null;
+    this.render();
+  }
+  async commit(next,description, { focus=this.focus, page=this.page }={}) {
+    if (!this.source || !this.cw) throw Error('Open a canonical CW package first');
+    const nav = cwNavigation(next);
+    if (focus && !nav.absRefs.includes(focus)) focus = nav.roots[0] ?? null;
+    // Server validates the full mounted CW closure and commits atomically.
+    // The visible model is swapped only after the server accepts the candidate.
+    await requestJson('/api/cw/model/replace',{
+      source_id:this.source.id,document:next,
+    });
+    this.loadCw(next,this.source,{focus,page});
+    this.showStatus(description);
+  }
+  async save() {
+    try {
+      if (!this.source) throw Error('Open a canonical CW package first');
+      const response = await fetch('/api/cw/export',{
+        method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({source_id:this.source.id,document:this.cw,
+          filename:`${this.source.name||'CW'}.cwpkg`}),
+      });
+      if(!response.ok) {
+        const error=await response.json().catch(()=>({error:response.statusText}));
+        throw Error(error.error || `Export failed ${response.status}`);
+      }
+      const blob = await response.blob(); const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');a.href=url;
+      a.download=`${this.source.name||'CW'}.cwpkg`;
+      document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+      this.showStatus('Canonical CW package exported');
+    } catch(error) { this.report(error,'cw_save'); }
+  }
+  currentView() {
+    if (!this.focus || !this.navigation) return null;
+    return this.navigation.view(this.focus,this.page);
+  }
+  navigate(ref,page=0) {
+    if (!this.navigation?.absRefs.includes(ref)) return;
+    this.focus=ref;this.page=page;this.selected.clear();this.linkStart=null;this.render();
+  }
+  selectedEntity() {
+    if (this.selected.size!==1) return null;
+    return this.navigation?.byRef.get([...this.selected][0]) ?? null;
+  }
+  openCreate(parentRef=this.focus) {
+    if(!this.source || !parentRef) return this.showStatus('Open a CW package and select an #ABS parent');
+    const name=window.prompt('New General name');
+    if(name===null) return;
+    try {
+      const {model,entity_ref}=createGeneral(this.cw,parentRef,name);
+      void this.commit(model,`Created ${entity_ref}`,{focus:parentRef,
+        page:Math.floor((this.navigation.members(parentRef).length)/48)});
+    } catch(error){this.report(error,'cw_create');}
+  }
+  rename() {
+    const entity=this.selectedEntity();
+    if(!entity) return this.showStatus('Select exactly one Entity to rename');
+    const name=window.prompt('Entity name',entity.name||'');
+    if(name===null) return;
+    try{
+      const {model}=renameGeneral(this.cw,entity.id,name);
+      void this.commit(model,`Renamed ${entity.id}`);
+    }catch(error){this.report(error,'cw_rename');}
+  }
+  duplicate(){
+    const entity=this.selectedEntity();
+    if(!entity)return this.showStatus('Select exactly one Entity to duplicate');
+    try{
+      const {model,entity_ref}=duplicateLeafGeneral(this.cw,entity.id);
+      void this.commit(model,`Duplicated ${entity_ref}`);
+    }catch(error){this.report(error,'cw_duplicate');}
+  }
+  delete(){
+    const entity=this.selectedEntity();
+    if(!entity)return this.showStatus('Select exactly one Entity to delete');
+    if(!window.confirm(`Delete canonical Entity ${entity.id}?\nOnly an unreferenced leaf can be deleted.`))return;
+    try{
+      const {model,parent_ref}=deleteLeafGeneral(this.cw,entity.id);
+      void this.commit(model,`Deleted ${entity.id}`,{focus:this.focus===entity.id?parent_ref:this.focus});
+    }catch(error){this.report(error,'cw_delete');}
+  }
+  align(){
+    if(!this.focus)return;
+    const view=this.focusView();
+    view.positions={};view.offset=[0,0];view.auto=true;
+    this.persistView();this.render();
+  }
+  setAnchorSide(side){
+    if(!SIDES.includes(side))return;
+    this.focusView().side=side;
+    this.persistView();this.render();
+  }
+  drawingCoordinates(event) {
+    const rect=this.svg.getBoundingClientRect();
+    // SVG user coordinates follow viewBox, then pan/zoom world transform.
+    const x=((event.clientX-rect.left)/rect.width*2200-1100-this.view.x)/this.view.zoom;
+    const y=((event.clientY-rect.top)/rect.height*1520-760-this.view.y)/this.view.zoom;
+    return [x,y];
+  }
+  startGesture(kind,ref,event,other={}) {
+    if(event.button!==0) return;
+    event.stopPropagation();event.preventDefault();
+    this.gesture={kind,ref,start:this.drawingCoordinates(event),
+      originView:clone(this.focusView()), ...other };
+    this.svg.setPointerCapture(event.pointerId);
+  }
+  pointerMove(event){
+    if(!this.gesture)return;
+    const g=this.gesture;const [x,y]=this.drawingCoordinates(event);
+    const dx=x-g.start[0],dy=y-g.start[1];
+    if(g.kind==='node'){
+      const v=this.focusView();
+      const original=g.originView.positions[g.ref]||(()=> {
+        const n=this.layout?.nodes.get(g.ref);
+        return n?[n.x,n.y]:[0,0];
+      })();
+      v.positions[g.ref]=[original[0]+dx,original[1]+dy];
+      this.render();
+    }else if(g.kind==='handle'){
+      const v=this.focusView();
+      v.offset=[Number(g.originView.offset?.[0]||0)+dx,Number(g.originView.offset?.[1]||0)+dy];
+      this.render();
+    }else if(g.kind==='pan'){
+      this.view={...g.startView,
+        x:g.startView.x+(event.clientX-g.start[0])*2200/this.svg.getBoundingClientRect().width,
+        y:g.startView.y+(event.clientY-g.start[1])*1520/this.svg.getBoundingClientRect().height};
+      this.render();
+    }
+  }
+  pointerUp(event){
+    if(!this.gesture)return;
+    const g=this.gesture;
+    this.gesture=null;
+    if(this.svg.hasPointerCapture(event.pointerId))this.svg.releasePointerCapture(event.pointerId);
+    if(g.kind==='node'||g.kind==='handle') this.persistView();
+  }
+  cancelGesture(){
+    if(this.gesture?.originView){
+      this.views.set(this.focusKey(),this.gesture.originView);
+    }
+    this.gesture=null;this.linkStart=null;this.render();
+  }
+  drawLine(start,end,css='cw2d-edge'){
+    const dx=end[0]-start[0],dy=end[1]-start[1];
+    const d=Math.abs(dx)>=Math.abs(dy)
+      ? `M ${start[0]} ${start[1]} C ${start[0]+dx*.5} ${start[1]}, ${end[0]-dx*.5} ${end[1]}, ${end[0]} ${end[1]}`
+      : `M ${start[0]} ${start[1]} C ${start[0]} ${start[1]+dy*.5}, ${end[0]} ${end[1]-dy*.5}, ${end[0]} ${end[1]}`;
+    return svg('path',{d,class:css,fill:'none'});
+  }
+  renderNav(){
+    this.nav.replaceChildren();
+    if(!this.navigation){this.nav.textContent='Open a CW package';return;}
+    const h=document.createElement('h3');h.textContent='#ABS';this.nav.append(h);
+    const list=document.createElement('div');list.className='cw2d-tree';
+    const walk=(ref,level,trail=new Set())=>{
+      if(trail.has(ref))return;
+      const entity=this.navigation.byRef.get(ref);
+      const btn=control(entity?.name||ref,()=>this.navigate(ref),ref);
+      btn.style.paddingLeft=`${12+level*16}px`;
+      btn.className=ref===this.focus?'cw2d-nav-entry active':'cw2d-nav-entry';
+      list.append(btn);
+      if(level>10)return;
+      const next=new Set(trail);next.add(ref);
+      for(const child of this.navigation.children(ref))walk(child,level+1,next);
+    };
+    this.navigation.roots.forEach(root=>walk(root,0));
+    this.nav.append(list);
+    const view=this.currentView();
+    if(view){
+      const label=document.createElement('p');
+      label.textContent=`${view.total_members} members · page ${view.page+1}/${view.pages}`;
+      this.nav.append(label);
+      if(view.pages>1){
+        const prev=control('‹',()=>this.navigate(this.focus,view.page-1));prev.disabled=view.page===0;
+        const next=control('›',()=>this.navigate(this.focus,view.page+1));next.disabled=view.page>=view.pages-1;
+        this.nav.append(prev,next);
+      }
+    }
+  }
+  renderDetails(){
+    this.details.replaceChildren();
+    const title=document.createElement('h3');title.textContent='CW Entity';this.details.append(title);
+    const entity=this.selectedEntity()??this.navigation?.byRef.get(this.focus);
+    if(!entity){this.details.append('Select a canonical Entity');return;}
+    const name=document.createElement('strong');name.textContent=entity.name||entity.id;this.details.append(name);
+    const id=document.createElement('code');id.textContent=entity.id;this.details.append(id);
+    const type=document.createElement('p');type.textContent=`Type: ${entity.entity_type_ref}`;
+    this.details.append(type);
+    const properties=document.createElement('h4');properties.textContent='Properties';this.details.append(properties);
+    for(const p of entity.properties||[]){
+      const item=document.createElement('details');
+      const summary=document.createElement('summary');summary.textContent=`${p.id} · ${p.property_type_ref}`;
+      item.append(summary);
+      const value=document.createElement('pre');value.textContent=JSON.stringify(p.value,null,2);
+      item.append(value);this.details.append(item);
+    }
+    const heading=document.createElement('h4');heading.textContent='Layout handle';this.details.append(heading);
+    const picker=document.createElement('div');picker.className='cw2d-sides';
+    for(const side of SIDES){
+      const button=control(side,()=>this.setAnchorSide(side));
+      button.setAttribute('aria-pressed',String(this.focusView().side===side));
+      picker.append(button);
+    }
+    this.details.append(picker);
+    const help=document.createElement('p');help.textContent='Drag nodes to position them, drag the junction to move the child group. Double-click a node to focus its #ABS abstraction.';
+    this.details.append(help);
+  }
+  render(){
+    this.renderNav();this.renderDetails();
+    const view=this.currentView();
+    this.world.replaceChildren();
+    if(!view){this.layout=null;return;}
+    this.page=view.page;
+    const settings=this.focusView();
+    const members=view.refs.slice(1);
+    const topology=treeLayout({
+      root:this.focus,members,positions:settings.positions||{},
+      offset:settings.offset||[0,0],side:settings.side||'right',
+    });
+    this.layout=topology;
+    this.world.setAttribute('transform',
+      `translate(${this.view.x} ${this.view.y}) scale(${this.view.zoom})`);
+
+    const edges=svg('g',{class:'cw2d-edges'});
+    edges.append(this.drawLine(topology.origin,topology.junction));
+    for(const edge of topology.edges){
+      edges.append(this.drawLine(edge.from,edge.to));
+    }
+    // Only canonical link Properties are semantic links. MEMBERS edges above
+    // remain their own derived visualization, never stored as Link Properties.
+    const visible=new Set(view.refs);
+    for(const entity of view.refs.map(ref=>this.navigation.byRef.get(ref))){
+      for(const property of entity?.properties||[]){
+        if(property.property_type_ref!=='link')continue;
+        const fromRef=visualEndpoint(property.value?.parent_ref);
+        const toRef=visualEndpoint(property.value?.child_ref);
+        if(!visible.has(fromRef)||!visible.has(toRef))continue;
+        const a=topology.nodes.get(fromRef),b=topology.nodes.get(toRef);
+        if(!a||!b)continue;
+        const anchors=WebSvgAnchors.closestAnchorPair({...a,anchors:SIDES},{...b,anchors:SIDES});
+        const line=this.drawLine(anchors.source,anchors.target,'cw2d-link');
+        line.dataset.canonicalOwnerRef=entity.id;
+        line.dataset.canonicalPropertyRef=property.id;
+        const title=svg('title');title.textContent=`${entity.id}/${property.id}: ${property.value?.link_type_ref||'link'}`;
+        line.append(title);edges.append(line);
+      }
+    }
+    this.world.append(edges);
+
+    const handle=svg('g',{
+      class:'cw2d-layout-handle',transform:`translate(${topology.junction[0]} ${topology.junction[1]})`,
+      'data-layout-parent':this.focus,
+    });
+    handle.append(svg('circle',{r:18,class:'cw2d-layout-hit'}),
+      svg('circle',{r:9,class:'cw2d-layout-ring'}),svg('circle',{r:3,class:'cw2d-layout-dot'}));
+    handle.addEventListener('pointerdown',event=>this.startGesture('handle',this.focus,event));
+    handle.addEventListener('dblclick',event=>{
+      event.stopPropagation();
+      const s=SIDES[(SIDES.indexOf(settings.side)+1)%SIDES.length];
+      this.setAnchorSide(s);
+    });
+    this.world.append(handle);
+
+    const layer=svg('g',{class:'cw2d-nodes'});
+    for(const [ref,node] of topology.nodes){
+      const entity=this.navigation.byRef.get(ref);
+      if(!entity)continue;
+      const group=svg('g',{
+        transform:`translate(${node.x} ${node.y})`,
+        class:`cw2d-node${this.selected.has(ref)?' selected':''}`,
+        'data-entity-ref':ref,
+      });
+      const isRoot=ref===this.focus;
+      group.append(svg('rect',{x:-node.w/2,y:-node.h/2,
+        width:node.w,height:node.h,rx:8,class:isRoot?'cw2d-node-root':'cw2d-node-body'}));
+      const type=svg('text',{x:-node.w/2+12,y:-10,class:'cw2d-node-type'});
+      type.textContent=entity.entity_type_ref||'Entity';
+      const label=svg('text',{x:-node.w/2+12,y:14,class:'cw2d-node-label'});
+      const name=entity.name||ref;
+      label.textContent=name.length>24?name.slice(0,23)+'…':name;
+      const title=svg('title');title.textContent=`${name}\n${ref}`;
+      group.append(type,label,title);
+      group.addEventListener('pointerdown',event=>{
+        if(event.button!==0)return;
+        if(!event.ctrlKey&&!event.shiftKey)this.selected.clear();
+        if((event.ctrlKey||event.shiftKey)&&this.selected.has(ref))this.selected.delete(ref);
+        else this.selected.add(ref);
+        this.startGesture('node',ref,event);
+        this.renderDetails();
+      });
+      group.addEventListener('dblclick',event=>{
+        event.stopPropagation();
+        if(this.navigation.absRefs.includes(ref))this.navigate(ref);
+      });
+      // Anchors belong to the Entity (main), not to incidental SVG coordinates.
+      for(const side of SIDES){
+        const [ax,ay]=point({...node,x:0,y:0},side);
+        const anchor=svg('circle',{
+          cx:ax,cy:ay,r:5,class:'cw2d-anchor',
+          'data-anchor-type':'main','data-anchor-entity-ref':ref,
+          'data-anchor-side':side,
+        });
+        anchor.addEventListener('pointerdown',event=>{
+          event.stopPropagation();event.preventDefault();
+          this.showStatus('CW Link authoring requires an explicit compatible Link Ruleset');
+        });
+        group.append(anchor);
+      }
+      layer.append(group);
+    }
+    this.world.append(layer);
+  }
+}
