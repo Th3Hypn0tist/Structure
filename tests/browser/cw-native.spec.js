@@ -71,3 +71,39 @@ test('CW-native creates valid ABS MEMBERS and exports without derived model obje
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Save'}).click()]);
   expect(download.suggestedFilename()).toMatch(/\.cwpkg$/);
 });
+
+test('main anchor draws a dependency Link through mounted Ruleset and survives reload',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  const root='#ABS:UltralightCMS';
+  const target='#FILE:index';
+  const source=page.locator(`[data-anchor-type="main"][data-anchor-entity-ref="${root}"][data-anchor-side="right"]`);
+  const destination=page.locator(`[data-entity-ref="${target}"] rect`);
+  await expect(source).toBeVisible();
+  await expect(destination).toBeVisible();
+  const a=await source.boundingBox(),b=await destination.boundingBox();
+  await page.mouse.move(a.x+a.width/2,a.y+a.height/2);
+  await page.mouse.down();
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:8});
+  await page.mouse.up();
+  const menu=page.locator('webgui-context-menu');
+  await expect(menu).toHaveAttribute('open','');
+  await menu.locator('[data-choice-id="RULESET_LINK_DEPENDENCY"]').click();
+  await expect(page.locator('.cw2d-link[data-canonical-property-ref^="LINK_DEPENDENCY_"]'))
+    .toBeVisible();
+  const created=await page.evaluate(async()=>{
+    const { Cw2dSurface }=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    return e.cw.entities.find(x=>x.id==='#ABS:UltralightCMS').properties.filter(p=>
+      p.property_type_ref==='link' &&p.value?.link_type_ref==='dependency');
+  });
+  expect(created).toHaveLength(1);
+  expect(created[0].ruleset_ref).toBe('RULESET_LINK_DEPENDENCY');
+  expect(created[0].value.parent_ref).toBe(root);
+  expect(created[0].value.child_ref).toBe(target);
+  await page.reload();
+  await expect(page.locator('.cw2d-link[data-canonical-property-ref^="LINK_DEPENDENCY_"]'))
+    .toBeVisible();
+});
