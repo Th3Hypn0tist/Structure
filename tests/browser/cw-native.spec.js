@@ -139,6 +139,7 @@ test('Entity search and named view presets preserve canonical CW unchanged',asyn
   await page.locator('input[accept*=".cwpkg"]').setInputFiles({
     name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
   });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
   const snapshot=await page.evaluate(async()=>{
     const { Cw2dSurface }=await import('/static/surfaces/cw2d.js');
     return JSON.stringify(Cw2dSurface.editor().cw);
