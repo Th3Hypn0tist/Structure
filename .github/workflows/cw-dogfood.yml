@@ -5,7 +5,6 @@ on:
     paths:
       - 'static/cw/**'
       - 'static/websvg/**'
-      - 'static/cw/**'
       - 'static/surfaces/cw2d.js'
       - 'static/bootstrap.js'
       - 'static/webgui/**'
