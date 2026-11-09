@@ -748,6 +748,15 @@ export class SsvgEditor {
       origin: [0, 0],
       child_group_positions: {},
       child_group_settings: {},
+      // Rebuildable layout input only. Canonical MEMBERS remains the sole
+      // membership authority; these pairs are not CW Link Properties.
+      ...(focus ? { layout_topology: {
+        source: 'cw-members',
+        pairs: focus.refs.slice(1).map((_, index) => ({
+          source_ref: 'cw_item_0001',
+          target_ref: `cw_item_${String(index + 2).padStart(4, '0')}`,
+        })),
+      } } : {}),
     };
     document.projections.push(projection);
 
