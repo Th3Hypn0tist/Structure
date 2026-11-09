@@ -36,24 +36,24 @@ export function treeLayout({ root, members, positions = {}, nodeModes = {},
 
   members.forEach((ref, index) => {
     const freePosition = positions[ref];
-    const middle = index - (members.length - 1) / 2;
     const gridMode = mode.endsWith('_array');
-    const primaryHorizontal = mode.startsWith('left_right');
+    const horizontalFirst = mode.startsWith('left_right');
+    const count = gridMode ? Math.min(arrayWidth,members.length) : members.length;
     const slot = gridMode ? index % arrayWidth : index;
     const lane = gridMode ? Math.floor(index / arrayWidth) : 0;
-    const primaryCount = gridMode ? Math.min(arrayWidth,members.length) : members.length;
-    const centered = slot - (primaryCount - 1) / 2;
-    const primarySpacing = primaryHorizontal ? nodeWidth + gap : along;
-    const secondarySpacing = primaryHorizontal ? along : nodeWidth + gap;
-    const primary = centered * primarySpacing;
-    const secondary = lane * secondarySpacing;
+    const centered = slot - (count - 1) / 2;
+    const column = horizontalFirst ? centered : lane;
+    const row = horizontalFirst ? lane : centered;
     const defaultPosition = horizontal
-      ? [rootNode.x + sign * (across + (primaryHorizontal ? secondary : 0)) + Number(offset[0]),
-          rootNode.y + (primaryHorizontal ? primary : centered * along) + Number(offset[1])]
-      : [rootNode.x + (primaryHorizontal ? primary : secondary) + Number(offset[0]),
-          rootNode.y + sign * (nodeHeight + 140 + (primaryHorizontal ? secondary : 0)) + Number(offset[1])];
-    // The alternate array axes are a view choice; they never change MEMBERS.
-
+      ? [
+          rootNode.x + sign * (across + column * (nodeWidth + gap)) + Number(offset[0]),
+          rootNode.y + row * along + Number(offset[1]),
+        ]
+      : [
+          rootNode.x + column * (nodeWidth + gap) + Number(offset[0]),
+          rootNode.y + sign * (nodeHeight + 140 + row * along) + Number(offset[1]),
+        ];
+    // Layout modes only vary view placement, never canonical MEMBERS order.
     const auto = nodeModes[ref] !== false;
     // Auto Align owns exactly one sibling axis. Authored geometry on the
     // orthogonal axis remains independently editable in a canonical projection.
