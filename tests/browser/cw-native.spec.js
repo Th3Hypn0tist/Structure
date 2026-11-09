@@ -210,3 +210,36 @@ test('six 2D WebSVG projections preserve canonical CW and use no SSVG',async({pa
   await page.reload();
   await expect(picker).toHaveValue('mindmap');
 });
+
+test('Multi Link creates two canonical dependencies in one undoable transaction',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const first=page.locator('[data-entity-ref="#FILE:index"] rect');
+  const second=page.locator('[data-entity-ref="#FILE:style"] rect');
+  await first.click();
+  await second.click({modifiers:['Control']});
+  await page.getByRole('button',{name:'Multi Link'}).click();
+  const menu=page.locator('webgui-context-menu');
+  await expect(menu).toHaveAttribute('open','');
+  await menu.locator('[data-context-field="provider"]').fill('#ABS:UltralightCMS');
+  await menu.getByRole('button',{name:'Create dependencies'}).click();
+  await expect(page.locator('.cw2d-link[data-canonical-property-ref^="LINK_DEPENDENCY_"]'))
+    .toHaveCount(2);
+  const values=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities
+      .find(entity=>entity.id==='#ABS:UltralightCMS').properties
+      .filter(p=>p.property_type_ref==='link'&&p.value.link_type_ref==='dependency')
+      .map(p=>p.value.child_ref).sort();
+  });
+  expect(values).toEqual(['#FILE:index','#FILE:style']);
+  await page.getByRole('button',{name:'Undo'}).click();
+  await expect(page.locator('.cw2d-link[data-canonical-property-ref^="LINK_DEPENDENCY_"]'))
+    .toHaveCount(0);
+  await page.getByRole('button',{name:'Redo'}).click();
+  await expect(page.locator('.cw2d-link[data-canonical-property-ref^="LINK_DEPENDENCY_"]'))
+    .toHaveCount(2);
+});
