@@ -37,3 +37,22 @@ test('rejects duplicate Entity refs and invalid layout sides',()=>{
   assert.throws(()=>treeLayout({root:'#ABS:Root',members:['A'],side:'diagonal'}),/unknown/);
   assert.throws(()=>treeLayout({root:'#ABS:Root',members:['#ABS:Root']}),/distinct/);
 });
+
+test('node-local Auto Align only solves sibling axis and OFF fixes both coordinates',()=>{
+  const root='#ABS:Root', child='#ABS:Root:Child';
+  for(const side of ['right','left','top','bottom']){
+    const automatic=treeLayout({root,members:[child],side,
+      positions:{[child]:[475,322]},nodeModes:{[child]:true}});
+    const fixed=treeLayout({root,members:[child],side,
+      positions:{[child]:[475,322]},nodeModes:{[child]:false}});
+    assert.deepEqual([fixed.nodes.get(child).x,fixed.nodes.get(child).y],[475,322]);
+    assert.equal(automatic.nodes.get(child).auto_align_enabled,true);
+    if(side==='right'||side==='left'){
+      assert.equal(automatic.nodes.get(child).x,475);
+      assert.notEqual(automatic.nodes.get(child).y,322);
+    }else{
+      assert.equal(automatic.nodes.get(child).y,322);
+      assert.notEqual(automatic.nodes.get(child).x,475);
+    }
+  }
+});
