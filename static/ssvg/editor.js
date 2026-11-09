@@ -355,6 +355,10 @@ export class SsvgEditor {
   }
 
   addProjection(type, origin, { seedType = null } = {}) {
+    if (this.cwSource?.source_id) {
+      this.setStatus('CW authoring: standalone SSVG projection seeds are not canonical Entities');
+      return null;
+    }
     if (this.activeViewRef !== 'all') {
       this.setStatus('Parents can be created only in All');
       return null;
@@ -1696,6 +1700,13 @@ export class SsvgEditor {
   }
 
   addFromAnchor(record, side, clientX, clientY) {
+    if (this.cwSource?.source_id) {
+      if (record.entity_ref && this.cwNavigation?.absRefs.includes(record.entity_ref)) {
+        return this.openCwGeneralForm(record.entity_ref);
+      }
+      this.setStatus('CW anchor Add requires a canonical ABS parent');
+      return null;
+    }
     const rule = this.anchorRule(record, side);
     const types = Array.isArray(rule?.add) ? rule.add : [];
     if (!types.length) return;
@@ -2361,6 +2372,10 @@ export class SsvgEditor {
   }
 
   createGraphNodeAt(source, childType, x, y, outputAnchor = 'right') {
+    if (this.cwSource?.source_id) {
+      this.setStatus('CW creation requires canonical Entity authoring; graph-only seed rejected');
+      return null;
+    }
     const grammar = this.grammarFor(source);
     if (!grammar?.graph) return null;
 
@@ -2409,6 +2424,10 @@ export class SsvgEditor {
   }
 
   chooseCrossParentLinkType(source, target, clientX, clientY) {
+    if (this.cwSource?.source_id) {
+      this.setStatus('CW Link authoring requires pinned Ruleset-compatible endpoint selection');
+      return null;
+    }
     const labels = {
       dependency: 'Dependency',
       ownership: 'Ownership',
@@ -2520,6 +2539,21 @@ export class SsvgEditor {
 
     const source = this.index().get(drag.source_ref)?.record;
     const rule = source ? this.anchorRule(source, drag.source_side) : null;
+
+    if (this.cwSource?.source_id) {
+      // All CW Link creation (including graph/state/matrix drag paths) requires
+      // registry-validated semantics. Do not materialize generic RULESET_LINK.
+      if (!drag.target && source?.entity_ref
+          && this.cwNavigation?.absRefs.includes(source.entity_ref)) {
+        this.openCwGeneralForm(source.entity_ref);
+      } else {
+        this.setStatus('CW anchor Link rejected: exact Link Ruleset is not resolved');
+      }
+      this.anchorDrag = null;
+      this.hoverAnchorId = null;
+      this.render();
+      return;
+    }
 
     if (drag.target && source && rule) {
       const target = this.index().get(drag.target.record_ref)?.record;
