@@ -129,7 +129,7 @@ export class StructureCwEditor {
   focusView() {
     const key = this.focusKey();
     if (!this.views.has(key)) this.views.set(key,{
-      positions:{}, offset:[0,0],side:'right',auto:true,
+      positions:{},nodeModes:{},offset:[0,0],side:'right',auto:true,
     });
     return this.views.get(key);
   }
@@ -273,7 +273,7 @@ export class StructureCwEditor {
   align(){
     if(!this.focus)return;
     const view=this.focusView();
-    view.positions={};view.offset=[0,0];view.auto=true;
+    view.positions={};view.nodeModes={};view.offset=[0,0];view.auto=true;
     this.persistView();this.render();
   }
   setAnchorSide(side){
@@ -308,6 +308,8 @@ export class StructureCwEditor {
         return n?[n.x,n.y]:[0,0];
       })();
       v.positions[g.ref]=[original[0]+dx,original[1]+dy];
+      v.nodeModes ??= {};
+      v.nodeModes[g.ref]=false; // explicitly authored placement is a fixed anchor.
       this.render();
     }else if(g.kind==='handle'){
       const v=this.focusView();
@@ -397,6 +399,20 @@ export class StructureCwEditor {
       picker.append(button);
     }
     this.details.append(picker);
+    if(entity.id!==this.focus){
+      const settings=this.focusView();
+      const holder=document.createElement('label');
+      holder.className='cw2d-auto-align';
+      const checkbox=document.createElement('input');
+      checkbox.type='checkbox';checkbox.checked=settings.nodeModes?.[entity.id]!==false;
+      checkbox.addEventListener('change',()=>{
+        settings.nodeModes ??= {};
+        settings.nodeModes[entity.id]=checkbox.checked;
+        this.persistView();this.render();
+      });
+      holder.append(checkbox,document.createTextNode('Auto Align this node'));
+      this.details.append(holder);
+    }
     const help=document.createElement('p');help.textContent='Drag nodes to position them, drag the junction to move the child group. Double-click a node to focus its #ABS abstraction.';
     this.details.append(help);
   }
@@ -410,6 +426,7 @@ export class StructureCwEditor {
     const members=view.refs.slice(1);
     const topology=treeLayout({
       root:this.focus,members,positions:settings.positions||{},
+      nodeModes:settings.nodeModes||{},
       offset:settings.offset||[0,0],side:settings.side||'right',
     });
     this.layout=topology;
