@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDependencyLink, deleteCanonicalLink } from '../../static/cw/link_authoring.js';
+import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider } from '../../static/cw/link_authoring.js';
 const e=(id,properties=[])=>({id,name:id,entity_type_ref:'ABS',status:'unlocked',properties});
 const catalog={forbidden_link_types:[],link_rulesets:[{
   id:'RULESET_LINK_DEPENDENCY',property_type_ref:'link',
@@ -49,4 +49,40 @@ test('cross-Entity Property references block guarded Link deletion',()=>{
     owner_entity_ref:'#ABS:A',property_ref:link.property_ref,
   }),/referenced/);
   assert.equal(model.entities[0].properties.length,1);
+});
+
+test('multi-selected consumers depend on one explicit provider in one canonical candidate',()=>{
+  const original={entities:[e('#ABS:P'),e('#ABS:A'),e('#ABS:B'),e('#ABS:C')]};
+  const first=batchDependencyOnProvider(original,catalog,{
+    provider_entity_ref:'#ABS:P',
+    consumer_entity_refs:['#ABS:A','#ABS:B','#ABS:C'],
+  });
+  assert.equal(first.created.length,3);
+  assert.equal(first.existing.length,0);
+  assert.equal(original.entities[0].properties.length,0);
+  assert.equal(first.model.entities[0].properties.length,3);
+  assert.deepEqual(first.model.entities[0].properties.map(p=>p.value.child_ref),
+    ['#ABS:A','#ABS:B','#ABS:C']);
+  const repeated=batchDependencyOnProvider(first.model,catalog,{
+    provider_entity_ref:'#ABS:P',
+    consumer_entity_refs:['#ABS:A','#ABS:B'],
+  });
+  assert.equal(repeated.created.length,0);
+  assert.equal(repeated.existing.length,2);
+  assert.equal(repeated.model.entities[0].properties.length,3);
+});
+test('batch rejects invalid consumers and locked providers without mutation',()=>{
+  const original={entities:[e('#ABS:P'),e('#ABS:A')]};
+  const before=structuredClone(original);
+  assert.throws(()=>batchDependencyOnProvider(original,catalog,{
+    provider_entity_ref:'#ABS:P',consumer_entity_refs:['#ABS:A','#ABS:Missing'],
+  }),/does not resolve/);
+  assert.throws(()=>batchDependencyOnProvider(original,catalog,{
+    provider_entity_ref:'#ABS:P',consumer_entity_refs:['#ABS:A','#ABS:A'],
+  }),/distinct/);
+  assert.deepEqual(original,before);
+  original.entities[0].status='locked';
+  assert.throws(()=>batchDependencyOnProvider(original,catalog,{
+    provider_entity_ref:'#ABS:P',consumer_entity_refs:['#ABS:A'],
+  }),/locked/);
 });
