@@ -1,5 +1,6 @@
 import { SsvgModel } from './core/model.js';
 import { cwNavigation } from '../cw/navigation.js';
+import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral } from '../cw/authoring.js';
 import { CwNavigationPanel } from '../cw/navigation_panel.js';
 import { WebSvgAnchors } from '../websvg/anchors.js';
 import { BoxLayout } from '../websvg/box_layout.js';
@@ -624,8 +625,8 @@ export class SsvgEditor {
     return true;
   }
 
-  openCwGeneralForm() {
-    const parentRef = this.cwFocus?.ref;
+  openCwGeneralForm(explicitParentRef = null) {
+    const parentRef = explicitParentRef ?? this.cwFocus?.ref;
     if (!parentRef || !this.cwNavigation?.absRefs.includes(parentRef)) {
       this.setStatus('Create General requires a selected #ABS abstraction');
       return null;
@@ -641,61 +642,31 @@ export class SsvgEditor {
           this.setStatus('General node name cannot be empty');
           return false;
         }
-        return this.addCwGeneral(values.name) ? true : false;
+        return this.addCwGeneral(values.name, parentRef) ? true : false;
       },
     });
   }
 
-  addCwGeneral(rawName) {
-    const parentRef = this.cwFocus?.ref;
+  addCwGeneral(rawName, explicitParentRef = null) {
+    const parentRef = explicitParentRef ?? this.cwFocus?.ref;
     if (!parentRef || !this.cwNavigation?.absRefs.includes(parentRef)) {
       this.setStatus('Create General requires a selected #ABS abstraction');
       return null;
     }
-    const name = String(rawName ?? '').trim();
-    if (!name) {
-      this.setStatus('General node name cannot be empty');
-      return null;
-    }
 
-    const source = structuredClone(this.document.cw);
-    const parent = source.entities.find(entity => entity.id === parentRef);
-    const membership = parent?.properties?.find(property =>
-      property?.property_type_ref === 'members' && property.id === 'MEMBERS'
-    );
-    if (!membership || !Array.isArray(membership.value?.member_refs)) {
-      throw new Error(`#ABS parent is missing canonical MEMBERS: ${parentRef}`);
-    }
-    const segment = name.normalize('NFKD')
-      .replace(/[^a-zA-Z0-9_-]+/g, '_')
-      .replace(/^_+|_+$/g, '') || 'General';
-    const ids = new Set(source.entities.map(entity => entity.id));
-    let ref = `${parentRef}:${segment}`;
-    let next = 2;
-    while (ids.has(ref)) ref = `${parentRef}:${segment}_${next++}`;
-
-    source.entities.push({
-      id: ref,
-      name,
-      entity_type_ref: 'ABS',
-      status: 'unlocked',
-      properties: [{
-        id: 'MEMBERS',
-        property_type_ref: 'members',
-        ruleset_ref: 'RULESET_MEMBERS',
-        status: 'unlocked',
-        value: { member_refs: [], properties: {} },
-      }],
-    });
-    membership.value.member_refs.push(ref);
+    const { model, entity_ref } = createGeneral(this.document.cw, parentRef, rawName);
     const active = this.cwSource;
-    this.importCanonicalCw(source, {
+    const focusRef = this.cwFocus?.ref ?? parentRef;
+    const memberCount = cwNavigation(model).members(focusRef).length;
+    this.importCanonicalCw(model, {
       ...active,
-      focus_ref: parentRef,
-      focus_page: Math.max(0, Math.ceil(membership.value.member_refs.length / 48) - 1),
+      focus_ref: focusRef,
+      focus_page: focusRef === parentRef
+        ? Math.max(0, Math.ceil(memberCount / 48) - 1)
+        : this.cwFocus?.page ?? 0,
     });
-    this.setStatus(`General created · ${ref} · Save to export the updated CW package`);
-    return ref;
+    this.setStatus(`General created · ${entity_ref} · Save to export the updated CW package`);
+    return entity_ref;
   }
 
   showCwFocus(ref, page = 0) {
@@ -1401,6 +1372,13 @@ export class SsvgEditor {
   }
 
   createFromAddControl(parent, control, clientX, clientY, outputAnchor = 'right') {
+    if (this.cwSource?.source_id) {
+      if (parent.entity_ref && this.cwNavigation?.absRefs.includes(parent.entity_ref)) {
+        return this.openCwGeneralForm(parent.entity_ref);
+      }
+      this.setStatus('CW creation rejected: no canonical authoring route for this node');
+      return null;
+    }
     const grammar = this.grammarFor(parent);
     if (!grammar) return;
 
@@ -2050,6 +2028,22 @@ export class SsvgEditor {
       ],
       submitLabel: 'Save',
       onSubmit: values => {
+        if (this.cwSource?.source_id) {
+          if (!record.entity_ref || record.property_ref) {
+            this.setStatus('CW rename requires an Entity representation');
+            return false;
+          }
+          try {
+            const { model } = renameGeneral(this.document.cw, record.entity_ref, values.label);
+            this.importCanonicalCw(model, { ...this.cwSource,
+              focus_ref: this.cwFocus?.ref, focus_page: this.cwFocus?.page ?? 0 });
+            this.setStatus(`Renamed canonical Entity · ${record.entity_ref}`);
+            return true;
+          } catch (error) {
+            this.setStatus(`CW rename rejected: ${error.message}`);
+            return false;
+          }
+        }
         record.label = values.label;
         this.render();
         this.setStatus('element updated');
@@ -2061,12 +2055,43 @@ export class SsvgEditor {
   duplicateSelected() {
     const record = this.selectedElement();
     if (record?.kind !== 'item') return this.setStatus('Duplicate currently applies to ITEM trees');
+    if (this.cwSource?.source_id) {
+      if (!record.entity_ref) {
+        this.setStatus('CW Duplicate rejected: selected view has no canonical Entity');
+        return;
+      }
+      try {
+        const { model, entity_ref } = duplicateLeafGeneral(this.document.cw, record.entity_ref);
+        this.importCanonicalCw(model, { ...this.cwSource,
+          focus_ref: this.cwFocus?.ref, focus_page: this.cwFocus?.page ?? 0 });
+        this.setStatus(`Duplicated canonical General · ${entity_ref}`);
+      } catch (error) {
+        this.setStatus(`CW Duplicate rejected: ${error.message}`);
+      }
+      return;
+    }
     const result = SsvgModel.duplicateItemTree(this.document, record.id);
     if (result.root) this.selection.replaceRecords([result.root.id]);
     this.render();
   }
 
   deleteSelected() {
+    if (this.cwSource?.source_id && !this.selectedLinkRef) {
+      const records = [...this.selected].map(ref => this.index().get(ref)?.record ?? null);
+      if (records.length !== 1 || records[0]?.kind !== 'item' || !records[0].entity_ref) {
+        this.setStatus('CW Delete requires exactly one canonical Entity');
+        return;
+      }
+      try {
+        const { model, parent_ref } = deleteLeafGeneral(this.document.cw, records[0].entity_ref);
+        this.importCanonicalCw(model, { ...this.cwSource,
+          focus_ref: this.cwFocus?.ref ?? parent_ref, focus_page: this.cwFocus?.page ?? 0 });
+        this.setStatus(`Deleted canonical General · ${records[0].entity_ref}`);
+      } catch (error) {
+        this.setStatus(`CW Delete rejected: ${error.message}`);
+      }
+      return;
+    }
     if (this.selectedLinkRef) {
       CanonicalLinkAdapter.remove(this.document, this.selectedLinkRef);
       this.selection.clearLink();
@@ -2294,6 +2319,10 @@ export class SsvgEditor {
   }
 
   createCrossParentLink(source, target, linkType) {
+    if (this.cwSource?.source_id) {
+      this.setStatus('CW Link creation requires a resolved pinned Link Ruleset; no generic fallback');
+      return null;
+    }
     SsvgModel.assertLinkType(linkType);
     if (linkType === 'parent') {
       throw new Error('parent topology is projection-local and cannot cross Parent boundaries');
@@ -2342,6 +2371,17 @@ export class SsvgEditor {
   }
 
   createNodeCandidateFromAnchor(source, candidate, bindPoint, context) {
+    if (this.cwSource?.source_id) {
+      // A CW Entity can only be created through canonical authoring. Legacy
+      // graph seed/Link defaults must not create an unexportable SSVG item.
+      if (candidate.relation === 'parent'
+          && source.entity_ref
+          && this.cwNavigation?.absRefs.includes(source.entity_ref)) {
+        return this.openCwGeneralForm(source.entity_ref);
+      }
+      this.setStatus('CW creation rejected: no registry-validated authoring route for this candidate');
+      return null;
+    }
     const grammar = this.grammarFor(source);
     const definition = grammar?.item_types?.[candidate.type];
     if (!grammar || !definition) return null;
