@@ -53,6 +53,24 @@ test('CW Open projects ABS MEMBERS without losing unrelated canonical entities, 
   expect(before.visible).toBeLessThan(before.total);
   expect(before.focus).toBe('#ABS:UltralightCMS');
   expect(before.edge_count).toBeGreaterThan(0);
+  // MEMBERS is explicit canonical membership, not a canonical Link Property.
+  // Its layout projection must nevertheless provide the same child-group
+  // handle and visual parentage as graph-created nodes.
+  const membershipLayout = await page.evaluate(async () => {
+    const { SsvgSurface } = await import('/static/surfaces/ssvg2d.js');
+    const editor = SsvgSurface.editor();
+    return {
+      handles: document.querySelectorAll('.ssvg-child-group-handle').length,
+      canonicalLinks: editor.document.cw.entities.flatMap(e => e.properties || [])
+        .filter(p => p.property_type_ref === 'link').length,
+      derivedMembers: editor.document.projections[0].layout_topology?.pairs.length,
+      rootRef: editor.document.items[0]?.id,
+    };
+  });
+  expect(membershipLayout.handles).toBeGreaterThan(0);
+  expect(membershipLayout.derivedMembers).toBe(before.visible - 1);
+  await expect(page.locator('.ssvg-child-group-handle[data-parent-ref="' + membershipLayout.rootRef + '"]'))
+    .toBeVisible();
 
   await menu.locator('[data-cw-heading="#ABS:UltralightCMS:RenderPipeline"]').click();
   const after = await page.evaluate(async () => {
