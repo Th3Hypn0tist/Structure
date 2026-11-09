@@ -155,3 +155,28 @@ export function duplicateLeafGeneral(model, ref) {
   // identity-clone of the original canonical object.
   return createGeneral(model, parents[0].id, `${entity.name} copy`);
 }
+
+
+// Reorder one explicit MEMBERS collection without changing ownership,
+// parentage, or creating any Link Property. The target Entity may legitimately
+// be a member of several unrelated abstractions: only parentRef is modified.
+export function reorderMember(model,parentRef,entityRef,direction){
+  requireModel(model);
+  if(direction!==-1&&direction!==1)throw new Error('MEMBERS reorder direction must be -1 or +1');
+  const result=clone(model);
+  const parent=absEntity(result,parentRef);
+  const members=membershipOf(parent);
+  if(parent.status==='locked'||members.status==='locked'){
+    throw new Error('Locked MEMBERS cannot be reordered in-place');
+  }
+  const refs=members.value.member_refs;
+  const index=refs.indexOf(entityRef);
+  if(index<0)throw new Error('Entity is not a direct MEMBER of the selected #ABS');
+  if(!result.entities.some(entity=>entity.id===entityRef)){
+    throw new Error('Canonical MEMBER target does not resolve');
+  }
+  const next=index+direction;
+  if(next<0||next>=refs.length)return {model:result,changed:false,parent_ref:parentRef};
+  [refs[index],refs[next]]=[refs[next],refs[index]];
+  return {model:result,changed:true,parent_ref:parentRef};
+}
