@@ -19,6 +19,7 @@ async function mount() {
       detail:{context,message:error?.message||String(error)},
     }));
   };
+  await editor.restoreLastSource();
 }
 async function activate() {if(root)root.hidden=false;}
 async function deactivate(){if(root)root.hidden=true;}
