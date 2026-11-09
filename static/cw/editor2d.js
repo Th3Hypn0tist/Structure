@@ -245,6 +245,40 @@ export class StructureCwEditor {
     if (this.selected.size!==1) return null;
     return this.navigation?.byRef.get([...this.selected][0]) ?? null;
   }
+  links() { return this.cw ? inspectCanonicalLinks(this.cw) : []; }
+  chooseProperty(entityRef, propertyRef) {
+    const owner=this.navigation?.byRef.get(entityRef);
+    if(!owner?.properties?.some(p=>p.id===propertyRef)) {
+      return this.showStatus('Property does not resolve in its owner Entity');
+    }
+    this.selected.clear();
+    this.selectedProperty={entity_ref:entityRef,property_ref:propertyRef};
+    this.selectedLink=null;
+    this.render();
+  }
+  chooseLink(link) {
+    if(!this.navigation?.byRef.get(link.owner_entity_ref)?.properties
+      ?.some(p=>p.id===link.property_ref&&p.property_type_ref==='link')) {
+      return this.showStatus('Canonical Link Property is not available');
+    }
+    this.selected.clear();this.selectedProperty=null;
+    this.selectedLink={entity_ref:link.owner_entity_ref,property_ref:link.property_ref};
+    this.render();
+  }
+  locateEntity(ref) {
+    if(!this.navigation?.byRef.has(ref))return this.showStatus('Entity does not resolve');
+    if(this.navigation.absRefs.includes(ref))return this.navigate(ref);
+    // Navigation requires explicit MEMBERS evidence, not geometry/proximity.
+    for(const parentRef of this.navigation.absRefs){
+      const refs=this.navigation.members(parentRef);
+      const index=refs.indexOf(ref);
+      if(index<0)continue;
+      this.navigate(parentRef,Math.floor(index/48));
+      this.selected.add(ref);
+      this.render();return;
+    }
+    this.showStatus('Entity has no resolvable #ABS MEMBERS parent in this projection');
+  }
   openCreate(parentRef=this.focus) {
     if(!this.source || !parentRef) return this.showStatus('Open a CW package and select an #ABS parent');
     const name=window.prompt('New General name');
