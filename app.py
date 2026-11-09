@@ -10,6 +10,7 @@ import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server.cw_batch import create_properties_batch
+from server.cw_authoring_catalog import build_authoring_catalog
 from server.cw_editor import CWEditorStore
 from server.start_templates import StartTemplateLibrary
 from server.test_runner import run_startup_suite
@@ -132,6 +133,13 @@ class Handler(BaseHTTPRequestHandler):
                 if len(source_ids) != 1 or not source_ids[0]:
                     raise ValueError("CW document requires exactly one source_id")
                 return self._json({"ok": True, "document": CW_EDITOR.document(source_id=source_ids[0])})
+            if path == "/api/cw/authoring/catalog":
+                params = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                source_ids = params.get("source_id", [])
+                if len(source_ids) != 1 or not source_ids[0]:
+                    raise ValueError("CW authoring catalog requires exactly one source_id")
+                catalog = build_authoring_catalog(CW_EDITOR.files(source_id=source_ids[0]))
+                return self._json({"ok": True, "catalog": catalog})
             if path == "/api/workspace/new":
                 return self._json({"ok": True, "workspace": STORE._validate(starting_workspace())})
             if path == "/api/start-templates":
