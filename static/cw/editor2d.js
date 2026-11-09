@@ -11,7 +11,7 @@ import { inspectCanonicalLinks, visibleCanonicalLinks }
 import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider }
   from '../cw/link_authoring.js';
 import { linkTopologyView } from '../cw/topology.js';
-import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral } from '../cw/authoring.js';
+import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral, reorderMember } from '../cw/authoring.js';
 import { readZipEntries } from '../core/zip_reader.js';
 import { cwPackageEntries, cwPayloadEntries } from '../core/cw_package.js';
 
@@ -549,6 +549,19 @@ export class StructureCwEditor {
     this.focusView().side=side;
     this.persistView();this.render();
   }
+  reorderSelectedMember(direction){
+    const entity=this.selectedEntity();
+    if(!entity||!this.focus)return this.showStatus('Select one canonical MEMBER first');
+    try{
+      const result=reorderMember(this.cw,this.focus,entity.id,direction);
+      if(!result.changed)return this.showStatus('MEMBERS order unchanged at boundary');
+      const position=this.navigation.members(this.focus).indexOf(entity.id);
+      const nextPage=Math.floor((position+direction)/48);
+      void this.commit(result.model,`Moved ${entity.id} in MEMBERS`,{
+        focus:this.focus,page:nextPage,
+      }).catch(error=>this.report(error,'cw_members_reorder'));
+    }catch(error){this.report(error,'cw_members_reorder');}
+  }
   openBatchLink(){
     const consumers=[...this.selected].filter(ref=>this.navigation?.byRef.has(ref));
     if(!consumers.length){
@@ -928,6 +941,18 @@ export class StructureCwEditor {
     }
     this.details.append(picker);
     this.details.append(control('Layout settings',()=>this.openLayoutSettings()));
+    if(this.selectedEntity()&&this.workingTopology==='members'){
+      const selected=this.selectedEntity();
+      const members=this.navigation.members(this.focus);
+      if(members.includes(selected.id)){
+        const move=document.createElement('div');move.className='cw2d-reorder';
+        const earlier=control('Move earlier',()=>this.reorderSelectedMember(-1));
+        earlier.disabled=members.indexOf(selected.id)<=0;
+        const later=control('Move later',()=>this.reorderSelectedMember(1));
+        later.disabled=members.indexOf(selected.id)>=members.length-1;
+        move.append(earlier,later);this.details.append(move);
+      }
+    }
     if(this.projectionType==='timeline'){
       const current=this.focusView().timeBindings?.[entity.id];
       const temporal=document.createElement('h4');temporal.textContent='Temporal binding';
