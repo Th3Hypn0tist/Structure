@@ -88,3 +88,39 @@ export function deleteCanonicalLink(model,{owner_entity_ref,property_ref}={}){
   owner.properties=owner.properties.filter(p=>p.id!==property_ref);
   return {model:next,owner_entity_ref,property_ref};
 }
+
+
+// One canonical candidate, one validation/commit by the host. The selected
+// consumers depend on an explicitly selected provider: provider → consumer.
+// No partial writes and no visual-only Link records.
+export function batchDependencyOnProvider(model,catalog,{
+  provider_entity_ref,consumer_entity_refs,
+}={}) {
+  if(!Array.isArray(consumer_entity_refs)||!consumer_entity_refs.length
+    ||new Set(consumer_entity_refs).size!==consumer_entity_refs.length){
+    throw new Error('Batch dependency requires distinct selected consumers');
+  }
+  if(consumer_entity_refs.includes(provider_entity_ref)){
+    throw new Error('Dependency provider cannot be its own selected consumer');
+  }
+  availableDependency(catalog);
+  // Verify all target IDs before drafting any relations.
+  entity(model,provider_entity_ref);
+  for(const ref of consumer_entity_refs)entity(model,ref);
+  let next=clone(model);
+  const created=[],existing=[];
+  for(const dependent of consumer_entity_refs){
+    const candidate=createDependencyLink(next,catalog,{
+      source_entity_ref:provider_entity_ref,
+      target_entity_ref:dependent,
+      declaring_entity_ref:provider_entity_ref,
+    });
+    next=candidate.model;
+    (candidate.existing?existing:created).push({
+      owner_entity_ref:candidate.owner_entity_ref,
+      property_ref:candidate.property_ref,provider_entity_ref,
+      consumer_entity_ref:dependent,
+    });
+  }
+  return {model:next,created,existing};
+}
