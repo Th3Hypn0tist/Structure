@@ -1084,7 +1084,9 @@ export class StructureCwEditor {
 
     const handles=topology.handles?.length?topology.handles
       :[{x:topology.junction[0],y:topology.junction[1],side:topology.side}];
-    if(this.projectionType==='hierarchy'||this.projectionType==='mindmap'){
+    // A layout handle is a generic WebSVG presentation control. It remains
+    // available in every projection; it never creates a canonical Link.
+    {
       for(const h of handles){
         const handle=svg('g',{
           class:'cw2d-layout-handle',
