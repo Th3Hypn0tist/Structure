@@ -49,8 +49,11 @@ test('CW-native creates valid ABS MEMBERS and exports without derived model obje
     name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
   });
   await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
-  page.once('dialog',dialog=>dialog.accept('Native Dogfood'));
   await page.getByRole('button',{name:'+ General'}).click();
+  const form=page.locator('webgui-context-menu');
+  await expect(form).toHaveAttribute('open','');
+  await form.locator('[data-context-field="name"]').fill('Native Dogfood');
+  await form.getByRole('button',{name:'Create'}).click();
   await expect(page.locator('[data-entity-ref="#ABS:UltralightCMS:Native_Dogfood"]')).toBeVisible();
   const result=await page.evaluate(async()=>{
     const { Cw2dSurface }=await import('/static/surfaces/cw2d.js');
