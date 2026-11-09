@@ -103,6 +103,25 @@ test('main anchor draws a dependency Link through mounted Ruleset and survives r
   expect(created[0].ruleset_ref).toBe('RULESET_LINK_DEPENDENCY');
   expect(created[0].value.parent_ref).toBe(root);
   expect(created[0].value.child_ref).toBe(target);
+  await page.getByRole('button',{name:'Undo'}).click();
+  await expect(page.locator('.cw2d-link[data-canonical-property-ref^="LINK_DEPENDENCY_"]'))
+    .toHaveCount(0);
+  await page.getByRole('button',{name:'Redo'}).click();
+  await expect(page.locator('.cw2d-link[data-canonical-property-ref^="LINK_DEPENDENCY_"]'))
+    .toBeVisible();
+  await page.locator('select.cw2d-filter').last().selectOption('link:dependency');
+  const topology=await page.evaluate(async()=>{
+    const { Cw2dSurface }=await import('/static/surfaces/cw2d.js');
+    const editor=Cw2dSurface.editor();
+    return {
+      workingTopology:editor.workingTopology,
+      visible:[...editor.layout.nodes.keys()],
+      membershipLines:document.querySelectorAll('.cw2d-edge').length,
+    };
+  });
+  expect(topology.workingTopology).toBe('link:dependency');
+  expect(topology.visible).toEqual([root,target]);
+  expect(topology.membershipLines).toBe(0);
   await page.reload();
   await expect(page.locator('.cw2d-link[data-canonical-property-ref^="LINK_DEPENDENCY_"]'))
     .toBeVisible();
