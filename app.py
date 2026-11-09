@@ -126,6 +126,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "service": "Structure", "version": WORKSPACE_VERSION})
             if path == "/api/workspace":
                 return self._json({"ok": True, "workspace": STORE.load()})
+            if path == "/api/cw/document":
+                params = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                source_ids = params.get("source_id", [])
+                if len(source_ids) != 1 or not source_ids[0]:
+                    raise ValueError("CW document requires exactly one source_id")
+                return self._json({"ok": True, "document": CW_EDITOR.document(source_id=source_ids[0])})
             if path == "/api/workspace/new":
                 return self._json({"ok": True, "workspace": STORE._validate(starting_workspace())})
             if path == "/api/start-templates":
