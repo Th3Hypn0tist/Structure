@@ -3230,8 +3230,12 @@ export class SsvgEditor {
     const hovered = this.hoverAnchorId === id;
     const local = { ...record, x: 0, y: 0, w: rect.w, h: rect.h };
     const [x, y] = WebSvgAnchors.anchorPoint(local, side);
+    const canonicalTarget = this.anchors.canonicalTarget(record);
     const anchor = svg('g', {
       class: `ssvg-anchor${hovered ? ' hovered' : ''}`,
+      'data-anchor-type': canonicalTarget?.type ?? '',
+      'data-anchor-entity-ref': canonicalTarget?.entity_ref ?? '',
+      'data-anchor-property-ref': canonicalTarget?.property_ref ?? '',
       'data-anchor-id': id,
       'data-record-ref': record.id,
       'data-side': side,
