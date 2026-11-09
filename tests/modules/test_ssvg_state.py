@@ -153,6 +153,59 @@ class SsvgStateStoreTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "node-local auto_align_enabled"):
                 store.save(state)
 
+    def test_cw_navigation_and_per_page_placements_round_trip(self):
+        state = sample_state()
+        state["cw_source"] = {"source_id": "cw:package:test", "name": "Test CW"}
+        state["cw_navigation"] = {"ref": "#ABS:Root", "page": 2}
+        state["cw_view_states"] = [[
+            __import__("json").dumps(["cw:package:test", "#ABS:Root", 2], separators=(",", ":")),
+            {
+                "origin": [100.0, -25.5],
+                "items": {
+                    "#ABS:Root": {
+                        "x": 12.0, "y": -3.0, "output_anchor": "right",
+                        "auto_align_enabled": True, "auto_align_position": None,
+                        "primary_link_type_ref": "parent",
+                    },
+                },
+                "child_group_positions": {"#ABS:Root": {"right": [10.0, 5.0]}},
+                "child_group_settings": {"#ABS:Root": {"right": {"layout_mode": "top_down_horizontal", "array_width": 4, "connector_type": "curved"}}},
+            },
+        ]]
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            saved = store.save(state)
+            self.assertEqual(saved["cw_navigation"], state["cw_navigation"])
+            self.assertEqual(saved["cw_view_states"], state["cw_view_states"])
+            loaded = store.load()
+            self.assertEqual(loaded["cw_navigation"], state["cw_navigation"])
+            self.assertEqual(loaded["cw_view_states"], state["cw_view_states"])
+            self.assertNotIn("cw", loaded["document"])
+
+    def test_cw_view_state_requires_matching_source_and_valid_address(self):
+        state = sample_state()
+        state["cw_source"] = {"source_id": "cw:package:test", "name": "Test CW"}
+        state["cw_view_states"] = [["[\"cw:package:other\",\"#ABS:Root\",0]", {
+            "origin": [0, 0], "items": {},
+            "child_group_positions": {}, "child_group_settings": {},
+        }]]
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            with self.assertRaisesRegex(ValueError, "invalid CW source/focus/page"):
+                store.save(state)
+            state["cw_view_states"] = []
+            state["cw_navigation"] = {"ref": "#ABS:Root", "page": -1}
+            with self.assertRaisesRegex(ValueError, "non-negative integer"):
+                store.save(state)
+
+    def test_unknown_ssvg_state_field_still_rejected(self):
+        state = sample_state()
+        state["unexpected"] = {}
+        with tempfile.TemporaryDirectory() as directory:
+            store = SsvgStateStore(str(Path(directory) / "ssvg-state.json"))
+            with self.assertRaisesRegex(ValueError, "unsupported fields"):
+                store.save(state)
+
     def test_reset_is_explicit(self):
         state = sample_state()
         with tempfile.TemporaryDirectory() as directory:
