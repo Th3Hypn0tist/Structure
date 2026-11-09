@@ -647,7 +647,12 @@ export class SsvgEditor {
           this.setStatus('General node name cannot be empty');
           return false;
         }
-        return this.addCwGeneral(values.name, parentRef) ? true : false;
+        try {
+          return Boolean(this.addCwGeneral(values.name, parentRef));
+        } catch (error) {
+          this.setStatus(`CW Create rejected: ${error.message}`);
+          return false;
+        }
       },
     });
   }
