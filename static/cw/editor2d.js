@@ -60,6 +60,7 @@ export class StructureCwEditor {
     this.selectedLink = null;
     this.showLinkLines = true;
     this.linkTypeFilter = '*';
+    this.navSearch = '';
     this.workingTopology = 'members';
     this.primaryLinkTypeRef = null; // Layout selector; distinct from working topology.
     this.undoStack = [];
@@ -596,6 +597,19 @@ export class StructureCwEditor {
     this.nav.replaceChildren();
     if(!this.navigation){this.nav.textContent='Open a CW package';return;}
     const h=document.createElement('h3');h.textContent='#ABS';this.nav.append(h);
+    const search=document.createElement('input');
+    search.type='search';search.dataset.cwSearch='';
+    search.placeholder='Search canonical Entities';
+    search.className='cw2d-search';search.value=this.navSearch;
+    search.addEventListener('input',event=>{
+      this.navSearch=event.target.value;
+      const caret=event.target.selectionStart;
+      this.renderNav();
+      const replacement=this.nav.querySelector('[data-cw-search]');
+      replacement?.focus();
+      if(typeof caret==='number'&&caret>=0)replacement?.setSelectionRange(caret,caret);
+    });
+    this.nav.append(search);
     const list=document.createElement('div');list.className='cw2d-tree';
     const walk=(ref,level,trail=new Set())=>{
       if(trail.has(ref))return;
@@ -608,7 +622,23 @@ export class StructureCwEditor {
       const next=new Set(trail);next.add(ref);
       for(const child of this.navigation.children(ref))walk(child,level+1,next);
     };
-    this.navigation.roots.forEach(root=>walk(root,0));
+    if(this.navSearch.trim()){
+      const query=this.navSearch.trim().toLowerCase();
+      const found=[...this.navigation.byRef.values()].filter(e=>
+        e.id.toLowerCase().includes(query)
+        ||(e.name||'').toLowerCase().includes(query));
+      for(const entity of found.slice(0,150)){
+        const btn=control(entity.name||entity.id,()=>{
+          if(this.navigation.absRefs.includes(entity.id))this.navigate(entity.id);
+          else this.locateEntity(entity.id);
+        },entity.id);
+        btn.className='cw2d-nav-entry cw2d-search-result';
+        list.append(btn);
+      }
+      const count=document.createElement('p');
+      count.textContent=`${found.length} canonical matches`;
+      this.nav.append(count);
+    }else this.navigation.roots.forEach(root=>walk(root,0));
     this.nav.append(list);
     const view=this.currentView();
     if(view){
