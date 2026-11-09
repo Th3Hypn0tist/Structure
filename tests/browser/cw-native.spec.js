@@ -310,3 +310,63 @@ test('timeline date is explicit view binding and never rewrites canonical CW',as
   await expect(page.getByRole('combobox',{name:'2D projection'})).toHaveValue('timeline');
   await expect(page.locator('.cw2d-timeline-legend')).toContainText('2026-11-09');
 });
+
+test('FlowNode package without #ABS renders exact Flow and StateBind CW metadata',async({page})=>{
+  const root=resolve('StartTemplate/FlowNode_CW_Import_Test_v1.3');
+  const entries=[];
+  function walk(dir){
+    for(const item of readdirSync(dir,{withFileTypes:true})){
+      const path=join(dir,item.name);
+      if(item.isDirectory())walk(path);
+      else if(item.isFile()&&!item.name.endsWith('.md')){
+        entries.push({name:'FlowNode_CW_Import_Test_v1.3/'+
+          relative(root,path).split(sep).join('/'),data:readFileSync(path)});
+      }
+    }
+  }
+  walk(root);
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'FlowNode_CW_Import_Test_v1.3.cwpkg',mimeType:'application/zip',
+    buffer:Buffer.from(createStoreZip(entries)),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const before=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    return {
+      total:e.cw.entities.length,focus:e.focus,working:e.workingTopology,
+      flowLinks:e.links().filter(l=>l.link_type_ref==='flow').length,
+      stateBinds:e.links().filter(l=>l.link_type_ref==='state_bind').length,
+      roles:e.cw.entities.filter(x=>x.metadata?.structure?.node_flow_type_ref).length,
+      cw:JSON.stringify(e.cw),
+    };
+  });
+  expect(before.total).toBeGreaterThan(40);
+  expect(before.focus).toBe('#FILE:flowfixture:A01_start');
+  expect(before.working).toBe('model');
+  expect(before.flowLinks).toBeGreaterThan(20);
+  expect(before.stateBinds).toBeGreaterThan(0);
+  expect(before.roles).toBe(before.total);
+  await page.getByRole('combobox',{name:'2D projection'}).selectOption('flowchart');
+  await expect(page.locator('[data-entity-ref="#FILE:flowfixture:A01_start"]'))
+    .toHaveAttribute('data-flow-profile','start');
+  await expect(page.locator('[data-entity-ref="#FILE:flowfixture:A14_count"]'))
+    .toHaveAttribute('data-flow-kind','decision');
+  await page.locator('select.cw2d-filter').last().selectOption('link:flow');
+  const result=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    return {
+      flowKind:e.projectionType,source:e.focus,working:e.workingTopology,
+      visible:[...e.layout.nodes.keys()],unchanged:JSON.stringify(e.cw),
+      legacyActive:!!document.getElementById('surface-ssvg'),
+    };
+  });
+  expect(result.flowKind).toBe('flowchart');
+  expect(result.source).toBe('#FILE:flowfixture:A01_start');
+  expect(result.visible).toContain('#FILE:flowfixture:A02_input');
+  expect(result.working).toBe('link:flow');
+  expect(result.unchanged).toBe(before.cw);
+  expect(result.legacyActive).toBe(false);
+});
