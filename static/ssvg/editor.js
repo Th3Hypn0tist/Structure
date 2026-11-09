@@ -146,6 +146,7 @@ export class SsvgEditor {
     this.cwSource = null;
     this.cwNavigation = null;
     this.cwFocus = null;
+    this.cwViewStates = new Map();
     this.cwNavigationPanel = new CwNavigationPanel(this);
     this.palette = null;
     this.contextMenu = null;
@@ -679,9 +680,42 @@ export class SsvgEditor {
     });
   }
 
+  captureCwView() {
+    if (!this.cwSource?.source_id || !this.cwFocus) return;
+    const projection = this.document.projections?.[0];
+    if (!projection) return;
+    const idToEntity = new Map(this.document.items.map(item => [item.id, item.entity_ref]));
+    const byEntity = Object.fromEntries(this.document.items
+      .filter(item => item.entity_ref)
+      .map(item => [item.entity_ref, {
+        x: item.x, y: item.y, output_anchor: item.output_anchor,
+        auto_align_enabled: item.auto_align_enabled,
+        auto_align_position: item.auto_align_position,
+        primary_link_type_ref: item.primary_link_type_ref ?? null,
+      }]));
+    const remapGroups = groups => Object.fromEntries(
+      Object.entries(groups ?? {})
+        .filter(([id]) => idToEntity.has(id))
+        .map(([id, value]) => [idToEntity.get(id), structuredClone(value)]));
+    this.cwViewStates.set(JSON.stringify([
+      this.cwSource.source_id, this.cwFocus.ref, this.cwFocus.page,
+    ]), {
+      origin: structuredClone(projection.origin),
+      items: byEntity,
+      child_group_positions: remapGroups(projection.child_group_positions),
+      child_group_settings: remapGroups(projection.child_group_settings),
+    });
+  }
+
   importCanonicalCw(cwDocument, source = {}) {
     if (!cwDocument || typeof cwDocument !== 'object' || !Array.isArray(cwDocument.entities)) {
       throw new Error('CW import requires a canonical document with entities');
+    }
+
+    if (this.cwSource?.source_id && this.cwSource.source_id === source.source_id) {
+      this.captureCwView();
+    } else if (source.source_id !== this.cwSource?.source_id) {
+      this.cwViewStates.clear();
     }
 
     const navigation = cwNavigation(cwDocument);
@@ -827,15 +861,38 @@ export class SsvgEditor {
       ?? document.items[0]?.id
       ?? null;
 
+    const storedView = focus && this.cwViewStates.get(JSON.stringify([
+      String(source.source_id ?? ''), focus.ref, focus.page,
+    ]));
+    if (storedView) {
+      const byRef = new Map(document.items.map(item => [item.entity_ref, item]));
+      const restoreGroups = groups => Object.fromEntries(
+        Object.entries(groups ?? {})
+          .filter(([entityRef]) => byRef.has(entityRef))
+          .map(([entityRef, value]) => [byRef.get(entityRef).id, structuredClone(value)]));
+      projection.child_group_positions = restoreGroups(storedView.child_group_positions);
+      projection.child_group_settings = restoreGroups(storedView.child_group_settings);
+      for (const item of document.items) {
+        const saved = storedView.items?.[item.entity_ref];
+        if (!saved) continue;
+        item.x = Number(saved.x);
+        item.y = Number(saved.y);
+        item.output_anchor = saved.output_anchor;
+        item.auto_align_enabled = saved.auto_align_enabled;
+        item.auto_align_position = structuredClone(saved.auto_align_position);
+        if (saved.primary_link_type_ref != null) item.primary_link_type_ref = saved.primary_link_type_ref;
+      }
+    }
+
     const bounds = this.canvas?.getBoundingClientRect?.() ?? null;
     if (bounds && Number.isFinite(bounds.width) && Number.isFinite(bounds.height)) {
       const center = this.clientToWorld(
         bounds.left + bounds.width / 2,
         bounds.top + bounds.height / 2,
       );
-      projection.origin = [center.x, center.y];
+      projection.origin = storedView ? structuredClone(storedView.origin) : [center.x, center.y];
       // Root and visible MEMBERS are placed in the same world coordinate space.
-      if (focus) {
+      if (focus && !storedView) {
         for (const item of document.items.slice(1)) {
           item.x += center.x;
           item.y += center.y;
@@ -898,6 +955,7 @@ export class SsvgEditor {
     this.cwSource = null;
     this.cwNavigation = null;
     this.cwFocus = null;
+    this.cwViewStates.clear();
     this.cwNavigationPanel.render(null, null);
 
     this.document = SsvgModel.createDocument();
