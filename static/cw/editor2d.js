@@ -9,6 +9,7 @@ import { readZipEntries } from '../core/zip_reader.js';
 import { cwPackageEntries, cwPayloadEntries } from '../core/cw_package.js';
 
 const VIEW_KEY = 'structure.cw2d.views.v1';
+const ACTIVE_KEY = 'structure.cw2d.active.v1';
 const SIDES = WebSvgAnchors.SIDES;
 const clone = value => structuredClone(value);
 const DEFAULT_STATUS = 'Open a canonical CW package (.cwpkg)';
@@ -162,7 +163,29 @@ export class StructureCwEditor {
     this.page = Math.max(0,Number(page)||0);
     this.selected.clear();
     this.linkStart=null;
+    this.saveActiveSource();
     this.render();
+  }
+  saveActiveSource() {
+    if (!this.source) return;
+    try { localStorage.setItem(ACTIVE_KEY,JSON.stringify({
+      source:this.source,focus:this.focus,page:this.page,
+    })); } catch(error) { this.report(error,'workspace_persist'); }
+  }
+  async restoreLastSource() {
+    let state;
+    try { state=JSON.parse(localStorage.getItem(ACTIVE_KEY)||'null'); }
+    catch { return; }
+    if (!state?.source?.id) return;
+    try {
+      const result=await requestJson('/api/cw/document?source_id='+
+        encodeURIComponent(state.source.id));
+      this.loadCw(result.document,state.source,{focus:state.focus,page:state.page});
+      this.showStatus(`CW restored: ${this.cw.entities.length} Entities`);
+    } catch(error) {
+      this.report(error,'cw_restore');
+      localStorage.removeItem(ACTIVE_KEY);
+    }
   }
   async commit(next,description, { focus=this.focus, page=this.page }={}) {
     if (!this.source || !this.cw) throw Error('Open a canonical CW package first');
@@ -201,7 +224,8 @@ export class StructureCwEditor {
   }
   navigate(ref,page=0) {
     if (!this.navigation?.absRefs.includes(ref)) return;
-    this.focus=ref;this.page=page;this.selected.clear();this.linkStart=null;this.render();
+    this.focus=ref;this.page=page;this.selected.clear();this.linkStart=null;
+    this.saveActiveSource();this.render();
   }
   selectedEntity() {
     if (this.selected.size!==1) return null;
