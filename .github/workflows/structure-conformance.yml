@@ -57,8 +57,10 @@ jobs:
       - name: Check native CW and WebSVG JavaScript syntax
         run: find static/cw static/websvg -name '*.js' -print0 | xargs -0 -n1 node --check
 
-      - name: Run FloatingGraph Node suite
-        run: node --test tests/node/*.test.mjs
+      # The old visual graph test suite targets retired editor behavior.
+      # Only canonical CW and WebSVG identity/layout tests gate the active 2D app.
+      - name: Run canonical CW and WebSVG Node suite
+        run: node --test tests/node/cw-*.test.mjs tests/node/cw_package_io.test.mjs
 
 
   cw-native-browser:
