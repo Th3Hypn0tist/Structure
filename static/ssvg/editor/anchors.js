@@ -47,6 +47,17 @@ export class EditorAnchors {
     return semantic || bind ? { ...(bind ?? {}), ...(semantic ?? {}) } : null;
   }
 
+  // Canonical target semantics are independent from anchor position.
+  // main -> Entity, prop -> owner-scoped Property; neither is a new Entity.
+  canonicalTarget(record) {
+    if (!record?.entity_ref) return null;
+    if (record.property_ref) {
+      return { type: 'prop', entity_ref: record.entity_ref,
+        property_ref: record.property_ref };
+    }
+    return { type: 'main', entity_ref: record.entity_ref };
+  }
+
   point(record, side) {
     return WebSvgAnchors.anchorPoint(record, side);
   }
