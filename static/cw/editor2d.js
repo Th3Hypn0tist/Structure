@@ -560,6 +560,9 @@ export class StructureCwEditor {
         value.textContent=JSON.stringify(property.value,null,2);
         this.details.append(value);
         if(property.property_type_ref==='link'){
+          if(this.selectedLink){
+            this.details.append(control('Delete this Link',()=>this.confirmLinkDelete()));
+          }
           const link=this.links().find(l=>l.owner_entity_ref===entity.id
             &&l.property_ref===property.id);
           if(link){
@@ -697,6 +700,16 @@ export class StructureCwEditor {
       }
     }
     this.world.append(edges);
+
+    if(this.gesture?.kind==='link' && this.gesture.pointer){
+      const root=this.layout?.nodes.get(this.gesture.ref);
+      if(root){
+        const start=point(root,this.gesture.source_side||'right');
+        const preview=this.drawLine(start,this.gesture.pointer,'cw2d-link-preview');
+        preview.setAttribute('pointer-events','none');
+        this.world.append(preview);
+      }
+    }
 
     const handle=svg('g',{
       class:'cw2d-layout-handle',transform:`translate(${topology.junction[0]} ${topology.junction[1]})`,
