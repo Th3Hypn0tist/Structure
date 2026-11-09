@@ -62,6 +62,9 @@ export class StructureCwEditor {
     this.linkTypeFilter = '*';
     this.workingTopology = 'members';
     this.primaryLinkTypeRef = null; // Layout selector; distinct from working topology.
+    this.undoStack = [];
+    this.redoStack = [];
+    this.isCommitting = false;
     this.layout = null;
     this.views = new Map();
     this.view = { x: 0, y: 0, zoom: 1 };
@@ -85,6 +88,8 @@ export class StructureCwEditor {
     this.renameButton = control('Rename', () => this.rename());
     this.duplicateButton = control('Duplicate', () => this.duplicate());
     this.deleteButton = control('Delete', () => this.delete());
+    this.undoButton = control('Undo', () => void this.undo());
+    this.redoButton = control('Redo', () => void this.redo());
     this.alignButton = control('Auto Align', () => this.align());
     this.linksButton = control('Links: ON', () => {
       this.showLinkLines = !this.showLinkLines;
@@ -100,7 +105,8 @@ export class StructureCwEditor {
       finally { this.picker.value=''; }
     });
     this.toolbar.append(this.title,this.openButton,this.saveButton,this.newButton,
-      this.renameButton,this.duplicateButton,this.deleteButton,this.alignButton,
+      this.renameButton,this.duplicateButton,this.deleteButton,
+      this.undoButton,this.redoButton,this.alignButton,
       this.linksButton,this.resetButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
     this.toolbar.append(this.status);
@@ -141,6 +147,13 @@ export class StructureCwEditor {
         else this.delete();
       }
       if (event.key.toLowerCase() === 'd' && event.ctrlKey) { event.preventDefault(); this.duplicate(); }
+      if (event.ctrlKey && !event.shiftKey && event.key.toLowerCase()==='z') {
+        event.preventDefault();void this.undo();
+      }
+      if (event.ctrlKey && ((event.shiftKey && event.key.toLowerCase()==='z')
+        || event.key.toLowerCase()==='y')) {
+        event.preventDefault();void this.redo();
+      }
     });
   }
 
@@ -188,6 +201,8 @@ export class StructureCwEditor {
   loadCw(document,source,{ focus=null,page=0,catalog=this.catalog,
     topology=this.workingTopology }={}) {
     const nav = cwNavigation(document);
+    const changedSource=!!this.source&&this.source.id!==source.id;
+    if(changedSource){this.undoStack=[];this.redoStack=[];}
     this.cw = clone(document);
     this.linkIndex = inspectCanonicalLinks(this.cw);
     this.source = { ...source };
@@ -231,20 +246,50 @@ export class StructureCwEditor {
       localStorage.removeItem(ACTIVE_KEY);
     }
   }
-  async commit(next,description, { focus=this.focus, page=this.page }={}) {
-    if (!this.source || !this.cw) throw Error('Open a canonical CW package first');
-    const nav = cwNavigation(next);
-    if (focus && !nav.absRefs.includes(focus)) focus = nav.roots[0] ?? null;
-    // Server validates the full mounted CW closure and commits atomically.
-    // The visible model is swapped only after the server accepts the candidate.
-    const accepted=await requestJson('/api/cw/model/replace',{
-      source_id:this.source.id,document:next,
-    });
-    this.loadCw(accepted.document??next,this.source,{
-      focus,page,catalog:accepted.projection?.authoring_catalog??this.catalog,
-      topology:this.workingTopology,
-    });
-    this.showStatus(description);
+  async commit(next,description, {
+    focus=this.focus,page=this.page,historyAction='normal',
+  }={}) {
+    if(!this.source||!this.cw)throw Error('Open a canonical CW package first');
+    if(this.isCommitting)throw Error('Canonical CW transaction already in progress');
+    const nav=cwNavigation(next);
+    if(focus&&!nav.absRefs.includes(focus))focus=nav.roots[0]??null;
+    const before=clone(this.cw);
+    this.isCommitting=true;
+    try{
+      const accepted=await requestJson('/api/cw/model/replace',{
+        source_id:this.source.id,document:next,
+      });
+      // History changes only after a server-validated atomic commit. Failed
+      // candidates never mutate the local model or undo/redo stacks.
+      if(historyAction==='undo'){
+        this.undoStack.pop();this.redoStack.push(before);
+      }else if(historyAction==='redo'){
+        this.redoStack.pop();this.undoStack.push(before);
+      }else{
+        this.undoStack.push(before);
+        if(this.undoStack.length>50)this.undoStack.shift();
+        this.redoStack=[];
+      }
+      this.loadCw(accepted.document??next,this.source,{
+        focus,page,catalog:accepted.projection?.authoring_catalog??this.catalog,
+        topology:this.workingTopology,
+      });
+      this.showStatus(description);
+    } finally {this.isCommitting=false;}
+  }
+  async undo(){
+    if(!this.undoStack.length)return this.showStatus('Nothing to undo');
+    try{
+      await this.commit(clone(this.undoStack.at(-1)),'Canonical Undo',
+        {historyAction:'undo'});
+    }catch(error){this.report(error,'cw_undo');}
+  }
+  async redo(){
+    if(!this.redoStack.length)return this.showStatus('Nothing to redo');
+    try{
+      await this.commit(clone(this.redoStack.at(-1)),'Canonical Redo',
+        {historyAction:'redo'});
+    }catch(error){this.report(error,'cw_redo');}
   }
   async save() {
     try {
