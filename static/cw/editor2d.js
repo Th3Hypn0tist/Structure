@@ -5,6 +5,8 @@ import { svg } from '../websvg/svg.js';
 import { WebSvgAnchors } from '../websvg/anchors.js';
 import { treeLayout } from '../websvg/layout/tree.js';
 import { cwNavigation } from '../cw/navigation.js';
+import { inspectCanonicalLinks, visibleCanonicalLinks }
+  from '../cw/link_projection.js';
 import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral } from '../cw/authoring.js';
 import { readZipEntries } from '../core/zip_reader.js';
 import { cwPackageEntries, cwPayloadEntries } from '../core/cw_package.js';
@@ -48,6 +50,9 @@ export class StructureCwEditor {
     this.focus = null;
     this.page = 0;
     this.selected = new Set();
+    this.selectedProperty = null;
+    this.selectedLink = null;
+    this.showLinkLines = true;
     this.layout = null;
     this.views = new Map();
     this.view = { x: 0, y: 0, zoom: 1 };
@@ -72,6 +77,11 @@ export class StructureCwEditor {
     this.duplicateButton = control('Duplicate', () => this.duplicate());
     this.deleteButton = control('Delete', () => this.delete());
     this.alignButton = control('Auto Align', () => this.align());
+    this.linksButton = control('Links: ON', () => {
+      this.showLinkLines = !this.showLinkLines;
+      this.linksButton.textContent = this.showLinkLines ? 'Links: ON' : 'Links: OFF';
+      this.render();
+    }, 'Toggle the explicit canonical Link Property overlay');
     this.resetButton = control('Center', () => { this.view = { x:0, y:0, zoom:1 }; this.render(); });
     this.picker = document.createElement('input');
     Object.assign(this.picker, { type:'file', accept:'.cwpkg,application/zip', hidden:true });
@@ -82,7 +92,7 @@ export class StructureCwEditor {
     });
     this.toolbar.append(this.title,this.openButton,this.saveButton,this.newButton,
       this.renameButton,this.duplicateButton,this.deleteButton,this.alignButton,
-      this.resetButton,this.picker);
+      this.linksButton,this.resetButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
     this.toolbar.append(this.status);
 
@@ -163,6 +173,8 @@ export class StructureCwEditor {
     this.focus = focus && nav.absRefs.includes(focus) ? focus : nav.roots[0] ?? null;
     this.page = Math.max(0,Number(page)||0);
     this.selected.clear();
+    this.selectedProperty=null;
+    this.selectedLink=null;
     this.linkStart=null;
     this.saveActiveSource();
     this.render();
@@ -225,7 +237,8 @@ export class StructureCwEditor {
   }
   navigate(ref,page=0) {
     if (!this.navigation?.absRefs.includes(ref)) return;
-    this.focus=ref;this.page=page;this.selected.clear();this.linkStart=null;
+    this.focus=ref;this.page=page;this.selected.clear();
+    this.selectedProperty=null;this.selectedLink=null;this.linkStart=null;
     this.saveActiveSource();this.render();
   }
   selectedEntity() {
