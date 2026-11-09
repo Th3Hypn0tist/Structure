@@ -7,7 +7,9 @@ test('active 2D bootstrap has no legacy SSVG model or editor dependency',()=>{
   const surface=readFileSync('static/surfaces/cw2d.js','utf8');
   const editor=readFileSync('static/cw/editor2d.js','utf8');
   const layout=readFileSync('static/websvg/layout/tree.js','utf8');
-  const joined=[bootstrap,surface,editor,layout].join('\n');
+  const projections=readFileSync('static/websvg/layout/projections.js','utf8');
+  const canonicalLinks=readFileSync('static/cw/link_authoring.js','utf8');
+  const joined=[bootstrap,surface,editor,layout,projections,canonicalLinks].join('\n');
   assert.doesNotMatch(joined,/\/ssvg\//i);
   assert.doesNotMatch(joined,/Ssvg(Model|Editor|Surface|State)/);
   assert.match(bootstrap,/activate\('cw2d'\)/);
