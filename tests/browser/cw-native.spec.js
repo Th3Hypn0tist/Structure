@@ -41,11 +41,6 @@ test('CW-native Open, MEMBERS, layout handles, canonical edit, Save (no SSVG run
   });
   expect(original.count).toBe(15);
   expect(original.ids).toContain('#ABS:UltralightCMS');
-  await page.locator('.cw2d-toolbar button', {hasText:'+ General'}).click();
-  page.on('dialog',async dialog=>{
-    if(dialog.type()==='prompt')await dialog.accept('Native Dogfood');
-    else await dialog.dismiss();
-  });
 });
 
 test('CW-native creates valid ABS MEMBERS and exports without derived model objects',async({page})=>{
