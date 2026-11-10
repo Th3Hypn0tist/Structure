@@ -80,6 +80,9 @@ export class StructureCwEditor {
     this.crossProjectionLinkStart=null;
     this.showLinkLines = true;
     this.linkTypeFilter = '*';
+    this.hiddenLinkTypes = {};
+    this.structureTreeVisible = true;
+    this.verticalSort = 'structure_tree';
     this.navSearch = '';
     this.workingTopology = 'members';
     this.projectionType = 'hierarchy';
@@ -465,6 +468,8 @@ export class StructureCwEditor {
       focus:this.focus,page:this.page,
       topology:this.workingTopology,layout:this.projectionType,
       camera:this.view,showLinks:this.showLinkLines,linkFilter:this.linkTypeFilter,
+      hiddenLinkTypes:this.hiddenLinkTypes,
+      structureTreeVisible:this.structureTreeVisible,verticalSort:this.verticalSort,
     });
     // Import and reload restore the source's persisted active instance.
     // A validated canonical commit preserves the already active instance.
@@ -493,6 +498,8 @@ export class StructureCwEditor {
         focus:this.focus,page:this.page,
         topology:this.workingTopology,layout:this.projectionType,
         camera:this.view,showLinks:this.showLinkLines,linkFilter:this.linkTypeFilter,
+        hiddenLinkTypes:this.hiddenLinkTypes,
+        structureTreeVisible:this.structureTreeVisible,verticalSort:this.verticalSort,
         hierarchyStates,
       });
       localStorage.setItem(ACTIVE_KEY,JSON.stringify({
@@ -525,6 +532,9 @@ export class StructureCwEditor {
       ?clone(instance.camera):{x:0,y:0,zoom:1};
     this.showLinkLines=instance.showLinks!==false;
     this.linkTypeFilter=instance.linkFilter??'*';
+    this.hiddenLinkTypes=clone(instance.hiddenLinkTypes??{});
+    this.structureTreeVisible=instance.structureTreeVisible!==false;
+    this.verticalSort=instance.verticalSort??'structure_tree';
     this.linksButton.textContent=this.showLinkLines?'Links: ON':'Links: OFF';
     if(this.workingTopology==='structure_tree'&&!this.virtualNodes.has(this.focus)
       &&!this.navigation.byRef.has(this.focus))
@@ -1683,6 +1693,34 @@ export class StructureCwEditor {
       this.saveActiveSource();this.render();
     });
     this.details.append(select);
+    // Canonical relation topologies are independent visibility layers. The
+    // inspector filter above affects only this list, never the rendered layers.
+    const visibility=document.createElement('div');
+    visibility.className='cw2d-topology-visibility';
+    const heading=document.createElement('h4');
+    heading.textContent='Visible topologies';
+    visibility.append(heading);
+    const choices=[['structure_tree','StructureTree'],
+      ...types.filter(type=>type!=='*').map(type=>['link:'+type,type])];
+    for(const [type,label] of choices){
+      const row=document.createElement('label');
+      const toggle=document.createElement('input');
+      toggle.type='checkbox';
+      toggle.checked=type==='structure_tree'?this.structureTreeVisible
+        :this.hiddenLinkTypes[type.slice(5)]!==true;
+      toggle.addEventListener('change',()=>{
+        if(type==='structure_tree')this.structureTreeVisible=toggle.checked;
+        else{
+          const key=type.slice(5);
+          if(toggle.checked)delete this.hiddenLinkTypes[key];
+          else this.hiddenLinkTypes[key]=true;
+        }
+        this.saveActiveSource();this.render();
+      });
+      row.append(toggle,document.createTextNode(label));
+      visibility.append(row);
+    }
+    this.details.append(visibility);
     const matches=links.filter(l=>this.linkTypeFilter==='*'||l.link_type_ref===this.linkTypeFilter);
     const unresolved=matches.filter(l=>l.status!=='resolved').length;
     const summary=document.createElement('p');
