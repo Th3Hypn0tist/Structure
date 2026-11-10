@@ -431,10 +431,16 @@ export class StructureCwEditor {
   saveActiveSource() {
     if (!this.source) return;
     try {
+      const active=this.projections.active(this.source.id);
+      const hierarchyStates={
+        ...(active?.hierarchyStates??{}),
+        [this.workingTopology]:{root:this.focus,page:this.page},
+      };
       this.projections.update(this.source.id,{
         focus:this.focus,page:this.page,
         topology:this.workingTopology,layout:this.projectionType,
         camera:this.view,showLinks:this.showLinkLines,linkFilter:this.linkTypeFilter,
+        hierarchyStates,
       });
       localStorage.setItem(ACTIVE_KEY,JSON.stringify({
         source:this.source,focus:this.focus,page:this.page,
@@ -679,14 +685,23 @@ export class StructureCwEditor {
       return this.showStatus('This CW package has no #ABS hierarchy');
     if(topology==='structure_tree'&&!this.projectionModel?.structure_tree)
       return this.showStatus('This CW package has no StructureTree representation');
+    this.saveActiveSource();
+    const previous=this.projections.active(this.source?.id)?.hierarchyStates?.[topology];
     this.workingTopology=topology;
-    if(topology==='structure_tree')
-      this.focus=this.projectionModel.structure_tree.root_ref;
-    else if(!this.navigation.byRef.has(this.focus))
-      this.focus=this.navigation.roots[0]??this.navigation.byRef.keys().next().value;
-    if(topology==='members'&&!this.navigation.absRefs.includes(this.focus))
-      this.focus=this.navigation.roots[0]??this.navigation.absRefs[0];
-    this.page=0;this.selected.clear();
+    if(previous && (this.navigation.byRef.has(previous.root)
+      ||(topology==='structure_tree'&&this.virtualNodes.has(previous.root)))){
+      this.focus=previous.root;
+      this.page=Math.max(0,Number(previous.page)||0);
+    }else{
+      if(topology==='structure_tree')
+        this.focus=this.projectionModel.structure_tree.root_ref;
+      else if(!this.navigation.byRef.has(this.focus))
+        this.focus=this.navigation.roots[0]??this.navigation.byRef.keys().next().value;
+      if(topology==='members'&&!this.navigation.absRefs.includes(this.focus))
+        this.focus=this.navigation.roots[0]??this.navigation.absRefs[0];
+      this.page=0;
+    }
+    this.selected.clear();
     this.selectedLink=null;this.selectedProperty=null;
     this.saveActiveSource();this.render();
   }
