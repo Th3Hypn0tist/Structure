@@ -8,6 +8,8 @@ import { fitViewToNodes } from '../websvg/viewport.js';
 import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
 import { CwProjectionInstances } from '../cw/projection_instances.js';
+import { structureTreeNodes, structureTreeView, canonicalLinkHierarchyView }
+  from '../cw/hierarchy_projection.js';
 import { inspectCanonicalLinks, visibleCanonicalLinks }
   from '../cw/link_projection.js';
 import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider,
@@ -76,6 +78,8 @@ export class StructureCwEditor {
     this.workingTopology = 'members';
     this.projectionType = 'hierarchy';
     this.projections=new CwProjectionInstances();
+    this.projectionModel=null;
+    this.virtualNodes=new Map();
     this.primaryLinkTypeRef = null; // Layout selector; distinct from working topology.
     this.undoStack = [];
     this.redoStack = [];
@@ -143,7 +147,7 @@ export class StructureCwEditor {
     this.generationSelect.value='1';
     this.generationSelect.disabled=true;
     this.generationSelect.addEventListener('change',()=>{
-      if(!this.source||this.workingTopology!=='members')return;
+      if(!this.source||this.workingTopology==='model')return;
       const count=Number(this.generationSelect.value);
       if(!Number.isInteger(count)||count<0||count>8)return;
       this.focusView().generations=count;
@@ -371,11 +375,13 @@ export class StructureCwEditor {
       source_id:sourceId,files:cwPayloadEntries(entries,selection),
     });
     this.loadCw(result.document,{id:sourceId,name:selection.name || file.name},
-      {catalog:result.projection?.authoring_catalog});
+      {catalog:result.projection?.authoring_catalog,
+        projectionModel:result.projection});
     this.showStatus(`CW loaded: ${this.cw.entities.length} Entities`);
   }
   loadCw(document,source,{ focus=null,page=0,catalog=this.catalog,
-    topology=this.workingTopology,projection=this.projectionType }={}) {
+    topology=this.workingTopology,projection=this.projectionType,
+    projectionModel=this.projectionModel }={}) {
     const nav = cwNavigation(document);
     const changedSource=!!this.source&&this.source.id!==source.id;
     if(changedSource){this.undoStack=[];this.redoStack=[];}
@@ -385,6 +391,8 @@ export class StructureCwEditor {
     this.catalog = catalog??null;
     this.flowNodeButton.hidden=!availableFlowProfiles(this.cw,this.catalog).length;
     this.navigation = nav;
+    this.projectionModel=projectionModel;
+    this.virtualNodes=structureTreeNodes(projectionModel);
     // Some valid CW packages (including FlowNode) have FILE Entities but no ABS.
     // Focus the first *existing* canonical Entity; never materialize a fake ABS.
     this.focus=focus&&nav.byRef.has(focus)?focus:
@@ -433,10 +441,11 @@ export class StructureCwEditor {
   applyProjectionInstance(instance){
     if(!instance)return;
     const nav=this.navigation;
-    this.focus=nav?.byRef.has(instance.focus)?instance.focus:
-      nav?.roots[0]??nav?.byRef.keys().next().value??null;
+    this.focus=nav?.byRef.has(instance.focus)||this.virtualNodes.has(instance.focus)
+      ?instance.focus:nav?.roots[0]??nav?.byRef.keys().next().value??null;
     this.page=Math.max(0,Number(instance.page)||0);
     this.workingTopology=instance.topology==='model'||instance.topology==='members'
+      ||(instance.topology==='structure_tree'&&this.projectionModel)
       ||(typeof instance.topology==='string'&&instance.topology.startsWith('link:'))
         ?instance.topology:'model';
     if(this.workingTopology==='members'&&!nav?.absRefs?.length)
@@ -444,6 +453,9 @@ export class StructureCwEditor {
     this.projectionType=WEB_SVG_PROJECTIONS.some(p=>p.id===instance.layout)
       ?instance.layout:'hierarchy';
     this.projectionSelect.value=this.projectionType;
+    if(this.workingTopology==='structure_tree'&&!this.virtualNodes.has(this.focus)
+      &&!this.navigation.byRef.has(this.focus))
+      this.focus=this.projectionModel?.structure_tree?.root_ref??this.focus;
     this.selected.clear();
     this.selectedLink=null;this.selectedProperty=null;this.linkStart=null;
   }
@@ -515,12 +527,17 @@ export class StructureCwEditor {
     try {
       const result=await requestJson('/api/cw/document?source_id='+
         encodeURIComponent(state.source.id));
-      const catalog=await requestJson('/api/cw/authoring/catalog?source_id='+
-        encodeURIComponent(state.source.id));
+      const [catalog,representation]=await Promise.all([
+        requestJson('/api/cw/authoring/catalog?source_id='+
+          encodeURIComponent(state.source.id)),
+        requestJson('/api/cw/representation?source_id='+
+          encodeURIComponent(state.source.id)),
+      ]);
       this.loadCw(result.document,state.source,{
         focus:state.focus,page:state.page,catalog:catalog.catalog,
         topology:state.workingTopology??'members',
         projection:state.projectionType??'hierarchy',
+        projectionModel:representation.projection,
       });
       this.showStatus(`CW restored: ${this.cw.entities.length} Entities`);
     } catch(error) {
@@ -556,6 +573,7 @@ export class StructureCwEditor {
       this.loadCw(accepted.document??next,this.source,{
         focus,page,catalog:accepted.projection?.authoring_catalog??this.catalog,
         topology:this.workingTopology,projection:this.projectionType,
+        projectionModel:accepted.projection??this.projectionModel,
       });
       this.showStatus(description);
     } finally {this.isCommitting=false;}
@@ -597,11 +615,16 @@ export class StructureCwEditor {
     if (!this.focus || !this.navigation) return null;
     if(this.workingTopology==='model')
       return modelClosureView(this.cw,this.focus,this.page);
+    const depth=this.focusView().generations??1;
     if(this.workingTopology==='members')
-      return this.navigation.view(this.focus,this.page,
-        this.focusView().generations??1);
-    return linkTopologyView(this.links(),this.focus,
-      this.workingTopology.slice('link:'.length),this.page);
+      return this.navigation.view(this.focus,this.page,depth);
+    if(this.workingTopology==='structure_tree')
+      return structureTreeView(this.projectionModel,this.focus,this.page,depth);
+    if(this.workingTopology.startsWith('link:'))
+      return canonicalLinkHierarchyView(this.links(),
+        this.navigation.byRef.keys(),this.focus,
+        this.workingTopology.slice('link:'.length),this.page,depth);
+    throw Error('Unsupported hierarchy selection: '+this.workingTopology);
   }
   setProjection(id){
     if(!WEB_SVG_PROJECTIONS.some(record=>record.id===id))return;
@@ -640,16 +663,26 @@ export class StructureCwEditor {
     });
   }
   selectWorkingTopology(topology) {
-    if(topology!=='members'&&topology!=='model'&&!topology.startsWith('link:'))return;
+    if(topology!=='members'&&topology!=='model'&&topology!=='structure_tree'
+      &&!topology.startsWith('link:'))return;
     if(topology==='members'&&!this.navigation?.absRefs.length)
       return this.showStatus('This CW package has no #ABS hierarchy');
+    if(topology==='structure_tree'&&!this.projectionModel?.structure_tree)
+      return this.showStatus('This CW package has no StructureTree representation');
     this.workingTopology=topology;
+    if(topology==='structure_tree')
+      this.focus=this.projectionModel.structure_tree.root_ref;
+    else if(!this.navigation.byRef.has(this.focus))
+      this.focus=this.navigation.roots[0]??this.navigation.byRef.keys().next().value;
+    if(topology==='members'&&!this.navigation.absRefs.includes(this.focus))
+      this.focus=this.navigation.roots[0]??this.navigation.absRefs[0];
     this.page=0;this.selected.clear();
     this.selectedLink=null;this.selectedProperty=null;
     this.saveActiveSource();this.render();
   }
   navigate(ref,page=0) {
-    if (!this.navigation?.byRef.has(ref)) return;
+    if(!this.navigation?.byRef.has(ref)
+      &&!(this.workingTopology==='structure_tree'&&this.virtualNodes.has(ref)))return;
     if(this.workingTopology==='members'&&!this.navigation.absRefs.includes(ref))return;
     this.focus=ref;this.page=page;this.selected.clear();
     this.selectedProperty=null;this.selectedLink=null;this.linkStart=null;
@@ -681,7 +714,8 @@ export class StructureCwEditor {
   }
   locateEntity(ref) {
     if(!this.navigation?.byRef.has(ref))return this.showStatus('Entity does not resolve');
-    if(this.workingTopology==='model')return this.navigate(ref);
+    if(this.workingTopology==='model'||this.workingTopology==='structure_tree'
+      ||this.workingTopology.startsWith('link:'))return this.navigate(ref);
     if(this.navigation.absRefs.includes(ref))return this.navigate(ref);
     // Navigation requires explicit MEMBERS evidence, not geometry/proximity.
     for(const parentRef of this.navigation.absRefs){
@@ -1291,9 +1325,12 @@ export class StructureCwEditor {
     this.nav.replaceChildren();
     if(!this.navigation){this.nav.textContent='Open a CW package';return;}
     const h=document.createElement('h3');
-    h.textContent=this.navigation.absRefs.length?'#ABS':'#MODEL';
+    h.textContent=this.workingTopology==='structure_tree'?'StructureTree'
+      :this.workingTopology.startsWith('link:')?'Link hierarchy'
+      :this.navigation.absRefs.length?'#ABS':'#MODEL';
     this.nav.append(h);
     // Canonical creation intents are not application-global commands.
+    this.newButton.hidden=!this.navigation.absRefs.includes(this.focus);
     this.nav.append(this.newButton,this.flowNodeButton);
     const search=document.createElement('input');
     search.type='search';search.dataset.cwSearch='';
@@ -1342,6 +1379,15 @@ export class StructureCwEditor {
         const btn=control(e?.name??ref,()=>this.navigate(ref),ref);
         btn.className=ref===this.focus?'cw2d-nav-entry active':'cw2d-nav-entry';
         list.append(btn);
+      }
+    }else if(this.workingTopology==='structure_tree'||this.workingTopology.startsWith('link:')){
+      const hierarchy=this.currentView();
+      for(const ref of hierarchy.refs){
+        const entity=this.navigation.byRef.get(ref)??this.virtualNodes.get(ref);
+        const button=control(entity?.name??ref,()=>this.navigate(ref),ref);
+        button.className=ref===this.focus?'cw2d-nav-entry active':'cw2d-nav-entry';
+        button.style.paddingLeft=`${12+(hierarchy.depths[ref]??0)*16}px`;
+        list.append(button);
       }
     }else this.navigation.roots.forEach(root=>walk(root,0));
     this.nav.append(list);
@@ -1439,8 +1485,10 @@ export class StructureCwEditor {
     if(selectedCount===1 && selectedEntity?.entity_type_ref==='ABS'){
       this.details.append(this.renameButton,this.duplicateButton,this.deleteButton);
     }
-    if(selectedCount>=1)this.details.append(this.batchLinkButton);
-    if(selectedCount===2)this.details.append(this.mergeCheckButton,this.mergeButton);
+    if(selectedCount>=1&&[...this.selected].every(ref=>this.navigation?.byRef.has(ref)))
+      this.details.append(this.batchLinkButton);
+    if(selectedCount===2&&[...this.selected].every(ref=>this.navigation?.byRef.has(ref)))
+      this.details.append(this.mergeCheckButton,this.mergeButton);
     const inspected=this.selectedLink??this.selectedProperty;
     if(inspected) {
       const entity=this.navigation?.byRef.get(inspected.entity_ref);
@@ -1482,7 +1530,14 @@ export class StructureCwEditor {
       }
     }
     const entity=selectedEntity??this.navigation?.byRef.get(this.focus);
-    if(!entity){this.details.append('Select a canonical Entity');return;}
+    if(!entity){
+      const structural=this.virtualNodes.get(this.focus);
+      if(structural){
+        this.details.append('StructureTree · derived navigation node');
+        this.details.append(document.createTextNode(structural.name));
+      }else this.details.append('Select a canonical Entity');
+      return;
+    }
     const context=document.createElement('p');
     context.className='cw2d-inspector-scope';
     context.textContent=selectedEntity?'Selected Entity':'Focused Entity · not selected';
@@ -1550,15 +1605,17 @@ export class StructureCwEditor {
     const existing=this.hierarchySelect.value;
     this.hierarchySelect.replaceChildren();
     const available=[
+      ...(this.projectionModel?.structure_tree?['structure_tree']:[]),
       ...(this.navigation?.absRefs?.length?['members']:[]),'model','link:*',
       ...new Set((this.links()||[]).map(l=>
         l.link_type_ref?`link:${l.link_type_ref}`:null).filter(Boolean))];
     for(const type of available){
       const opt=document.createElement('option');
       opt.value=type;
-      opt.textContent=type==='members'?'MEMBERS'
-        :type==='model'?'Model closure'
-        :type==='link:*'?'All Link relations'
+      opt.textContent=type==='structure_tree'?'StructureTree'
+        :type==='members'?'MEMBERS'
+        :type==='model'?'Model closure (non-hierarchy)'
+        :type==='link:*'?'All canonical Link relations'
         :`Link: ${type.slice(5)}`;
       this.hierarchySelect.append(opt);
     }
@@ -1574,13 +1631,13 @@ export class StructureCwEditor {
     if(this.generationSelect){
       const count=this.focus?this.focusView().generations??1:1;
       this.generationSelect.value=String(count);
-      const depthApplicable=this.workingTopology==='members'
+      const depthApplicable=this.workingTopology!=='model'
         &&(this.projectionType==='hierarchy'||this.projectionType==='mindmap');
       this.generationSelect.disabled=!this.source||!depthApplicable;
       this.generationLabel.hidden=!depthApplicable;
       this.generationLabel.title=depthApplicable
         ?'Number of actual CW MEMBERS generations below the focused Entity'
-        :'Generations apply only to MEMBERS hierarchy or mindmap';
+        :'Generations apply to hierarchy/mindmap traversals';
     }
     this.renderNav();this.renderDetails();
     const view=this.currentView();
@@ -1595,14 +1652,15 @@ export class StructureCwEditor {
       positions:settings.positions||{},nodeModes:settings.nodeModes||{},
       offset:settings.offset||[0,0],side:settings.side||'right',
       layoutMode:settings.layoutMode??null,arrayWidth:settings.arrayWidth??4,
-      membershipEdges:this.workingTopology==='members'?view.membership_edges:undefined,
-      depths:this.workingTopology==='members'?view.depths:undefined,
+      membershipEdges:this.workingTopology!=='model'?view.membership_edges:undefined,
+      depths:this.workingTopology!=='model'?view.depths:undefined,
       // Only explicit canonical flow Links determine Flowchart placement.
       // Other canonical relation types are rendered separately as overlays.
       links:this.links().filter(link=>link.status==='resolved'
         &&link.link_type_ref==='flow'
         &&visibleRefs.has(link.from.entity_ref)&&visibleRefs.has(link.to.entity_ref)),
-      entities:Object.fromEntries(view.refs.map(ref=>[ref,this.navigation.byRef.get(ref)])),
+      entities:Object.fromEntries(view.refs.map(ref=>[ref,
+        this.navigation.byRef.get(ref)??this.virtualNodes.get(ref)])),
       // A timeline only consumes explicit user-bound dates in view state.
       // Canonical dates, if present, are not silently guessed from labels.
       timeBindings:settings.timeBindings??{},
@@ -1612,7 +1670,7 @@ export class StructureCwEditor {
       `translate(${this.view.x} ${this.view.y}) scale(${this.view.zoom})`);
 
     const edges=svg('g',{class:'cw2d-edges'});
-    if(this.workingTopology==='members'&&topology.membershipEdges){
+    if(this.workingTopology!=='model'&&topology.membershipEdges){
       // Generic layout may expose more than one valid group handle (mindmap).
       // MEMBER lines are always derived geometry, never Link Properties.
       if(this.projectionType==='hierarchy'&&!topology.multiGeneration){
@@ -1724,7 +1782,7 @@ export class StructureCwEditor {
 
     const layer=svg('g',{class:'cw2d-nodes'});
     for(const [ref,node] of topology.nodes){
-      const entity=this.navigation.byRef.get(ref);
+      const entity=this.navigation.byRef.get(ref)??this.virtualNodes.get(ref);
       if(!entity)continue;
       const group=svg('g',{
         transform:`translate(${node.x} ${node.y})`,
@@ -1786,7 +1844,8 @@ export class StructureCwEditor {
       });
       group.addEventListener('dblclick',event=>{
         event.stopPropagation();
-        if(this.navigation.absRefs.includes(ref))this.navigate(ref);
+        if(this.navigation.absRefs.includes(ref)||this.virtualNodes.has(ref))
+          this.navigate(ref);
       });
       // main anchors represent Entity identities. Property anchors use the
       // owner-scoped canonical address; their positions are view geometry.
@@ -1827,7 +1886,7 @@ export class StructureCwEditor {
           group.append(anchor);
         }
       }
-      for(const side of SIDES){
+      for(const side of entity.structural?[]:SIDES){
         const [ax,ay]=point({...node,x:0,y:0},side);
         const anchor=svg('circle',{
           cx:ax,cy:ay,r:5,class:'cw2d-anchor',
