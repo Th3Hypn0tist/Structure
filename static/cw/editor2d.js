@@ -7,6 +7,7 @@ import { WebSvgAnchors } from '../websvg/anchors.js';
 import { fitViewToNodes } from '../websvg/viewport.js';
 import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
+import { CwProjectionInstances } from '../cw/projection_instances.js';
 import { inspectCanonicalLinks, visibleCanonicalLinks }
   from '../cw/link_projection.js';
 import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider,
@@ -74,6 +75,7 @@ export class StructureCwEditor {
     this.navSearch = '';
     this.workingTopology = 'members';
     this.projectionType = 'hierarchy';
+    this.projections=new CwProjectionInstances();
     this.primaryLinkTypeRef = null; // Layout selector; distinct from working topology.
     this.undoStack = [];
     this.redoStack = [];
@@ -178,6 +180,18 @@ export class StructureCwEditor {
     this.stage = document.createElement('section'); this.stage.className='cw2d-stage';
     this.viewControls = document.createElement('div');
     this.viewControls.className = 'cw2d-view-controls';
+    const projectionLabel=document.createElement('label');
+    projectionLabel.className='cw2d-control-label';
+    projectionLabel.textContent='Projection';
+    this.projectionInstanceSelect=document.createElement('select');
+    this.projectionInstanceSelect.setAttribute('aria-label','Projection instance');
+    this.projectionInstanceSelect.addEventListener('change',()=>{
+      this.selectProjectionInstance(this.projectionInstanceSelect.value);
+    });
+    projectionLabel.append(this.projectionInstanceSelect);
+    this.projectionAddButton=control('+ Projection',()=>this.openProjectionCreate());
+    this.projectionRemoveButton=control('Remove Projection',()=>this.removeProjectionInstance());
+    this.viewControls.append(projectionLabel,this.projectionAddButton,this.projectionRemoveButton);
     const hierarchyLabel=document.createElement('label');
     hierarchyLabel.className='cw2d-control-label';
     hierarchyLabel.textContent='Hierarchy';
@@ -262,12 +276,19 @@ export class StructureCwEditor {
   showStatus(message) { this.status.textContent = String(message); }
   focusKey() {
     // Preserve existing hierarchy view keys for backward-compatible positions.
-    if(this.projectionType==='hierarchy'){
-      return this.workingTopology==='members'
-        ? encode([this.source?.id,this.focus,this.page])
-        : encode([this.source?.id,this.focus,this.page,this.workingTopology]);
+    const instanceId=this.projections.active(this.source?.id)?.id??'p1';
+    const key=encode([this.source?.id,instanceId,this.focus,this.page,
+      this.workingTopology,this.projectionType]);
+    // Migrate authored positions from the former single-Projection state only.
+    if(instanceId==='p1'&&!this.views.has(key)){
+      const oldKey=this.projectionType==='hierarchy'
+        ? this.workingTopology==='members'
+          ?encode([this.source?.id,this.focus,this.page])
+          :encode([this.source?.id,this.focus,this.page,this.workingTopology])
+        :encode([this.source?.id,this.focus,this.page,this.workingTopology,this.projectionType]);
+      if(this.views.has(oldKey))this.views.set(key,clone(this.views.get(oldKey)));
     }
-    return encode([this.source?.id,this.focus,this.page,this.workingTopology,this.projectionType]);
+    return key;
   }
   focusView() {
     const key = this.focusKey();
@@ -376,6 +397,18 @@ export class StructureCwEditor {
       ?topology:'members';
     if(!nav.absRefs.length&&this.workingTopology==='members')this.workingTopology='model';
     this.page = Math.max(0,Number(page)||0);
+    const instances=this.projections.ensure(source.id,{
+      focus:this.focus,page:this.page,
+      topology:this.workingTopology,layout:this.projectionType,
+    });
+    // Import and reload restore the source's persisted active instance.
+    // A validated canonical commit preserves the already active instance.
+    if(changedSource||!this.activeProjectionSource){
+      this.applyProjectionInstance(this.projections.active(source.id));
+    }else if(this.activeProjectionSource!==source.id){
+      this.applyProjectionInstance(this.projections.active(source.id));
+    }
+    this.activeProjectionSource=source.id;
     this.selected.clear();
     this.selectedProperty=null;
     this.selectedLink=null;
@@ -385,10 +418,94 @@ export class StructureCwEditor {
   }
   saveActiveSource() {
     if (!this.source) return;
-    try { localStorage.setItem(ACTIVE_KEY,JSON.stringify({
-      source:this.source,focus:this.focus,page:this.page,
-      workingTopology:this.workingTopology,projectionType:this.projectionType,
-    })); } catch(error) { this.report(error,'workspace_persist'); }
+    try {
+      this.projections.update(this.source.id,{
+        focus:this.focus,page:this.page,
+        topology:this.workingTopology,layout:this.projectionType,
+      });
+      localStorage.setItem(ACTIVE_KEY,JSON.stringify({
+        source:this.source,focus:this.focus,page:this.page,
+        active_projection_id:this.projections.active(this.source.id)?.id,
+        workingTopology:this.workingTopology,projectionType:this.projectionType,
+      }));
+    }catch(error){this.report(error,'workspace_persist');}
+  }
+  applyProjectionInstance(instance){
+    if(!instance)return;
+    const nav=this.navigation;
+    this.focus=nav?.byRef.has(instance.focus)?instance.focus:
+      nav?.roots[0]??nav?.byRef.keys().next().value??null;
+    this.page=Math.max(0,Number(instance.page)||0);
+    this.workingTopology=instance.topology==='model'||instance.topology==='members'
+      ||(typeof instance.topology==='string'&&instance.topology.startsWith('link:'))
+        ?instance.topology:'model';
+    if(this.workingTopology==='members'&&!nav?.absRefs?.length)
+      this.workingTopology='model';
+    this.projectionType=WEB_SVG_PROJECTIONS.some(p=>p.id===instance.layout)
+      ?instance.layout:'hierarchy';
+    this.projectionSelect.value=this.projectionType;
+    this.selected.clear();
+    this.selectedLink=null;this.selectedProperty=null;this.linkStart=null;
+  }
+  selectProjectionInstance(id){
+    if(!this.source)return;
+    if(this.projections.active(this.source.id)?.id===id)return;
+    this.saveActiveSource();
+    this.applyProjectionInstance(this.projections.select(this.source.id,id));
+    this.saveActiveSource();
+    this.render();
+  }
+  openProjectionCreate(){
+    if(!this.source)return this.showStatus('Open a canonical CW package first');
+    const choices=WEB_SVG_PROJECTIONS.map(p=>({value:p.id,label:p.label}));
+    this.menu.open({
+      kind:'form',title:'Create Projection · existing canonical CW',
+      fields:[
+        {id:'name',label:'Projection name',type:'text',value:''},
+        {id:'layout',label:'Projection view',type:'select',
+          options:choices,value:this.projectionType},
+      ],
+      submitLabel:'Create Projection',
+      onSubmit:values=>{
+        try{
+          this.saveActiveSource();
+          const instance=this.projections.create(this.source.id,{
+            name:values.name,focus:this.focus,
+            topology:this.workingTopology,layout:values.layout,
+          });
+          this.applyProjectionInstance(instance);
+          this.saveActiveSource();this.render();
+          this.showStatus('Created '+instance.name+' · canonical CW unchanged');
+          return true;
+        }catch(error){this.report(error,'projection_create');return false;}
+      },
+    });
+  }
+  removeProjectionInstance(){
+    if(!this.source)return;
+    const active=this.projections.active(this.source.id);
+    if(this.projections.list(this.source.id).length<=1)
+      return this.showStatus('The last Projection cannot be removed');
+    if(!window.confirm('Remove Projection '+active.name+'? Canonical CW is unaffected.'))return;
+    try{
+      this.applyProjectionInstance(this.projections.remove(this.source.id,active.id));
+      this.saveActiveSource();this.render();
+    }catch(error){this.report(error,'projection_remove');}
+  }
+  renderProjectionInstances(){
+    if(!this.projectionInstanceSelect)return;
+    this.projectionInstanceSelect.replaceChildren();
+    const instances=this.source?this.projections.list(this.source.id):[];
+    for(const instance of instances){
+      const option=document.createElement('option');
+      option.value=instance.id;option.textContent=instance.name;
+      this.projectionInstanceSelect.append(option);
+    }
+    const active=this.source?this.projections.active(this.source.id):null;
+    if(active)this.projectionInstanceSelect.value=active.id;
+    this.projectionInstanceSelect.disabled=!active;
+    this.projectionAddButton.disabled=!active;
+    this.projectionRemoveButton.disabled=instances.length<=1;
   }
   async restoreLastSource() {
     let state;
@@ -1450,6 +1567,7 @@ export class StructureCwEditor {
     this.hierarchySelect.disabled=!this.source;
   }
   render(){
+    this.renderProjectionInstances();
     this.renderHierarchySelect();
     for(const [side,button] of this.layoutSideButtons||[])
       button.setAttribute('aria-pressed',String(this.focusView().side===side));
