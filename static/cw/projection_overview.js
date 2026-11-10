@@ -22,6 +22,8 @@ const validRef=(navigation,projectionModel,topology,ref)=>{
 };
 const fallback=(navigation,projectionModel,topology)=>{
   if(topology==='structure_tree')return projectionModel?.structure_tree?.root_ref??null;
+  if(topology.startsWith('members:'))
+    return topology.slice('members:'.length);
   if(topology==='members')return navigation.roots[0]??navigation.absRefs[0]??null;
   return navigation.byRef.keys().next().value??null;
 };
@@ -40,7 +42,7 @@ export function projectionOverviewScene({
   const depth=settings.generations??1;
   const view=topology==='model'
     ?modelClosureView(canonical,focus,page)
-    :topology==='members'
+    :(topology==='members'||topology.startsWith('members:'))
       ?navigation.view(focus,page,depth)
       :topology==='structure_tree'
         ?structureTreeView(projectionModel,focus,page,depth)

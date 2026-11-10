@@ -443,7 +443,9 @@ export class StructureCwEditor {
       ? projection:'hierarchy';
     if(this.projectionSelect)this.projectionSelect.value=this.projectionType;
     this.workingTopology=(topology==='model'||topology==='members'
-      ||(typeof topology==='string'&&topology.startsWith('link:')))
+      ||topology==='structure_tree'
+      ||(typeof topology==='string'&&(topology.startsWith('link:')
+        ||topology.startsWith('members:'))))
       ?topology:'members';
     if(!nav.absRefs.length&&this.workingTopology==='members')this.workingTopology='model';
     this.page = Math.max(0,Number(page)||0);
@@ -496,10 +498,14 @@ export class StructureCwEditor {
     this.page=Math.max(0,Number(instance.page)||0);
     this.workingTopology=instance.topology==='model'||instance.topology==='members'
       ||(instance.topology==='structure_tree'&&this.projectionModel)
-      ||(typeof instance.topology==='string'&&instance.topology.startsWith('link:'))
+      ||(typeof instance.topology==='string'&&(
+        instance.topology.startsWith('link:')
+        ||(instance.topology.startsWith('members:')&&this.projectionModel?.hierarchies
+          ?.some(h=>h.kind==='members'
+            &&'members:'+h.hierarchy_id===instance.topology))))
         ?instance.topology:'model';
-    if(this.workingTopology==='members'&&!nav?.absRefs?.length)
-      this.workingTopology='model';
+    if((this.workingTopology==='members'||this.workingTopology.startsWith('members:'))
+      &&!nav?.absRefs?.length)this.workingTopology='model';
     this.projectionType=WEB_SVG_PROJECTIONS.some(p=>p.id===instance.layout)
       ?instance.layout:'hierarchy';
     this.projectionSelect.value=this.projectionType;
@@ -769,7 +775,7 @@ export class StructureCwEditor {
     if(this.workingTopology==='model')
       return modelClosureView(this.cw,this.focus,this.page);
     const depth=this.focusView().generations??1;
-    if(this.workingTopology==='members')
+    if(this.workingTopology==='members'||this.workingTopology.startsWith('members:'))
       return this.navigation.view(this.focus,this.page,depth);
     if(this.workingTopology==='structure_tree')
       return structureTreeView(this.projectionModel,this.focus,this.page,depth);
@@ -817,9 +823,13 @@ export class StructureCwEditor {
   }
   selectWorkingTopology(topology) {
     if(topology!=='members'&&topology!=='model'&&topology!=='structure_tree'
-      &&!topology.startsWith('link:'))return;
-    if(topology==='members'&&!this.navigation?.absRefs.length)
+      &&!topology.startsWith('link:')&&!topology.startsWith('members:'))return;
+    if((topology==='members'||topology.startsWith('members:'))
+      &&!this.navigation?.absRefs.length)
       return this.showStatus('This CW package has no #ABS hierarchy');
+    if(topology.startsWith('members:')&&!this.projectionModel?.hierarchies
+      ?.some(h=>h.kind==='members'&&'members:'+h.hierarchy_id===topology))
+      return this.showStatus('The selected MEMBERS hierarchy does not exist');
     if(topology==='structure_tree'&&!this.projectionModel?.structure_tree)
       return this.showStatus('This CW package has no StructureTree representation');
     this.saveActiveSource();
@@ -832,9 +842,12 @@ export class StructureCwEditor {
     }else{
       if(topology==='structure_tree')
         this.focus=this.projectionModel.structure_tree.root_ref;
+      else if(topology.startsWith('members:'))
+        this.focus=topology.slice('members:'.length);
       else if(!this.navigation.byRef.has(this.focus))
         this.focus=this.navigation.roots[0]??this.navigation.byRef.keys().next().value;
-      if(topology==='members'&&!this.navigation.absRefs.includes(this.focus))
+      if((topology==='members'||topology.startsWith('members:'))
+        &&!this.navigation.absRefs.includes(this.focus))
         this.focus=this.navigation.roots[0]??this.navigation.absRefs[0];
       this.page=0;
     }
@@ -845,7 +858,8 @@ export class StructureCwEditor {
   navigate(ref,page=0) {
     if(!this.navigation?.byRef.has(ref)
       &&!(this.workingTopology==='structure_tree'&&this.virtualNodes.has(ref)))return;
-    if(this.workingTopology==='members'&&!this.navigation.absRefs.includes(ref))return;
+    if((this.workingTopology==='members'||this.workingTopology.startsWith('members:'))
+      &&!this.navigation.absRefs.includes(ref))return;
     this.focus=ref;this.page=page;this.selected.clear();
     this.selectedProperty=null;this.selectedLink=null;this.linkStart=null;
     this.saveActiveSource();this.render();
@@ -1580,6 +1594,8 @@ export class StructureCwEditor {
         button.style.paddingLeft=`${12+(hierarchy.depths[ref]??0)*16}px`;
         list.append(button);
       }
+    }else if(this.workingTopology.startsWith('members:')){
+      walk(this.workingTopology.slice('members:'.length),0);
     }else this.navigation.roots.forEach(root=>walk(root,0));
     this.nav.append(list);
     const view=this.currentView();
@@ -1752,7 +1768,8 @@ export class StructureCwEditor {
     }
     this.renderLinkInspector();
     this.renderBehaviorInspector(entity.id);
-    if(this.selectedEntity()&&this.workingTopology==='members'){
+    if(this.selectedEntity()&&
+      (this.workingTopology==='members'||this.workingTopology.startsWith('members:'))){
       const selected=this.selectedEntity();
       const members=this.navigation.members(this.focus);
       if(members.includes(selected.id)){
@@ -1796,19 +1813,26 @@ export class StructureCwEditor {
     if(!this.hierarchySelect)return;
     const existing=this.hierarchySelect.value;
     this.hierarchySelect.replaceChildren();
+    const memberships=(this.projectionModel?.hierarchies??[])
+      .filter(h=>h.kind==='members'&&this.navigation?.absRefs.includes(h.hierarchy_id));
     const available=[
       ...(this.projectionModel?.structure_tree?['structure_tree']:[]),
-      ...(this.navigation?.absRefs?.length?['members']:[]),'model','link:*',
+      ...memberships.map(h=>'members:'+h.hierarchy_id),
+      ...(this.navigation?.absRefs?.length?['members']:[]),
+      'model','link:*',
       ...new Set((this.links()||[]).map(l=>
         l.link_type_ref?`link:${l.link_type_ref}`:null).filter(Boolean))];
+    const labels=new Map(memberships.map(h=>[
+      'members:'+h.hierarchy_id,'MEMBERS · '+(h.label??h.hierarchy_id)]));
     for(const type of available){
       const opt=document.createElement('option');
       opt.value=type;
-      opt.textContent=type==='structure_tree'?'StructureTree'
-        :type==='members'?'MEMBERS'
+      opt.textContent=labels.get(type)??(
+        type==='structure_tree'?'StructureTree'
+        :type==='members'?'MEMBERS · All abstractions'
         :type==='model'?'Model closure (non-hierarchy)'
         :type==='link:*'?'All canonical Link relations'
-        :`Link: ${type.slice(5)}`;
+        :`Link: ${type.slice(5)}`);
       this.hierarchySelect.append(opt);
     }
     this.hierarchySelect.value=available.includes(this.workingTopology)
