@@ -139,6 +139,7 @@ export class StructureCwEditor {
       this.generationSelect.append(option);
     }
     this.generationSelect.value='1';
+    this.generationSelect.disabled=true;
     this.generationSelect.addEventListener('change',()=>{
       if(!this.source||this.workingTopology!=='members')return;
       const count=Number(this.generationSelect.value);
@@ -1198,8 +1199,9 @@ export class StructureCwEditor {
     const view=this.currentView();
     if(view){
       const label=document.createElement('p');
-      label.textContent=`${view.total_members} ${this.workingTopology==='members'
-        ?'members':'connected Entities'} · page ${view.page+1}/${view.pages}`;
+      label.textContent=this.workingTopology==='members'
+        ?`${view.total_members} direct · ${view.visible_total} visible · ${view.generations} generations · page ${view.page+1}/${view.pages}`
+        :`${view.total_members} connected Entities · page ${view.page+1}/${view.pages}`;
       this.nav.append(label);
       if(view.pages>1){
         const prev=control('‹',()=>this.navigate(this.focus,view.page-1));prev.disabled=view.page===0;
