@@ -24,3 +24,16 @@ export function fitViewToNodes(nodes,{width=2200,height=1520,padding=0.14,
     zoom,
   };
 }
+
+// Cursor-anchored multiplicative zoom in WebSVG viewBox space.
+// World coordinates are sampled before the view transform is changed.
+export function wheelZoomAtCursor(view,delta,speed,cursor,world,
+  {minZoom=0.12,maxZoom=4}={}){
+  if(!Number.isFinite(delta)||!Number.isFinite(speed)||speed<=0
+    ||!Number.isFinite(view?.zoom)||view.zoom<=0
+    ||![...cursor,...world].every(Number.isFinite))
+    throw Error('Invalid WebSVG wheel zoom');
+  const zoom=Math.max(minZoom,Math.min(maxZoom,
+    view.zoom*Math.exp(-Math.max(-12,Math.min(12,delta))*speed)));
+  return {...view,x:cursor[0]-world[0]*zoom,y:cursor[1]-world[1]*zoom,zoom};
+}

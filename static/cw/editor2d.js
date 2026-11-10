@@ -4,7 +4,9 @@ import '../structure_brand.js';
 import '../webgui/context_menu.js';
 import { svg } from '../websvg/svg.js';
 import { WebSvgAnchors } from '../websvg/anchors.js';
-import { fitViewToNodes } from '../websvg/viewport.js';
+import { fitViewToNodes, wheelZoomAtCursor } from '../websvg/viewport.js';
+import { DEFAULT_MOUSE_PREFERENCES, loadMousePreferences,
+  saveMousePreferences } from '../cw/mouse_preferences.js';
 import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
 import { CwProjectionInstances } from '../cw/projection_instances.js';
@@ -92,6 +94,7 @@ export class StructureCwEditor {
     this.views = new Map();
     this.presets = new Map();
     this.view = { x: 0, y: 0, zoom: 1 };
+    this.mousePreferences=loadMousePreferences();
     this.gesture = null;
     this.linkStart = null;
     this.onError = null;
@@ -126,6 +129,7 @@ export class StructureCwEditor {
       'Merge two canonical Entities after explicit direction and conflict checks');
     this.undoButton = control('Undo', () => void this.undo());
     this.redoButton = control('Redo', () => void this.redo());
+    this.settingsButton=control('Settings',()=>this.openMouseSettings());
     this.alignButton = control('Reset Layout', () => this.align(), 'Clear this view’s authored positions after confirmation');
     this.projectionSelect = document.createElement('select');
     this.projectionSelect.className = 'cw2d-projection-select';
@@ -169,10 +173,8 @@ export class StructureCwEditor {
       this.linksButton.textContent = this.showLinkLines ? 'Links: ON' : 'Links: OFF';
       this.saveActiveSource();this.render();
     }, 'Toggle the explicit canonical Link Property overlay');
-    this.resetButton = control('Center', () => {
-      this.view={x:0,y:0,zoom:1};
-      this.saveActiveSource();this.render();
-    });
+    this.resetButton=control('Center',()=>this.centerView(),
+      'Center visible nodes while preserving zoom');
     this.fitButton = control('Fit', () => this.fitToView(), 'Fit the visible projection to canvas');
     this.picker = document.createElement('input');
     Object.assign(this.picker, { type:'file', accept:'.cwpkg,application/zip', hidden:true });
@@ -184,7 +186,7 @@ export class StructureCwEditor {
     // Global toolbar owns only document-level actions. Creation and
     // selection-dependent operations belong to Navigation / Inspector.
     this.toolbar.append(this.title,this.openButton,this.saveButton,
-      this.undoButton,this.redoButton,this.picker);
+      this.undoButton,this.redoButton,this.settingsButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
     this.toolbar.append(this.status);
 
@@ -229,8 +231,10 @@ export class StructureCwEditor {
       this.selectWorkingTopology(this.hierarchySelect.value);
     });
     hierarchyLabel.append(this.hierarchySelect);
-    // The six diagram grammars are creation choices, not layout toolbar modes.
-    // An existing Projection's grammar is selected by its own instance identity.
+    // Projection layout is an instance property, never a canonical node type.
+    const viewLabel=document.createElement('span');
+    viewLabel.className='cw2d-layout-label';
+    this.viewLayoutLabel=viewLabel;
     this.layoutSideButtons=new Map();
     const layoutSides=document.createElement('span');
     layoutSides.className='cw2d-sides';
@@ -264,15 +268,24 @@ export class StructureCwEditor {
     this.svg.addEventListener('pointerup', event => this.pointerUp(event));
     this.svg.addEventListener('pointercancel', () => this.cancelGesture());
     this.svg.addEventListener('pointerdown', event => {
-      if (event.target === this.svg || event.target === this.world) {
-        if (event.button !== 0) return;
-        this.gesture = { kind:'pan', startClient:[event.clientX,event.clientY], startView:{...this.view} };
-        this.svg.setPointerCapture(event.pointerId);
-      }
+      const background=event.target===this.svg||event.target===this.world;
+      if(!(event.button===0&&background)&&event.button!==1)return;
+      if(this.gesture)return;
+      event.preventDefault();
+      this.gesture={kind:'pan',pointerId:event.pointerId,
+        startSvg:this.svgCoordinates(event),startView:{...this.view}};
+      this.svg.classList.add('cw2d-panning');
+      this.svg.setPointerCapture(event.pointerId);
     });
     this.svg.addEventListener('wheel', event => {
       event.preventDefault();
-      this.view.zoom = Math.max(.12,Math.min(4,this.view.zoom*(event.deltaY>0?.89:1.11)));
+      if(!this.source)return;
+      const world=this.drawingCoordinates(event);
+      const cursor=this.svgCoordinates(event);
+      const pixels=event.deltaMode===1?event.deltaY*16
+        :event.deltaMode===2?event.deltaY*this.svg.clientHeight:event.deltaY;
+      this.view=wheelZoomAtCursor(this.view,pixels/100,
+        this.mousePreferences.wheelZoomSpeed,cursor,world);
       this.saveActiveSource();this.render();
     },{passive:false});
     this.stage.addEventListener('contextmenu', event => event.preventDefault());
@@ -966,6 +979,16 @@ export class StructureCwEditor {
     this.view=fitViewToNodes(this.layout.nodes);
     this.saveActiveSource();this.render();
   }
+  centerView(){
+    if(!this.layout?.nodes?.size)return;
+    const nodes=[...this.layout.nodes.values()];
+    const cx=(Math.min(...nodes.map(n=>n.x-n.w/2))+
+      Math.max(...nodes.map(n=>n.x+n.w/2)))/2;
+    const cy=(Math.min(...nodes.map(n=>n.y-n.h/2))+
+      Math.max(...nodes.map(n=>n.y+n.h/2)))/2;
+    this.view={...this.view,x:-cx*this.view.zoom,y:-cy*this.view.zoom};
+    this.saveActiveSource();this.render();
+  }
   align(){
     if(!this.focus)return;
     if(!window.confirm('Reset this view’s authored layout positions and node Auto Align choices? CW semantics are unaffected.'))return;
@@ -1299,6 +1322,41 @@ export class StructureCwEditor {
         .catch(error=>this.report(error,'cw_link_delete'));
     }catch(error){this.report(error,'cw_link_delete');}
   }
+  openMouseSettings(){
+    const p=this.mousePreferences;
+    this.menu.open({
+      kind:'form',title:'Settings · Mouse',
+      fields:[
+        {id:'panSensitivity',label:'Canvas drag speed',type:'number',
+          min:0.1,max:2,step:0.05,value:p.panSensitivity},
+        {id:'nodeDragSensitivity',label:'Node drag speed',type:'number',
+          min:0.1,max:2,step:0.05,value:p.nodeDragSensitivity},
+        {id:'wheelZoomSpeed',label:'Wheel zoom speed',type:'number',
+          min:0.01,max:0.5,step:0.01,value:p.wheelZoomSpeed},
+        {id:'reset',label:'Reset defaults',type:'checkbox',value:false},
+      ],
+      submitLabel:'Save settings',
+      onSubmit:values=>{
+        try{
+          this.mousePreferences=saveMousePreferences(values.reset
+            ?{...DEFAULT_MOUSE_PREFERENCES}:{
+              panSensitivity:values.panSensitivity,
+              nodeDragSensitivity:values.nodeDragSensitivity,
+              wheelZoomSpeed:values.wheelZoomSpeed,
+            });
+          this.showStatus('Mouse settings saved');
+          return true;
+        }catch(error){this.showStatus(error.message);return false;}
+      },
+    });
+  }
+  svgCoordinates(event){
+    const matrix=this.svg.getScreenCTM();
+    if(!matrix)throw Error('SVG viewport transform unavailable');
+    const p=new DOMPoint(event.clientX,event.clientY)
+      .matrixTransform(matrix.inverse());
+    return [p.x,p.y];
+  }
   openLayoutSettings(position=null) {
     if(!this.focus)return;
     const v=this.focusView();
@@ -1351,7 +1409,16 @@ export class StructureCwEditor {
   }
   pointerMove(event){
     if(!this.gesture)return;
-    const g=this.gesture;const [x,y]=this.drawingCoordinates(event);
+    const g=this.gesture;
+    if(g.kind==='pan'){
+      const current=this.svgCoordinates(event);
+      this.view={...g.startView,
+        x:g.startView.x+(current[0]-g.startSvg[0])*this.mousePreferences.panSensitivity,
+        y:g.startView.y+(current[1]-g.startSvg[1])*this.mousePreferences.panSensitivity};
+      this.render();
+      return;
+    }
+    const [x,y]=this.drawingCoordinates(event);
     const dx=x-g.start[0],dy=y-g.start[1];
     if(g.kind==='link'){
       g.pointer=[x,y];this.render();
@@ -1361,20 +1428,15 @@ export class StructureCwEditor {
         const n=this.layout?.nodes.get(g.ref);
         return n?[n.x,n.y]:[0,0];
       })();
-      v.positions[g.ref]=[original[0]+dx,original[1]+dy];
+      v.positions[g.ref]=[
+        original[0]+dx*this.mousePreferences.nodeDragSensitivity,
+        original[1]+dy*this.mousePreferences.nodeDragSensitivity];
       v.nodeModes ??= {};
       v.nodeModes[g.ref]=false; // explicitly authored placement is a fixed anchor.
       this.render();
     }else if(g.kind==='handle'){
       const v=this.focusView();
       v.offset=[Number(g.originView.offset?.[0]||0)+dx,Number(g.originView.offset?.[1]||0)+dy];
-      this.render();
-    }else if(g.kind==='pan'){
-      const matrix=this.svg.getScreenCTM();
-      if(!matrix) return;
-      this.view={...g.startView,
-        x:g.startView.x+(event.clientX-g.startClient[0])/matrix.a,
-        y:g.startView.y+(event.clientY-g.startClient[1])/matrix.d};
       this.render();
     }
   }
@@ -1383,6 +1445,7 @@ export class StructureCwEditor {
     const g=this.gesture;
     this.gesture=null;
     if(this.svg.hasPointerCapture(event.pointerId))this.svg.releasePointerCapture(event.pointerId);
+    this.svg.classList.remove('cw2d-panning');
     if(g.kind==='node'||g.kind==='handle') this.persistView();
     if(g.kind==='pan')this.saveActiveSource();
     if(g.kind==='link'){
@@ -1417,6 +1480,9 @@ export class StructureCwEditor {
     if(this.gesture?.originView){
       this.views.set(this.focusKey(),this.gesture.originView);
     }
+    if(this.gesture?.kind==='pan'&&this.gesture.startView)
+      this.view={...this.gesture.startView};
+    this.svg.classList.remove('cw2d-panning');
     this.gesture=null;this.linkStart=null;this.menu.close();this.render();
   }
   drawLine(start,end,css='cw2d-edge',angular=false){
@@ -1732,6 +1798,9 @@ export class StructureCwEditor {
     this.hierarchySelect.disabled=!this.source;
   }
   render(){
+    if(this.viewLayoutLabel)this.viewLayoutLabel.textContent=
+      'View: '+(WEB_SVG_PROJECTIONS.find(p=>p.id===this.projectionType)
+        ?.label??this.projectionType);
     this.renderProjectionInstances();
     this.renderProjectionOverview();
     this.renderHierarchySelect();
