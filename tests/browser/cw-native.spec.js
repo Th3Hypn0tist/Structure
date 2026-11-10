@@ -740,3 +740,32 @@ test('Function Call UI accepts only owner-local Data refs and commits canonical 
       .properties.some(p=>p.value?.link_type_ref==='function_call');
   })).toBe(false);
 });
+
+test('Merge Check examines two canonical Entities without changing CW or creating links',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const before=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    return JSON.stringify(e.cw);
+  });
+  await page.locator('[data-entity-ref="#FILE:index"] rect').click();
+  await page.locator('[data-entity-ref="#FILE:style"] rect').click({modifiers:['Control']});
+  await page.getByRole('button',{name:'Merge Check'}).click();
+  const menu=page.locator('webgui-context-menu');
+  await expect(menu).toHaveAttribute('open','');
+  const report=await menu.locator('[data-context-field="report"]').inputValue();
+  const diagnostics=JSON.parse(report);
+  expect(diagnostics.can_auto_commit).toBe(false);
+  expect(diagnostics.source_entity_ref).toBe('#FILE:index');
+  expect(diagnostics.target_entity_ref).toBe('#FILE:style');
+  expect(diagnostics.reference_sites.length).toBeGreaterThan(0);
+  const after=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return JSON.stringify(Cw2dSurface.editor().cw);
+  });
+  expect(after).toBe(before);
+});
