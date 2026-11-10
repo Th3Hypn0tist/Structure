@@ -2,7 +2,8 @@
 :root {color-scheme: dark;}
 html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-family:system-ui,-apple-system,Segoe UI,sans-serif;}
 .structure-cw2d {position:fixed;inset:0;display:flex;flex-direction:column;background:#0b1019;min-width:600px;}
-.cw2d-toolbar {height:52px;display:flex;align-items:center;gap:8px;padding:0 15px;border-bottom:1px solid #253249;background:#111a29;white-space:nowrap;z-index:3;}
+.cw2d-toolbar {height:52px;min-height:52px;display:flex;align-items:center;gap:8px;padding:0 15px;border-bottom:1px solid #253249;background:#111a29;white-space:nowrap;z-index:3;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;}
+.cw2d-toolbar > * {flex-shrink:0;}
 .cw2d-toolbar strong {font-size:16px;margin-right:14px;letter-spacing:.04em;}
 .cw2d-toolbar button,.cw2d-sides button,.cw2d-navigation button {color:#dce7f8;background:#19263b;border:1px solid #354862;border-radius:5px;cursor:pointer;padding:7px 11px;font:inherit;font-size:12px;}
 .cw2d-toolbar button:hover,.cw2d-navigation button:hover,.cw2d-sides button:hover {background:#284164;}
