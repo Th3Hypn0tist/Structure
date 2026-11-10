@@ -44,6 +44,11 @@ function endpointsSupportLink(rule,a,b) {
     &&typeof a.flow_type_ref==='string'&&typeof b.flow_type_ref==='string'
     &&!FLOW_STATE_TYPES.has(a.flow_type_ref)&&!FLOW_STATE_TYPES.has(b.flow_type_ref)
     &&!FLOW_NONFLOW_TYPES.has(a.flow_type_ref)&&!FLOW_NONFLOW_TYPES.has(b.flow_type_ref);
+  if(type==='state_bind')return a.type==='main'&&b.type==='main'
+    &&FLOW_STATE_TYPES.has(a.flow_type_ref)
+    &&typeof b.flow_type_ref==='string'
+    &&!FLOW_STATE_TYPES.has(b.flow_type_ref)
+    &&!FLOW_NONFLOW_TYPES.has(b.flow_type_ref);
   const sig=PROPERTY_SIGNATURES[type];
   if(!sig)return false; // required typed semantics not yet covered by authoring UI
   if(a.type!=='prop'||b.type!=='prop'
