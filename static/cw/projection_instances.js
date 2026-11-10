@@ -2,7 +2,7 @@
 // A source may have multiple independent Presentation instances of the same Entities.
 const STORAGE_KEY='structure.cw2d.projection_instances.v1';
 const clone=value=>structuredClone(value);
-const fields=['focus','page','topology','layout'];
+const fields=['focus','page','topology','layout','camera','showLinks','linkFilter'];
 
 export class CwProjectionInstances {
   constructor(storage=globalThis.localStorage){
@@ -52,7 +52,8 @@ export class CwProjectionInstances {
     const id='p'+String(++source.serial);
     const name=String(values.name??'').trim()||'Projection '+source.serial;
     const instance={id,name,focus:values.focus,page:0,
-      topology:values.topology,layout:values.layout};
+      topology:values.topology,layout:values.layout,
+      camera:{x:0,y:0,zoom:1},showLinks:true,linkFilter:'*'};
     source.instances.push(instance);
     source.active=id;
     this.persist();

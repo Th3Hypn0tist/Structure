@@ -408,6 +408,7 @@ export class StructureCwEditor {
     const instances=this.projections.ensure(source.id,{
       focus:this.focus,page:this.page,
       topology:this.workingTopology,layout:this.projectionType,
+      camera:this.view,showLinks:this.showLinkLines,linkFilter:this.linkTypeFilter,
     });
     // Import and reload restore the source's persisted active instance.
     // A validated canonical commit preserves the already active instance.
@@ -430,6 +431,7 @@ export class StructureCwEditor {
       this.projections.update(this.source.id,{
         focus:this.focus,page:this.page,
         topology:this.workingTopology,layout:this.projectionType,
+        camera:this.view,showLinks:this.showLinkLines,linkFilter:this.linkTypeFilter,
       });
       localStorage.setItem(ACTIVE_KEY,JSON.stringify({
         source:this.source,focus:this.focus,page:this.page,
@@ -453,6 +455,11 @@ export class StructureCwEditor {
     this.projectionType=WEB_SVG_PROJECTIONS.some(p=>p.id===instance.layout)
       ?instance.layout:'hierarchy';
     this.projectionSelect.value=this.projectionType;
+    this.view=instance.camera&&typeof instance.camera==='object'
+      ?clone(instance.camera):{x:0,y:0,zoom:1};
+    this.showLinkLines=instance.showLinks!==false;
+    this.linkTypeFilter=instance.linkFilter??'*';
+    this.linksButton.textContent=this.showLinkLines?'Links: ON':'Links: OFF';
     if(this.workingTopology==='structure_tree'&&!this.virtualNodes.has(this.focus)
       &&!this.navigation.byRef.has(this.focus))
       this.focus=this.projectionModel?.structure_tree?.root_ref??this.focus;
@@ -1844,7 +1851,8 @@ export class StructureCwEditor {
       });
       group.addEventListener('dblclick',event=>{
         event.stopPropagation();
-        if(this.navigation.absRefs.includes(ref)||this.virtualNodes.has(ref))
+        if(this.navigation.absRefs.includes(ref)||this.virtualNodes.has(ref)
+            ||this.workingTopology.startsWith('link:'))
           this.navigate(ref);
       });
       // main anchors represent Entity identities. Property anchors use the
