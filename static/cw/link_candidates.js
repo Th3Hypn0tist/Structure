@@ -9,12 +9,22 @@ const PROPERTY_SIGNATURES = Object.freeze({
   event_handler:['event','function'],
   event_cause:['function','event'],
   event_effect:['event','effect'],
+  event_condition:['data','event'],
+  function_call:['function','function'],
 });
 const CROSS_ENTITY_PROPERTY_TYPES = new Set(['event_cause']);
 const FLOW_STATE_TYPES = new Set(['button','constant','toggle','slider']);
 const FLOW_NONFLOW_TYPES = new Set(['general']);
-const unsupportedRequired = rule => !Array.isArray(rule?.required_fields)
-  || rule.required_fields.length !== 0;
+const REQUIRED_SIGNATURES = Object.freeze({
+  event_condition:['condition_mode'],
+  function_call:['input_refs','output_refs'],
+});
+const unsupportedRequired = rule => {
+  if(!Array.isArray(rule?.required_fields))return true;
+  const allowed=REQUIRED_SIGNATURES[rule.link_type_ref]??[];
+  return rule.required_fields.length!==allowed.length
+    ||rule.required_fields.some(field=>!allowed.includes(field));
+};
 
 export function normalizeCanonicalEndpoint(model,endpoint) {
   if (!endpoint || typeof endpoint !== 'object'
@@ -53,6 +63,7 @@ function endpointsSupportLink(rule,a,b) {
   if(!sig)return false; // required typed semantics not yet covered by authoring UI
   if(a.type!=='prop'||b.type!=='prop'
     ||a.property_type_ref!==sig[0]||b.property_type_ref!==sig[1])return false;
+  if(type==='event_condition')return true; // Data may be cross-owner; declarer is the Event owner.
   return a.entity_ref===b.entity_ref || CROSS_ENTITY_PROPERTY_TYPES.has(type);
 }
 
@@ -75,6 +86,13 @@ export function availableCanonicalLinkCandidates(model,catalog,source,target) {
     .map(rule=>({
       id:rule.id,link_type_ref:rule.link_type_ref,
       parent_role:rule.parent_role??null,child_role:rule.child_role??null,
+      ...(rule.link_type_ref==='event_condition'?{
+        condition_modes:Array.isArray(rule.supported_condition_modes)
+          ?[...rule.supported_condition_modes]:[],
+        mode_fields:structuredClone(rule.mode_fields??{}),
+        expected_value_types:Array.isArray(rule.expected_value_types)
+          ?[...rule.expected_value_types]:[],
+      }:{}),
       source:{type:a.type,entity_ref:a.entity_ref,
         ...(a.type==='prop'?{property_ref:a.property_ref}:{})},
       target:{type:b.type,entity_ref:b.entity_ref,
