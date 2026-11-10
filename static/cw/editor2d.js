@@ -4,6 +4,7 @@ import '../structure_brand.js';
 import '../webgui/context_menu.js';
 import { svg } from '../websvg/svg.js';
 import { WebSvgAnchors } from '../websvg/anchors.js';
+import { fitViewToNodes } from '../websvg/viewport.js';
 import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
 import { inspectCanonicalLinks, visibleCanonicalLinks }
@@ -121,6 +122,7 @@ export class StructureCwEditor {
       this.render();
     }, 'Toggle the explicit canonical Link Property overlay');
     this.resetButton = control('Center', () => { this.view = { x:0, y:0, zoom:1 }; this.render(); });
+    this.fitButton = control('Fit', () => this.fitToView(), 'Fit the visible projection to canvas');
     this.picker = document.createElement('input');
     Object.assign(this.picker, { type:'file', accept:'.cwpkg,application/zip', hidden:true });
     this.picker.addEventListener('change', async () => {
@@ -131,7 +133,7 @@ export class StructureCwEditor {
     this.toolbar.append(this.title,this.openButton,this.saveButton,this.newButton,
       this.renameButton,this.duplicateButton,this.deleteButton,this.batchLinkButton,
       this.undoButton,this.redoButton,this.projectionSelect,this.alignButton,this.presetsButton,
-      this.linksButton,this.resetButton,this.picker);
+      this.linksButton,this.fitButton,this.resetButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
     this.toolbar.append(this.status);
 
@@ -171,6 +173,9 @@ export class StructureCwEditor {
         else this.delete();
       }
       if (event.key.toLowerCase() === 'd' && event.ctrlKey) { event.preventDefault(); this.duplicate(); }
+      if (event.key.toLowerCase() === 'f' && !event.ctrlKey && !event.altKey) {
+        this.fitToView();
+      }
       if (event.ctrlKey && !event.shiftKey && event.key.toLowerCase()==='z') {
         event.preventDefault();void this.undo();
       }
@@ -553,6 +558,11 @@ export class StructureCwEditor {
       void this.commit(model,`Deleted ${entity.id}`,{focus:this.focus===entity.id?parent_ref:this.focus})
         .catch(error=>this.report(error,'cw_delete'));
     }catch(error){this.report(error,'cw_delete');}
+  }
+  fitToView(){
+    if(!this.layout?.nodes?.size)return this.showStatus('Open a CW projection to fit');
+    this.view=fitViewToNodes(this.layout.nodes);
+    this.render();
   }
   align(){
     if(!this.focus)return;
