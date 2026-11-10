@@ -9,6 +9,7 @@ import { DEFAULT_MOUSE_PREFERENCES, loadMousePreferences,
   saveMousePreferences } from '../cw/mouse_preferences.js';
 import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
+import { navigationRelations, navigationCandidates } from '../cw/surgical_navigation.js';
 import { CwProjectionInstances } from '../cw/projection_instances.js';
 import { projectionOverviewScene, renderProjectionComposition }
   from '../cw/projection_overview.js';
@@ -84,6 +85,8 @@ export class StructureCwEditor {
     this.structureTreeVisible = true;
     this.verticalSort = 'structure_tree';
     this.navSearch = '';
+    this.navigationCursor = null;
+    this.navigationParentContext = null;
     this.workingTopology = 'members';
     this.projectionType = 'hierarchy';
     this.projections=new CwProjectionInstances();
@@ -306,7 +309,15 @@ export class StructureCwEditor {
         this.openAddMenu({x:event.clientX,y:event.clientY});
     });
     window.addEventListener('keydown', event => {
-      if (event.target.closest('input,textarea,[contenteditable]')) return;
+      if (event.defaultPrevented||event.altKey||event.metaKey)return;
+      if (event.target.closest?.('input,textarea,select,[contenteditable]'))return;
+      if (!event.ctrlKey&&!event.shiftKey&&this.source
+        &&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){
+        event.preventDefault();
+        this.navigateDirectional({ArrowLeft:'left',ArrowRight:'right',
+          ArrowUp:'up',ArrowDown:'down'}[event.key]);
+        return;
+      }
       if (event.key === 'Escape') this.cancelGesture();
       if (event.key === 'Delete') {
         if(this.selectedLink)this.confirmLinkDelete();
@@ -448,6 +459,8 @@ export class StructureCwEditor {
     this.catalog = catalog??null;
     this.flowNodeButton.hidden=!availableFlowProfiles(this.cw,this.catalog).length;
     this.navigation = nav;
+    this.navigationCursor=null;
+    this.navigationParentContext=null;
     this.projectionModel=projectionModel;
     this.virtualNodes=structureTreeNodes(projectionModel);
     // Some valid CW packages (including FlowNode) have FILE Entities but no ABS.
@@ -541,6 +554,7 @@ export class StructureCwEditor {
       this.focus=this.projectionModel?.structure_tree?.root_ref??this.focus;
     this.selected.clear();
     this.selectedLink=null;this.selectedProperty=null;this.linkStart=null;
+    this.navigationCursor=null;this.navigationParentContext=null;
   }
   selectProjectionInstance(id){
     if(!this.source)return;
@@ -897,6 +911,7 @@ export class StructureCwEditor {
     this.saveActiveSource();
     const previous=this.projections.active(this.source?.id)?.hierarchyStates?.[topology];
     this.workingTopology=topology;
+    this.navigationCursor=null;this.navigationParentContext=null;
     if(previous && (this.navigation.byRef.has(previous.root)
       ||(topology==='structure_tree'&&this.virtualNodes.has(previous.root)))){
       this.focus=previous.root;
@@ -922,10 +937,68 @@ export class StructureCwEditor {
       &&!(this.workingTopology==='structure_tree'&&this.virtualNodes.has(ref)))return;
     if((this.workingTopology==='members'||this.workingTopology.startsWith('members:'))
       &&!this.navigation.absRefs.includes(ref))return;
-    this.focus=ref;this.page=page;this.selected.clear();
+    this.focus=ref;this.page=page;
+    this.navigationCursor=ref;
+    this.selected.clear();
     this.selectedProperty=null;this.selectedLink=null;this.linkStart=null;
     this.saveActiveSource();this.render();
   }
+  navigateDirectional(direction) {
+    if(!this.cw||!this.navigation||this.workingTopology==='model')return false;
+    const relations=navigationRelations({
+      topology:this.workingTopology,document:this.cw,
+      projectionModel:this.projectionModel,links:this.links(),
+    });
+    const cursor=this.navigationCursor??this.focus;
+    if(!cursor)return false;
+    const result=navigationCandidates(relations,cursor,direction,
+      this.navigationParentContext);
+    const choose=(ref,parent)=>{
+      if(parent!==undefined)this.navigationParentContext=parent;
+      this.navigationCursor=ref;
+      const isMember=this.workingTopology==='members'
+        ||this.workingTopology.startsWith('members:');
+      if(isMember&&!this.navigation.absRefs.includes(ref)){
+        // A non-ABS leaf is selected without forging an ABS navigation root.
+        this.selected.clear();this.selected.add(ref);
+        this.selectedProperty=null;this.selectedLink=null;
+        this.showStatus('Hierarchy member · '+ref);
+        this.render();
+      }else this.navigate(ref);
+      this.navigationCursor=ref;
+    };
+    const offer=(refs,parent,title,callback)=>{
+      const unique=[...new Set(refs)];
+      if(!unique.length){
+        this.showStatus('Hierarchy · no '+direction+' navigation from '+cursor);
+        return false;
+      }
+      if(unique.length===1){callback(unique[0]);return true;}
+      this.menu.open({
+        kind:'choices',title,
+        choices:unique.map(ref=>({id:ref,
+          label:this.navigation.byRef.get(ref)?.name
+            ??this.virtualNodes.get(ref)?.name??ref,
+          detail:ref})),
+        onChoose:choice=>{callback(choice.id);return true;},
+      });
+      return true;
+    };
+    if(result.parentChoices?.length){
+      return offer(result.parentChoices,null,'Select parent context',ref=>{
+        this.navigationParentContext=ref;
+        this.navigateDirectional(direction);
+      });
+    }
+    return offer(result.refs,result.parent,'Hierarchy · '+direction,ref=>{
+      // Up follows an explicit child relation; left/right retain the exact
+      // parent context. Down preserves that context for sibling navigation.
+      const context=direction==='up'?cursor:
+        direction==='down'?ref:result.parent;
+      choose(ref,context);
+    });
+  }
+
   selectedEntity() {
     if (this.selected.size!==1) return null;
     return this.navigation?.byRef.get([...this.selected][0]) ?? null;
