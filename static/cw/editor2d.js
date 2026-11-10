@@ -1428,7 +1428,9 @@ export class StructureCwEditor {
       this.view={...g.startView,
         x:g.startView.x+(current[0]-g.startSvg[0])*this.mousePreferences.panSensitivity,
         y:g.startView.y+(current[1]-g.startSvg[1])*this.mousePreferences.panSensitivity};
-      this.render();
+      // Moving the camera does not change any Projection geometry. Avoid
+      // rebuilding every simultaneous Projection on every pointer frame.
+      this.render({updateOverview:false});
       return;
     }
     const [x,y]=this.drawingCoordinates(event);
@@ -1446,11 +1448,11 @@ export class StructureCwEditor {
         original[1]+dy*this.mousePreferences.nodeDragSensitivity];
       v.nodeModes ??= {};
       v.nodeModes[g.ref]=false; // explicitly authored placement is a fixed anchor.
-      this.render();
+      this.render({updateOverview:false});
     }else if(g.kind==='handle'){
       const v=this.focusView();
       v.offset=[Number(g.originView.offset?.[0]||0)+dx,Number(g.originView.offset?.[1]||0)+dy];
-      this.render();
+      this.render({updateOverview:false});
     }
   }
   pointerUp(event){
@@ -1459,7 +1461,10 @@ export class StructureCwEditor {
     this.gesture=null;
     if(this.svg.hasPointerCapture(event.pointerId))this.svg.releasePointerCapture(event.pointerId);
     this.svg.classList.remove('cw2d-panning');
-    if(g.kind==='node'||g.kind==='handle') this.persistView();
+    if(g.kind==='node'||g.kind==='handle'){
+      this.persistView();
+      this.renderProjectionOverview();
+    }
     if(g.kind==='pan')this.saveActiveSource();
     if(g.kind==='link'){
       const hit=document.elementFromPoint(event.clientX,event.clientY);
@@ -1810,12 +1815,12 @@ export class StructureCwEditor {
       ?this.workingTopology:(available.includes(existing)?existing:'model');
     this.hierarchySelect.disabled=!this.source;
   }
-  render(){
+  render({updateOverview=true}={}){
     if(this.viewLayoutLabel)this.viewLayoutLabel.textContent=
       'View: '+(WEB_SVG_PROJECTIONS.find(p=>p.id===this.projectionType)
         ?.label??this.projectionType);
     this.renderProjectionInstances();
-    this.renderProjectionOverview();
+    if(updateOverview)this.renderProjectionOverview();
     this.renderHierarchySelect();
     for(const [side,button] of this.layoutSideButtons||[])
       button.setAttribute('aria-pressed',String(this.focusView().side===side));
