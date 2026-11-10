@@ -442,7 +442,7 @@ test('Property Link menu rejects unsupported cross-owner Event handler without m
     const rules=e.catalog?.link_rulesets??[];
     e.openLinkMenu(
       {type:'prop',entity_ref:'#FILE:index',property_ref:'EVENT_OPEN_PAGE'},
-      {type:'prop',entity_ref:'#FILE:renderer',property_ref:'FUNCTION_RENDER_PAGE'},
+      {type:'prop',entity_ref:'#FILE:renderer',property_ref:'FUNCTION_RESOLVE_PAGE'},
       {clientX:390,clientY:280});
     return {before,after:JSON.stringify(e.cw),
       menu:e.menu.hasAttribute('open'),
