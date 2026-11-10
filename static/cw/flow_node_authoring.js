@@ -80,3 +80,24 @@ export function createConnectedFlowNode(model,catalog,{
     link_property_ref:attached.property_ref,
   };
 }
+
+export function compatibleFlowChildProfiles(model,catalog,sourceEntityRef){
+  const profiles=availableFlowProfiles(model,catalog);
+  if(!model?.entities?.some(e=>e.id===sourceEntityRef))return [];
+  return profiles.filter(profile=>{
+    const family=profile.entity_type_ref;
+    let ref='#'+family+':STRUCTURE_FLOW_PREVIEW';
+    let ordinal=2;
+    while(model.entities.some(e=>e.id===ref))ref='#'+family+':STRUCTURE_FLOW_PREVIEW_'+ordinal++;
+    try{
+      const draft=createFlowNode(model,catalog,{
+        prototype_entity_ref:profile.prototype_entity_ref,
+        entity_ref:ref,name:'Flow candidate',
+      });
+      return availableCanonicalLinkCandidates(draft.model,catalog,
+        {type:'main',entity_ref:sourceEntityRef},
+        {type:'main',entity_ref:ref})
+        .filter(candidate=>candidate.link_type_ref==='flow').length===1;
+    }catch{return false;}
+  });
+}
