@@ -19,7 +19,8 @@ test('differing Event Property collision requires explicit choice, without mutat
   const before=structuredClone(doc);
   const plan=analyzeMergePropertyConflicts(doc,'#FILE:A','#FILE:B');
   assert.equal(plan.can_choose,true);
-  assert.deepEqual(plan.conflicts[0].allowed_decisions,['keep_target','keep_source']);
+  assert.deepEqual(plan.conflicts[0].allowed_decisions,
+    ['keep_target','keep_source','keep_both']);
   assert.throws(()=>resolveMergePropertyConflicts(doc,'#FILE:A','#FILE:B',{}),
     /All and only colliding/);
   const keepSource=resolveMergePropertyConflicts(doc,'#FILE:A','#FILE:B',{
@@ -101,4 +102,87 @@ test('collision decisions must cover every Property and reject invented choices'
   assert.deepEqual(accepted.model.entities[0].properties.map(p=>p.value),
     [{event_type_ref:'a'},{value:2}]);
   assert.deepEqual(doc,original);
+});
+
+test('explicit Keep Both preserves two different Events with new owner-local Property ID',()=>{
+  const doc={entities:[
+    entity('#FILE:A',[prop('EVENT','event',{event_type_ref:'open'})]),
+    entity('#FILE:B',[prop('EVENT','event',{event_type_ref:'close'})]),
+  ]};
+  const before=structuredClone(doc);
+  const result=resolveMergePropertyConflicts(doc,'#FILE:A','#FILE:B',{
+    EVENT:{action:'keep_both',new_property_ref:'EVENT_FROM_A'},
+  });
+  assert.equal(result.model.entities.length,1);
+  assert.equal(result.model.entities[0].id,'#FILE:B');
+  assert.deepEqual(result.model.entities[0].properties.map(p=>[p.id,p.value.event_type_ref]),
+    [['EVENT','close'],['EVENT_FROM_A','open']]);
+  assert.deepEqual(result.remapped_property_identities,[{
+    from:{entity_ref:'#FILE:A',property_ref:'EVENT'},
+    to:{entity_ref:'#FILE:B',property_ref:'EVENT_FROM_A'},
+    rewritten_links:[],
+  }]);
+  assert.deepEqual(doc,before);
+});
+test('Keep Both migrates typed source-owned Link endpoint while target endpoint remains distinct',()=>{
+  const source=entity('#FILE:A',[
+    prop('EVENT','event',{event_type_ref:'open'}),
+    prop('HANDLER','link',{link_type_ref:'event_handler',
+      parent_ref:'EVENT',child_ref:'FUNCTION',properties:{}}),
+    prop('FUNCTION','function',{function_type_ref:'handler'}),
+  ]);
+  const target=entity('#FILE:B',[
+    prop('EVENT','event',{event_type_ref:'close'}),
+  ]);
+  const doc={entities:[source,target]};
+  const result=resolveMergePropertyConflicts(doc,'#FILE:A','#FILE:B',{
+    EVENT:{action:'keep_both',new_property_ref:'EVENT_OPEN'},
+  });
+  const merged=result.model.entities[0];
+  assert.deepEqual(merged.properties.map(p=>p.id),
+    ['EVENT','EVENT_OPEN','HANDLER','FUNCTION']);
+  assert.equal(merged.properties.find(p=>p.id==='HANDLER').value.parent_ref,'EVENT_OPEN');
+  assert.equal(merged.properties.find(p=>p.id==='EVENT').value.event_type_ref,'close');
+});
+test('Keep Both remaps explicit cross-Entity scoped Link Property refs',()=>{
+  const doc={entities:[
+    entity('#FILE:A',[prop('DATA','data',{value:'source'})]),
+    entity('#FILE:B',[prop('DATA','data',{value:'target'})]),
+    entity('#FILE:C',[prop('CALL','link',{
+      link_type_ref:'event_input',
+      parent_ref:{entity_ref:'#FILE:A',property_ref:'DATA'},
+      child_ref:{entity_ref:'#FILE:C',property_ref:'EVENT'},
+      properties:{},
+    })]),
+  ]};
+  const out=resolveMergePropertyConflicts(doc,'#FILE:A','#FILE:B',{
+    DATA:{action:'keep_both',new_property_ref:'DATA_FROM_A'},
+  });
+  const v=out.model.entities.find(e=>e.id==='#FILE:C').properties[0].value;
+  assert.deepEqual(v.parent_ref,{
+    entity_ref:'#FILE:B',property_ref:'DATA_FROM_A',
+  });
+  assert.deepEqual(doc.entities[2].properties[0].value.parent_ref,{
+    entity_ref:'#FILE:A',property_ref:'DATA',
+  });
+});
+test('Keep Both fails closed on new-ID collision, unknown references and Asset identity',()=>{
+  const doc={entities:[
+    entity('#FILE:A',[prop('EVENT','event',{event_type_ref:'open'})]),
+    entity('#FILE:B',[prop('EVENT','event',{event_type_ref:'close'}),
+      prop('EVENT_FROM_A','data',{value:null})]),
+  ]};
+  const before=structuredClone(doc);
+  assert.throws(()=>resolveMergePropertyConflicts(doc,'#FILE:A','#FILE:B',{
+    EVENT:{action:'keep_both',new_property_ref:'EVENT_FROM_A'},
+  }),/already exists/);
+  assert.throws(()=>resolveMergePropertyConflicts(doc,'#FILE:A','#FILE:B',{
+    EVENT:{action:'keep_both',new_property_ref:'bad id'},
+  }),/distinct and valid/);
+  assert.deepEqual(doc,before);
+  const blocked=structuredClone(doc);
+  blocked.entities.push(entity('#FILE:C',[prop('UNKNOWN','data',{
+    link:{entity_ref:'#FILE:A',property_ref:'EVENT'},
+  })]));
+  assert.equal(analyzeMergePropertyConflicts(blocked,'#FILE:A','#FILE:B').can_choose,false);
 });
