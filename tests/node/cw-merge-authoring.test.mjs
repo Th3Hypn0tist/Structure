@@ -127,3 +127,19 @@ test('identity-bound Asset payloads block implicit Entity merge',()=>{
     /Source Asset requires explicit canonical payload migration/);
   assert.deepEqual(model,before);
 });
+
+test('Entity merge preserves unknown semantic fields or rejects incompatible source metadata',()=>{
+  const a=entity('#FILE:A'),b=entity('#FILE:B');
+  a.timestamp='20261110080911';a.hash='0'.repeat(32);
+  b.timestamp='20261110080912';b.hash='1'.repeat(32);
+  // CIC hash and timestamp are operational version stamps and may differ.
+  assert.equal(prepareSafeEntityMerge({entities:[a,b]},a.id,b.id).model.entities.length,1);
+  a.execution_profile={owner:'SOURCE_ONLY'};
+  assert.throws(()=>prepareSafeEntityMerge({entities:[a,b]},a.id,b.id),
+    /Unmapped canonical Entity field/);
+  b.execution_profile={owner:'SOURCE_ONLY'};
+  assert.equal(prepareSafeEntityMerge({entities:[a,b]},a.id,b.id).model.entities.length,1);
+  a.status='draft';
+  assert.throws(()=>prepareSafeEntityMerge({entities:[a,b]},a.id,b.id),
+    /Entity status differs/);
+});
