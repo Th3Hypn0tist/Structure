@@ -64,6 +64,14 @@ export class ProjectionOverviewInteraction {
     const ref=node?.dataset.canonicalRef;
     const geometry=scene?.geometry.nodes.get(ref);
     if(kind==='node'&&(!geometry||!scene?.viewKey))return;
+    // Inactive Projection instances may never have been opened in the main
+    // editor. Initialize their presentation state without changing CW.
+    if(kind==='node'&&scene.viewKey&&!this.editor.views.has(scene.viewKey)){
+      this.editor.views.set(scene.viewKey,{
+        positions:{},nodeModes:{},offset:[0,0],side:'right',
+        layoutMode:null,arrayWidth:4,connectorType:'curved',generations:1,
+      });
+    }
     const view=scene?.viewKey?this.editor.views.get(scene.viewKey):null;
     this.drag={
       kind,pointerId:event.pointerId,source,instanceId,ref,
