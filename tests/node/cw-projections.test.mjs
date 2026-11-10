@@ -47,6 +47,17 @@ test('flowchart uses explicit directed Link topology, ignores unresolved, keeps 
   assert.ok(result.nodes.get(members[1]).x>result.nodes.get(members[0]).x);
   assert.deepEqual(args,original);
 });
+test('flowchart placement ignores non-flow canonical Link types',()=>{
+  const root='#ABS:Root',members=['#FILE:A','#FILE:B'];
+  const nonflow=[link(root,members[1],'dependency'),link(members[1],members[0],'state_bind')];
+  const baseline=projectWebSvgLayout({projection:'flowchart',root,members,links:[]});
+  const unrelated=projectWebSvgLayout({projection:'flowchart',root,members,links:nonflow});
+  assert.deepEqual([...unrelated.nodes], [...baseline.nodes]);
+  assert.match(unrelated.notice,/No explicit directed Link endpoints/);
+  const flowing=projectWebSvgLayout({projection:'flowchart',root,members,
+    links:[...nonflow,link(root,members[0],'flow')]});
+  assert.notDeepEqual([...flowing.nodes], [...baseline.nodes]);
+});
 test('matrix and schema use view-only grids and schema heights reflect actual Property count',()=>{
   for(const projection of ['matrix','relational_schema']){
     const args={projection,root,members,arrayWidth:2,entities:{

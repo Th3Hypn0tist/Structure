@@ -93,3 +93,30 @@ test('invalid generation settings are rejected rather than silently widened',()=
     assert.throws(()=>nav.view('#ABS:R',0,n),/generations/);
   }
 });
+
+
+test('multi-generation Auto Align preserves authored orthogonal axis per node',()=>{
+  const root='#ABS:Root', parent='#ABS:Child', leaf='#FILE:Leaf';
+  const members=[parent,leaf];
+  const membershipEdges=[{source_ref:root,target_ref:parent},
+    {source_ref:parent,target_ref:leaf}];
+  const depths={[parent]:1,[leaf]:2};
+  const authored={[leaf]:[711,733]};
+  const auto={...authored};
+  const horizontal=projectWebSvgLayout({projection:'hierarchy',root,members,
+    membershipEdges,depths,positions:auto,side:'right'});
+  assert.equal(horizontal.nodes.get(leaf).x,711);
+  assert.notEqual(horizontal.nodes.get(leaf).y,733);
+  const vertical=projectWebSvgLayout({projection:'hierarchy',root,members,
+    membershipEdges,depths,positions:auto,side:'bottom'});
+  assert.notEqual(vertical.nodes.get(leaf).x,711);
+  assert.equal(vertical.nodes.get(leaf).y,733);
+  const mindmap=projectWebSvgLayout({projection:'mindmap',root,members,
+    membershipEdges,depths,positions:auto});
+  assert.equal(mindmap.nodes.get(leaf).x,711);
+  assert.notEqual(mindmap.nodes.get(leaf).y,733);
+  const manual=projectWebSvgLayout({projection:'hierarchy',root,members,
+    membershipEdges,depths,positions:auto,nodeModes:{[leaf]:false}});
+  assert.equal(manual.nodes.get(leaf).x,711);
+  assert.equal(manual.nodes.get(leaf).y,733);
+});

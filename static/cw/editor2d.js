@@ -114,7 +114,7 @@ export class StructureCwEditor {
       'Merge two canonical Entities after explicit direction and conflict checks');
     this.undoButton = control('Undo', () => void this.undo());
     this.redoButton = control('Redo', () => void this.redo());
-    this.alignButton = control('Auto Align', () => this.align());
+    this.alignButton = control('Reset Layout', () => this.align(), 'Clear this view’s authored positions after confirmation');
     this.projectionSelect = document.createElement('select');
     this.projectionSelect.className = 'cw2d-projection-select';
     this.projectionSelect.setAttribute('aria-label','2D projection');
@@ -166,19 +166,27 @@ export class StructureCwEditor {
       catch (error) { this.report(error, 'cw_import'); }
       finally { this.picker.value=''; }
     });
-    this.toolbar.append(this.title,this.openButton,this.saveButton,this.newButton,
-      this.flowNodeButton,
-      this.renameButton,this.duplicateButton,this.deleteButton,this.batchLinkButton,
-      this.mergeCheckButton,this.mergeButton,
-      this.undoButton,this.redoButton,this.projectionSelect,this.generationLabel,
-      this.alignButton,this.presetsButton,
-      this.linksButton,this.fitButton,this.resetButton,this.picker);
+    // Global toolbar owns only document-level actions. Creation and
+    // selection-dependent operations belong to Navigation / Inspector.
+    this.toolbar.append(this.title,this.openButton,this.saveButton,
+      this.undoButton,this.redoButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
     this.toolbar.append(this.status);
 
     this.shell = document.createElement('div'); this.shell.className='cw2d-shell';
     this.nav = document.createElement('aside'); this.nav.className='cw2d-navigation';
     this.stage = document.createElement('section'); this.stage.className='cw2d-stage';
+    this.viewControls = document.createElement('div');
+    this.viewControls.className = 'cw2d-view-controls';
+    const viewLabel=document.createElement('span');
+    viewLabel.textContent='View layout';
+    this.viewControls.append(viewLabel,this.projectionSelect,this.generationLabel,
+      this.presetsButton,this.linksButton,this.alignButton);
+    const cameraControls=document.createElement('span');
+    cameraControls.className='cw2d-camera-controls';
+    cameraControls.append(this.fitButton,this.resetButton);
+    this.viewControls.append(cameraControls);
+    this.stage.append(this.viewControls);
     this.svg = svg('svg',{ class:'cw2d-svg', viewBox:'-1100 -760 2200 1520',
       role:'img','aria-label':'Canonical CW projection'});
     this.world = svg('g',{class:'cw2d-world'});
@@ -682,8 +690,9 @@ export class StructureCwEditor {
   }
   align(){
     if(!this.focus)return;
+    if(!window.confirm('Reset this view’s authored layout positions and node Auto Align choices? CW semantics are unaffected.'))return;
     const view=this.focusView();
-    view.positions={};view.nodeModes={};view.offset=[0,0];view.auto=true;
+    view.positions={};view.nodeModes={};view.offset=[0,0];
     this.persistView();this.render();
   }
   setAnchorSide(side){
@@ -1146,6 +1155,8 @@ export class StructureCwEditor {
     const h=document.createElement('h3');
     h.textContent=this.navigation.absRefs.length?'#ABS':'#MODEL';
     this.nav.append(h);
+    // Canonical creation intents are not application-global commands.
+    this.nav.append(this.newButton,this.flowNodeButton);
     const search=document.createElement('input');
     search.type='search';search.dataset.cwSearch='';
     search.placeholder='Search canonical Entities';
@@ -1285,6 +1296,13 @@ export class StructureCwEditor {
   renderDetails(){
     this.details.replaceChildren();
     const title=document.createElement('h3');title.textContent='CW Inspector';this.details.append(title);
+    const selectedEntity=this.selectedEntity();
+    const selectedCount=this.selected.size;
+    if(selectedCount===1 && selectedEntity?.entity_type_ref==='ABS'){
+      this.details.append(this.renameButton,this.duplicateButton,this.deleteButton);
+    }
+    if(selectedCount>=1)this.details.append(this.batchLinkButton);
+    if(selectedCount===2)this.details.append(this.mergeCheckButton,this.mergeButton);
     const inspected=this.selectedLink??this.selectedProperty;
     if(inspected) {
       const entity=this.navigation?.byRef.get(inspected.entity_ref);
@@ -1418,10 +1436,13 @@ export class StructureCwEditor {
     if(this.generationSelect){
       const count=this.focus?this.focusView().generations??1:1;
       this.generationSelect.value=String(count);
-      this.generationSelect.disabled=!this.source||this.workingTopology!=='members';
-      this.generationLabel.title=this.workingTopology==='members'
+      const depthApplicable=this.workingTopology==='members'
+        &&(this.projectionType==='hierarchy'||this.projectionType==='mindmap');
+      this.generationSelect.disabled=!this.source||!depthApplicable;
+      this.generationLabel.hidden=!depthApplicable;
+      this.generationLabel.title=depthApplicable
         ?'Number of actual CW MEMBERS generations below the focused Entity'
-        :'Generation depth applies to MEMBERS topology only';
+        :'Generations apply only to MEMBERS hierarchy or mindmap';
     }
     this.renderNav();this.renderDetails();
     const view=this.currentView();
@@ -1438,8 +1459,10 @@ export class StructureCwEditor {
       layoutMode:settings.layoutMode??null,arrayWidth:settings.arrayWidth??4,
       membershipEdges:this.workingTopology==='members'?view.membership_edges:undefined,
       depths:this.workingTopology==='members'?view.depths:undefined,
-      // Flowchart topology is supplied by explicit CW Link Properties.
+      // Only explicit canonical flow Links determine Flowchart placement.
+      // Other canonical relation types are rendered separately as overlays.
       links:this.links().filter(link=>link.status==='resolved'
+        &&link.link_type_ref==='flow'
         &&visibleRefs.has(link.from.entity_ref)&&visibleRefs.has(link.to.entity_ref)),
       entities:Object.fromEntries(view.refs.map(ref=>[ref,this.navigation.byRef.get(ref)])),
       // A timeline only consumes explicit user-bound dates in view state.

@@ -36,8 +36,19 @@ const place = (record,positions,nodeModes) => {
   if(requested==null)return record;
   finitePair(requested,'authored node position');
   const auto=nodeModes[record.ref]!==false;
-  // Free-form layouts keep authored placement only when Auto Align is disabled.
   return {...record,x:auto?record.x:requested[0],y:auto?record.y:requested[1],
+    authored:true,auto_align_enabled:auto};
+};
+// For a MEMBERS sibling sequence, Auto Align may solve only its sibling axis.
+// The user's coordinate on the orthogonal axis remains authored even when ON.
+const placeSibling = (record,positions,nodeModes,siblingAxis) => {
+  const requested=positions[record.ref];
+  if(requested==null)return record;
+  finitePair(requested,'authored sibling position');
+  const auto=nodeModes[record.ref]!==false;
+  return {...record,
+    x:auto&&siblingAxis==='x'?record.x:requested[0],
+    y:auto&&siblingAxis==='y'?record.y:requested[1],
     authored:true,auto_align_enabled:auto};
 };
 const standardResult=(nodes,{root,side='right',membershipEdges=true,notice=null,
@@ -161,7 +172,8 @@ function membershipGenerations(input,asMindmap){
       x=rootCoords[0]+(horizontal?sign*depth*320:span)+offset[0];
       y=rootCoords[1]+(horizontal?span:sign*depth*160)+offset[1];
     }
-    nodes.set(ref,place(makeNode(ref,x,y,210,66),positions,nodeModes));
+    nodes.set(ref,placeSibling(makeNode(ref,x,y,210,66),positions,nodeModes,
+      (asMindmap||horizontal)?'y':'x'));
   }
   const edges=realEdges.map(({source_ref,target_ref})=>{
     const a=nodes.get(source_ref),b=nodes.get(target_ref);
@@ -189,7 +201,7 @@ function flowchart(input){
   const indegree=new Map(all.map(ref=>[ref,0]));
   const seenPairs=new Set();
   for(const edge of links){
-    if(edge.status!=='resolved')continue;
+    if(edge.status!=='resolved'||edge.link_type_ref!=='flow')continue;
     const a=edge.from?.entity_ref,b=edge.to?.entity_ref;
     if(!allowed.has(a)||!allowed.has(b)||a===b)continue;
     const key=JSON.stringify([a,b]);
