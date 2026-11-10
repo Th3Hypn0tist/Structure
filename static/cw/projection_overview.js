@@ -72,6 +72,7 @@ export function projectionOverviewScene({
     .filter(edge=>geometry.nodes.has(edge.source_ref)&&geometry.nodes.has(edge.target_ref));
   return {id:instance.id,name:instance.name,layout,topology,root:view.ref,
     collapseEqual:instance.collapseEqual===true,
+    showLinks:instance.showLinks!==false,linkFilter:instance.linkFilter??'*',
     geometry,overlays,view,
     labels:new Map(view.refs.map(ref=>[ref,
       navigation.byRef.get(ref)?.name??view.virtual?.get(ref)?.name??ref]))};
@@ -161,19 +162,15 @@ export function composeProjectionOverview(scenes,canonicalLinks){
     const to=reprs.get(link.to.entity_ref)??[];
     for(const a of from)for(const b of to){
       if(a.id===b.id)continue;
-      // Only show a Link if it was visible at the endpoint's Projection.
+      // Source and target Projection visibility are independent. A cross-view
+      // canonical Link is rendered only when BOTH participating instances allow
+      // that link type. Its absence from either local view is not a validity test.
       const first=inputs.find(scene=>scene.id===a.instance);
       const second=inputs.find(scene=>scene.id===b.instance);
-      const allowed=scene=>scene&&scene.overlays.some(edge=>
-        edge.source_ref===link.from.entity_ref
-        &&edge.target_ref===link.to.entity_ref
-        &&edge.link_type_ref===link.link_type_ref);
+      const allowed=scene=>Boolean(scene?.showLinks)
+        &&(scene.linkFilter==='*'||scene.linkFilter===link.link_type_ref);
+      if(!allowed(first)||!allowed(second))continue;
       const isLocal=a.instance===b.instance;
-      if(isLocal&&!allowed(first))continue;
-      // A cross-Projection Link may bridge two independently selected views.
-      if(!isLocal && (
-        first?.overlays.length===0 && second?.overlays.length===0
-        &&first?.view?.refs.length===0))continue;
       rawEdges.push({
         from:a.id,to:b.id,kind:'canonical',type:link.link_type_ref,
         cross:!isLocal,
