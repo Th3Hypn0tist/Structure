@@ -130,3 +130,10 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
   border:1px solid #526b8b;border-radius:5px;font:12px system-ui,sans-serif;
 }
 .cw2d-view-controls .cw2d-generations select:disabled {opacity:.4;}
+
+/* Projection controls are separate from canonical Entity Inspector. */
+.cw2d-control-label {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.cw2d-view-controls .cw2d-filter {width:auto;min-width:125px;}
+.cw2d-view-controls .cw2d-sides {display:inline-flex;gap:3px;}
+.cw2d-view-controls .cw2d-sides button {padding:6px;}
+.cw2d-inspector-scope {font-weight:600;color:#9bc7e4 !important;}

@@ -178,10 +178,31 @@ export class StructureCwEditor {
     this.stage = document.createElement('section'); this.stage.className='cw2d-stage';
     this.viewControls = document.createElement('div');
     this.viewControls.className = 'cw2d-view-controls';
-    const viewLabel=document.createElement('span');
+    const hierarchyLabel=document.createElement('label');
+    hierarchyLabel.className='cw2d-control-label';
+    hierarchyLabel.textContent='Hierarchy';
+    this.hierarchySelect=document.createElement('select');
+    this.hierarchySelect.className='cw2d-filter';
+    this.hierarchySelect.setAttribute('aria-label','Hierarchy topology');
+    this.hierarchySelect.addEventListener('change',()=>{
+      this.selectWorkingTopology(this.hierarchySelect.value);
+    });
+    hierarchyLabel.append(this.hierarchySelect);
+    const viewLabel=document.createElement('label');
+    viewLabel.className='cw2d-control-label';
     viewLabel.textContent='View layout';
-    this.viewControls.append(viewLabel,this.projectionSelect,this.generationLabel,
-      this.presetsButton,this.linksButton,this.alignButton);
+    viewLabel.append(this.projectionSelect);
+    this.layoutSideButtons=new Map();
+    const layoutSides=document.createElement('span');
+    layoutSides.className='cw2d-sides';
+    for(const side of SIDES){
+      const button=control(side,()=>this.setAnchorSide(side));
+      this.layoutSideButtons.set(side,button);
+      layoutSides.append(button);
+    }
+    this.layoutButton=control('Layout settings',()=>this.openLayoutSettings());
+    this.viewControls.append(hierarchyLabel,viewLabel,this.generationLabel,
+      layoutSides,this.layoutButton,this.presetsButton,this.linksButton,this.alignButton);
     const cameraControls=document.createElement('span');
     cameraControls.className='cw2d-camera-controls';
     cameraControls.append(this.fitButton,this.resetButton);
@@ -1343,8 +1364,12 @@ export class StructureCwEditor {
         }
       }
     }
-    const entity=this.selectedEntity()??this.navigation?.byRef.get(this.focus);
+    const entity=selectedEntity??this.navigation?.byRef.get(this.focus);
     if(!entity){this.details.append('Select a canonical Entity');return;}
+    const context=document.createElement('p');
+    context.className='cw2d-inspector-scope';
+    context.textContent=selectedEntity?'Selected Entity':'Focused Entity · not selected';
+    this.details.append(context);
     const name=document.createElement('strong');name.textContent=entity.name||entity.id;this.details.append(name);
     const id=document.createElement('code');id.textContent=entity.id;this.details.append(id);
     const type=document.createElement('p');type.textContent=`Type: ${entity.entity_type_ref}`;
@@ -1363,35 +1388,6 @@ export class StructureCwEditor {
     }
     this.renderLinkInspector();
     this.renderBehaviorInspector(entity.id);
-    const topologyHeading=document.createElement('h4');
-    topologyHeading.textContent='Working topology';this.details.append(topologyHeading);
-    const topologyPicker=document.createElement('select');
-    topologyPicker.className='cw2d-filter';
-    const available=[
-      ...(this.navigation.absRefs.length?['members']:[]),'model','link:*',
-      ...new Set(this.links().map(l=>
-      l.link_type_ref? `link:${l.link_type_ref}` : null).filter(Boolean))];
-    for(const type of available){
-      const opt=document.createElement('option');
-      opt.value=type;opt.textContent=type==='members'?'MEMBERS hierarchy'
-        :type==='model'?'Model closure (all Entities)'
-        :type==='link:*'?'All canonical Link relations'
-        :`Link: ${type.slice(5)}`;
-      opt.selected=this.workingTopology===type;topologyPicker.append(opt);
-    }
-    topologyPicker.addEventListener('change',()=>{
-      this.selectWorkingTopology(topologyPicker.value);
-    });
-    this.details.append(topologyPicker);
-    const heading=document.createElement('h4');heading.textContent='Layout handle';this.details.append(heading);
-    const picker=document.createElement('div');picker.className='cw2d-sides';
-    for(const side of SIDES){
-      const button=control(side,()=>this.setAnchorSide(side));
-      button.setAttribute('aria-pressed',String(this.focusView().side===side));
-      picker.append(button);
-    }
-    this.details.append(picker);
-    this.details.append(control('Layout settings',()=>this.openLayoutSettings()));
     if(this.selectedEntity()&&this.workingTopology==='members'){
       const selected=this.selectedEntity();
       const members=this.navigation.members(this.focus);
@@ -1432,7 +1428,31 @@ export class StructureCwEditor {
     const help=document.createElement('p');help.textContent='Drag nodes to position them, drag the junction to move the child group. Double-click a node to focus its #ABS abstraction.';
     this.details.append(help);
   }
+  renderHierarchySelect(){
+    if(!this.hierarchySelect)return;
+    const existing=this.hierarchySelect.value;
+    this.hierarchySelect.replaceChildren();
+    const available=[
+      ...(this.navigation?.absRefs?.length?['members']:[]),'model','link:*',
+      ...new Set((this.links()||[]).map(l=>
+        l.link_type_ref?`link:${l.link_type_ref}`:null).filter(Boolean))];
+    for(const type of available){
+      const opt=document.createElement('option');
+      opt.value=type;
+      opt.textContent=type==='members'?'MEMBERS'
+        :type==='model'?'Model closure'
+        :type==='link:*'?'All Link relations'
+        :`Link: ${type.slice(5)}`;
+      this.hierarchySelect.append(opt);
+    }
+    this.hierarchySelect.value=available.includes(this.workingTopology)
+      ?this.workingTopology:(available.includes(existing)?existing:'model');
+    this.hierarchySelect.disabled=!this.source;
+  }
   render(){
+    this.renderHierarchySelect();
+    for(const [side,button] of this.layoutSideButtons||[])
+      button.setAttribute('aria-pressed',String(this.focusView().side===side));
     if(this.generationSelect){
       const count=this.focus?this.focusView().generations??1:1;
       this.generationSelect.value=String(count);

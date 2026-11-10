@@ -112,7 +112,7 @@ test('main anchor draws a dependency Link through mounted Ruleset and survives r
   await page.getByRole('button',{name:'Redo'}).click();
   await expect(page.locator('.cw2d-link[data-canonical-property-ref^="LINK_DEPENDENCY_"]'))
     .toBeVisible();
-  await page.locator('select.cw2d-filter').last().selectOption('link:dependency');
+  await page.getByRole('combobox',{name:'Hierarchy topology'}).selectOption('link:dependency');
   const topology=await page.evaluate(async()=>{
     const { Cw2dSurface }=await import('/static/surfaces/cw2d.js');
     const editor=Cw2dSurface.editor();
@@ -353,7 +353,7 @@ test('FlowNode package without #ABS renders exact Flow and StateBind CW metadata
     .toHaveAttribute('data-flow-profile','start');
   await expect(page.locator('[data-entity-ref="#FILE:flowfixture:A14_count"]'))
     .toHaveAttribute('data-flow-kind','decision');
-  await page.locator('select.cw2d-filter').last().selectOption('link:flow');
+  await page.getByRole('combobox',{name:'Hierarchy topology'}).selectOption('link:flow');
   const result=await page.evaluate(async()=>{
     const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
     const e=Cw2dSurface.editor();
@@ -1042,4 +1042,17 @@ test('projection Generations ↓ selects 0/1/2 true CW MEMBERS depths without ch
     '#ABS:UltralightCMS:RenderPipeline','#FILE:renderer',
   ]);
   expect(restored.cw).toBe(initial);
+});
+
+
+test('global toolbar excludes contextual editing and topology controls',async({page})=>{
+  await page.goto('/');
+  const global=page.locator('.cw2d-toolbar');
+  await expect(global.getByRole('button',{name:'Open'})).toBeVisible();
+  await expect(global.getByRole('button',{name:'Save'})).toBeVisible();
+  for(const action of ['Rename','Delete','Multi Link','Merge','Reset Layout']){
+    await expect(global.getByRole('button',{name:action,exact:true})).toHaveCount(0);
+  }
+  await expect(page.getByRole('combobox',{name:'Hierarchy topology'})).toBeVisible();
+  await expect(page.locator('.cw2d-view-controls').getByRole('button',{name:'Reset Layout'})).toBeVisible();
 });
