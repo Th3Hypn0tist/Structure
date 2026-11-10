@@ -685,6 +685,7 @@ test('Event Condition UI creates typed boolean equality with canonical target ow
   expect(result.value.child_ref).toBe('EVENT_RENDER_PAGE');
   expect(result.value.expected_value).toBe(false);
   await page.reload();
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
   const again=await page.evaluate(async()=>{
     const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
     return Cw2dSurface.editor().cw.entities.find(e=>e.id==='#FILE:renderer')
