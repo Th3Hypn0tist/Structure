@@ -50,6 +50,10 @@ export function prepareSafeEntityMerge(model,sourceRef,targetRef){
     throw Error('Entity NodeTypes differ; explicit mapping is required');
   requireMutable(source,'source Entity');
   requireMutable(target,'target Entity');
+  // Asset payload paths are keyed to the canonical owner identity in the
+  // package. Entity merging is not permission to silently move/rename files.
+  if(source.properties?.some(p=>p.property_type_ref==='asset'))
+    throw Error('Source Asset requires explicit canonical payload migration');
   if(!same(source.metadata,target.metadata))
     throw Error('Entity metadata differs; explicit conflict resolution is required');
   // Keep the surviving Entity name, deliberately chosen by target direction.
