@@ -83,3 +83,33 @@ test('conflicting NodeTypes and metadata never normalize implicitly',()=>{
   assert.throws(()=>prepareSafeEntityMerge(original,'#FILE:A','#FILE:B'),
     /metadata differs/);
 });
+
+test('sharded CW Model closure removes only deleted Entity shard declaration',()=>{
+  const model={entities:[entity('#FILE:A'),entity('#FILE:B')],
+    shards:[
+      {entity_ref:'#FILE:A',artifact_ref:'FILE/A.cw'},
+      {entity_ref:'#FILE:B',artifact_ref:'FILE/B.cw'},
+    ]};
+  const before=structuredClone(model);
+  const result=prepareSafeEntityMerge(model,'#FILE:A','#FILE:B');
+  assert.deepEqual(result.model.shards,[
+    {entity_ref:'#FILE:B',artifact_ref:'FILE/B.cw'},
+  ]);
+  assert.deepEqual(result.removed_model_shard,{
+    entity_ref:'#FILE:A',artifact_ref:'FILE/A.cw',
+  });
+  assert.deepEqual(model,before);
+});
+test('shard closure cannot remove ambiguous or incomplete declarations',()=>{
+  const model={entities:[entity('#FILE:A'),entity('#FILE:B')],
+    shards:[
+      {entity_ref:'#FILE:A',artifact_ref:'FILE/A.cw',unexpected:'authority'},
+      {entity_ref:'#FILE:B',artifact_ref:'FILE/B.cw'},
+    ]};
+  assert.throws(()=>prepareSafeEntityMerge(model,'#FILE:A','#FILE:B'),
+    /Unsupported Model shard fields/);
+  delete model.shards[0].unexpected;
+  model.shards.push({...model.shards[0]});
+  assert.throws(()=>prepareSafeEntityMerge(model,'#FILE:A','#FILE:B'),
+    /exactly one Model shard/);
+});
