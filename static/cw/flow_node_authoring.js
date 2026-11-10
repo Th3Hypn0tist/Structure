@@ -1,6 +1,9 @@
 // Structure FlowNode authoring from explicit *existing* canonical profiles.
 // No separate graph items, guessed NodeTypes, cloned Link/Property identities,
 // geometry persisted to CW, or implicit parent/owner assignment.
+import { availableCanonicalLinkCandidates } from './link_candidates.js';
+import { createCanonicalLink } from './link_authoring.js';
+
 const clone=value=>structuredClone(value);
 const canonicalEntity=(model,ref)=>{
   const matches=(model?.entities??[]).filter(e=>e?.id===ref);
@@ -53,4 +56,27 @@ export function createFlowNode(model,catalog,{
   };
   result.entities.push(fresh);
   return {model:result,entity_ref,role:declaration.node_flow_type_ref};
+}
+
+
+export function createConnectedFlowNode(model,catalog,{
+  source_entity_ref,prototype_entity_ref,entity_ref,name,
+}={}){
+  const created=createFlowNode(model,catalog,{
+    prototype_entity_ref,entity_ref,name,
+  });
+  const candidates=availableCanonicalLinkCandidates(
+    created.model,catalog,
+    {type:'main',entity_ref:source_entity_ref},
+    {type:'main',entity_ref:created.entity_ref},
+  ).filter(candidate=>candidate.link_type_ref==='flow');
+  if(candidates.length!==1)
+    throw Error('Flow child requires one compatible pinned flow Ruleset');
+  const attached=createCanonicalLink(created.model,catalog,candidates[0]);
+  if(attached.existing)throw Error('Fresh FlowNode cannot have an existing Flow Link');
+  return {
+    model:attached.model,entity_ref:created.entity_ref,
+    link_owner_entity_ref:attached.owner_entity_ref,
+    link_property_ref:attached.property_ref,
+  };
 }
