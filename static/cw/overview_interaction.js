@@ -73,10 +73,11 @@ export class ProjectionOverviewInteraction {
     const svg=this.svg();if(!svg)return;
     const node=event.target.closest?.('.cw2d-composition-node');
     const frame=event.target.closest?.('.cw2d-composition-frame');
+    const handle=event.target.closest?.('.cw2d-composition-layout-handle');
     if((node?.dataset.merged==='true')||event.shiftKey||event.ctrlKey)return;
-    const instanceId=frame?.dataset.projectionId
+    const instanceId=handle?.dataset.projectionId??frame?.dataset.projectionId
       ??node?.dataset.projectionInstances?.split(',')[0]??null;
-    const kind=node?.dataset.canonicalRef?'node':frame?'frame'
+    const kind=handle?'handle':node?.dataset.canonicalRef?'node':frame?'frame'
       :event.target===svg?'pan':null;
     if(!kind)return;
     if(kind==='node'&&!this.editor.navigation?.byRef.has(node.dataset.canonicalRef))return;
@@ -90,7 +91,8 @@ export class ProjectionOverviewInteraction {
     if(kind==='node'&&(!geometry||!scene?.viewKey))return;
     // Inactive Projection instances may never have been opened in the main
     // editor. Initialize their presentation state without changing CW.
-    if(kind==='node'&&scene.viewKey&&!this.editor.views.has(scene.viewKey)){
+    if((kind==='node'||kind==='handle')&&scene.viewKey
+      &&!this.editor.views.has(scene.viewKey)){
       this.editor.views.set(scene.viewKey,{
         positions:{},nodeModes:{},offset:[0,0],side:'right',
         layoutMode:null,arrayWidth:4,connectorType:'curved',generations:1,
@@ -105,6 +107,7 @@ export class ProjectionOverviewInteraction {
       key:scene?.viewKey,position:geometry?[geometry.x,geometry.y]:null,
       oldPosition:view?.positions?.[ref]?[...view.positions[ref]]:null,
       oldMode:view?.nodeModes?.[ref],
+      layoutOffset:[...(view?.offset??[0,0])],
       moved:false,
     };
     if(kind!=='pan')event.preventDefault();
@@ -130,6 +133,10 @@ export class ProjectionOverviewInteraction {
         .find(row=>row.id===g.instanceId);
       if(!raw)return;
       raw.canvasOffset=[g.offset[0]+dx,g.offset[1]+dy];
+    }else if(g.kind==='handle'){
+      const settings=this.editor.views.get(g.key);
+      if(!settings)return;
+      settings.offset=[g.layoutOffset[0]+dx,g.layoutOffset[1]+dy];
     }else if(g.kind==='node'){
       const settings=this.editor.views.get(g.key);
       if(!settings)return;
@@ -148,6 +155,9 @@ export class ProjectionOverviewInteraction {
         const raw=this.editor.projections.sources[g.source]?.instances
           .find(row=>row.id===g.instanceId);
         if(raw)raw.canvasOffset=g.offset;
+      }else if(g.kind==='handle'){
+        const settings=this.editor.views.get(g.key);
+        if(settings)settings.offset=g.layoutOffset;
       }else if(g.kind==='node'){
         const settings=this.editor.views.get(g.key);
         if(settings){
@@ -159,7 +169,7 @@ export class ProjectionOverviewInteraction {
       }else this.camera.set(g.source,g.box);
     }else if(g.moved){
       if(g.kind==='frame')this.editor.projections.persist();
-      if(g.kind==='node'){
+      if(g.kind==='node'||g.kind==='handle'){
         this.editor.persistView();
         if(this.editor.projections.active(g.source)?.id===g.instanceId
           &&this.editor.focusKey()===g.key)this.editor.render({updateOverview:false});
