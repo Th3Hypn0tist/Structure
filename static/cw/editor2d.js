@@ -161,9 +161,12 @@ export class StructureCwEditor {
     this.linksButton = control('Links: ON', () => {
       this.showLinkLines = !this.showLinkLines;
       this.linksButton.textContent = this.showLinkLines ? 'Links: ON' : 'Links: OFF';
-      this.render();
+      this.saveActiveSource();this.render();
     }, 'Toggle the explicit canonical Link Property overlay');
-    this.resetButton = control('Center', () => { this.view = { x:0, y:0, zoom:1 }; this.render(); });
+    this.resetButton = control('Center', () => {
+      this.view={x:0,y:0,zoom:1};
+      this.saveActiveSource();this.render();
+    });
     this.fitButton = control('Fit', () => this.fitToView(), 'Fit the visible projection to canvas');
     this.picker = document.createElement('input');
     Object.assign(this.picker, { type:'file', accept:'.cwpkg,application/zip', hidden:true });
@@ -248,7 +251,7 @@ export class StructureCwEditor {
     this.svg.addEventListener('wheel', event => {
       event.preventDefault();
       this.view.zoom = Math.max(.12,Math.min(4,this.view.zoom*(event.deltaY>0?.89:1.11)));
-      this.render();
+      this.saveActiveSource();this.render();
     },{passive:false});
     this.stage.addEventListener('contextmenu', event => event.preventDefault());
     window.addEventListener('keydown', event => {
@@ -865,7 +868,7 @@ export class StructureCwEditor {
   fitToView(){
     if(!this.layout?.nodes?.size)return this.showStatus('Open a CW projection to fit');
     this.view=fitViewToNodes(this.layout.nodes);
-    this.render();
+    this.saveActiveSource();this.render();
   }
   align(){
     if(!this.focus)return;
@@ -1285,6 +1288,7 @@ export class StructureCwEditor {
     this.gesture=null;
     if(this.svg.hasPointerCapture(event.pointerId))this.svg.releasePointerCapture(event.pointerId);
     if(g.kind==='node'||g.kind==='handle') this.persistView();
+    if(g.kind==='pan')this.saveActiveSource();
     if(g.kind==='link'){
       const hit=document.elementFromPoint(event.clientX,event.clientY);
       const node=hit?.closest?.('[data-entity-ref]');
@@ -1427,7 +1431,8 @@ export class StructureCwEditor {
       option.selected=this.linkTypeFilter===type;select.append(option);
     }
     select.addEventListener('change',()=>{
-      this.linkTypeFilter=select.value;this.render();
+      this.linkTypeFilter=select.value;
+      this.saveActiveSource();this.render();
     });
     this.details.append(select);
     const matches=links.filter(l=>this.linkTypeFilter==='*'||l.link_type_ref===this.linkTypeFilter);
