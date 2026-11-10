@@ -207,6 +207,15 @@ export class StructureCwEditor {
     projectionLabel.append(this.projectionInstanceSelect);
     this.projectionAddButton=control('+ Projection',()=>this.openProjectionCreate());
     this.projectionRemoveButton=control('Remove Projection',()=>this.removeProjectionInstance());
+    this.projectionVisibilityButton=control('Hide Projection',()=>{
+      if(!this.source)return;
+      try{
+        const active=this.projections.active(this.source.id);
+        if(!active)return;
+        this.projections.update(this.source.id,{visible:active.visible===false});
+        this.render();
+      }catch(error){this.report(error,'projection_visibility');}
+    },'Toggle only the selected Projection on this shared canvas');
     this.projectionEqualButton=control('==',()=>{
       if(!this.source)return;
       const instance=this.projections.active(this.source.id);
@@ -214,7 +223,8 @@ export class StructureCwEditor {
       this.render();
     },'Exact canonical identity collapse for this Projection instance (render-only)');
     this.viewControls.append(projectionLabel,this.projectionAddButton,
-      this.projectionRemoveButton,this.projectionEqualButton);
+      this.projectionRemoveButton,this.projectionVisibilityButton,
+      this.projectionEqualButton);
     const hierarchyLabel=document.createElement('label');
     hierarchyLabel.className='cw2d-control-label';
     hierarchyLabel.textContent='Hierarchy';
@@ -584,6 +594,7 @@ export class StructureCwEditor {
     }
     const scenes=[];
     for(const [ordinal,instance] of instances.entries()){
+      if(instance.visible===false)continue;
       try{
         scenes.push(projectionOverviewScene({
           instance,sourceId:this.source.id,document:this.cw,
@@ -662,7 +673,8 @@ export class StructureCwEditor {
     const instances=this.source?this.projections.list(this.source.id):[];
     for(const instance of instances){
       const option=document.createElement('option');
-      option.value=instance.id;option.textContent=instance.name;
+      option.value=instance.id;
+      option.textContent=instance.name+(instance.visible===false?' (hidden)':'');
       this.projectionInstanceSelect.append(option);
     }
     const active=this.source?this.projections.active(this.source.id):null;
@@ -670,6 +682,13 @@ export class StructureCwEditor {
     this.projectionInstanceSelect.disabled=!active;
     this.projectionAddButton.disabled=!active;
     this.projectionRemoveButton.disabled=instances.length<=1;
+    const visibleCount=instances.filter(instance=>instance.visible!==false).length;
+    this.projectionVisibilityButton.disabled=!active||
+      (active.visible!==false&&visibleCount<=1);
+    this.projectionVisibilityButton.textContent=active?.visible===false
+      ?'Show Projection':'Hide Projection';
+    this.projectionVisibilityButton.setAttribute('aria-pressed',
+      String(active?.visible!==false));
     this.projectionEqualButton.disabled=!active;
     this.projectionEqualButton.setAttribute('aria-pressed',
       String(active?.collapseEqual===true));

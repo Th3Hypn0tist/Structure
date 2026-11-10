@@ -2,7 +2,7 @@
 // A source may have multiple independent Presentation instances of the same Entities.
 const STORAGE_KEY='structure.cw2d.projection_instances.v1';
 const clone=value=>structuredClone(value);
-const fields=['focus','page','topology','layout','camera','showLinks','linkFilter','hierarchyStates','collapseEqual','canvasOffset'];
+const fields=['focus','page','topology','layout','camera','showLinks','linkFilter','hierarchyStates','collapseEqual','canvasOffset','visible'];
 
 export class CwProjectionInstances {
   constructor(storage=globalThis.localStorage){
@@ -20,7 +20,7 @@ export class CwProjectionInstances {
     if(!this.sources[sourceId]||!Array.isArray(this.sources[sourceId].instances)){
       this.sources[sourceId]={
         serial:1,active:'p1',
-        instances:[{id:'p1',name:'Projection 1',canvasOffset:[0,0],...clone(defaults)}],
+        instances:[{id:'p1',name:'Projection 1',canvasOffset:[0,0],visible:true,...clone(defaults)}],
       };
       this.persist();
     }
@@ -37,6 +37,12 @@ export class CwProjectionInstances {
     const source=this.sources[sourceId];
     const instance=source?.instances.find(item=>item.id===id);
     if(!instance)throw Error('Projection instance missing: '+id);
+    if(Object.hasOwn(values,'visible')){
+      if(typeof values.visible!=='boolean')throw Error('Projection visibility must be boolean');
+      if(!values.visible&&instance.visible!==false
+        &&source.instances.filter(row=>row.visible!==false).length<=1)
+        throw Error('At least one Projection of the CW must remain visible');
+    }
     if(Object.hasOwn(values,'canvasOffset')){
       const offset=values.canvasOffset;
       if(!Array.isArray(offset)||offset.length!==2
@@ -66,7 +72,8 @@ export class CwProjectionInstances {
     const instance={id,name,focus:values.focus,page:0,
       topology:values.topology,layout:values.layout,
       camera:{x:0,y:0,zoom:1},showLinks:true,linkFilter:'*',
-      collapseEqual:false,canvasOffset:[(source.instances.length)*800,0],
+      collapseEqual:false,visible:true,
+      canvasOffset:[(source.instances.length)*800,0],
       hierarchyStates:{[values.topology]:{root:values.focus,page:0}}};
     source.instances.push(instance);
     source.active=id;
