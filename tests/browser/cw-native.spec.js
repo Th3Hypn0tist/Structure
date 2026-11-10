@@ -836,3 +836,44 @@ test('explicit CW Entity Merge remaps MEMBERS and can be undone atomically',asyn
     return Cw2dSurface.editor().cw.entities.some(x=>x.id==='#ABS:UltralightCMS:Merge_source');
   })).toBe(true);
 });
+
+test('Merge conflict UI displays both exact Event payloads and requires explicit choice',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  // UI-only sandbox: synthetic conflicting records are never committed.
+  // Canonical merge candidate correctness has independent Node tests.
+  await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const {cwNavigation}=await import('/static/cw/navigation.js');
+    const editor=Cw2dSurface.editor();
+    const prop=mode=>({
+      id:'EVENT',property_type_ref:'event',ruleset_ref:'RULESET_EVENT',
+      status:'unlocked',value:{event_type_ref:mode,properties:{}},
+    });
+    const e=(id,mode)=>({
+      id,name:'Same',entity_type_ref:'FILE',status:'unlocked',
+      metadata:{},properties:[prop(mode)],
+    });
+    editor.cw={entities:[e('#FILE:ConflictA','open'),
+      e('#FILE:ConflictB','close')]};
+    editor.navigation=cwNavigation(editor.cw);
+    editor.selected=new Set(['#FILE:ConflictA','#FILE:ConflictB']);
+    editor.openMerge();
+  });
+  const menu=page.locator('webgui-context-menu');
+  await expect(menu).toHaveAttribute('open','');
+  const comparison=await menu.locator('[data-context-field="properties"]').inputValue();
+  expect(comparison).toContain('"event_type_ref": "open"');
+  expect(comparison).toContain('"event_type_ref": "close"');
+  const decision=menu.locator('[data-context-field="choice_0"]');
+  await expect(decision).toHaveValue('');
+  await expect(decision.locator('option')).toHaveCount(3);
+  await menu.getByRole('button',{name:'Commit canonical merge'}).click();
+  await expect(menu).toHaveAttribute('open','');
+  await expect(page.locator('.cw2d-status')).toContainText('requires explicit MERGE');
+  await menu.getByRole('button',{name:'Cancel'}).click();
+  await expect(menu).not.toHaveAttribute('open','');
+});
