@@ -77,6 +77,12 @@ export function preflightEntityMerge(model,sourceRef,targetRef){
       property_ref:null,...hit});
   }
   const outside={...model};delete outside.entities;
+  // Model.shards is the assembled CW package's explicit serialization
+  // closure, not an unknown semantic dependency. A valid merge removes the
+  // deleted Entity's shard; classify it separately from unrecognized fields.
+  const shardRecords=Array.isArray(outside.shards)
+    ?outside.shards.filter(record=>record?.entity_ref===sourceRef):[];
+  delete outside.shards;
   const external=[];scan(outside,sourceRef,[],external);
   return {
     source_entity_ref:sourceRef,target_entity_ref:targetRef,
@@ -86,6 +92,8 @@ export function preflightEntityMerge(model,sourceRef,targetRef){
     entity_conflicts:conflicts,
     reference_sites:references,
     external_reference_sites:external,
+    source_model_shards:shardRecords.map(record=>({entity_ref:record.entity_ref,
+      artifact_ref:record.artifact_ref})),
     can_auto_commit:false,
     reason:'Canonical identity remapping and explicit conflict resolution required',
   };
