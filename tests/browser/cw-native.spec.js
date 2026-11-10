@@ -615,7 +615,7 @@ test('Flowchart child Add writes new Entity and Flow Link as one canonical commi
   const menu=page.locator('webgui-context-menu');
   await expect(menu).toHaveAttribute('open','');
   await menu.locator('[data-context-field="prototype"]')
-    .selectOption('#FILE:flowfixture:A21_validate');
+    .selectOption({label:'process · FILE'});
   await menu.locator('[data-context-field="id"]')
     .fill('#FILE:flowfixture:NEW_process');
   await menu.locator('[data-context-field="name"]').fill('New process');
