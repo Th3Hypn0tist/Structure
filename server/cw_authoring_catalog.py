@@ -29,6 +29,14 @@ def _rules(records: Any) -> list[dict[str, Any]]:
             "required_fields": list(item.get("required_fields", [])) if isinstance(item.get("required_fields"), list) else [],
             "optional_fields": list(item.get("optional_fields", [])) if isinstance(item.get("optional_fields"), list) else [],
             "constraints": copy.deepcopy(item.get("constraints", [])) if isinstance(item.get("constraints"), list) else [],
+            # Event-condition UI metadata comes exclusively from the mounted
+            # package Ruleset. Never rebuild modes or value types in the browser.
+            "supported_condition_modes": copy.deepcopy(item.get("supported_condition_modes", []))
+            if isinstance(item.get("supported_condition_modes"), list) else [],
+            "mode_fields": copy.deepcopy(item.get("mode_fields", {}))
+            if isinstance(item.get("mode_fields"), dict) else {},
+            "expected_value_types": copy.deepcopy(item.get("expected_value_types", []))
+            if isinstance(item.get("expected_value_types"), list) else [],
         })
     return sorted(result, key=lambda item: item["id"].lower())
 
