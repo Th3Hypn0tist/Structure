@@ -153,7 +153,11 @@ export function createCanonicalLink(model,catalog,candidate) {
     &&rule.link_type_ref===candidate.link_type_ref);
   if(!selection)throw new Error('Selected Link Ruleset is not compatible with endpoints');
   const from=selection.source,to=selection.target;
-  const owner=entity(model,from.entity_ref);
+  // event_condition is declared by its Event owner, even when the Data
+  // source belongs to a different Entity. Property ids remain owner-local.
+  const declaringRef=selection.link_type_ref==='event_condition'
+    ?to.entity_ref:from.entity_ref;
+  const owner=entity(model,declaringRef);
   if(owner.status==='locked')throw new Error('Locked declaring Entity cannot be mutated');
   if(!Array.isArray(owner.properties))
     throw new Error('Declaring Entity requires properties[]');
@@ -177,8 +181,63 @@ export function createCanonicalLink(model,catalog,candidate) {
   }else if(candidate.bind_point_ref!==undefined){
     throw Error('bind_point_ref is only supported by state_bind');
   }
+  const extra={};
+  if(selection.link_type_ref==='event_condition'){
+    const modes=selection.condition_modes;
+    const mode=candidate.condition_mode;
+    if(!Array.isArray(modes)||!modes.includes(mode))
+      throw Error('condition_mode must be registered by the package Ruleset');
+    const contract=selection.mode_fields?.[mode];
+    if(!contract||!Array.isArray(contract.required)
+      ||!Array.isArray(contract.forbidden))
+      throw Error('condition_mode lacks a complete package field contract');
+    const fields={condition_mode:mode};
+    if(mode==='value_equals'){
+      const type=candidate.expected_value_type;
+      if(!selection.expected_value_types?.includes(type))
+        throw Error('expected_value type is not registered by package Ruleset');
+      const raw=candidate.expected_value;
+      if(type==='boolean'){
+        if(raw!==true&&raw!==false)throw Error('boolean expected_value required');
+        fields.expected_value=raw;
+      }else if(type==='integer'){
+        if(!Number.isSafeInteger(raw))throw Error('integer expected_value required');
+        fields.expected_value=raw;
+      }else if(type==='string'){
+        if(typeof raw!=='string')throw Error('string expected_value required');
+        fields.expected_value=raw;
+      }else throw Error('unsupported expected_value type');
+    }else if(candidate.expected_value!==undefined
+      ||candidate.expected_value_type!==undefined){
+      throw Error('expected_value is forbidden for this condition_mode');
+    }
+    for(const field of contract.required){
+      if(!(field in fields))throw Error('Missing condition_mode field: '+field);
+    }
+    for(const field of contract.forbidden){
+      if(field in fields)throw Error('Forbidden condition_mode field: '+field);
+    }
+    Object.assign(extra,fields);
+  }else if(candidate.condition_mode!==undefined
+    ||candidate.expected_value!==undefined||candidate.expected_value_type!==undefined){
+    throw Error('Condition fields are only valid for event_condition');
+  }
+  if(selection.link_type_ref==='function_call'){
+    const local=new Map(owner.properties.filter(p=>p.property_type_ref==='data')
+      .map(p=>[p.id,p]));
+    for(const key of ['input_refs','output_refs']){
+      const refs=candidate[key];
+      if(!Array.isArray(refs)
+        ||refs.some(ref=>typeof ref!=='string'||!local.has(ref))
+        ||new Set(refs).size!==refs.length)
+        throw Error(key+' must be an explicit list of distinct owner-local Data Property ids');
+      extra[key]=[...refs];
+    }
+  }else if(candidate.input_refs!==undefined||candidate.output_refs!==undefined){
+    throw Error('Function call fields are only valid for function_call');
+  }
   const value={link_type_ref:selection.link_type_ref,
-    parent_ref,child_ref,properties};
+    parent_ref,child_ref,...extra,properties};
   const previous=owner.properties.find(property=>
     property.property_type_ref==='link'
     &&property.ruleset_ref===selection.id
