@@ -870,7 +870,11 @@ test('Merge conflict UI displays both exact Event payloads and requires explicit
   expect(comparison).toContain('"event_type_ref": "close"');
   const decision=menu.locator('[data-context-field="choice_0"]');
   await expect(decision).toHaveValue('');
-  await expect(decision.locator('option')).toHaveCount(3);
+  await expect(decision.locator('option')).toHaveCount(4);
+  await decision.selectOption('keep_both');
+  const rename=menu.locator('[data-context-field="property_id_0"]');
+  await expect(rename).toBeEnabled();
+  await expect(rename).toHaveValue('EVENT_MERGED');
   await menu.getByRole('button',{name:'Commit canonical merge'}).click();
   await expect(menu).toHaveAttribute('open','');
   await expect(page.locator('.cw2d-status')).toContainText('requires explicit MERGE');
