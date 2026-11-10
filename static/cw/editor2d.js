@@ -671,6 +671,11 @@ export class StructureCwEditor {
         onActivate:id=>this.selectProjectionInstance(id),
         onNodeSelect:(ref,id,event)=>this.selectCrossProjectionNode(ref,id,event),
         onCanonicalLink:(backing,event)=>this.inspectCrossProjectionLink(backing,event),
+        onLayoutSettings:(id,event)=>{
+          if(this.projections.active(this.source.id)?.id!==id)
+            this.selectProjectionInstance(id);
+          this.openLayoutSettings({x:event.clientX,y:event.clientY});
+        },
         selectedCrossRef:this.crossProjectionLinkStart?.ref??null,
         viewBox:this.overviewInteraction.viewBox(),
         drawing:this.svg,
