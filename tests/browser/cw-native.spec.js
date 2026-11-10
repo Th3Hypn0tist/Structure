@@ -800,7 +800,7 @@ test('explicit CW Entity Merge remaps MEMBERS and can be undone atomically',asyn
   });
   expect(selected).toEqual([source,target]);
   await page.getByRole('button',{name:'Merge',exact:true}).click();
-  if(!(await menu.getAttribute('open'))){
+  if((await menu.getAttribute('open'))===null){
     const status=await page.locator('.cw2d-status').textContent();
     throw Error('Canonical merge form unavailable: '+status);
   }
