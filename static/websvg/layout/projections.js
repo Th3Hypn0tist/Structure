@@ -110,7 +110,7 @@ function membershipGenerations(input,asMindmap){
   const rootCoords=positions[root]??[0,0];
   finitePair(rootCoords,'root');
   const adjacency=new Map(all.map(ref=>[ref,[]]));
-  const parent=new Map(),firstBranch=new Map([[root,0]]);
+  const parent=new Map();
   const realEdges=[];
   for(const e of membershipEdges){
     if(!visible.has(e.source_ref)||!visible.has(e.target_ref)
@@ -130,24 +130,27 @@ function membershipGenerations(input,asMindmap){
   const horizontal=side==='right'||side==='left';
   const sign=side==='left'||side==='top'?-1:1;
   const siblings=adjacency.get(root);
-  for(const ref of members){
-    const depth=Number.isInteger(depths[ref])?depths[ref]:1;
-    let x,y;
-    if(asMindmap){
+  const branchSide=new Map(),sideLayers=new Map();
+  if(asMindmap){
+    for(const ref of members){
       let ancestor=ref,guard=0;
       while(parent.has(ancestor)&&parent.get(ancestor)!==root&&guard++<all.length)
         ancestor=parent.get(ancestor);
       const branchIndex=siblings.indexOf(ancestor);
       const branch=branchIndex<0?members.indexOf(ref):branchIndex;
       const isLeft=branch%2===0;
-      const sideMembers=members.filter(item=>{
-        let cur=item,steps=0;
-        while(parent.has(cur)&&parent.get(cur)!==root&&steps++<all.length)
-          cur=parent.get(cur);
-        const rootIndex=siblings.indexOf(cur);
-        return (rootIndex<0?members.indexOf(item):rootIndex)%2===(isLeft?0:1)
-          &&(depths[item]??1)===depth;
-      });
+      branchSide.set(ref,isLeft);
+      const key=(isLeft?'left:':'right:')+(depths[ref]??1);
+      if(!sideLayers.has(key))sideLayers.set(key,[]);
+      sideLayers.get(key).push(ref);
+    }
+  }
+  for(const ref of members){
+    const depth=Number.isInteger(depths[ref])?depths[ref]:1;
+    let x,y;
+    if(asMindmap){
+      const isLeft=branchSide.get(ref);
+      const sideMembers=sideLayers.get((isLeft?'left:':'right:')+depth);
       const lane=sideMembers.indexOf(ref);
       x=rootCoords[0]+(isLeft?-1:1)*(depth*320+offset[0]);
       y=rootCoords[1]+(lane-(sideMembers.length-1)/2)*105+offset[1];
