@@ -794,7 +794,16 @@ test('explicit CW Entity Merge remaps MEMBERS and can be undone atomically',asyn
   await expect(page.locator(`[data-entity-ref="${target}"] rect`)).toBeVisible();
   await page.locator(`[data-entity-ref="${source}"] rect`).click();
   await page.locator(`[data-entity-ref="${target}"] rect`).click({modifiers:['Control']});
+  const selected=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return [...Cw2dSurface.editor().selected];
+  });
+  expect(selected).toEqual([source,target]);
   await page.getByRole('button',{name:'Merge',exact:true}).click();
+  if(!(await menu.getAttribute('open'))){
+    const status=await page.locator('.cw2d-status').textContent();
+    throw Error('Canonical merge form unavailable: '+status);
+  }
   await expect(menu).toHaveAttribute('open','');
   await expect(menu.locator('[data-context-field="source"]')).toHaveValue(source);
   await expect(menu.locator('[data-context-field="target"]')).toHaveValue(target);
