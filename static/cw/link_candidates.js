@@ -22,8 +22,23 @@ const REQUIRED_SIGNATURES = Object.freeze({
 const unsupportedRequired = rule => {
   if(!Array.isArray(rule?.required_fields))return true;
   const allowed=REQUIRED_SIGNATURES[rule.link_type_ref]??[];
-  return rule.required_fields.length!==allowed.length
-    ||rule.required_fields.some(field=>!allowed.includes(field));
+  if(rule.required_fields.length!==allowed.length
+    ||rule.required_fields.some(field=>!allowed.includes(field)))return true;
+  if(rule.link_type_ref==='event_condition'){
+    if(!Array.isArray(rule.supported_condition_modes)
+      ||!rule.supported_condition_modes.length
+      ||!rule.mode_fields ||typeof rule.mode_fields!=='object'
+      ||!Array.isArray(rule.expected_value_types))return true;
+    for(const mode of rule.supported_condition_modes){
+      const contract=rule.mode_fields[mode];
+      if(!['ready','value_equals'].includes(mode)
+        ||!Array.isArray(contract?.required)
+        ||!Array.isArray(contract?.forbidden))return true;
+    }
+    if(rule.supported_condition_modes.includes('value_equals')
+      &&!rule.expected_value_types.length)return true;
+  }
+  return false;
 };
 
 export function normalizeCanonicalEndpoint(model,endpoint) {
