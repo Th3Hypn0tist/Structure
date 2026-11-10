@@ -398,3 +398,58 @@ test('Event/Function/Data behavior inspector resolves exact owner-local CW addre
   });
   expect(raw).toBe('event');
 });
+
+test('Property endpoint Link menu shows exact pinned Event rules, and duplicate is nonmutating',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const before=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    const document=JSON.stringify(e.cw);
+    e.openLinkMenu(
+      {type:'prop',entity_ref:'#FILE:index',property_ref:'EVENT_OPEN_PAGE'},
+      {type:'prop',entity_ref:'#FILE:index',property_ref:'FUNCTION_OPEN_PAGE'},
+      {clientX:390,clientY:280});
+    return document;
+  });
+  const menu=page.locator('webgui-context-menu');
+  await expect(menu).toHaveAttribute('open','');
+  await expect(menu.locator('[data-choice-id="RULESET_LINK_EVENT_HANDLER"]')).toHaveCount(1);
+  await expect(menu.locator('[data-choice-id="RULESET_LINK_EVENT_INPUT"]')).toHaveCount(0);
+  await menu.locator('[data-choice-id="RULESET_LINK_EVENT_HANDLER"]').click();
+  await expect(menu).not.toHaveAttribute('open','');
+  const after=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return JSON.stringify(Cw2dSurface.editor().cw);
+  });
+  expect(after).toBe(before);
+  await expect(page.locator('.cw2d-status')).toContainText('already exists');
+});
+
+test('Property Link menu rejects unsupported cross-owner Event handler without mutation',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const result=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    const before=JSON.stringify(e.cw);
+    const rules=e.catalog?.link_rulesets??[];
+    e.openLinkMenu(
+      {type:'prop',entity_ref:'#FILE:index',property_ref:'EVENT_OPEN_PAGE'},
+      {type:'prop',entity_ref:'#FILE:renderer',property_ref:'FUNCTION_RENDER_PAGE'},
+      {clientX:390,clientY:280});
+    return {before,after:JSON.stringify(e.cw),
+      menu:e.menu.hasAttribute('open'),
+      pinned:rules.some(x=>x.link_type_ref==='event_handler')};
+  });
+  expect(result.pinned).toBe(true);
+  expect(result.menu).toBe(false);
+  expect(result.after).toBe(result.before);
+  await expect(page.locator('.cw2d-status')).toContainText('No compatible pinned Link Ruleset');
+});
