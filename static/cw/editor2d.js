@@ -12,6 +12,7 @@ import { cwNavigation } from '../cw/navigation.js';
 import { CwProjectionInstances } from '../cw/projection_instances.js';
 import { projectionOverviewScene, renderProjectionComposition }
   from '../cw/projection_overview.js';
+import { ProjectionOverviewInteraction } from '../cw/overview_interaction.js';
 import { structureTreeNodes, structureTreeView, canonicalLinkHierarchyView }
   from '../cw/hierarchy_projection.js';
 import { inspectCanonicalLinks, visibleCanonicalLinks }
@@ -256,6 +257,10 @@ export class StructureCwEditor {
     this.overview.className='cw2d-overview';
     this.overview.setAttribute('aria-label','Simultaneous Projection overview');
     this.stage.append(this.overview);
+    this.overviewInteraction=new ProjectionOverviewInteraction(this);
+    this.overviewFitButton=control('Fit All',()=>this.overviewInteraction.fit(),
+      'Fit the shared Projection canvas');
+    this.viewControls.append(this.overviewFitButton);
     this.svg = svg('svg',{ class:'cw2d-svg', viewBox:'-1100 -760 2200 1520',
       role:'img','aria-label':'Canonical CW projection'});
     this.world = svg('g',{class:'cw2d-world'});
@@ -606,12 +611,12 @@ export class StructureCwEditor {
       String(this.showProjectionOverview&&instances.length>=2));
     if(this.overview.hidden)return;
     const scenes=[];
-    for(const instance of instances){
+    for(const [ordinal,instance] of instances.entries()){
       try{
         scenes.push(projectionOverviewScene({
           instance,sourceId:this.source.id,document:this.cw,
           navigation:this.navigation,projectionModel:this.projectionModel,
-          links:this.links(),views:this.views,
+          links:this.links(),views:this.views,ordinal,
         }));
       }catch(error){
         const errorCard=document.createElement('div');
@@ -620,6 +625,7 @@ export class StructureCwEditor {
         this.overview.append(errorCard);
       }
     }
+    this.overviewScenes=scenes;
     if(scenes.length){
       this.overview.append(renderProjectionComposition(scenes,this.links(),{
         activeId:this.projections.active(this.source.id)?.id,
@@ -627,7 +633,9 @@ export class StructureCwEditor {
         onNodeSelect:(ref,id,event)=>this.selectCrossProjectionNode(ref,id,event),
         onCanonicalLink:(backing,event)=>this.inspectCrossProjectionLink(backing,event),
         selectedCrossRef:this.crossProjectionLinkStart?.ref??null,
+        viewBox:this.overviewInteraction.viewBox(),
       }));
+      this.overviewInteraction.ensureViewBox();
     }
   }
   selectCrossProjectionNode(ref,instanceId,event){

@@ -183,3 +183,9 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
 .cw2d-composition-node.link-source rect {stroke:#d6b071;stroke-width:4;}
 .cw2d-composition-edge.selectable {cursor:pointer;pointer-events:stroke;}
 .cw2d-composition-edge.selectable:hover {stroke:#80d6c3;stroke-width:4;}
+
+/* Shared canvas gesture targets; layout state remains Projection-scoped. */
+.cw2d-composition-svg {touch-action:none;cursor:grab;}
+.cw2d-composition-frame {cursor:move;}
+.cw2d-composition-node:not(.equal) {cursor:move;}
+.cw2d-composition-node.equal {cursor:pointer;}

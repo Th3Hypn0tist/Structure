@@ -74,6 +74,7 @@ export function projectionOverviewScene({
       target_ref:link.to.entity_ref,link_type_ref:link.link_type_ref}))
     .filter(edge=>geometry.nodes.has(edge.source_ref)&&geometry.nodes.has(edge.target_ref));
   return {id:instance.id,name:instance.name,layout,topology,root:view.ref,
+    viewKey:key,
     collapseEqual:instance.collapseEqual===true,
     showLinks:instance.showLinks!==false,linkFilter:instance.linkFilter??'*',
     canvasOffset:Array.isArray(instance.canvasOffset)&&instance.canvasOffset.length===2
@@ -204,7 +205,7 @@ export function composeProjectionOverview(scenes,canonicalLinks){
 
 export function renderProjectionComposition(scenes,links,{
   activeId=null,onActivate=()=>{},onNodeSelect=()=>{},onCanonicalLink=()=>{},
-  selectedCrossRef=null,
+  selectedCrossRef=null,viewBox=null,
 }={}){
   const composed=composeProjectionOverview(scenes,links);
   const root=document.createElement('div');root.className='cw2d-composition';
@@ -218,12 +219,18 @@ export function renderProjectionComposition(scenes,links,{
     scene.bounds.x+scene.bounds.width+20));
   const maxY=Math.max(260,...composed.scenes.map(scene=>
     scene.bounds.y+scene.bounds.height+30));
-  drawing.setAttribute('viewBox','0 0 '+maxX+' '+maxY);
+  const minX=Math.min(-80,...composed.scenes.map(scene=>scene.bounds.x-60));
+  const minY=Math.min(-80,...composed.scenes.map(scene=>scene.bounds.y-60));
+  const fitted=[minX,minY,Math.max(600,maxX-minX),Math.max(350,maxY-minY)];
+  drawing.setAttribute('viewBox',(viewBox??fitted).join(' '));
+  drawing.dataset.fittedViewBox=fitted.join(' ');
   for(const scene of composed.scenes){
-    drawing.append(svg('rect',{x:scene.bounds.x,y:scene.bounds.y,
+    const frame=svg('rect',{x:scene.bounds.x,y:scene.bounds.y,
       width:scene.bounds.width,height:scene.bounds.height,
       rx:8,class:'cw2d-composition-frame'+
-        (scene.projection_instance_id===activeId?' active':'')}));
+        (scene.projection_instance_id===activeId?' active':'')});
+    frame.dataset.projectionId=scene.projection_instance_id;
+    drawing.append(frame);
     const name=svg('text',{x:scene.bounds.x+14,y:scene.bounds.y+23,
       class:'cw2d-composition-heading'});
     name.textContent=scene.name+' · '+scene.layout+' · '+scene.topology;
@@ -259,6 +266,7 @@ export function renderProjectionComposition(scenes,links,{
         (node.canonical_ref&&node.canonical_ref===selectedCrossRef?' link-source':'')});
     if(node.canonical_ref)group.dataset.canonicalRef=node.canonical_ref;
     group.dataset.projectionInstances=node.instances.join(',');
+    if(node.merged_projection_identity)group.dataset.merged='true';
     group.append(svg('rect',{x:-node.width/2,y:-node.height/2,
       width:node.width,height:node.height,rx:7}));
     const text=svg('text',{x:0,y:4,'text-anchor':'middle'});

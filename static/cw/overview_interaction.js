@@ -1,0 +1,154 @@
+// Structure-specific interaction adapter over the existing read-only CW projection
+// composer. One CW model, many instance-local positions; no semantic writes.
+const CAMERA_KEY='structure.cw2d.overview_camera.v1';
+const point=(event,matrix)=>{
+  const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix);
+  return [p.x,p.y];
+};
+const bounded=box=>Array.isArray(box)&&box.length===4
+  &&box.every(Number.isFinite)&&box[2]>0&&box[3]>0;
+export class ProjectionOverviewInteraction {
+  constructor(editor){
+    this.editor=editor;
+    this.camera=new Map();
+    try{
+      const data=JSON.parse(localStorage.getItem(CAMERA_KEY)||'[]');
+      if(Array.isArray(data))for(const [key,box] of data)
+        if(typeof key==='string'&&bounded(box))this.camera.set(key,box);
+    }catch{}
+    this.drag=null;
+    editor.overview.addEventListener('pointerdown',event=>this.begin(event));
+    window.addEventListener('pointermove',event=>this.move(event));
+    window.addEventListener('pointerup',event=>this.end(event,false));
+    window.addEventListener('pointercancel',event=>this.end(event,true));
+    editor.overview.addEventListener('wheel',event=>this.wheel(event),{passive:false});
+  }
+  viewBox(){
+    return this.camera.get(this.editor.source?.id)??null;
+  }
+  svg(){return this.editor.overview.querySelector('.cw2d-composition-svg');}
+  ensureViewBox(){
+    if(!this.editor.source||this.viewBox())return;
+    const svg=this.svg();
+    if(!svg)return;
+    const box=svg.viewBox.baseVal;
+    this.camera.set(this.editor.source.id,[box.x,box.y,box.width,box.height]);
+  }
+  persistCamera(){
+    try{localStorage.setItem(CAMERA_KEY,JSON.stringify([...this.camera]));}
+    catch(error){this.editor.report(error,'overview_camera_persist');}
+  }
+  fit(){
+    if(!this.editor.source)return;
+    this.camera.delete(this.editor.source.id);
+    this.editor.renderProjectionOverview();
+    this.persistCamera();
+  }
+  begin(event){
+    if(this.drag||event.button!==0||!this.editor.source)return;
+    const svg=this.svg();if(!svg)return;
+    const node=event.target.closest?.('.cw2d-composition-node');
+    const frame=event.target.closest?.('.cw2d-composition-frame');
+    if((node?.dataset.merged==='true')||event.shiftKey||event.ctrlKey)return;
+    const instanceId=frame?.dataset.projectionId
+      ??node?.dataset.projectionInstances?.split(',')[0]??null;
+    const kind=node?.dataset.canonicalRef?'node':frame?'frame'
+      :event.target===svg?'pan':null;
+    if(!kind)return;
+    if(kind==='node'&&!this.editor.navigation?.byRef.has(node.dataset.canonicalRef))return;
+    const matrix=svg.getScreenCTM();if(!matrix)return;
+    this.ensureViewBox();
+    const source=this.editor.source.id;
+    const instance=this.editor.projections.list(source).find(item=>item.id===instanceId);
+    const scene=this.editor.overviewScenes?.find(item=>item.id===instanceId);
+    const ref=node?.dataset.canonicalRef;
+    const geometry=scene?.geometry.nodes.get(ref);
+    if(kind==='node'&&(!geometry||!scene?.viewKey))return;
+    const view=scene?.viewKey?this.editor.views.get(scene.viewKey):null;
+    this.drag={
+      kind,pointerId:event.pointerId,source,instanceId,ref,
+      initial:point(event,matrix.inverse()),matrix:matrix.inverse(),
+      box:[...this.viewBox()],
+      offset:[...(instance?.canvasOffset??[0,0])],
+      key:scene?.viewKey,position:geometry?[geometry.x,geometry.y]:null,
+      oldPosition:view?.positions?.[ref]?[...view.positions[ref]]:null,
+      oldMode:view?.nodeModes?.[ref],
+      moved:false,
+    };
+    if(kind!=='pan')event.preventDefault();
+  }
+  move(event){
+    const g=this.drag;
+    if(!g||event.pointerId!==g.pointerId||g.source!==this.editor.source?.id)return;
+    const here=point(event,g.matrix);
+    const dx=here[0]-g.initial[0],dy=here[1]-g.initial[1];
+    if(!g.moved&&Math.hypot(dx,dy)<4)return;
+    g.moved=true;
+    if(g.kind==='pan'){
+      const box=[g.box[0]-dx,g.box[1]-dy,g.box[2],g.box[3]];
+      this.camera.set(g.source,box);
+      this.svg()?.setAttribute('viewBox',box.join(' '));
+      return;
+    }
+    if(g.kind==='frame'){
+      const raw=this.editor.projections.sources[g.source]?.instances
+        .find(row=>row.id===g.instanceId);
+      if(!raw)return;
+      raw.canvasOffset=[g.offset[0]+dx,g.offset[1]+dy];
+    }else if(g.kind==='node'){
+      const settings=this.editor.views.get(g.key);
+      if(!settings)return;
+      settings.positions??={};settings.nodeModes??={};
+      settings.positions[g.ref]=[g.position[0]+dx,g.position[1]+dy];
+      settings.nodeModes[g.ref]=false;
+    }
+    this.editor.renderProjectionOverview();
+  }
+  end(event,cancel){
+    const g=this.drag;if(!g||event.pointerId!==g.pointerId)return;
+    this.drag=null;
+    if(cancel){
+      if(g.kind==='frame'){
+        const raw=this.editor.projections.sources[g.source]?.instances
+          .find(row=>row.id===g.instanceId);
+        if(raw)raw.canvasOffset=g.offset;
+      }else if(g.kind==='node'){
+        const settings=this.editor.views.get(g.key);
+        if(settings){
+          if(g.oldPosition)settings.positions[g.ref]=g.oldPosition;
+          else delete settings.positions?.[g.ref];
+          if(g.oldMode===undefined)delete settings.nodeModes?.[g.ref];
+          else settings.nodeModes[g.ref]=g.oldMode;
+        }
+      }else this.camera.set(g.source,g.box);
+    }else if(g.moved){
+      if(g.kind==='frame')this.editor.projections.persist();
+      if(g.kind==='node'){
+        this.editor.persistView();
+        if(this.editor.projections.active(g.source)?.id===g.instanceId
+          &&this.editor.focusKey()===g.key)this.editor.render({updateOverview:false});
+      }
+      if(g.kind==='pan')this.persistCamera();
+    }
+    this.editor.renderProjectionOverview();
+  }
+  wheel(event){
+    const svg=this.svg();
+    if(!svg||!this.editor.source||this.drag)return;
+    event.preventDefault();
+    this.ensureViewBox();
+    const box=this.viewBox(),matrix=svg.getScreenCTM();
+    if(!box||!matrix)return;
+    const [x,y]=point(event,matrix.inverse());
+    const raw=event.deltaMode===1?event.deltaY*16
+      :event.deltaMode===2?event.deltaY*svg.clientHeight:event.deltaY;
+    const factor=Math.exp(Math.max(-12,Math.min(12,raw/100))
+      *this.editor.mousePreferences.wheelZoomSpeed);
+    const scale=Math.max(150/box[2],Math.min(50000/box[2],factor));
+    const next=[x-(x-box[0])*scale,y-(y-box[1])*scale,
+      box[2]*scale,box[3]*scale];
+    this.camera.set(this.editor.source.id,next);
+    svg.setAttribute('viewBox',next.join(' '));
+    this.persistCamera();
+  }
+}
