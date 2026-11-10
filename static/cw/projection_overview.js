@@ -77,6 +77,7 @@ export function projectionOverviewScene({
       properties:layout==='relational_schema'
         ?(entity?.properties??[]).slice(0,8).map(p=>({
           id:p.id,property_type_ref:p.property_type_ref})):[],
+      endpointProperties:(entity?.properties??[]).slice(0,6).map(p=>p.id),
       boundTime:layout==='timeline'?(settings.timeBindings?.[ref]??null):null,
     }];
   }));
@@ -235,7 +236,8 @@ export function composeProjectionOverview(scenes,canonicalLinks){
 
 export function renderProjectionComposition(scenes,links,{
   activeId=null,onActivate=()=>{},onNodeSelect=()=>{},onCanonicalLink=()=>{},
-  onLayoutSettings=()=>{},selectedCrossRef=null,viewBox=null,drawing=null,
+  onLayoutSettings=()=>{},onAnchorStart=()=>{},onAnchorEnd=()=>{},
+  selectedCrossRef=null,viewBox=null,drawing=null,
 }={}){
   const composed=composeProjectionOverview(scenes,links);
   const root=document.createElement('div');root.className='cw2d-composition';
@@ -357,6 +359,47 @@ export function renderProjectionComposition(scenes,links,{
     tip.textContent=(node.canonical_ref??node.projection_id)+
       (node.merged_projection_identity?'\n== exact identity · '+node.instances.join(', '):'');
     group.append(tip);
+    // Exact canonical Entity and owner-scoped Property endpoint handles.
+    // They are presentation primitives; Link creation remains a CW mutation.
+    if(node.canonical_ref){
+      const instance=node.instances.includes(activeId)?activeId:node.instances[0];
+      const createAnchor=(x,y,endpoint,kind,side=null)=>{
+        const anchor=svg('circle',{cx:x,cy:y,r:kind==='prop'?4:6,
+          class:'cw2d-anchor cw2d-composition-anchor'+
+            (kind==='prop'?' cw2d-prop-anchor':'')});
+        anchor.dataset.canonicalRef=node.canonical_ref;
+        anchor.dataset.anchorType=kind;
+        if(side)anchor.dataset.anchorSide=side;
+        if(endpoint.property_ref)anchor.dataset.propertyRef=endpoint.property_ref;
+        const hint=svg('title');hint.textContent=endpoint.property_ref
+          ?endpoint.entity_ref+'/'+endpoint.property_ref:endpoint.entity_ref;
+        anchor.append(hint);
+        anchor.addEventListener('pointerdown',event=>{
+          event.preventDefault();event.stopPropagation();
+          onAnchorStart(endpoint,instance,event);
+        });
+        anchor.addEventListener('pointerup',event=>{
+          event.preventDefault();event.stopPropagation();
+          onAnchorEnd(endpoint,instance,event);
+        });
+        anchor.addEventListener('click',event=>{
+          event.preventDefault();event.stopPropagation();
+        });
+        group.append(anchor);
+      };
+      for(const [side,x,y] of [
+        ['left',-node.width/2,0],['right',node.width/2,0],
+        ['top',0,-node.height/2],['bottom',0,node.height/2]]){
+        createAnchor(x,y,{type:'main',entity_ref:node.canonical_ref},'main',side);
+      }
+      const properties=visual?.endpointProperties??[];
+      properties.forEach((propertyRef,index)=>{
+        const y=((index+1)/(properties.length+1)-.5)*node.height;
+        createAnchor(node.width/2,y,
+          {type:'prop',entity_ref:node.canonical_ref,property_ref:propertyRef},
+          'prop');
+      });
+    }
     group.addEventListener('click',event=>{
       event.preventDefault();event.stopPropagation();
       const instance=node.instances.includes(activeId)?activeId:node.instances[0];
