@@ -474,3 +474,63 @@ test('Fit enlarges CW projection without changing canonical semantics',async({pa
   expect(after.cw).toEqual(before.cw);
   expect(after.view.zoom).toBeGreaterThan(before.view.zoom);
 });
+
+test('CW FlowNode create uses explicit profile and survives canonical Save/Restore',async({page})=>{
+  const root=resolve('StartTemplate/FlowNode_CW_Import_Test_v1.3');
+  const entries=[];
+  function walk(dir){
+    for(const item of readdirSync(dir,{withFileTypes:true})){
+      const path=join(dir,item.name);
+      if(item.isDirectory())walk(path);
+      else if(item.isFile()&&!item.name.endsWith('.md')){
+        entries.push({name:'FlowNode_CW_Import_Test_v1.3/'+
+          relative(root,path).split(sep).join('/'),data:readFileSync(path)});
+      }
+    }
+  }
+  walk(root);
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'FlowNode_CW_Import_Test_v1.3.cwpkg',mimeType:'application/zip',
+    buffer:Buffer.from(createStoreZip(entries)),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const baseline=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities.length;
+  });
+  await page.getByRole('button',{name:'+ FlowNode'}).click();
+  const menu=page.locator('webgui-context-menu');
+  await expect(menu).toHaveAttribute('open','');
+  await menu.locator('[data-context-field="prototype"]')
+    .selectOption('#FILE:flowfixture:A01_start');
+  await menu.locator('[data-context-field="id"]')
+    .fill('#FILE:flowfixture:NEW_start');
+  await menu.locator('[data-context-field="name"]').fill('New canonical start');
+  await menu.getByRole('button',{name:'Create FlowNode'}).click();
+  await expect.poll(async()=>page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities.length;
+  })).toBe(baseline+1);
+  const actual=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    const node=e.cw.entities.find(x=>x.id==='#FILE:flowfixture:NEW_start');
+    return {node,topology:e.workingTopology,focus:e.focus};
+  });
+  expect(actual.node).toMatchObject({
+    id:'#FILE:flowfixture:NEW_start',entity_type_ref:'FILE',
+    name:'New canonical start',
+    metadata:{structure:{node_flow_type_ref:'start'}},
+  });
+  expect(actual.node.properties).toEqual([]);
+  expect(actual.topology).toBe('model');
+  expect(actual.focus).toBe('#FILE:flowfixture:NEW_start');
+  await page.reload();
+  await expect(page.locator('[data-entity-ref="#FILE:flowfixture:NEW_start"]'))
+    .toBeVisible();
+  const [download]=await Promise.all([
+    page.waitForEvent('download'),page.getByRole('button',{name:'Save'}).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\\.cwpkg$/);
+});
