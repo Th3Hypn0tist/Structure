@@ -688,6 +688,30 @@ export class StructureCwEditor {
       onChoose:choice=>{
         const selected=options.find(rule=>rule.id===choice.id);
         if(!selected)return false;
+        if(selected.link_type_ref==='state_bind'){
+          this.menu.open({
+            kind:'form',title:'StateBind · explicit target bind point',
+            fields:[{id:'bind_point_ref',label:'bind_point_ref',
+              type:'text',value:''}],
+            submitLabel:'Create StateBind',
+            onSubmit:values=>{
+              try{
+                const result=createCanonicalLink(this.cw,this.catalog,{
+                  ...selected,bind_point_ref:values.bind_point_ref,
+                });
+                if(result.existing){
+                  this.showStatus('This exact canonical StateBind already exists');
+                  return true;
+                }
+                void this.commit(result.model,
+                  `Created ${result.owner_entity_ref}/${result.property_ref}`)
+                  .catch(error=>this.report(error,'cw_state_bind_create'));
+                return true;
+              }catch(error){this.report(error,'cw_state_bind_create');return false;}
+            },
+          });
+          return false;
+        }
         try{
           const result=createCanonicalLink(this.cw,this.catalog,selected);
           if(result.existing){
