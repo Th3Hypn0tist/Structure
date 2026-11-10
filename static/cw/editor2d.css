@@ -201,6 +201,11 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
 .cw2d-composition-frame {cursor:move;}
 .cw2d-composition-node:not(.equal) {cursor:move;}
 .cw2d-composition-node.equal {cursor:pointer;}
+.cw2d-composition-node .cw2d-composition-anchor {opacity:.35;cursor:crosshair;}
+.cw2d-composition-node:hover .cw2d-composition-anchor {opacity:1;}
+.cw2d-composition-node .cw2d-prop-anchor {fill:#bc8bd9;}
+.cw2d-composition-layout-handle {cursor:grab;}
+.cw2d-composition-layout-handle:active {cursor:grabbing;}
 
 /* Specialized CW presentation grammars on the same multi-Projection canvas. */
 .cw2d-composition-node .cw2d-composition-type {font-size:11px;fill:#a6b9d1;}
