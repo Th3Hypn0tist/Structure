@@ -7,10 +7,10 @@
 // asset movement, or changed owner-specific rules fail closed.
 import { preflightEntityMerge } from './merge_preflight.js';
 import { prepareSafeEntityMerge } from './merge_authoring.js';
+import { probeSourcePropertyIdentity, remapSourcePropertyIdentity } from './merge_identity.js';
 
 const clone=value=>structuredClone(value);
 const isObject=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
-const asId=(x)=>typeof x==='string'&&x.length>0;
 function propertyUsesRef(value,propertyId,sourceRef,targetRef) {
   if(Array.isArray(value))return value.some(v=>propertyUsesRef(
     v,propertyId,sourceRef,targetRef));
@@ -47,14 +47,21 @@ export function analyzeMergePropertyConflicts(model,sourceRef,targetRef){
       &&sourceProp.status!=='locked'&&targetProp.status!=='locked'
       &&!referenced
       &&!['asset','members'].includes(sourceProp.property_type_ref);
-    collision.decision_status=useAllowed?'explicit_choice_required':'blocked';
-    collision.allowed_decisions=useAllowed?['keep_target','keep_source']:[];
+    const remap=probeSourcePropertyIdentity(model,sourceRef,targetRef,ref);
+    const allowed=[
+      ...(useAllowed?['keep_target','keep_source']:[]),
+      ...(remap.allowed?['keep_both']:[]),
+    ];
+    collision.decision_status=allowed.length?'explicit_choice_required':'blocked';
+    collision.allowed_decisions=allowed;
+    if(remap.allowed)collision.suggested_property_ref=remap.suggested_property_ref;
     collision.block_reasons=[
       ...(sourceProp.property_type_ref!==targetProp.property_type_ref
         ?['Property types differ']:[]),
       ...(sourceProp.status==='locked'||targetProp.status==='locked'
         ?['Locked Property']:[]),
-      ...(referenced?['Other Properties reference this owner-local identity']:[]),
+      ...(referenced&&!remap.allowed
+        ?['Other Properties reference this owner-local identity']:[]),
       ...(['asset','members'].includes(sourceProp.property_type_ref)
         ?['Asset/MEMBERS needs structural remapping, not value selection']:[]),
     ];
@@ -65,7 +72,7 @@ export function analyzeMergePropertyConflicts(model,sourceRef,targetRef){
     conflicts,blocked,
     can_choose:blocked.length===0
       &&conflicts.length>0
-      &&conflicts.every(c=>c.allowed_decisions.length===2),
+      &&conflicts.every(c=>c.allowed_decisions.length>0),
   };
 }
 
@@ -78,23 +85,41 @@ export function resolveMergePropertyConflicts(model,sourceRef,targetRef,decision
   if(Object.keys(decisions).length!==expected.size
     ||Object.keys(decisions).some(ref=>!expected.has(ref)))
     throw Error('All and only colliding Property IDs require explicit decisions');
-  const next=clone(model);
-  const source=next.entities.find(e=>e.id===sourceRef);
-  const target=next.entities.find(e=>e.id===targetRef);
+  let next=clone(model);
+  const remappedProperties=[];
   for(const conflict of plan.conflicts){
-    const id=conflict.property_ref,choice=decisions[id];
-    if(!conflict.allowed_decisions.includes(choice))
+    const id=conflict.property_ref;
+    const entry=decisions[id];
+    const action=typeof entry==='string'?entry:entry?.action;
+    if(!conflict.allowed_decisions.includes(action))
       throw Error('Unsupported or missing explicit Property decision: '+id);
+    if(action==='keep_both'){
+      const newId=entry?.new_property_ref;
+      const changed=remapSourcePropertyIdentity(next,{
+        source_entity_ref:sourceRef,target_entity_ref:targetRef,
+        property_ref:id,new_property_ref:newId,
+      });
+      next=changed.model;
+      remappedProperties.push({
+        from:{entity_ref:sourceRef,property_ref:id},
+        to:{entity_ref:targetRef,property_ref:newId},
+        rewritten_links:changed.remapped_link_properties,
+      });
+      continue;
+    }
+    const source=next.entities.find(e=>e.id===sourceRef);
+    const target=next.entities.find(e=>e.id===targetRef);
     const src=source.properties.find(p=>p.id===id);
     const dst=target.properties.find(p=>p.id===id);
     // Align both copies before calling the established canonical merge
     // remapper and server-validation workflow; only the user chooses.
-    if(choice==='keep_target'){
+    if(action==='keep_target'){
       source.properties[source.properties.indexOf(src)]=clone(dst);
     }else{
       target.properties[target.properties.indexOf(dst)]=clone(src);
     }
   }
   const accepted=prepareSafeEntityMerge(next,sourceRef,targetRef);
-  return {...accepted,decisions:clone(decisions)};
+  return {...accepted,decisions:clone(decisions),
+    remapped_property_identities:remappedProperties};
 }
