@@ -17,6 +17,7 @@ import { modelClosureView } from '../cw/model_projection.js';
 import { availableFlowProfiles, createFlowNode, createConnectedFlowNode,
   compatibleFlowChildProfiles } from '../cw/flow_node_authoring.js';
 import { preflightEntityMerge } from '../cw/merge_preflight.js';
+import { prepareSafeEntityMerge } from '../cw/merge_authoring.js';
 import {flowVisualProfile,flowLinkVisual,flowProjectionDiagnostics} from '../cw/flow_projection.js';
 import {projectBehavior} from '../cw/behavior_projection.js';
 import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral, reorderMember } from '../cw/authoring.js';
@@ -108,6 +109,8 @@ export class StructureCwEditor {
       'Create canonical dependency links from one explicit provider to selected consumers');
     this.mergeCheckButton=control('Merge Check',()=>this.openMergePreflight(),
       'Inspect canonical Entity conflicts and references, no mutation');
+    this.mergeButton=control('Merge',()=>this.openMerge(),
+      'Merge two canonical Entities after explicit direction and conflict checks');
     this.undoButton = control('Undo', () => void this.undo());
     this.redoButton = control('Redo', () => void this.redo());
     this.alignButton = control('Auto Align', () => this.align());
@@ -141,7 +144,7 @@ export class StructureCwEditor {
     this.toolbar.append(this.title,this.openButton,this.saveButton,this.newButton,
       this.flowNodeButton,
       this.renameButton,this.duplicateButton,this.deleteButton,this.batchLinkButton,
-      this.mergeCheckButton,
+      this.mergeCheckButton,this.mergeButton,
       this.undoButton,this.redoButton,this.projectionSelect,this.alignButton,this.presetsButton,
       this.linksButton,this.fitButton,this.resetButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
@@ -672,6 +675,55 @@ export class StructureCwEditor {
         focus:this.focus,page:nextPage,
       }).catch(error=>this.report(error,'cw_members_reorder'));
     }catch(error){this.report(error,'cw_members_reorder');}
+  }
+  openMerge(){
+    const refs=[...this.selected];
+    if(refs.length!==2)
+      return this.showStatus('Select exactly two canonical Entities to merge');
+    const source=refs[0],target=refs[1];
+    let prepared;
+    try{
+      prepared=prepareSafeEntityMerge(this.cw,source,target);
+    }catch(error){
+      this.report(error,'cw_merge_preflight');
+      return;
+    }
+    // Only the user explicitly selecting the survivor may initiate this
+    // destructive operation. No auto-merge on a mere Merge Check.
+    this.menu.open({
+      kind:'form',title:'Merge canonical Entities · explicit confirmation',
+      fields:[
+        {id:'source',label:'Remove Entity',type:'text',value:source,disabled:true},
+        {id:'target',label:'Keep Entity',type:'text',value:target,disabled:true},
+        {id:'properties',label:'Merge summary',type:'textarea',rows:7,disabled:true,
+          value:JSON.stringify({
+            added_properties:prepared.merged_property_ids,
+            exact_properties:prepared.exact_property_ids,
+            remapped:prepared.remapped_references,
+            collapsed_memberships:prepared.collapsed_memberships,
+          },null,2)},
+        {id:'confirm',label:'Type MERGE',type:'text',value:''},
+      ],
+      submitLabel:'Commit canonical merge',
+      onSubmit:values=>{
+        if(values.confirm!=='MERGE'){
+          this.showStatus('Merge requires explicit MERGE confirmation');
+          return false;
+        }
+        try{
+          // Recalculate against the current accepted CW snapshot; a stale
+          // preflight must never authorize a different model.
+          const next=prepareSafeEntityMerge(this.cw,source,target);
+          void this.commit(next.model,`Merged ${source} → ${target}`,{
+            focus:target,page:0,
+          }).then(()=>{
+            this.workingTopology='model';
+            this.navigate(target);
+          }).catch(error=>this.report(error,'cw_merge_commit'));
+          return true;
+        }catch(error){this.report(error,'cw_merge_commit');return false;}
+      },
+    });
   }
   openMergePreflight(){
     const refs=[...this.selected];
