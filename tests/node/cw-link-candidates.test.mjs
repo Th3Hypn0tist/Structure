@@ -140,3 +140,82 @@ test('state_bind permits exact State→Flow only and requires explicit bind poin
     .map(c=>c.link_type_ref),['dependency']);
   assert.equal(model.entities[0].properties.length,0);
 });
+
+test('Event Condition modes are derived from package and preserve typed expected values',()=>{
+  const rules=structuredClone(catalog);
+  const condition=rules.link_rulesets.find(r=>r.link_type_ref==='event_condition');
+  condition.supported_condition_modes=['ready','value_equals'];
+  condition.mode_fields={
+    ready:{required:[],forbidden:['expected_value']},
+    value_equals:{required:['expected_value'],forbidden:[]},
+  };
+  condition.expected_value_types=['boolean','integer','string'];
+  const model={entities:[
+    entity('SOURCE',[prop('D','data')]),
+    entity('TARGET',[prop('E','event')]),
+  ]};
+  const options=availableCanonicalLinkCandidates(model,rules,
+    address('SOURCE','D'),address('TARGET','E'));
+  const selected=options.find(x=>x.link_type_ref==='event_condition');
+  assert.ok(selected);
+  const ready=createCanonicalLink(model,rules,{...selected,condition_mode:'ready'});
+  const stored=ready.model.entities[1].properties.at(-1);
+  assert.equal(ready.owner_entity_ref,'TARGET');
+  assert.deepEqual(stored.value,{
+    link_type_ref:'event_condition',
+    parent_ref:{entity_ref:'SOURCE',property_ref:'D'},
+    child_ref:'E',condition_mode:'ready',properties:{},
+  });
+  const equal=createCanonicalLink(model,rules,{
+    ...selected,condition_mode:'value_equals',
+    expected_value_type:'boolean',expected_value:false,
+  });
+  assert.strictEqual(equal.model.entities[1].properties.at(-1).value.expected_value,false);
+  const zero=createCanonicalLink(model,rules,{
+    ...selected,condition_mode:'value_equals',
+    expected_value_type:'integer',expected_value:0,
+  });
+  assert.strictEqual(zero.model.entities[1].properties.at(-1).value.expected_value,0);
+  const string=createCanonicalLink(model,rules,{
+    ...selected,condition_mode:'value_equals',
+    expected_value_type:'string',expected_value:'false',
+  });
+  assert.strictEqual(string.model.entities[1].properties.at(-1).value.expected_value,'false');
+  assert.throws(()=>createCanonicalLink(model,rules,{
+    ...selected,condition_mode:'ready',expected_value:false,
+  }),/forbidden/);
+  assert.throws(()=>createCanonicalLink(model,rules,{
+    ...selected,condition_mode:'value_equals',expected_value_type:'integer',
+    expected_value:2.5,
+  }),/integer expected_value/);
+  assert.deepEqual(availableCanonicalLinkCandidates(model,catalog,
+    address('SOURCE','D'),address('TARGET','E')).find(x=>
+      x.link_type_ref==='event_condition')?.condition_modes,[]);
+});
+test('Function Call requires exact owner-local Data refs and never crosses owners',()=>{
+  const model={entities:[
+    entity('A',[prop('CALL','function'),prop('CALLEE','function'),
+      prop('X','data'),prop('Y','data')]),
+    entity('B',[prop('OTHER','function'),prop('X','data')]),
+  ]};
+  const choices=availableCanonicalLinkCandidates(model,catalog,
+    address('A','CALL'),address('A','CALLEE'));
+  const selected=choices.find(c=>c.link_type_ref==='function_call');
+  assert.ok(selected);
+  const outcome=createCanonicalLink(model,catalog,{
+    ...selected,input_refs:['X'],output_refs:['Y'],
+  });
+  const v=outcome.model.entities[0].properties.at(-1).value;
+  assert.deepEqual(v,{link_type_ref:'function_call',parent_ref:'CALL',
+    child_ref:'CALLEE',input_refs:['X'],output_refs:['Y'],properties:{}});
+  assert.equal(availableCanonicalLinkCandidates(model,catalog,
+    address('A','CALL'),address('B','OTHER'))
+    .some(c=>c.link_type_ref==='function_call'),false);
+  assert.throws(()=>createCanonicalLink(model,catalog,{
+    ...selected,input_refs:['OTHER'],output_refs:[],
+  }),/owner-local Data/);
+  assert.throws(()=>createCanonicalLink(model,catalog,{
+    ...selected,input_refs:['X','X'],output_refs:[],
+  }),/distinct/);
+  assert.equal(model.entities[0].properties.length,4);
+});
