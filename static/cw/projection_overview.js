@@ -88,6 +88,9 @@ export function projectionOverviewScene({
     .filter(edge=>geometry.nodes.has(edge.source_ref)&&geometry.nodes.has(edge.target_ref));
   return {id:instance.id,name:instance.name,layout,topology,root:view.ref,
     viewKey:key,
+    // Only Entity.id values present in this canonical CW may participate in
+    // ==. The derived StructureTree node refs are never treated as Entities.
+    canonicalRefs:new Set(navigation.byRef.keys()),
     collapseEqual:instance.collapseEqual===true,
     showLinks:instance.showLinks!==false,linkFilter:instance.linkFilter??'*',
     canvasOffset:Array.isArray(instance.canvasOffset)&&instance.canvasOffset.length===2
@@ -123,12 +126,12 @@ export function composeProjectionOverview(scenes,canonicalLinks){
         scene_id:scene.id,ref:node.ref,
         label:scene.labels.get(node.ref)??node.ref,
         width:node.w,height:node.h,position,
-        is_canonical:node.ref.startsWith('#'),
+        is_canonical:scene.canonicalRefs?.has(node.ref)===true,
         visual:scene.visuals?.get(node.ref)??null,
         layout:scene.layout,
       });
       return {projection_id:renderId,render_id:renderId,
-        canonical_ref:node.ref.startsWith('#')?node.ref:null,
+        canonical_ref:scene.canonicalRefs?.has(node.ref)===true?node.ref:null,
         position};
     });
     for(const edge of scene.geometry.membershipEdges?scene.geometry.edges:[]){
@@ -155,17 +158,20 @@ export function composeProjectionOverview(scenes,canonicalLinks){
     for(const node of scene.nodes){
       if(node.render_endpoint_proxy)continue;
       if(!positioned.has(node.projection_id)){
+        // A merged render node inherits the first participating representation
+        // (label/geometry/visual); only its position is the derived centroid.
+        const originalId=node.merged_projection_identity
+          ?node.latent_projection_positions?.[0]?.projection_id
+          :node.projection_id;
+        const original=sourceByRenderId.get(originalId);
         positioned.set(node.projection_id,{
           ...node,
-          label:sourceByRenderId.get(node.projection_id)?.label
-            ??node.canonical_ref??node.projection_id,
-          width:sourceByRenderId.get(node.projection_id)?.width??210,
-          height:sourceByRenderId.get(node.projection_id)?.height??66,
+          label:original?.label??node.canonical_ref??node.projection_id,
+          width:original?.width??210,
+          height:original?.height??66,
           instances:node.projection_instance_ids??[scene.projection_instance_id],
-          visual:node.merged_projection_identity?null
-            :sourceByRenderId.get(node.projection_id)?.visual??null,
-          layout:node.merged_projection_identity?null
-            :sourceByRenderId.get(node.projection_id)?.layout??null,
+          visual:original?.visual??null,
+          layout:original?.layout??null,
         });
       }
     }

@@ -216,15 +216,36 @@ export class StructureCwEditor {
         this.render();
       }catch(error){this.report(error,'projection_visibility');}
     },'Toggle only the selected Projection on this shared canvas');
-    this.projectionEqualButton=control('==',()=>{
+    this.projectionEqualButton=control('== Selected',()=>{
       if(!this.source)return;
       const instance=this.projections.active(this.source.id);
-      this.projections.update(this.source.id,{collapseEqual:instance.collapseEqual!==true});
+      const enabled=instance.collapseEqual!==true;
+      this.projections.update(this.source.id,{collapseEqual:enabled});
       this.render();
-    },'Exact canonical identity collapse for this Projection instance (render-only)');
+      const participating=this.projections.list(this.source.id).filter(p=>
+        p.visible!==false&&p.collapseEqual===true).length;
+      this.showStatus('== '+instance.name+': '+(enabled?'ON':'OFF')+
+        (enabled&&participating<2?' · another participating Projection required':''));
+    },'== applies to this Projection only; two or more must participate');
+    this.projectionEqualAllButton=control('== All visible',()=>{
+      if(!this.source)return;
+      const instances=this.projections.list(this.source.id)
+        .filter(p=>p.visible!==false);
+      if(instances.length<2)return this.showStatus(
+        '== requires two or more visible Projections');
+      const enabled=!instances.every(p=>p.collapseEqual===true);
+      for(const instance of instances){
+        this.projections.updateInstance(this.source.id,instance.id,{
+          collapseEqual:enabled,
+        });
+      }
+      this.render();
+      this.showStatus('== '+(enabled?'enabled':'disabled')+
+        ' for all '+instances.length+' visible Projections');
+    },'Explicit batch toggle: exact identities across all visible Projections');
     this.viewControls.append(projectionLabel,this.projectionAddButton,
       this.projectionRemoveButton,this.projectionVisibilityButton,
-      this.projectionEqualButton);
+      this.projectionEqualButton,this.projectionEqualAllButton);
     const hierarchyLabel=document.createElement('label');
     hierarchyLabel.className='cw2d-control-label';
     hierarchyLabel.textContent='Hierarchy';
@@ -702,6 +723,11 @@ export class StructureCwEditor {
     this.projectionEqualButton.disabled=!active;
     this.projectionEqualButton.setAttribute('aria-pressed',
       String(active?.collapseEqual===true));
+    const visibleInstances=instances.filter(p=>p.visible!==false);
+    this.projectionEqualAllButton.disabled=visibleInstances.length<2;
+    this.projectionEqualAllButton.setAttribute('aria-pressed',
+      String(visibleInstances.length>=2&&
+        visibleInstances.every(p=>p.collapseEqual===true)));
   }
   async restoreLastSource() {
     let state;

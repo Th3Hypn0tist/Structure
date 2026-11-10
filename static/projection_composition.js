@@ -1,8 +1,11 @@
 // Cross-Projection render composition. This module never mutates canonical CW or source Projection layouts.
 
 function canonicalNodeIdentity(node) {
-  const ref = node?.canonical_ref || node?.canonical_binding_ref || node?.identity_ref || null;
-  return typeof ref === 'string' && ref.startsWith('#') ? ref : null;
+  // Identity syntax is defined by the canonical CW source, not by a '#' prefix.
+  // Structural render-only references are not canonical Entities.
+  if (node?.structural_ref || node?.projection_only === true) return null;
+  const ref = node?.canonical_ref ?? node?.canonical_binding_ref ?? node?.identity_ref;
+  return typeof ref === 'string' && ref.length > 0 ? ref : null;
 }
 
 function centroid(nodes) {
