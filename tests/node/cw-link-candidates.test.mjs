@@ -39,7 +39,7 @@ test('candidate matcher distinguishes main and owner-local prop endpoints',()=>{
   assert.deepEqual(types(address('A','FUNCTION'),address('B','EVENT')),['event_cause']);
   assert.deepEqual(types(address('A','EVENT'),address('A','EFFECT')),['event_effect']);
   assert.deepEqual(types(main('A'),main('B')),['dependency','flow']);
-  assert.deepEqual(types(main('S'),main('B')),['dependency']);
+  assert.deepEqual(types(main('S'),main('B')),['dependency','state_bind']);
   assert.deepEqual(types(main('G'),main('B')),['dependency']);
   assert.deepEqual(types(address('A','DATA'),address('B','EVENT')),[]);
   assert.deepEqual(types(address('A','EVENT'),address('B','EVENT')),[]);
