@@ -188,9 +188,9 @@ test('Event Condition modes are derived from package and preserve typed expected
     ...selected,condition_mode:'value_equals',expected_value_type:'integer',
     expected_value:2.5,
   }),/integer expected_value/);
-  assert.deepEqual(availableCanonicalLinkCandidates(model,catalog,
-    address('SOURCE','D'),address('TARGET','E')).find(x=>
-      x.link_type_ref==='event_condition')?.condition_modes,[]);
+  assert.equal(availableCanonicalLinkCandidates(model,catalog,
+    address('SOURCE','D'),address('TARGET','E')).some(x=>
+      x.link_type_ref==='event_condition'),false);
 });
 test('Function Call requires exact owner-local Data refs and never crosses owners',()=>{
   const model={entities:[
