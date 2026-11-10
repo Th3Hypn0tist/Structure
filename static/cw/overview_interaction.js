@@ -17,7 +17,16 @@ export class ProjectionOverviewInteraction {
         if(typeof key==='string'&&bounded(box))this.camera.set(key,box);
     }catch{}
     this.drag=null;
+    this.suppressClickUntil=0;
     editor.overview.addEventListener('pointerdown',event=>this.begin(event));
+    // A drag must never synthesize a subsequent canonical Link/source click.
+    editor.overview.addEventListener('click',event=>{
+      if(performance.now()<this.suppressClickUntil){
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.suppressClickUntil=0;
+      }
+    },true);
     window.addEventListener('pointermove',event=>this.move(event));
     window.addEventListener('pointerup',event=>this.end(event,false));
     window.addEventListener('pointercancel',event=>this.end(event,true));
@@ -89,7 +98,10 @@ export class ProjectionOverviewInteraction {
     const g=this.drag;
     if(!g||event.pointerId!==g.pointerId||g.source!==this.editor.source?.id)return;
     const here=point(event,g.matrix);
-    const dx=here[0]-g.initial[0],dy=here[1]-g.initial[1];
+    const panFactor=this.editor.mousePreferences.panSensitivity;
+    const nodeFactor=this.editor.mousePreferences.nodeDragSensitivity;
+    const dx=(here[0]-g.initial[0])*(g.kind==='node'?nodeFactor:panFactor);
+    const dy=(here[1]-g.initial[1])*(g.kind==='node'?nodeFactor:panFactor);
     if(!g.moved&&Math.hypot(dx,dy)<4)return;
     g.moved=true;
     if(g.kind==='pan'){
@@ -115,6 +127,7 @@ export class ProjectionOverviewInteraction {
   end(event,cancel){
     const g=this.drag;if(!g||event.pointerId!==g.pointerId)return;
     this.drag=null;
+    if(g.moved)this.suppressClickUntil=performance.now()+300;
     if(cancel){
       if(g.kind==='frame'){
         const raw=this.editor.projections.sources[g.source]?.instances
