@@ -14,6 +14,7 @@ import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider,
 import { availableCanonicalLinkCandidates } from '../cw/link_candidates.js';
 import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
+import { availableFlowProfiles, createFlowNode } from '../cw/flow_node_authoring.js';
 import {flowVisualProfile,flowLinkVisual,flowProjectionDiagnostics} from '../cw/flow_projection.js';
 import {projectBehavior} from '../cw/behavior_projection.js';
 import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral, reorderMember } from '../cw/authoring.js';
@@ -95,6 +96,8 @@ export class StructureCwEditor {
     this.openButton = control('Open', () => this.picker.click(), 'Open .cwpkg');
     this.saveButton = control('Save', () => void this.save(), 'Export canonical .cwpkg');
     this.newButton = control('+ General', () => this.openCreate());
+    this.flowNodeButton = control('+ FlowNode',()=>this.openFlowNodeCreate(),
+      'Create a canonical FlowNode from an existing declared profile');
     this.renameButton = control('Rename', () => this.rename());
     this.duplicateButton = control('Duplicate', () => this.duplicate());
     this.deleteButton = control('Delete', () => this.delete());
@@ -131,6 +134,7 @@ export class StructureCwEditor {
       finally { this.picker.value=''; }
     });
     this.toolbar.append(this.title,this.openButton,this.saveButton,this.newButton,
+      this.flowNodeButton,
       this.renameButton,this.duplicateButton,this.deleteButton,this.batchLinkButton,
       this.undoButton,this.redoButton,this.projectionSelect,this.alignButton,this.presetsButton,
       this.linksButton,this.fitButton,this.resetButton,this.picker);
@@ -505,6 +509,39 @@ export class StructureCwEditor {
       this.render();return;
     }
     this.showStatus('Entity has no resolvable #ABS MEMBERS parent in this projection');
+  }
+  openFlowNodeCreate(){
+    if(!this.cw||!this.source||!this.catalog)
+      return this.showStatus('Open a canonical CW package first');
+    const profiles=availableFlowProfiles(this.cw,this.catalog);
+    if(!profiles.length)
+      return this.showStatus('Package has no explicit supported FlowNode profiles');
+    this.menu.open({
+      kind:'form',title:'New canonical FlowNode · explicit profile',
+      fields:[
+        {id:'prototype',label:'Node profile',type:'select',
+          options:profiles.map(p=>({
+            value:p.prototype_entity_ref,
+            label:`${p.node_flow_type_ref} · ${p.entity_type_ref}`,
+          })),value:profiles[0].prototype_entity_ref},
+        {id:'id',label:'Entity.id',type:'text',value:''},
+        {id:'name',label:'Name',type:'text',value:''},
+      ],
+      submitLabel:'Create FlowNode',
+      onSubmit:values=>{
+        try{
+          const result=createFlowNode(this.cw,this.catalog,{
+            prototype_entity_ref:values.prototype,
+            entity_ref:String(values.id??'').trim(),
+            name:String(values.name??'').trim(),
+          });
+          void this.commit(result.model,`Created ${result.entity_ref}`,{
+            focus:this.focus,
+          }).catch(error=>this.report(error,'cw_flow_node_create'));
+          return true;
+        }catch(error){this.report(error,'cw_flow_node_create');return false;}
+      },
+    });
   }
   openCreate(parentRef=this.focus) {
     if(!this.source || !parentRef || !this.navigation?.absRefs.includes(parentRef))
