@@ -990,3 +990,56 @@ test('Keep Both round-trip: canonical FlowNode merge, server commit, reload, exp
   })).toBe('FlowNode_CW_Import_Test_v1.3');
   expect(await asserted()).toEqual(expected);
 });
+
+test('projection Generations ↓ selects 0/1/2 true CW MEMBERS depths without changing canonical model',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const depth=page.getByRole('combobox',{name:'Generations downward'});
+  await expect(depth).toHaveValue('1');
+  const initial=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return JSON.stringify(Cw2dSurface.editor().cw);
+  });
+  const inspect=async()=>page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    return {
+      refs:[...e.layout.nodes.keys()],
+      edges:e.layout.edges.map(x=>[x.source_ref,x.target_ref]),
+      cw:JSON.stringify(e.cw),
+    };
+  });
+  const one=await inspect();
+  expect(one.refs).toContain('#ABS:UltralightCMS:RenderPipeline');
+  expect(one.edges.some(x=>x[0]==='#ABS:UltralightCMS:RenderPipeline')).toBe(false);
+  await depth.selectOption('0');
+  const zero=await inspect();
+  expect(zero.refs).toEqual(['#ABS:UltralightCMS']);
+  expect(zero.edges).toEqual([]);
+  await depth.selectOption('2');
+  const two=await inspect();
+  expect(two.refs).toContain('#ABS:UltralightCMS:RenderPipeline');
+  expect(two.edges).toContainEqual([
+    '#ABS:UltralightCMS:RenderPipeline','#FILE:index',
+  ]);
+  expect(two.cw).toBe(initial);
+  await page.getByRole('combobox',{name:'2D projection'}).selectOption('mindmap');
+  await depth.selectOption('2');
+  const mindmap=await inspect();
+  expect(mindmap.edges).toContainEqual([
+    '#ABS:UltralightCMS:RenderPipeline','#FILE:renderer',
+  ]);
+  expect(mindmap.cw).toBe(initial);
+  await page.reload();
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  await expect(page.getByRole('combobox',{name:'2D projection'})).toHaveValue('mindmap');
+  await expect(depth).toHaveValue('2');
+  const restored=await inspect();
+  expect(restored.edges).toContainEqual([
+    '#ABS:UltralightCMS:RenderPipeline','#FILE:renderer',
+  ]);
+  expect(restored.cw).toBe(initial);
+});
