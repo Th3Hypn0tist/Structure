@@ -79,6 +79,7 @@ export class StructureCwEditor {
     this.selectedProperty = null;
     this.selectedLink = null;
     this.crossProjectionLinkStart=null;
+    this.pendingAnchorLink=null;
     this.showLinkLines = true;
     this.linkTypeFilter = '*';
     this.hiddenLinkTypes = {};
@@ -318,7 +319,10 @@ export class StructureCwEditor {
           ArrowUp:'up',ArrowDown:'down'}[event.key]);
         return;
       }
-      if (event.key === 'Escape') this.cancelGesture();
+      if (event.key === 'Escape') {
+        this.pendingAnchorLink=null;
+        this.cancelGesture();
+      }
       if (event.key === 'Delete') {
         if(this.selectedLink)this.confirmLinkDelete();
         else this.delete();
@@ -451,6 +455,7 @@ export class StructureCwEditor {
     const changedSource=!!this.source&&this.source.id!==source.id;
     if(changedSource){
       this.undoStack=[];this.redoStack=[];
+      this.pendingAnchorLink=null;
       this.crossProjectionLinkStart=null;
     }
     this.cw = clone(document);
@@ -671,6 +676,8 @@ export class StructureCwEditor {
         onActivate:id=>this.selectProjectionInstance(id),
         onNodeSelect:(ref,id,event)=>this.selectCrossProjectionNode(ref,id,event),
         onCanonicalLink:(backing,event)=>this.inspectCrossProjectionLink(backing,event),
+        onAnchorStart:(endpoint,id,event)=>this.beginAnchorLink(endpoint,id,event),
+        onAnchorEnd:(endpoint,id,event)=>this.endAnchorLink(endpoint,id,event),
         onLayoutSettings:(id,event)=>{
           if(this.projections.active(this.source.id)?.id!==id)
             this.selectProjectionInstance(id);
@@ -708,6 +715,31 @@ export class StructureCwEditor {
     this.showStatus('Selected '+ref+
       ' · Shift-click another canonical Entity for a cross-Projection Link');
     this.renderProjectionOverview();
+  }
+  exactEndpointKey(endpoint){
+    return JSON.stringify([endpoint.entity_ref,endpoint.property_ref??null]);
+  }
+  beginAnchorLink(endpoint,instanceId,event){
+    if(!this.navigation?.byRef.has(endpoint.entity_ref))return false;
+    const active=this.pendingAnchorLink;
+    if(active&&this.exactEndpointKey(active.endpoint)!==this.exactEndpointKey(endpoint)){
+      this.pendingAnchorLink=null;
+      this.openLinkMenu(active.endpoint,endpoint,event);
+      return true;
+    }
+    this.pendingAnchorLink={endpoint:clone(endpoint),instanceId};
+    this.showStatus('Link source · '+endpoint.entity_ref+
+      (endpoint.property_ref?'/'+endpoint.property_ref:'')+
+      ' · drag or click a second canonical endpoint');
+    return true;
+  }
+  endAnchorLink(endpoint,instanceId,event){
+    const active=this.pendingAnchorLink;
+    if(!active||this.exactEndpointKey(active.endpoint)===this.exactEndpointKey(endpoint))
+      return false;
+    this.pendingAnchorLink=null;
+    this.openLinkMenu(active.endpoint,endpoint,event);
+    return true;
   }
   inspectCrossProjectionLink(backing,event){
     const exact=[...new Map(backing.map(item=>[
