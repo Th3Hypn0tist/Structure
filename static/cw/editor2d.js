@@ -751,6 +751,90 @@ export class StructureCwEditor {
           });
           return false;
         }
+        if(selected.link_type_ref==='event_condition'){
+          const modes=selected.condition_modes??[];
+          if(!modes.length)return false;
+          const types=selected.expected_value_types??[];
+          this.menu.open({
+            kind:'form',title:'Event Condition · package Ruleset',
+            fields:[
+              {id:'condition_mode',label:'Condition mode',type:'select',
+                options:modes,value:modes[0]},
+              {id:'expected_value_type',label:'Expected type',type:'select',
+                options:types,value:types[0]??'',
+                enabledWhen:values=>values.condition_mode==='value_equals'},
+              {id:'expected_value',label:'Expected value',type:'text',value:'',
+                enabledWhen:values=>values.condition_mode==='value_equals'},
+            ],
+            submitLabel:'Create Event Condition',
+            onSubmit:values=>{
+              try{
+                const mode=values.condition_mode;
+                const args={...selected,condition_mode:mode};
+                if(mode==='value_equals'){
+                  const type=values.expected_value_type;
+                  if(type==='boolean'){
+                    if(!['true','false'].includes(values.expected_value))
+                      throw Error('Boolean expected value must be true or false');
+                    args.expected_value=values.expected_value==='true';
+                  }else if(type==='integer'){
+                    if(!/^-?(?:0|[1-9]\\d*)$/.test(values.expected_value))
+                      throw Error('Integer expected value must be a decimal integer');
+                    args.expected_value=Number(values.expected_value);
+                  }else if(type==='string'){
+                    args.expected_value=values.expected_value;
+                  }else throw Error('Expected value type is not supported');
+                  args.expected_value_type=type;
+                }
+                const result=createCanonicalLink(this.cw,this.catalog,args);
+                if(result.existing){
+                  this.showStatus('This exact canonical Event Condition already exists');
+                  return true;
+                }
+                void this.commit(result.model,
+                  `Created ${result.owner_entity_ref}/${result.property_ref}`)
+                  .catch(error=>this.report(error,'cw_event_condition_create'));
+                return true;
+              }catch(error){this.report(error,'cw_event_condition_create');return false;}
+            },
+          });
+          return false;
+        }
+        if(selected.link_type_ref==='function_call'){
+          const owner=this.navigation?.byRef.get(selected.source.entity_ref);
+          const local=owner?.properties?.filter(p=>p.property_type_ref==='data')
+            .map(p=>p.id)??[];
+          this.menu.open({
+            kind:'form',title:'Function Call · owner-local Data',
+            fields:[
+              {id:'input_refs',label:'Input Data refs',type:'text',value:''},
+              {id:'output_refs',label:'Output Data refs',type:'text',value:''},
+            ],
+            submitLabel:'Create Function Call',
+            onSubmit:values=>{
+              try{
+                const parse=value=>String(value??'').split(',')
+                  .map(x=>x.trim()).filter(Boolean);
+                const inputs=parse(values.input_refs),outputs=parse(values.output_refs);
+                const all=[...inputs,...outputs];
+                if(all.some(ref=>!local.includes(ref)))
+                  throw Error('Function Call Data refs must resolve in the same owner');
+                const result=createCanonicalLink(this.cw,this.catalog,{
+                  ...selected,input_refs:inputs,output_refs:outputs,
+                });
+                if(result.existing){
+                  this.showStatus('This exact canonical Function Call already exists');
+                  return true;
+                }
+                void this.commit(result.model,
+                  `Created ${result.owner_entity_ref}/${result.property_ref}`)
+                  .catch(error=>this.report(error,'cw_function_call_create'));
+                return true;
+              }catch(error){this.report(error,'cw_function_call_create');return false;}
+            },
+          });
+          return false;
+        }
         try{
           const result=createCanonicalLink(this.cw,this.catalog,selected);
           if(result.existing){
