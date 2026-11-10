@@ -8,7 +8,7 @@ import { fitViewToNodes } from '../websvg/viewport.js';
 import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
 import { CwProjectionInstances } from '../cw/projection_instances.js';
-import { projectionOverviewScene, renderProjectionOverviewCard }
+import { projectionOverviewScene, renderProjectionComposition }
   from '../cw/projection_overview.js';
 import { structureTreeNodes, structureTreeView, canonicalLinkHierarchyView }
   from '../cw/hierarchy_projection.js';
@@ -204,6 +204,12 @@ export class StructureCwEditor {
     projectionLabel.append(this.projectionInstanceSelect);
     this.projectionAddButton=control('+ Projection',()=>this.openProjectionCreate());
     this.projectionRemoveButton=control('Remove Projection',()=>this.removeProjectionInstance());
+    this.projectionEqualButton=control('==',()=>{
+      if(!this.source)return;
+      const instance=this.projections.active(this.source.id);
+      this.projections.update(this.source.id,{collapseEqual:instance.collapseEqual!==true});
+      this.render();
+    },'Exact canonical identity collapse for this Projection instance (render-only)');
     this.projectionOverviewButton=control('All Projections',()=>{
       this.showProjectionOverview=!this.showProjectionOverview;
       try{localStorage.setItem('structure.cw2d.overview.v1',
@@ -211,7 +217,8 @@ export class StructureCwEditor {
       this.renderProjectionOverview();
     },'View all Projection instances without editing canonical CW');
     this.viewControls.append(projectionLabel,this.projectionAddButton,
-      this.projectionRemoveButton,this.projectionOverviewButton);
+      this.projectionRemoveButton,this.projectionEqualButton,
+      this.projectionOverviewButton);
     const hierarchyLabel=document.createElement('label');
     hierarchyLabel.className='cw2d-control-label';
     hierarchyLabel.textContent='Hierarchy';
@@ -569,24 +576,26 @@ export class StructureCwEditor {
     this.projectionOverviewButton.setAttribute('aria-pressed',
       String(this.showProjectionOverview&&instances.length>=2));
     if(this.overview.hidden)return;
+    const scenes=[];
     for(const instance of instances){
       try{
-        const scene=projectionOverviewScene({
+        scenes.push(projectionOverviewScene({
           instance,sourceId:this.source.id,document:this.cw,
           navigation:this.navigation,projectionModel:this.projectionModel,
           links:this.links(),views:this.views,
-        });
-        const card=renderProjectionOverviewCard(scene,
-          ()=>this.selectProjectionInstance(instance.id));
-        card.classList.toggle('active',
-          instance.id===this.projections.active(this.source.id)?.id);
-        this.overview.append(card);
+        }));
       }catch(error){
         const errorCard=document.createElement('div');
         errorCard.className='cw2d-overview-error';
         errorCard.textContent=instance.name+': '+String(error.message??error);
         this.overview.append(errorCard);
       }
+    }
+    if(scenes.length){
+      this.overview.append(renderProjectionComposition(scenes,this.links(),{
+        activeId:this.projections.active(this.source.id)?.id,
+        onActivate:id=>this.selectProjectionInstance(id),
+      }));
     }
   }
   renderProjectionInstances(){
@@ -603,6 +612,9 @@ export class StructureCwEditor {
     this.projectionInstanceSelect.disabled=!active;
     this.projectionAddButton.disabled=!active;
     this.projectionRemoveButton.disabled=instances.length<=1;
+    this.projectionEqualButton.disabled=!active;
+    this.projectionEqualButton.setAttribute('aria-pressed',
+      String(active?.collapseEqual===true));
   }
   async restoreLastSource() {
     let state;

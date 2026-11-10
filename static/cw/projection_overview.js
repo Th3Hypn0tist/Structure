@@ -4,6 +4,7 @@ import { projectWebSvgLayout } from '../websvg/layout/projections.js';
 import { modelClosureView } from './model_projection.js';
 import { structureTreeView, canonicalLinkHierarchyView } from './hierarchy_projection.js';
 import { visibleCanonicalLinks } from './link_projection.js';
+import { ProjectionComposition } from '../projection_composition.js';
 
 const NS='http://www.w3.org/2000/svg';
 const svg=(tag,attrs={})=>{
@@ -70,59 +71,189 @@ export function projectionOverviewScene({
       target_ref:link.to.entity_ref,link_type_ref:link.link_type_ref}))
     .filter(edge=>geometry.nodes.has(edge.source_ref)&&geometry.nodes.has(edge.target_ref));
   return {id:instance.id,name:instance.name,layout,topology,root:view.ref,
+    collapseEqual:instance.collapseEqual===true,
     geometry,overlays,view,
     labels:new Map(view.refs.map(ref=>[ref,
       navigation.byRef.get(ref)?.name??view.virtual?.get(ref)?.name??ref]))};
 }
 
-export function renderProjectionOverviewCard(scene,onActivate){
-  const card=document.createElement('button');
-  card.type='button';
-  card.className='cw2d-overview-card';
-  card.dataset.projectionId=scene.id;
-  card.title='Activate Projection '+scene.name;
-  const heading=document.createElement('span');
-  heading.className='cw2d-overview-heading';
-  heading.textContent=scene.name+' · '+scene.layout+' · '+scene.topology;
-  card.append(heading);
-  const drawing=svg('svg',{class:'cw2d-overview-svg',role:'img',
-    'aria-label':scene.name+' Projection overview'});
-  const nodes=[...scene.geometry.nodes.values()];
-  if(!nodes.length){card.append(drawing);return card;}
-  const minX=Math.min(...nodes.map(n=>n.x-n.w/2))-45;
-  const maxX=Math.max(...nodes.map(n=>n.x+n.w/2))+45;
-  const minY=Math.min(...nodes.map(n=>n.y-n.h/2))-40;
-  const maxY=Math.max(...nodes.map(n=>n.y+n.h/2))+40;
-  drawing.setAttribute('viewBox',
-    [minX,minY,Math.max(280,maxX-minX),Math.max(180,maxY-minY)].join(' '));
-  for(const edge of scene.geometry.membershipEdges?scene.geometry.edges:[]){
-    drawing.append(svg('line',{x1:edge.from[0],y1:edge.from[1],
-      x2:edge.to[0],y2:edge.to[1],class:'cw2d-overview-membership'}));
+// Common spatial composition for all Projection instances of the SAME canonical CW.
+// Uncollapsed positions are latent inputs. == uses the existing shared composer.
+export function composeProjectionOverview(scenes,canonicalLinks){
+  const inputs=Array.isArray(scenes)?scenes:[];
+  const staged=[];
+  const sourceByRenderId=new Map();
+  const localEdges=[];
+  let cursorX=36;
+  for(const scene of inputs){
+    const values=[...scene.geometry.nodes.values()];
+    if(!values.length)continue;
+    const minX=Math.min(...values.map(n=>n.x-n.w/2));
+    const maxX=Math.max(...values.map(n=>n.x+n.w/2));
+    const minY=Math.min(...values.map(n=>n.y-n.h/2));
+    const maxY=Math.max(...values.map(n=>n.y+n.h/2));
+    const startX=cursorX, shiftX=startX-minX,shiftY=92-minY;
+    cursorX+=Math.max(340,maxX-minX+110)+110;
+    const nodes=values.map(node=>{
+      const renderId=scene.id+'::'+node.ref;
+      const position=[node.x+shiftX,node.y+shiftY,0];
+      sourceByRenderId.set(renderId,{
+        scene_id:scene.id,ref:node.ref,
+        label:scene.labels.get(node.ref)??node.ref,
+        width:node.w,height:node.h,position,
+        is_canonical:node.ref.startsWith('#'),
+      });
+      return {projection_id:renderId,render_id:renderId,
+        canonical_ref:node.ref.startsWith('#')?node.ref:null,
+        position};
+    });
+    for(const edge of scene.geometry.membershipEdges?scene.geometry.edges:[]){
+      localEdges.push({
+        from:scene.id+'::'+edge.source_ref,
+        to:scene.id+'::'+edge.target_ref,
+        kind:'membership',key:scene.id+':'+edge.source_ref+'>'+edge.target_ref,
+      });
+    }
+    staged.push({
+      projection_instance_id:scene.id,
+      projection_abstraction:{id:scene.id,display:{collapse_equal:scene.collapseEqual}},
+      nodes,links:[],
+      bounds:{x:startX,y:20,width:Math.max(340,maxX-minX+110),
+        height:Math.max(220,maxY-minY+130)},
+      name:scene.name,topology:scene.topology,layout:scene.layout,
+    });
   }
-  for(const edge of scene.overlays){
-    const a=scene.geometry.nodes.get(edge.source_ref);
-    const b=scene.geometry.nodes.get(edge.target_ref);
-    if(a&&b)drawing.append(svg('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,
-      class:'cw2d-overview-link'}));
+  const composed=ProjectionComposition.composeExactIdentityScenes(staged);
+  const redirects=new Map();
+  const positioned=new Map();
+  for(const scene of composed){
+    for(const [from,to] of scene.identity_redirects??[])redirects.set(from,to);
+    for(const node of scene.nodes){
+      if(node.render_endpoint_proxy)continue;
+      if(!positioned.has(node.projection_id)){
+        positioned.set(node.projection_id,{
+          ...node,
+          label:sourceByRenderId.get(node.projection_id)?.label
+            ??node.canonical_ref??node.projection_id,
+          width:sourceByRenderId.get(node.projection_id)?.width??210,
+          height:sourceByRenderId.get(node.projection_id)?.height??66,
+          instances:node.projection_instance_ids??[scene.projection_instance_id],
+        });
+      }
+    }
   }
-  for(const node of nodes){
-    const group=svg('g',{transform:'translate('+node.x+' '+node.y+')'});
-    group.append(svg('rect',{x:-node.w/2,y:-node.h/2,width:node.w,height:node.h,
-      rx:7,class:'cw2d-overview-node'}));
-    const label=svg('text',{x:0,y:4,'text-anchor':'middle',
-      class:'cw2d-overview-text'});
-    const name=scene.labels.get(node.ref)??node.ref;
-    label.textContent=name.length>24?name.slice(0,23)+'…':name;
-    group.append(label);
-    const tip=svg('title');tip.textContent=node.ref;group.append(tip);
+  // Keep original canonical Link Property identity and exact owner-scoped endpoints.
+  // The Entity-level overview only projects endpoint positions to their owning Entity.
+  const reprs=new Map();
+  for(const [renderId,data] of sourceByRenderId){
+    if(!data.is_canonical)continue;
+    if(!reprs.has(data.ref))reprs.set(data.ref,[]);
+    reprs.get(data.ref).push({id:redirects.get(renderId)??renderId,
+      instance:data.scene_id});
+  }
+  const rawEdges=[...localEdges.map(edge=>({
+    ...edge,from:redirects.get(edge.from)??edge.from,
+    to:redirects.get(edge.to)??edge.to,
+  }))];
+  for(const link of canonicalLinks??[]){
+    if(link.status!=='resolved')continue;
+    const from=reprs.get(link.from.entity_ref)??[];
+    const to=reprs.get(link.to.entity_ref)??[];
+    for(const a of from)for(const b of to){
+      if(a.id===b.id)continue;
+      // Only show a Link if it was visible at the endpoint's Projection.
+      const first=inputs.find(scene=>scene.id===a.instance);
+      const second=inputs.find(scene=>scene.id===b.instance);
+      const allowed=scene=>scene&&scene.overlays.some(edge=>
+        edge.source_ref===link.from.entity_ref
+        &&edge.target_ref===link.to.entity_ref
+        &&edge.link_type_ref===link.link_type_ref);
+      const isLocal=a.instance===b.instance;
+      if(isLocal&&!allowed(first))continue;
+      // A cross-Projection Link may bridge two independently selected views.
+      if(!isLocal && (
+        first?.overlays.length===0 && second?.overlays.length===0
+        &&first?.view?.refs.length===0))continue;
+      rawEdges.push({
+        from:a.id,to:b.id,kind:'canonical',type:link.link_type_ref,
+        cross:!isLocal,
+        backing:{owner_entity_ref:link.owner_entity_ref,
+          property_ref:link.property_ref,
+          from:link.from,to:link.to},
+      });
+    }
+  }
+  // Entity-level aggregate: a directed pair + Link type has one visible edge
+  // even when supported by many original canonical Link Property identities.
+  const aggregated=new Map();
+  for(const edge of rawEdges){
+    if(!positioned.has(edge.from)||!positioned.has(edge.to)||edge.from===edge.to)continue;
+    const key=edge.kind==='canonical'
+      ?JSON.stringify([edge.from,edge.to,edge.type])
+      :JSON.stringify(['membership',edge.from,edge.to,edge.key]);
+    if(!aggregated.has(key))aggregated.set(key,{...edge,backingLinks:edge.backing?[edge.backing]:[]});
+    else if(edge.backing)aggregated.get(key).backingLinks.push(edge.backing);
+  }
+  return {nodes:[...positioned.values()],
+    edges:[...aggregated.values()],scenes:composed};
+}
+
+export function renderProjectionComposition(scenes,links,{activeId=null,onActivate=()=>{}}={}){
+  const composed=composeProjectionOverview(scenes,links);
+  const root=document.createElement('div');root.className='cw2d-composition';
+  const legend=document.createElement('div');legend.className='cw2d-composition-legend';
+  legend.textContent='Same CW · '+scenes.length+' Projections · '+composed.nodes.length
+    +' render nodes · '+composed.edges.filter(e=>e.cross).length+' cross-Projection links';
+  root.append(legend);
+  const drawing=svg('svg',{class:'cw2d-composition-svg',role:'img',
+    'aria-label':'Shared canonical CW multi-Projection composition'});
+  const maxX=Math.max(400,...composed.scenes.map(scene=>
+    scene.bounds.x+scene.bounds.width+20));
+  const maxY=Math.max(260,...composed.scenes.map(scene=>
+    scene.bounds.y+scene.bounds.height+30));
+  drawing.setAttribute('viewBox','0 0 '+maxX+' '+maxY);
+  for(const scene of composed.scenes){
+    drawing.append(svg('rect',{x:scene.bounds.x,y:scene.bounds.y,
+      width:scene.bounds.width,height:scene.bounds.height,
+      rx:8,class:'cw2d-composition-frame'+
+        (scene.projection_instance_id===activeId?' active':'')}));
+    const name=svg('text',{x:scene.bounds.x+14,y:scene.bounds.y+23,
+      class:'cw2d-composition-heading'});
+    name.textContent=scene.name+' · '+scene.layout+' · '+scene.topology;
+    drawing.append(name);
+  }
+  const byId=new Map(composed.nodes.map(node=>[node.projection_id,node]));
+  for(const edge of composed.edges){
+    const a=byId.get(edge.from),b=byId.get(edge.to);
+    if(!a||!b)continue;
+    const line=svg('line',{x1:a.position[0],y1:a.position[1],
+      x2:b.position[0],y2:b.position[1],
+      class:'cw2d-composition-edge '+(edge.kind==='membership'
+        ?'membership':edge.cross?'cross':'canonical')});
+    const tip=svg('title');
+    tip.textContent=edge.backingLinks.length
+      ?edge.backingLinks.map(link=>link.owner_entity_ref+'/'+link.property_ref).join('\n')
+      :'Derived '+edge.kind+' topology · no canonical Link';
+    line.append(tip);drawing.append(line);
+  }
+  for(const node of composed.nodes){
+    const group=svg('g',{transform:'translate('+
+      node.position[0]+' '+node.position[1]+')',
+      class:'cw2d-composition-node'+
+        (node.merged_projection_identity?' equal':'')});
+    group.append(svg('rect',{x:-node.width/2,y:-node.height/2,
+      width:node.width,height:node.height,rx:7}));
+    const text=svg('text',{x:0,y:4,'text-anchor':'middle'});
+    const label=node.label??node.canonical_ref??node.projection_id;
+    text.textContent=label.length>24?label.slice(0,23)+'…':label;
+    group.append(text);
+    const tip=svg('title');
+    tip.textContent=(node.canonical_ref??node.projection_id)+
+      (node.merged_projection_identity?'\n== exact identity · '+node.instances.join(', '):'');
+    group.append(tip);
+    group.addEventListener('click',()=>onActivate(node.instances[0]));
     drawing.append(group);
   }
-  card.append(drawing);
-  if(scene.view.truncated){
-    const note=document.createElement('small');
-    note.textContent='Limited to 512 visible nodes';
-    card.append(note);
-  }
-  card.addEventListener('click',onActivate);
-  return card;
+  root.append(drawing);
+  return root;
 }

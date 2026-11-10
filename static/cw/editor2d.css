@@ -155,3 +155,21 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
 .cw2d-overview-membership {stroke:#8ba4c1;stroke-width:2;}
 .cw2d-overview-link {stroke:#d5ae6d;stroke-width:2;stroke-dasharray:6 4;}
 .cw2d-overview-error {padding:10px;color:#f2b1a1;font-size:12px;}
+
+/* Exact-identity Composition: one spatial surface with cross-Projection Link overlays. */
+.cw2d-overview {display:block;max-height:55vh;min-height:0;overflow:auto;}
+.cw2d-composition {display:flex;flex-direction:column;min-height:180px;}
+.cw2d-composition-legend {font-size:12px;color:#b7d3e5;padding:5px 8px;}
+.cw2d-composition-svg {display:block;width:100%;height:330px;min-width:540px;}
+.cw2d-composition-frame {fill:#132138;stroke:#536b8e;stroke-width:2;}
+.cw2d-composition-frame.active {stroke:#8bd4cd;}
+.cw2d-composition-heading {font-size:15px;fill:#bcd8ec;}
+.cw2d-composition-edge {stroke-width:2;pointer-events:stroke;}
+.cw2d-composition-edge.membership {stroke:#7895b7;}
+.cw2d-composition-edge.canonical {stroke:#d4af77;stroke-dasharray:7 4;}
+.cw2d-composition-edge.cross {stroke:#dfb873;stroke-width:2.5;stroke-dasharray:5 6;}
+.cw2d-composition-node {cursor:pointer;}
+.cw2d-composition-node rect {fill:#1a304b;stroke:#7098b8;stroke-width:2;}
+.cw2d-composition-node.equal rect {stroke:#8ad6cd;stroke-width:3;}
+.cw2d-composition-node text {fill:#e9f3fc;font-size:14px;pointer-events:none;}
+.cw2d-view-controls button[aria-pressed=true] {border-color:#80c1d5;background:#305476;}
