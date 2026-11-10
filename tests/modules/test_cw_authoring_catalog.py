@@ -53,6 +53,30 @@ class CWAuthoringCatalogTests(unittest.TestCase):
             self.assertEqual(actual[rule_id]["child_role"], source_rule.get("child_role"))
             self.assertEqual(actual[rule_id]["direction"], source_rule.get("direction"))
 
+    def test_event_condition_authoring_modes_are_copied_from_mounted_package(self):
+        files = package_upload()
+        package = read_cw_package_files(files)
+        catalog = build_authoring_catalog(files)
+        source = next(
+            r for r in package["dr"]["link_rulesets"]
+            if r.get("link_type_ref") == "event_condition"
+        )
+        projected = next(
+            r for r in catalog["link_rulesets"]
+            if r.get("link_type_ref") == "event_condition"
+        )
+        self.assertEqual(
+            projected["supported_condition_modes"],
+            source["supported_condition_modes"],
+        )
+        self.assertEqual(projected["mode_fields"], source["mode_fields"])
+        self.assertEqual(
+            projected["expected_value_types"],
+            source["expected_value_types"],
+        )
+        self.assertIn("value_equals", projected["supported_condition_modes"])
+        self.assertIn("expected_value", projected["mode_fields"]["value_equals"]["required"])
+
     def test_projection_carries_catalog_from_same_package_version(self):
         files = package_upload()
         model = apply_canonical_property_surfaces(build_cw_projection(files, source_id="catalog"), files)
