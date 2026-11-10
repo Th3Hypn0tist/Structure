@@ -453,3 +453,24 @@ test('Property Link menu rejects unsupported cross-owner Event handler without m
   expect(result.after).toBe(result.before);
   await expect(page.locator('.cw2d-status')).toContainText('No compatible pinned Link Ruleset');
 });
+
+test('Fit enlarges CW projection without changing canonical semantics',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const before=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const editor=Cw2dSurface.editor();
+    return {cw:JSON.stringify(editor.cw),view:{...editor.view}};
+  });
+  await page.getByRole('button',{name:'Fit',exact:true}).click();
+  const after=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const editor=Cw2dSurface.editor();
+    return {cw:JSON.stringify(editor.cw),view:{...editor.view}};
+  });
+  expect(after.cw).toEqual(before.cw);
+  expect(after.view.zoom).toBeGreaterThan(before.view.zoom);
+});
