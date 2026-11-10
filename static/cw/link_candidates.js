@@ -1,0 +1,78 @@
+// Structure-specific CW Link authoring candidate filter.
+// This is NOT another semantic registry: the only selectable Link types come
+// from mounted Format/DR Rulesets. The adapter narrows the UI to signatures
+// with explicit, unambiguous endpoint representations. The canonical package
+// validator remains the final authority for all conditions and cardinalities.
+const PROPERTY_SIGNATURES = Object.freeze({
+  event_input:['data','event'],
+  event_output:['event','data'],
+  event_handler:['event','function'],
+  event_cause:['function','event'],
+  event_effect:['event','effect'],
+});
+const CROSS_ENTITY_PROPERTY_TYPES = new Set(['event_cause']);
+const FLOW_STATE_TYPES = new Set(['button','constant','toggle','slider']);
+const FLOW_NONFLOW_TYPES = new Set(['general']);
+const unsupportedRequired = rule => !Array.isArray(rule?.required_fields)
+  || rule.required_fields.length !== 0;
+
+export function normalizeCanonicalEndpoint(model,endpoint) {
+  if (!endpoint || typeof endpoint !== 'object'
+    || !['main','prop'].includes(endpoint.type)
+    || typeof endpoint.entity_ref !== 'string' || !endpoint.entity_ref) {
+    throw new Error('Endpoint requires explicit canonical main/prop identity');
+  }
+  const owner=model?.entities?.find(e=>e?.id===endpoint.entity_ref);
+  if(!owner)throw new Error('Canonical endpoint Entity does not resolve');
+  if(endpoint.type==='main') {
+    if(endpoint.property_ref!=null)throw new Error('Entity endpoint cannot have a Property ref');
+    return {type:'main',entity_ref:owner.id,entity_type_ref:owner.entity_type_ref,
+      flow_type_ref:owner.metadata?.structure?.node_flow_type_ref??null};
+  }
+  if(typeof endpoint.property_ref!=='string'||!endpoint.property_ref)
+    throw new Error('Property endpoint requires owner-local Property.id');
+  const matches=(owner.properties??[]).filter(p=>p?.id===endpoint.property_ref);
+  if(matches.length!==1)throw new Error('Canonical Property endpoint does not resolve uniquely');
+  return {type:'prop',entity_ref:owner.id,property_ref:endpoint.property_ref,
+    property_type_ref:matches[0].property_type_ref};
+}
+
+function endpointsSupportLink(rule,a,b) {
+  const type=rule.link_type_ref;
+  if(type==='dependency')return a.type==='main'&&b.type==='main';
+  if(type==='flow')return a.type==='main'&&b.type==='main'
+    &&typeof a.flow_type_ref==='string'&&typeof b.flow_type_ref==='string'
+    &&!FLOW_STATE_TYPES.has(a.flow_type_ref)&&!FLOW_STATE_TYPES.has(b.flow_type_ref)
+    &&!FLOW_NONFLOW_TYPES.has(a.flow_type_ref)&&!FLOW_NONFLOW_TYPES.has(b.flow_type_ref);
+  const sig=PROPERTY_SIGNATURES[type];
+  if(!sig)return false; // required typed semantics not yet covered by authoring UI
+  if(a.type!=='prop'||b.type!=='prop'
+    ||a.property_type_ref!==sig[0]||b.property_type_ref!==sig[1])return false;
+  return a.entity_ref===b.entity_ref || CROSS_ENTITY_PROPERTY_TYPES.has(type);
+}
+
+export function availableCanonicalLinkCandidates(model,catalog,source,target) {
+  const a=normalizeCanonicalEndpoint(model,source);
+  const b=normalizeCanonicalEndpoint(model,target);
+  const available=(catalog?.link_rulesets??[]).filter(rule=>
+    rule?.property_type_ref==='link'
+    &&typeof rule.id==='string'&&rule.id
+    &&typeof rule.link_type_ref==='string'
+    &&!catalog?.forbidden_link_types?.includes(rule.link_type_ref)
+    &&!unsupportedRequired(rule)
+    &&endpointsSupportLink(rule,a,b));
+  // Ambiguous duplicate Rulesets for one Link type cannot be author-selected
+  // without another piece of explicit decision evidence. Fail closed.
+  const frequencies=new Map();
+  for(const r of available)
+    frequencies.set(r.link_type_ref,(frequencies.get(r.link_type_ref)||0)+1);
+  return available.filter(rule=>frequencies.get(rule.link_type_ref)===1)
+    .map(rule=>({
+      id:rule.id,link_type_ref:rule.link_type_ref,
+      parent_role:rule.parent_role??null,child_role:rule.child_role??null,
+      source:{type:a.type,entity_ref:a.entity_ref,
+        ...(a.type==='prop'?{property_ref:a.property_ref}:{})},
+      target:{type:b.type,entity_ref:b.entity_ref,
+        ...(b.type==='prop'?{property_ref:b.property_ref}:{})},
+    }));
+}
