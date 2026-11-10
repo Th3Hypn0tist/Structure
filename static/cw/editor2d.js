@@ -289,7 +289,13 @@ export class StructureCwEditor {
         this.mousePreferences.wheelZoomSpeed,cursor,world);
       this.saveActiveSource();this.render();
     },{passive:false});
-    this.stage.addEventListener('contextmenu', event => event.preventDefault());
+    this.svg.addEventListener('contextmenu',event=>{
+      event.preventDefault();
+      // The empty canvas uses the same Add vocabulary as the navigation Add
+      // button. No independent SSVG authoring path is created.
+      const background=event.target===this.svg||event.target===this.world;
+      if(background)this.openAddMenu({x:event.clientX,y:event.clientY});
+    });
     window.addEventListener('keydown', event => {
       if (event.target.closest('input,textarea,[contenteditable]')) return;
       if (event.key === 'Escape') this.cancelGesture();
@@ -528,7 +534,7 @@ export class StructureCwEditor {
     this.saveActiveSource();
     this.render();
   }
-  openAddMenu(){
+  openAddMenu(position=null){
     if(!this.source)return this.showStatus('Open a canonical CW package first');
     const choices=[
       ...(this.navigation.absRefs.includes(this.focus)
@@ -540,7 +546,7 @@ export class StructureCwEditor {
       })),
     ];
     this.menu.open({
-      kind:'choices',title:'Add new',
+      kind:'choices',title:'Add new',position,
       choices,
       onChoose:choice=>{
         if(choice.id==='general'){this.openCreate();return false;}
