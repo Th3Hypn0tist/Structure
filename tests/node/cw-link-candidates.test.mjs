@@ -109,3 +109,34 @@ test('unknown, incompatible, ambiguous or required-field signatures fail closed'
     address('A','DATA'),address('A','EVENT')),[]);
   assert.equal(model.entities[0].properties.length,2);
 });
+
+test('state_bind permits exact State→Flow only and requires explicit bind point',()=>{
+  const model={entities:[
+    entity('S',[],'toggle'),entity('F',[],'decision'),entity('T',[],'slider'),
+    entity('E',[],'end'),
+  ]};
+  const choices=availableCanonicalLinkCandidates(model,catalog,main('S'),main('F'));
+  assert.deepEqual(choices.map(c=>c.link_type_ref),['dependency','state_bind']);
+  const state=choices.find(c=>c.link_type_ref==='state_bind');
+  assert.throws(()=>createCanonicalLink(model,catalog,state),/explicit bind_point_ref/);
+  assert.throws(()=>createCanonicalLink(model,catalog,{
+    ...state,bind_point_ref:''
+  }),/explicit bind_point_ref/);
+  const result=createCanonicalLink(model,catalog,{...state,bind_point_ref:'condition'});
+  assert.equal(result.model.entities[0].properties.length,1);
+  assert.deepEqual(result.model.entities[0].properties[0].value,{
+    link_type_ref:'state_bind',parent_ref:'S',child_ref:'F',
+    properties:{bind_point_ref:'condition'},
+  });
+  assert.equal(result.model.entities[0].properties[0].ruleset_ref,'RULESET_LINK_STATE_BIND');
+  const duplicate=createCanonicalLink(result.model,catalog,{...state,bind_point_ref:'condition'});
+  assert.equal(duplicate.existing,true);
+  const different=createCanonicalLink(result.model,catalog,{...state,bind_point_ref:'alternate'});
+  assert.equal(different.existing,false);
+  assert.equal(different.model.entities[0].properties.length,2);
+  assert.deepEqual(availableCanonicalLinkCandidates(model,catalog,main('F'),main('S'))
+    .map(c=>c.link_type_ref),['dependency']);
+  assert.deepEqual(availableCanonicalLinkCandidates(model,catalog,main('T'),main('S'))
+    .map(c=>c.link_type_ref),['dependency']);
+  assert.equal(model.entities[0].properties.length,0);
+});
