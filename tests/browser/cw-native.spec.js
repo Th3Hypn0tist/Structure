@@ -769,3 +769,60 @@ test('Merge Check examines two canonical Entities without changing CW or creatin
   });
   expect(after).toBe(before);
 });
+
+test('explicit CW Entity Merge remaps MEMBERS and can be undone atomically',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const parent='#ABS:UltralightCMS';
+  const source=parent+':Merge_source',target=parent+':Merge_target';
+  const menu=page.locator('webgui-context-menu');
+  for(const name of ['Merge source','Merge target']){
+    await page.getByRole('button',{name:'+ General'}).click();
+    await menu.locator('[data-context-field="name"]').fill(name);
+    await menu.getByRole('button',{name:'Create',exact:true}).click();
+    await expect.poll(async()=>page.evaluate(async()=>{
+      const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+      const e=Cw2dSurface.editor();
+      return e.cw.entities.filter(x=>x.name.startsWith('Merge ')).length;
+    })).toBe(name==='Merge source'?1:2);
+  }
+  await expect(page.locator(`[data-entity-ref="${source}"] rect`)).toBeVisible();
+  await expect(page.locator(`[data-entity-ref="${target}"] rect`)).toBeVisible();
+  await page.locator(`[data-entity-ref="${source}"] rect`).click();
+  await page.locator(`[data-entity-ref="${target}"] rect`).click({modifiers:['Control']});
+  await page.getByRole('button',{name:'Merge',exact:true}).click();
+  await expect(menu).toHaveAttribute('open','');
+  await expect(menu.locator('[data-context-field="source"]')).toHaveValue(source);
+  await expect(menu.locator('[data-context-field="target"]')).toHaveValue(target);
+  await menu.getByRole('button',{name:'Commit canonical merge'}).click();
+  await expect(page.locator('.cw2d-status')).toContainText('requires explicit MERGE');
+  await menu.locator('[data-context-field="confirm"]').fill('MERGE');
+  await menu.getByRole('button',{name:'Commit canonical merge'}).click();
+  await expect.poll(async()=>page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    return e.cw.entities.some(x=>x.id==='#ABS:UltralightCMS:Merge_source');
+  })).toBe(false);
+  const updated=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    const parent=e.cw.entities.find(x=>x.id==='#ABS:UltralightCMS');
+    return {
+      refs:parent.properties.find(p=>p.id==='MEMBERS').value.member_refs,
+      focus:e.focus,
+      count:e.cw.entities.filter(x=>x.id.endsWith(':Merge_target')).length,
+    };
+  });
+  expect(updated.refs).not.toContain(source);
+  expect(updated.refs.filter(x=>x===target)).toHaveLength(1);
+  expect(updated.count).toBe(1);
+  expect(updated.focus).toBe(target);
+  await page.getByRole('button',{name:'Undo'}).click();
+  await expect.poll(async()=>page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities.some(x=>x.id==='#ABS:UltralightCMS:Merge_source');
+  })).toBe(true);
+});
