@@ -174,9 +174,7 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
 .cw2d-composition-node text {fill:#e9f3fc;font-size:14px;pointer-events:none;}
 .cw2d-view-controls button[aria-pressed=true] {border-color:#80c1d5;background:#305476;}
 
-/* All Projections is a true working canvas, not a preview strip. */
-.cw2d-stage.cw2d-shared-mode .cw2d-svg {display:none;}
-.cw2d-stage.cw2d-shared-mode .cw2d-camera-controls {display:none;}
+/* Exactly one mounted SVG canvas for all instances of one canonical CW. */
 .cw2d-stage.cw2d-shared-mode .cw2d-overview {
   flex:1 1 0;max-height:none;min-height:0;min-width:0;overflow:hidden;
   display:flex;padding:0;
@@ -216,3 +214,8 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
 /* Canonical Link hierarchy edges retain exact owner-scoped Property identity. */
 .cw2d-hierarchy-link {stroke:#e4ae6a;stroke-width:3.2;stroke-dasharray:none;}
 .cw2d-canonical-hierarchy-arrow {fill:#e4ae6a;stroke:none;}
+
+/* Shared canvas is the sole active surface, including a single Projection. */
+.cw2d-stage.cw2d-shared-mode .cw2d-camera-controls {display:flex;}
+.cw2d-composition-heading {pointer-events:none;}
+.cw2d-composition-svg {min-width:0;touch-action:none;}

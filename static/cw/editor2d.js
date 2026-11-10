@@ -84,8 +84,6 @@ export class StructureCwEditor {
     this.workingTopology = 'members';
     this.projectionType = 'hierarchy';
     this.projections=new CwProjectionInstances();
-    try{this.showProjectionOverview=localStorage.getItem('structure.cw2d.overview.v1')==='1';}
-    catch{this.showProjectionOverview=false;}
     this.projectionModel=null;
     this.virtualNodes=new Map();
     this.primaryLinkTypeRef = null; // Layout selector; distinct from working topology.
@@ -175,9 +173,10 @@ export class StructureCwEditor {
       this.linksButton.textContent = this.showLinkLines ? 'Links: ON' : 'Links: OFF';
       this.saveActiveSource();this.render();
     }, 'Toggle the explicit canonical Link Property overlay');
-    this.resetButton=control('Center',()=>this.centerView(),
-      'Center visible nodes while preserving zoom');
-    this.fitButton = control('Fit', () => this.fitToView(), 'Fit the visible projection to canvas');
+    this.resetButton=control('Center',()=>this.overviewInteraction.center(),
+      'Center all Projections on the same canvas without changing zoom');
+    this.fitButton=control('Fit',()=>this.overviewInteraction.fit(),
+      'Fit all Projections of the same CW on the canvas');
     this.picker = document.createElement('input');
     Object.assign(this.picker, { type:'file', accept:'.cwpkg,application/zip', hidden:true });
     this.picker.addEventListener('change', async () => {
@@ -214,15 +213,8 @@ export class StructureCwEditor {
       this.projections.update(this.source.id,{collapseEqual:instance.collapseEqual!==true});
       this.render();
     },'Exact canonical identity collapse for this Projection instance (render-only)');
-    this.projectionOverviewButton=control('All Projections',()=>{
-      this.showProjectionOverview=!this.showProjectionOverview;
-      try{localStorage.setItem('structure.cw2d.overview.v1',
-        this.showProjectionOverview?'1':'0');}catch{}
-      this.renderProjectionOverview();
-    },'Switch between the active Projection and shared CW canvas');
     this.viewControls.append(projectionLabel,this.projectionAddButton,
-      this.projectionRemoveButton,this.projectionEqualButton,
-      this.projectionOverviewButton);
+      this.projectionRemoveButton,this.projectionEqualButton);
     const hierarchyLabel=document.createElement('label');
     hierarchyLabel.className='cw2d-control-label';
     hierarchyLabel.textContent='Hierarchy';
@@ -253,53 +245,30 @@ export class StructureCwEditor {
     cameraControls.append(this.fitButton,this.resetButton);
     this.viewControls.append(cameraControls);
     this.stage.append(this.viewControls);
+    // There is exactly one mounted canvas. One CW owns every Projection
+    // instance; the select merely scopes controls and the Inspector.
+    this.stage.classList.add('cw2d-shared-mode');
     this.overview=document.createElement('section');
     this.overview.className='cw2d-overview';
-    this.overview.setAttribute('aria-label','Simultaneous Projection overview');
+    this.overview.setAttribute('aria-label','Canonical CW Projection canvas');
     this.stage.append(this.overview);
+    this.svg=svg('svg',{class:'cw2d-composition-svg',
+      viewBox:'-1100 -760 2200 1520',role:'img',
+      'aria-label':'Canonical CW · all Projections'});
+    this.overview.append(this.svg);
+    // Keep existing editor layout calculations and view-state controls, but
+    // do not mount a second, competing SVG canvas.
+    this.world=svg('g',{class:'cw2d-world'});
     this.overviewInteraction=new ProjectionOverviewInteraction(this);
-    this.overviewFitButton=control('Fit All',()=>this.overviewInteraction.fit(),
-      'Fit the shared Projection canvas');
-    this.viewControls.append(this.overviewFitButton);
-    this.svg = svg('svg',{ class:'cw2d-svg', viewBox:'-1100 -760 2200 1520',
-      role:'img','aria-label':'Canonical CW projection'});
-    this.world = svg('g',{class:'cw2d-world'});
-    this.svg.append(this.world); this.stage.append(this.svg);
     this.details = document.createElement('aside'); this.details.className='cw2d-details';
     this.shell.append(this.nav,this.stage,this.details);
     this.root.append(this.toolbar,this.shell);
     this.menu=document.createElement('webgui-context-menu');
     this.root.append(this.menu);
-    this.svg.addEventListener('pointermove', event => this.pointerMove(event));
-    this.svg.addEventListener('pointerup', event => this.pointerUp(event));
-    this.svg.addEventListener('pointercancel', () => this.cancelGesture());
-    this.svg.addEventListener('pointerdown', event => {
-      const background=event.target===this.svg||event.target===this.world;
-      if(!(event.button===0&&background)&&event.button!==1)return;
-      if(this.gesture)return;
+    this.overview.addEventListener('contextmenu',event=>{
       event.preventDefault();
-      this.gesture={kind:'pan',pointerId:event.pointerId,
-        startSvg:this.svgCoordinates(event),startView:{...this.view}};
-      this.svg.classList.add('cw2d-panning');
-      this.svg.setPointerCapture(event.pointerId);
-    });
-    this.svg.addEventListener('wheel', event => {
-      event.preventDefault();
-      if(!this.source)return;
-      const world=this.drawingCoordinates(event);
-      const cursor=this.svgCoordinates(event);
-      const pixels=event.deltaMode===1?event.deltaY*16
-        :event.deltaMode===2?event.deltaY*this.svg.clientHeight:event.deltaY;
-      this.view=wheelZoomAtCursor(this.view,pixels/100,
-        this.mousePreferences.wheelZoomSpeed,cursor,world);
-      this.saveActiveSource();this.render();
-    },{passive:false});
-    this.svg.addEventListener('contextmenu',event=>{
-      event.preventDefault();
-      // The empty canvas uses the same Add vocabulary as the navigation Add
-      // button. No independent SSVG authoring path is created.
-      const background=event.target===this.svg||event.target===this.world;
-      if(background)this.openAddMenu({x:event.clientX,y:event.clientY});
+      if(event.target===this.svg||event.target===this.overview)
+        this.openAddMenu({x:event.clientX,y:event.clientY});
     });
     window.addEventListener('keydown', event => {
       if (event.target.closest('input,textarea,[contenteditable]')) return;
@@ -310,9 +279,7 @@ export class StructureCwEditor {
       }
       if (event.key.toLowerCase() === 'd' && event.ctrlKey) { event.preventDefault(); this.duplicate(); }
       if (event.key.toLowerCase() === 'f' && !event.ctrlKey && !event.altKey) {
-        if(this.showProjectionOverview&&this.projections.list(this.source?.id).length>=2)
-          this.overviewInteraction.fit();
-        else this.fitToView();
+        this.overviewInteraction.fit();
       }
       if (event.ctrlKey && !event.shiftKey && event.key.toLowerCase()==='z') {
         event.preventDefault();void this.undo();
@@ -607,15 +574,10 @@ export class StructureCwEditor {
     if(!this.overview)return;
     const instances=this.source?this.projections.list(this.source.id):[];
     this.overview.replaceChildren();
-    const shared=this.showProjectionOverview&&instances.length>=2;
-    this.overview.hidden=!shared;
-    this.svg.hidden=shared;
-    this.stage.classList.toggle('cw2d-shared-mode',shared);
-    this.projectionOverviewButton.textContent=shared?'Single Projection':'All Projections';
-    this.projectionOverviewButton.disabled=instances.length<2;
-    this.projectionOverviewButton.setAttribute('aria-pressed',String(shared));
-    this.overviewFitButton.disabled=!shared;
-    if(!shared)return;
+    if(!this.source||!this.cw){
+      this.overview.append(this.svg);
+      return;
+    }
     const scenes=[];
     for(const [ordinal,instance] of instances.entries()){
       try{
@@ -640,8 +602,11 @@ export class StructureCwEditor {
         onCanonicalLink:(backing,event)=>this.inspectCrossProjectionLink(backing,event),
         selectedCrossRef:this.crossProjectionLinkStart?.ref??null,
         viewBox:this.overviewInteraction.viewBox(),
+        drawing:this.svg,
       }));
       this.overviewInteraction.ensureViewBox();
+    }else{
+      this.overview.append(this.svg);
     }
   }
   selectCrossProjectionNode(ref,instanceId,event){
@@ -657,8 +622,15 @@ export class StructureCwEditor {
     }
     this.crossProjectionLinkStart={ref,instanceId};
     this.selectProjectionInstance(instanceId);
-    this.showStatus('Cross-Projection Link source: '+ref+
-      ' · Shift-click another canonical Entity to select a Link type');
+    // A click selects the canonical Entity for the existing Inspector; the
+    // selected Projection instance controls only its presentation context.
+    this.selected.clear();
+    this.selected.add(ref);
+    this.selectedProperty=null;
+    this.selectedLink=null;
+    this.renderDetails();
+    this.showStatus('Selected '+ref+
+      ' · Shift-click another canonical Entity for a cross-Projection Link');
     this.renderProjectionOverview();
   }
   inspectCrossProjectionLink(backing,event){

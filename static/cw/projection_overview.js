@@ -224,7 +224,7 @@ export function composeProjectionOverview(scenes,canonicalLinks){
 
 export function renderProjectionComposition(scenes,links,{
   activeId=null,onActivate=()=>{},onNodeSelect=()=>{},onCanonicalLink=()=>{},
-  selectedCrossRef=null,viewBox=null,
+  selectedCrossRef=null,viewBox=null,drawing=null,
 }={}){
   const composed=composeProjectionOverview(scenes,links);
   const root=document.createElement('div');root.className='cw2d-composition';
@@ -232,8 +232,10 @@ export function renderProjectionComposition(scenes,links,{
   legend.textContent='Same CW · '+scenes.length+' Projections · '+composed.nodes.length
     +' render nodes · '+composed.edges.filter(e=>e.cross).length+' cross-Projection links';
   root.append(legend);
-  const drawing=svg('svg',{class:'cw2d-composition-svg',role:'img',
+  drawing??=svg('svg',{class:'cw2d-composition-svg',role:'img',
     'aria-label':'Shared canonical CW multi-Projection composition'});
+  drawing.replaceChildren();
+  drawing.setAttribute('class','cw2d-composition-svg');
   const maxX=Math.max(400,...composed.scenes.map(scene=>
     scene.bounds.x+scene.bounds.width+20));
   const maxY=Math.max(260,...composed.scenes.map(scene=>

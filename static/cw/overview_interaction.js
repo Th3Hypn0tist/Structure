@@ -53,6 +53,21 @@ export class ProjectionOverviewInteraction {
     this.editor.renderProjectionOverview();
     this.persistCamera();
   }
+  center(){
+    if(!this.editor.source)return;
+    const svg=this.svg();
+    if(!svg)return;
+    this.ensureViewBox();
+    const box=this.viewBox();
+    const fitted=svg.dataset.fittedViewBox?.split(' ').map(Number);
+    if(!box||!fitted||fitted.length!==4||!bounded(fitted))return;
+    const centerX=fitted[0]+fitted[2]/2;
+    const centerY=fitted[1]+fitted[3]/2;
+    const next=[centerX-box[2]/2,centerY-box[3]/2,box[2],box[3]];
+    this.camera.set(this.editor.source.id,next);
+    svg.setAttribute('viewBox',next.join(' '));
+    this.persistCamera();
+  }
   begin(event){
     if(this.drag||event.button!==0||!this.editor.source)return;
     const svg=this.svg();if(!svg)return;
