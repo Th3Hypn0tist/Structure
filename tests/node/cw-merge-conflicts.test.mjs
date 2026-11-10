@@ -190,3 +190,47 @@ test('Keep Both fails closed on new-ID collision, unknown references and Asset i
   })]));
   assert.equal(analyzeMergePropertyConflicts(blocked,'#FILE:A','#FILE:B').can_choose,false);
 });
+
+test('Keep Both supports multiple explicit Property-ID allocations as one atomic CW candidate',()=>{
+  const doc={entities:[
+    entity('#FILE:A',[
+      prop('E','event',{event_type_ref:'open'}),
+      prop('D','data',{value:'a'}),
+    ]),
+    entity('#FILE:B',[
+      prop('E','event',{event_type_ref:'close'}),
+      prop('D','data',{value:'b'}),
+    ]),
+  ]};
+  const before=structuredClone(doc);
+  const result=resolveMergePropertyConflicts(doc,'#FILE:A','#FILE:B',{
+    E:{action:'keep_both',new_property_ref:'E_SOURCE'},
+    D:{action:'keep_both',new_property_ref:'D_SOURCE'},
+  });
+  assert.deepEqual(result.model.entities[0].properties.map(x=>x.id),
+    ['E','D','E_SOURCE','D_SOURCE']);
+  assert.equal(result.remapped_property_identities.length,2);
+  assert.deepEqual(doc,before);
+  assert.throws(()=>resolveMergePropertyConflicts(doc,'#FILE:A','#FILE:B',{
+    E:{action:'keep_both',new_property_ref:'D_SOURCE'},
+    D:{action:'keep_both',new_property_ref:'D_SOURCE'},
+  }),/already exists/);
+});
+test('Keep Both blocks unrecognized Link metadata referencing a source-owned Property',()=>{
+  const doc={entities:[
+    entity('#FILE:A',[
+      prop('EVENT','event',{event_type_ref:'a'}),
+      prop('CALL','link',{
+        link_type_ref:'event_handler',parent_ref:'EVENT',
+        child_ref:'FUNC',required_link_ref:'EVENT',properties:{},
+      }),
+      prop('FUNC','function',{function_type_ref:'call'}),
+    ]),
+    entity('#FILE:B',[prop('EVENT','event',{event_type_ref:'b'})]),
+  ]};
+  const before=structuredClone(doc);
+  const plan=analyzeMergePropertyConflicts(doc,'#FILE:A','#FILE:B');
+  assert.equal(plan.can_choose,false);
+  assert.ok(plan.conflicts[0].block_reasons.join(' '));
+  assert.deepEqual(doc,before);
+});
