@@ -62,3 +62,14 @@ test('different NodeTypes or metadata are flagged rather than normalized',()=>{
   assert.throws(()=>preflightEntityMerge(model,'A','A'),/distinct/);
   assert.throws(()=>preflightEntityMerge(model,'NOT_FOUND','B'),/exactly once/);
 });
+
+test('preflight reports sharded CW closure as known serialization, not unknown external semantics',()=>{
+  const doc={entities:[entity('#FILE:A'),entity('#FILE:B')],
+    shards:[{entity_ref:'#FILE:A',artifact_ref:'FILE/A.cw'},
+      {entity_ref:'#FILE:B',artifact_ref:'FILE/B.cw'}]};
+  const result=preflightEntityMerge(doc,'#FILE:A','#FILE:B');
+  assert.deepEqual(result.source_model_shards,[{
+    entity_ref:'#FILE:A',artifact_ref:'FILE/A.cw',
+  }]);
+  assert.deepEqual(result.external_reference_sites,[]);
+});
