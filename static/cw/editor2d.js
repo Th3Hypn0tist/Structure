@@ -553,7 +553,10 @@ export class StructureCwEditor {
           });
           this.applyProjectionInstance(instance);
           this.saveActiveSource();this.render();
-          this.showStatus('Created '+instance.name+' · canonical CW unchanged');
+          // A new Projection is placed on the SAME canvas. Include it in the
+          // viewport immediately; do not require a separate All-mode toggle.
+          this.overviewInteraction.fit();
+          this.showStatus('Created '+instance.name+' · shared canvas · CW unchanged');
           return true;
         }catch(error){this.report(error,'projection_create');return false;}
       },
@@ -568,6 +571,7 @@ export class StructureCwEditor {
     try{
       this.applyProjectionInstance(this.projections.remove(this.source.id,active.id));
       this.saveActiveSource();this.render();
+      this.overviewInteraction.fit();
     }catch(error){this.report(error,'projection_remove');}
   }
   renderProjectionOverview(){
