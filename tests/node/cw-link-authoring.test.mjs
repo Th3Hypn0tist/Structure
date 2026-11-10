@@ -86,3 +86,20 @@ test('batch rejects invalid consumers and locked providers without mutation',()=
     provider_entity_ref:'#ABS:P',consumer_entity_refs:['#ABS:A'],
   }),/locked/);
 });
+
+test('same dependency endpoints with different canonical metadata are not collapsed',()=>{
+  const original={entities:[e('#ABS:P',[{
+    id:'LINK_AUTHORED',property_type_ref:'link',
+    ruleset_ref:'RULESET_LINK_DEPENDENCY',status:'unlocked',
+    value:{link_type_ref:'dependency',parent_ref:'#ABS:P',
+      child_ref:'#ABS:C',required_link_ref:'REQ_TARGET',properties:{}},
+  }]),e('#ABS:C')]};
+  const result=createDependencyLink(original,catalog,{
+    source_entity_ref:'#ABS:P',target_entity_ref:'#ABS:C',
+    declaring_entity_ref:'#ABS:P',
+  });
+  assert.equal(result.existing,false);
+  assert.equal(result.model.entities[0].properties.length,2);
+  assert.equal(result.model.entities[0].properties[0].value.required_link_ref,'REQ_TARGET');
+  assert.equal(original.entities[0].properties.length,1);
+});
