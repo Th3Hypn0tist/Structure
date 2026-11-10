@@ -137,3 +137,21 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
 .cw2d-view-controls .cw2d-sides {display:inline-flex;gap:3px;}
 .cw2d-view-controls .cw2d-sides button {padding:6px;}
 .cw2d-inspector-scope {font-weight:600;color:#9bc7e4 !important;}
+
+/* Shared WebSVG projection geometry, read-only multi-Projection overview. */
+.cw2d-overview {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  flex:0 0 auto;max-height:240px;overflow:auto;gap:8px;padding:8px;
+  background:#0e1827;border-bottom:1px solid #35465d;}
+.cw2d-overview[hidden] {display:none;}
+.cw2d-overview-card {display:flex;flex-direction:column;gap:5px;min-height:152px;
+  color:#c9d9ea;border:1px solid #354862;border-radius:5px;
+  background:#152137;text-align:left;padding:6px;cursor:pointer;}
+.cw2d-overview-card.active {border-color:#7bbecb;}
+.cw2d-overview-card:hover {background:#1f304a;}
+.cw2d-overview-heading {font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cw2d-overview-svg {width:100%;height:124px;display:block;}
+.cw2d-overview-node {fill:#263c57;stroke:#7192b3;stroke-width:2;}
+.cw2d-overview-text {font-size:14px;fill:#edf5ff;pointer-events:none;}
+.cw2d-overview-membership {stroke:#8ba4c1;stroke-width:2;}
+.cw2d-overview-link {stroke:#d5ae6d;stroke-width:2;stroke-dasharray:6 4;}
+.cw2d-overview-error {padding:10px;color:#f2b1a1;font-size:12px;}
