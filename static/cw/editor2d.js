@@ -536,7 +536,12 @@ export class StructureCwEditor {
             name:String(values.name??'').trim(),
           });
           void this.commit(result.model,`Created ${result.entity_ref}`,{
-            focus:this.focus,
+            focus:result.entity_ref,page:0,
+          }).then(()=>{
+            // A newly authored FlowNode is a canonical Model Entity; no
+            // implicit #ABS membership or SSVG parent is fabricated.
+            this.workingTopology='model';
+            this.navigate(result.entity_ref);
           }).catch(error=>this.report(error,'cw_flow_node_create'));
           return true;
         }catch(error){this.report(error,'cw_flow_node_create');return false;}
