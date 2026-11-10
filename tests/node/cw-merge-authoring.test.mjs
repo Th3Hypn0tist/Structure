@@ -113,3 +113,17 @@ test('shard closure cannot remove ambiguous or incomplete declarations',()=>{
   assert.throws(()=>prepareSafeEntityMerge(model,'#FILE:A','#FILE:B'),
     /exactly one Model shard/);
 });
+
+test('identity-bound Asset payloads block implicit Entity merge',()=>{
+  const model={entities:[
+    entity('#FILE:A',[prop('ASSET','asset',{
+      asset_ref:'assets/FILE/%23FILE%3AA.txt',
+      file_type_ref:'text',properties:{},
+    })]),
+    entity('#FILE:B'),
+  ]};
+  const before=structuredClone(model);
+  assert.throws(()=>prepareSafeEntityMerge(model,'#FILE:A','#FILE:B'),
+    /Source Asset requires explicit canonical payload migration/);
+  assert.deepEqual(model,before);
+});
