@@ -16,6 +16,7 @@ import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
 import { availableFlowProfiles, createFlowNode, createConnectedFlowNode,
   compatibleFlowChildProfiles } from '../cw/flow_node_authoring.js';
+import { preflightEntityMerge } from '../cw/merge_preflight.js';
 import {flowVisualProfile,flowLinkVisual,flowProjectionDiagnostics} from '../cw/flow_projection.js';
 import {projectBehavior} from '../cw/behavior_projection.js';
 import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral, reorderMember } from '../cw/authoring.js';
@@ -105,6 +106,8 @@ export class StructureCwEditor {
     this.deleteButton = control('Delete', () => this.delete());
     this.batchLinkButton=control('Multi Link',()=>this.openBatchLink(),
       'Create canonical dependency links from one explicit provider to selected consumers');
+    this.mergeCheckButton=control('Merge Check',()=>this.openMergePreflight(),
+      'Inspect canonical Entity conflicts and references, no mutation');
     this.undoButton = control('Undo', () => void this.undo());
     this.redoButton = control('Redo', () => void this.redo());
     this.alignButton = control('Auto Align', () => this.align());
@@ -138,6 +141,7 @@ export class StructureCwEditor {
     this.toolbar.append(this.title,this.openButton,this.saveButton,this.newButton,
       this.flowNodeButton,
       this.renameButton,this.duplicateButton,this.deleteButton,this.batchLinkButton,
+      this.mergeCheckButton,
       this.undoButton,this.redoButton,this.projectionSelect,this.alignButton,this.presetsButton,
       this.linksButton,this.fitButton,this.resetButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
@@ -668,6 +672,25 @@ export class StructureCwEditor {
         focus:this.focus,page:nextPage,
       }).catch(error=>this.report(error,'cw_members_reorder'));
     }catch(error){this.report(error,'cw_members_reorder');}
+  }
+  openMergePreflight(){
+    const refs=[...this.selected];
+    if(refs.length!==2){
+      this.showStatus('Select exactly two canonical Entities for merge preflight');
+      return;
+    }
+    try{
+      const report=preflightEntityMerge(this.cw,refs[0],refs[1]);
+      this.menu.open({
+        kind:'form',title:'CW Entity merge preflight · read-only',
+        fields:[{id:'report',label:'Identity & references',
+          type:'textarea',rows:18,disabled:true,
+          value:JSON.stringify(report,null,2)}],
+        submitLabel:'Close',
+        onSubmit:()=>true,
+      });
+      this.showStatus(`Merge preflight: ${report.property_conflicts.length} Property collisions, ${report.reference_sites.length} reference sites; no change made`);
+    }catch(error){this.report(error,'cw_merge_preflight');}
   }
   openBatchLink(){
     const consumers=[...this.selected].filter(ref=>this.navigation?.byRef.has(ref));
