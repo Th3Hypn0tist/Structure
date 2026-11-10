@@ -534,3 +534,51 @@ test('CW FlowNode create uses explicit profile and survives canonical Save/Resto
   ]);
   expect(download.suggestedFilename()).toMatch(/\.cwpkg$/);
 });
+
+test('StateBind requires explicit target bind point and preserves existing canonical Link',async({page})=>{
+  const root=resolve('StartTemplate/FlowNode_CW_Import_Test_v1.3');
+  const entries=[];
+  function walk(dir){
+    for(const item of readdirSync(dir,{withFileTypes:true})){
+      const path=join(dir,item.name);
+      if(item.isDirectory())walk(path);
+      else if(item.isFile()&&!item.name.endsWith('.md')){
+        entries.push({name:'FlowNode_CW_Import_Test_v1.3/'+
+          relative(root,path).split(sep).join('/'),data:readFileSync(path)});
+      }
+    }
+  }
+  walk(root);
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'FlowNode_CW_Import_Test_v1.3.cwpkg',mimeType:'application/zip',
+    buffer:Buffer.from(createStoreZip(entries)),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const before=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    const before=JSON.stringify(e.cw);
+    e.openLinkMenu(
+      {type:'main',entity_ref:'#FILE:flowfixture:S03_toggle'},
+      {type:'main',entity_ref:'#FILE:flowfixture:A22_valid'},
+      {clientX:390,clientY:280});
+    return before;
+  });
+  const menu=page.locator('webgui-context-menu');
+  await expect(menu).toHaveAttribute('open','');
+  await menu.locator('[data-choice-id="RULESET_LINK_STATE_BIND"]').click();
+  await expect(menu.locator('[data-context-field="bind_point_ref"]')).toBeVisible();
+  await menu.getByRole('button',{name:'Create StateBind'}).click();
+  await expect(menu).toHaveAttribute('open','');
+  await expect(page.locator('.cw2d-status')).toContainText('explicit bind_point_ref');
+  await menu.locator('[data-context-field="bind_point_ref"]').fill('condition');
+  await menu.getByRole('button',{name:'Create StateBind'}).click();
+  await expect(menu).not.toHaveAttribute('open','');
+  await expect(page.locator('.cw2d-status')).toContainText('already exists');
+  const after=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return JSON.stringify(Cw2dSurface.editor().cw);
+  });
+  expect(after).toBe(before);
+});
