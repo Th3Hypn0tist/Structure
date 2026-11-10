@@ -166,8 +166,19 @@ export function createCanonicalLink(model,catalog,candidate) {
   }
   const parent_ref=encodedEndpoint(from,owner.id);
   const child_ref=encodedEndpoint(to,owner.id);
+  const properties={};
+  if(selection.link_type_ref==='state_bind'){
+    const point=String(candidate.bind_point_ref??'').trim();
+    // The target bind point is a user-supplied canonical contract reference,
+    // not guessed from geometry, node labels or neighboring Links.
+    if(!point || !/^[A-Za-z][A-Za-z0-9_.:-]*$/.test(point))
+      throw Error('state_bind requires explicit bind_point_ref');
+    properties.bind_point_ref=point;
+  }else if(candidate.bind_point_ref!==undefined){
+    throw Error('bind_point_ref is only supported by state_bind');
+  }
   const value={link_type_ref:selection.link_type_ref,
-    parent_ref,child_ref,properties:{}};
+    parent_ref,child_ref,properties};
   const previous=owner.properties.find(property=>
     property.property_type_ref==='link'
     &&property.ruleset_ref===selection.id
