@@ -85,6 +85,25 @@ export function prepareSafeEntityMerge(model,sourceRef,targetRef){
     if(containsRef(payload,sourceRef))
       throw Error('Unrecognized canonical reference in '+ownerRef+'/'+property.id);
   };
+  // In an assembled sharded CW package, Model.shards is the canonical
+  // serialization closure. Removing an Entity must remove exactly its shard
+  // declaration, never relabel it as another Entity's artifact.
+  let removedShard=null;
+  if(candidate.shards!==undefined){
+    if(!Array.isArray(candidate.shards))
+      throw Error('Malformed Model shard closure');
+    const matches=candidate.shards.filter(record=>record?.entity_ref===sourceRef);
+    if(matches.length!==1)
+      throw Error('Source Entity must have exactly one Model shard declaration');
+    if(candidate.shards.filter(record=>record?.entity_ref===targetRef).length!==1)
+      throw Error('Target Entity must have exactly one Model shard declaration');
+    const record=matches[0];
+    if(typeof record.artifact_ref!=='string'
+      ||Object.keys(record).some(key=>!['entity_ref','artifact_ref'].includes(key)))
+      throw Error('Unsupported Model shard fields require explicit migration');
+    removedShard=clone(record);
+    candidate.shards=candidate.shards.filter(item=>item!==record);
+  }
   // No hidden top-level or Entity metadata reference rewrite.
   const {entities:_,...outside}=candidate;
   if(containsRef(outside,sourceRef))
@@ -128,6 +147,7 @@ export function prepareSafeEntityMerge(model,sourceRef,targetRef){
     exact_property_ids:exact,
     remapped_references:remapped,
     collapsed_memberships:collapsedMembers,
+    removed_model_shard:removedShard,
     kept_name:selectedTarget.name,
   };
 }
