@@ -50,6 +50,16 @@ export function prepareSafeEntityMerge(model,sourceRef,targetRef){
     throw Error('Entity NodeTypes differ; explicit mapping is required');
   requireMutable(source,'source Entity');
   requireMutable(target,'target Entity');
+  if(source.status!==target.status)
+    throw Error('Entity status differs; explicit conflict resolution required');
+  // The CIC version mechanism restamps changed Entities on accepted commit.
+  // All other unknown canonical fields must match exactly rather than vanish.
+  const knownFields=new Set(['id','name','entity_type_ref','status',
+    'metadata','properties','timestamp','hash']);
+  for(const [field,value] of Object.entries(source)){
+    if(!knownFields.has(field)&&!same(value,target[field]))
+      throw Error('Unmapped canonical Entity field requires explicit resolution: '+field);
+  }
   // Asset payload paths are keyed to the canonical owner identity in the
   // package. Entity merging is not permission to silently move/rename files.
   if(source.properties?.some(p=>p.property_type_ref==='asset'))
