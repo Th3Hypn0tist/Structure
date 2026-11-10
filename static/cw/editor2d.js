@@ -14,7 +14,8 @@ import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider,
 import { availableCanonicalLinkCandidates } from '../cw/link_candidates.js';
 import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
-import { availableFlowProfiles, createFlowNode } from '../cw/flow_node_authoring.js';
+import { availableFlowProfiles, createFlowNode, createConnectedFlowNode,
+  compatibleFlowChildProfiles } from '../cw/flow_node_authoring.js';
 import {flowVisualProfile,flowLinkVisual,flowProjectionDiagnostics} from '../cw/flow_projection.js';
 import {projectBehavior} from '../cw/behavior_projection.js';
 import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral, reorderMember } from '../cw/authoring.js';
@@ -510,6 +511,42 @@ export class StructureCwEditor {
     }
     this.showStatus('Entity has no resolvable #ABS MEMBERS parent in this projection');
   }
+  openFlowChildCreate(sourceRef){
+    if(!this.source||!this.catalog||!this.cw)return;
+    const profiles=compatibleFlowChildProfiles(this.cw,this.catalog,sourceRef);
+    if(!profiles.length)
+      return this.showStatus('No compatible canonical FlowNode child profiles');
+    this.menu.open({
+      kind:'form',title:'Create FlowNode + Flow Link',
+      fields:[
+        {id:'prototype',label:'Node profile',type:'select',
+          options:profiles.map(p=>({
+            value:p.prototype_entity_ref,
+            label:`${p.node_flow_type_ref} · ${p.entity_type_ref}`,
+          })),value:profiles[0].prototype_entity_ref},
+        {id:'id',label:'Entity.id',type:'text',value:''},
+        {id:'name',label:'Name',type:'text',value:''},
+      ],
+      submitLabel:'Create connected FlowNode',
+      onSubmit:values=>{
+        try{
+          const result=createConnectedFlowNode(this.cw,this.catalog,{
+            source_entity_ref:sourceRef,
+            prototype_entity_ref:values.prototype,
+            entity_ref:String(values.id??'').trim(),
+            name:String(values.name??'').trim(),
+          });
+          void this.commit(result.model,`Created ${result.entity_ref} + Flow Link`,{
+            focus:result.entity_ref,page:0,
+          }).then(()=>{
+            this.workingTopology='model';
+            this.navigate(result.entity_ref);
+          }).catch(error=>this.report(error,'cw_flow_child_create'));
+          return true;
+        }catch(error){this.report(error,'cw_flow_child_create');return false;}
+      },
+    });
+  }
   openFlowNodeCreate(){
     if(!this.cw||!this.source||!this.catalog)
       return this.showStatus('Open a canonical CW package first');
@@ -840,6 +877,11 @@ export class StructureCwEditor {
         source.type===endpoint.type &&source.entity_ref===endpoint.entity_ref
         &&(source.property_ref??null)===(endpoint.property_ref??null))){
         this.openLinkMenu(source,endpoint,event);
+      }else if(!endpoint&&source.type==='main'
+          &&this.projectionType==='flowchart'
+          &&this.navigation?.byRef.get(source.entity_ref)
+            ?.metadata?.structure?.node_flow_type_ref){
+        this.openFlowChildCreate(source.entity_ref);
       }else if(!endpoint&&source.type==='main'
           &&this.navigation?.absRefs.includes(source.entity_ref)){
         this.openCreate(source.entity_ref);
