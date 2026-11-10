@@ -5,6 +5,7 @@ import { modelClosureView } from './model_projection.js';
 import { structureTreeView, canonicalLinkHierarchyView } from './hierarchy_projection.js';
 import { visibleCanonicalLinks } from './link_projection.js';
 import { ProjectionComposition } from '../projection_composition.js';
+import { flowVisualProfile } from './flow_projection.js';
 
 const NS='http://www.w3.org/2000/svg';
 const svg=(tag,attrs={})=>{
@@ -67,6 +68,18 @@ export function projectionOverviewScene({
       navigation.byRef.get(ref)??view.virtual?.get(ref)])),
     timeBindings:settings.timeBindings??{},
   });
+  const visuals=new Map(view.refs.map(ref=>{
+    const entity=navigation.byRef.get(ref)??view.virtual?.get(ref);
+    const profile=layout==='flowchart'?flowVisualProfile(entity):null;
+    return [ref,{
+      type:entity?.entity_type_ref??null,
+      flowProfile:profile,
+      properties:layout==='relational_schema'
+        ?(entity?.properties??[]).slice(0,8).map(p=>({
+          id:p.id,property_type_ref:p.property_type_ref})):[],
+      boundTime:layout==='timeline'?(settings.timeBindings?.[ref]??null):null,
+    }];
+  }));
   const overlays=instance.showLinks===false?[]:
     visibleCanonicalLinks(links,view.refs,
       instance.linkFilter&&instance.linkFilter!=='*'?[instance.linkFilter]:null)
@@ -79,7 +92,7 @@ export function projectionOverviewScene({
     showLinks:instance.showLinks!==false,linkFilter:instance.linkFilter??'*',
     canvasOffset:Array.isArray(instance.canvasOffset)&&instance.canvasOffset.length===2
       ?instance.canvasOffset:[ordinal*800,0],
-    geometry,overlays,view,
+    geometry,overlays,view,visuals,
     labels:new Map(view.refs.map(ref=>[ref,
       navigation.byRef.get(ref)?.name??view.virtual?.get(ref)?.name??ref]))};
 }
@@ -111,6 +124,8 @@ export function composeProjectionOverview(scenes,canonicalLinks){
         label:scene.labels.get(node.ref)??node.ref,
         width:node.w,height:node.h,position,
         is_canonical:node.ref.startsWith('#'),
+        visual:scene.visuals?.get(node.ref)??null,
+        layout:scene.layout,
       });
       return {projection_id:renderId,render_id:renderId,
         canonical_ref:node.ref.startsWith('#')?node.ref:null,
@@ -147,6 +162,10 @@ export function composeProjectionOverview(scenes,canonicalLinks){
           width:sourceByRenderId.get(node.projection_id)?.width??210,
           height:sourceByRenderId.get(node.projection_id)?.height??66,
           instances:node.projection_instance_ids??[scene.projection_instance_id],
+          visual:node.merged_projection_identity?null
+            :sourceByRenderId.get(node.projection_id)?.visual??null,
+          layout:node.merged_projection_identity?null
+            :sourceByRenderId.get(node.projection_id)?.layout??null,
         });
       }
     }
@@ -236,12 +255,30 @@ export function renderProjectionComposition(scenes,links,{
     name.textContent=scene.name+' · '+scene.layout+' · '+scene.topology;
     drawing.append(name);
   }
+  const defs=svg('defs');
+  const marker=svg('marker',{id:'cw2d-composition-arrow',
+    markerWidth:9,markerHeight:9,refX:7,refY:4.5,
+    orient:'auto',markerUnits:'userSpaceOn'});
+  marker.append(svg('path',{d:'M 0 0 L 8 4.5 L 0 9 Z',
+    class:'cw2d-composition-arrow-shape'}));
+  defs.append(marker);drawing.append(defs);
   const byId=new Map(composed.nodes.map(node=>[node.projection_id,node]));
+  const borderPoint=(a,b)=>{
+    const dx=b.position[0]-a.position[0],dy=b.position[1]-a.position[1];
+    if(dx===0&&dy===0)return [a.position[0],a.position[1]];
+    const tx=Math.abs(dx)>1e-9?(a.width/2)/Math.abs(dx):Infinity;
+    const ty=Math.abs(dy)>1e-9?(a.height/2)/Math.abs(dy):Infinity;
+    const t=Math.min(tx,ty);
+    return [a.position[0]+dx*t,a.position[1]+dy*t];
+  };
   for(const edge of composed.edges){
     const a=byId.get(edge.from),b=byId.get(edge.to);
     if(!a||!b)continue;
-    const line=svg('line',{x1:a.position[0],y1:a.position[1],
-      x2:b.position[0],y2:b.position[1],
+    const from=borderPoint(a,b),to=borderPoint(b,a);
+    const line=svg('line',{x1:from[0],y1:from[1],
+      x2:to[0],y2:to[1],
+      ...(edge.kind==='canonical'
+        ?{'marker-end':'url(#cw2d-composition-arrow)'}:{}),
       class:'cw2d-composition-edge '+(edge.kind==='membership'
         ?'membership':edge.cross?'cross':'canonical')});
     const tip=svg('title');
@@ -267,12 +304,42 @@ export function renderProjectionComposition(scenes,links,{
     if(node.canonical_ref)group.dataset.canonicalRef=node.canonical_ref;
     group.dataset.projectionInstances=node.instances.join(',');
     if(node.merged_projection_identity)group.dataset.merged='true';
-    group.append(svg('rect',{x:-node.width/2,y:-node.height/2,
-      width:node.width,height:node.height,rx:7}));
-    const text=svg('text',{x:0,y:4,'text-anchor':'middle'});
+    const visual=node.visual;
+    const profile=visual?.flowProfile;
+    const shape=profile?.kind==='decision'
+      ?svg('path',{d:'M 0 '+(-node.height/2)+' L '+(node.width/2)+' 0 L 0 '+
+        (node.height/2)+' L '+(-node.width/2)+' 0 Z'})
+      :svg('rect',{x:-node.width/2,y:-node.height/2,
+        width:node.width,height:node.height,
+        rx:profile?.kind==='terminal'?node.height/2:7});
+    if(profile?.kind==='state')shape.classList.add('state');
+    group.append(shape);
     const label=node.label??node.canonical_ref??node.projection_id;
+    if(visual?.type){
+      const typeText=svg('text',{x:0,y:visual.properties.length
+        ?-node.height/2+14:-14,'text-anchor':'middle',
+        class:'cw2d-composition-type'});
+      typeText.textContent=profile?.role??visual.type;
+      group.append(typeText);
+    }
+    const text=svg('text',{x:0,
+      y:visual?.properties.length?-node.height/2+34:10,
+      'text-anchor':'middle'});
     text.textContent=label.length>24?label.slice(0,23)+'…':label;
     group.append(text);
+    for(const [index,property] of (visual?.properties??[]).entries()){
+      const row=svg('text',{x:-node.width/2+10,
+        y:-node.height/2+56+index*17,
+        class:'cw2d-composition-property'});
+      row.textContent=property.id+' · '+property.property_type_ref;
+      group.append(row);
+    }
+    if(node.layout==='timeline'){
+      const time=svg('text',{x:0,y:-node.height/2-11,
+        'text-anchor':'middle',class:'cw2d-composition-time'});
+      time.textContent=visual?.boundTime??'Unbound';
+      group.append(time);
+    }
     const tip=svg('title');
     tip.textContent=(node.canonical_ref??node.projection_id)+
       (node.merged_projection_identity?'\n== exact identity · '+node.instances.join(', '):'');
