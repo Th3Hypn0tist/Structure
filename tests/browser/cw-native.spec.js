@@ -1034,7 +1034,7 @@ test('projection Generations ↓ selects 0/1/2 true CW MEMBERS depths without ch
   ]);
   expect(mindmap.cw).toBe(initial);
   await page.reload();
-  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  await expect(page.locator('.cw2d-layout-handle')).toHaveCount(2);
   await expect(page.getByRole('combobox',{name:'2D projection'})).toHaveValue('mindmap');
   await expect(depth).toHaveValue('2');
   const restored=await inspect();
