@@ -21,7 +21,7 @@ import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider,
 import { availableCanonicalLinkCandidates } from '../cw/link_candidates.js';
 import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
-import { availableFlowProfiles, createFlowNode, createConnectedFlowNode,
+import { availableFlowProfiles, createFlowNodeByType,
   compatibleFlowChildProfiles } from '../cw/flow_node_authoring.js';
 import { preflightEntityMerge } from '../cw/merge_preflight.js';
 import { prepareSafeEntityMerge } from '../cw/merge_authoring.js';
@@ -847,79 +847,49 @@ export class StructureCwEditor {
     }
     this.showStatus('Entity has no resolvable #ABS MEMBERS parent in this projection');
   }
-  openFlowChildCreate(sourceRef){
-    if(!this.source||!this.catalog||!this.cw)return;
-    const profiles=compatibleFlowChildProfiles(this.cw,this.catalog,sourceRef);
-    if(!profiles.length)
-      return this.showStatus('No compatible canonical FlowNode child profiles');
+  openFlowNodeTypeMenu(profiles,{sourceRef=null}={}){
+    if(!profiles.length)return this.showStatus(
+      sourceRef?'No compatible canonical FlowNode child types':
+        'Package has no explicitly supported Flowchart node types');
+    // Type-only creation: optional IDs, names and runtime bindings never
+    // become a prerequisite for drawing a canonical Flowchart node.
     this.menu.open({
-      kind:'form',title:'Create FlowNode + Flow Link',
-      fields:[
-        {id:'prototype',label:'Node profile',type:'select',
-          options:profiles.map(p=>({
-            value:p.prototype_entity_ref,
-            label:`${p.node_flow_type_ref} · ${p.entity_type_ref}`,
-          })),value:profiles[0].prototype_entity_ref},
-        {id:'id',label:'Entity.id',type:'text',value:''},
-        {id:'name',label:'Name',type:'text',value:''},
-      ],
-      submitLabel:'Create connected FlowNode',
-      onSubmit:values=>{
+      kind:'choices',
+      title:sourceRef?'Add Flowchart node + Flow Link':'Add Flowchart node',
+      choices:profiles.map(profile=>({
+        id:profile.id,
+        label:profile.node_flow_type_ref+' · '+profile.entity_type_ref,
+      })),
+      onChoose:choice=>{
         try{
-          const result=createConnectedFlowNode(this.cw,this.catalog,{
-            source_entity_ref:sourceRef,
-            prototype_entity_ref:values.prototype,
-            entity_ref:String(values.id??'').trim(),
-            name:String(values.name??'').trim(),
+          const result=createFlowNodeByType(this.cw,this.catalog,{
+            profile_id:choice.id,source_entity_ref:sourceRef,
           });
-          void this.commit(result.model,`Created ${result.entity_ref} + Flow Link`,{
-            focus:result.entity_ref,page:0,
-          }).then(()=>{
-            this.workingTopology='model';
-            this.navigate(result.entity_ref);
-          }).catch(error=>this.report(error,'cw_flow_child_create'));
+          void this.commit(result.model,
+            'Created '+result.entity_ref+
+              (sourceRef?' + canonical Flow Link':''),
+            {focus:result.entity_ref,page:0})
+            .then(()=>{
+              this.selectWorkingTopology('model');
+              this.navigate(result.entity_ref);
+            })
+            .catch(error=>this.report(error,'cw_flow_type_create'));
           return true;
-        }catch(error){this.report(error,'cw_flow_child_create');return false;}
+        }catch(error){this.report(error,'cw_flow_type_create');return false;}
       },
     });
+  }
+  openFlowChildCreate(sourceRef){
+    if(!this.source||!this.catalog||!this.cw)return;
+    return this.openFlowNodeTypeMenu(
+      compatibleFlowChildProfiles(this.cw,this.catalog,sourceRef),
+      {sourceRef});
   }
   openFlowNodeCreate(){
     if(!this.cw||!this.source||!this.catalog)
       return this.showStatus('Open a canonical CW package first');
-    const profiles=availableFlowProfiles(this.cw,this.catalog);
-    if(!profiles.length)
-      return this.showStatus('Package has no explicit supported FlowNode profiles');
-    this.menu.open({
-      kind:'form',title:'New canonical FlowNode · explicit profile',
-      fields:[
-        {id:'prototype',label:'Node profile',type:'select',
-          options:profiles.map(p=>({
-            value:p.prototype_entity_ref,
-            label:`${p.node_flow_type_ref} · ${p.entity_type_ref}`,
-          })),value:profiles[0].prototype_entity_ref},
-        {id:'id',label:'Entity.id',type:'text',value:''},
-        {id:'name',label:'Name',type:'text',value:''},
-      ],
-      submitLabel:'Create FlowNode',
-      onSubmit:values=>{
-        try{
-          const result=createFlowNode(this.cw,this.catalog,{
-            prototype_entity_ref:values.prototype,
-            entity_ref:String(values.id??'').trim(),
-            name:String(values.name??'').trim(),
-          });
-          void this.commit(result.model,`Created ${result.entity_ref}`,{
-            focus:result.entity_ref,page:0,
-          }).then(()=>{
-            // A newly authored FlowNode is a canonical Model Entity; no
-            // implicit #ABS membership or SSVG parent is fabricated.
-            this.workingTopology='model';
-            this.navigate(result.entity_ref);
-          }).catch(error=>this.report(error,'cw_flow_node_create'));
-          return true;
-        }catch(error){this.report(error,'cw_flow_node_create');return false;}
-      },
-    });
+    return this.openFlowNodeTypeMenu(
+      availableFlowProfiles(this.cw,this.catalog));
   }
   openCreate(parentRef=this.focus) {
     if(!this.source || !parentRef || !this.navigation?.absRefs.includes(parentRef))

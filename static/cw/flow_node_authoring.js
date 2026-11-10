@@ -101,3 +101,28 @@ export function compatibleFlowChildProfiles(model,catalog,sourceEntityRef){
     }catch{return false;}
   });
 }
+
+// Progressive Flowchart authoring: choosing one declared type suffices.
+// Canonical ID/name are generated rather than blocking the creation gesture.
+export function createFlowNodeByType(model,catalog,{
+  profile_id,source_entity_ref=null,
+}={}){
+  const profile=availableFlowProfiles(model,catalog)
+    .find(candidate=>candidate.id===profile_id);
+  if(!profile)throw Error('Selected Flowchart node type is not declared in this package');
+  const token=profile.node_flow_type_ref.toUpperCase()
+    .replace(/[^A-Z0-9_-]/g,'_')||'GENERAL';
+  const family=profile.entity_type_ref;
+  const existing=new Set(model.entities.map(e=>e.id));
+  let ordinal=1,entity_ref;
+  do{
+    entity_ref='#'+family+':FLOW_'+token+'_'+ordinal++;
+  }while(existing.has(entity_ref));
+  const label=profile.node_flow_type_ref.replace(/_/g,' ');
+  const name=label.charAt(0).toUpperCase()+label.slice(1)+' '+(ordinal-1);
+  const input={prototype_entity_ref:profile.prototype_entity_ref,
+    entity_ref,name};
+  return source_entity_ref==null
+    ?createFlowNode(model,catalog,input)
+    :createConnectedFlowNode(model,catalog,{source_entity_ref,...input});
+}
