@@ -1910,9 +1910,48 @@ export class StructureCwEditor {
       `translate(${this.view.x} ${this.view.y}) scale(${this.view.zoom})`);
 
     const edges=svg('g',{class:'cw2d-edges'});
-    if(this.workingTopology!=='model'&&topology.membershipEdges){
-      // Generic layout may expose more than one valid group handle (mindmap).
-      // MEMBER lines are always derived geometry, never Link Properties.
+    const canonicalHierarchy=this.workingTopology.startsWith('link:');
+    const hierarchyLinkIds=new Set();
+    if(canonicalHierarchy && topology.membershipEdges){
+      const defs=svg('defs');
+      const marker=svg('marker',{
+        id:'cw2d-canonical-hierarchy-arrow',
+        markerWidth:9,markerHeight:9,refX:8,refY:4.5,
+        orient:'auto',markerUnits:'userSpaceOn',
+      });
+      marker.append(svg('path',{d:'M 0 0 L 8 4.5 L 0 9 Z',
+        class:'cw2d-canonical-hierarchy-arrow'}));
+      defs.append(marker);edges.append(defs);
+      for(const member of view.membership_edges??[]){
+        if(!member.owner_entity_ref||!member.property_ref)continue;
+        const from=topology.nodes.get(member.source_ref);
+        const to=topology.nodes.get(member.target_ref);
+        if(!from||!to)continue;
+        const pair=WebSvgAnchors.closestAnchorPair(
+          {...from,anchors:SIDES},{...to,anchors:SIDES});
+        const line=this.drawLine(
+          point(from,pair.sourceSide),point(to,pair.targetSide),
+          'cw2d-link cw2d-hierarchy-link'+(
+            this.selectedLink?.entity_ref===member.owner_entity_ref
+            &&this.selectedLink?.property_ref===member.property_ref
+              ?' selected':''),
+          settings.connectorType==='angular');
+        line.setAttribute('marker-end','url(#cw2d-canonical-hierarchy-arrow)');
+        line.dataset.canonicalOwnerRef=member.owner_entity_ref;
+        line.dataset.canonicalPropertyRef=member.property_ref;
+        const title=svg('title');
+        title.textContent=member.owner_entity_ref+'/'+member.property_ref+
+          ' · '+member.link_type_ref+' · '+member.ruleset_ref;
+        line.append(title);
+        line.addEventListener('click',event=>{
+          event.preventDefault();event.stopPropagation();
+          this.chooseLink(member);
+        });
+        edges.append(line);
+        hierarchyLinkIds.add(encode([member.owner_entity_ref,member.property_ref]));
+      }
+    }else if(this.workingTopology!=='model'&&topology.membershipEdges){
+      // MEMBERS and StructureTree connectors are derived, never canonical Links.
       if(this.projectionType==='hierarchy'&&!topology.multiGeneration){
         edges.append(this.drawLine(topology.origin,topology.junction,
           'cw2d-edge',settings.connectorType==='angular'));
@@ -1927,7 +1966,9 @@ export class StructureCwEditor {
     // refs resolve only within the declaring Entity, never model-globally.
     const visible=view.refs;
     const canonicalLinks=visibleCanonicalLinks(this.links(),visible,
-      this.linkTypeFilter==='*'?null:[this.linkTypeFilter]);
+      this.linkTypeFilter==='*'?null:[this.linkTypeFilter])
+      .filter(link=>!hierarchyLinkIds.has(encode([
+        link.owner_entity_ref,link.property_ref])));
     const flowDiagnostics=this.projectionType==='flowchart'
       ?flowProjectionDiagnostics([...this.navigation.byRef.values()],this.links()):[];
     const propertyMarkers=new Map();

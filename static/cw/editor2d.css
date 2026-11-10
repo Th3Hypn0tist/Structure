@@ -212,3 +212,7 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
   font-size:12px;fill:#b6d5e9;}
 .cw2d-composition-node .state {stroke:#9987e4;stroke-dasharray:4 3;}
 .cw2d-composition-arrow-shape {fill:#d4af77;stroke:none;}
+
+/* Canonical Link hierarchy edges retain exact owner-scoped Property identity. */
+.cw2d-hierarchy-link {stroke:#e4ae6a;stroke-width:3.2;stroke-dasharray:none;}
+.cw2d-canonical-hierarchy-arrow {fill:#e4ae6a;stroke:none;}

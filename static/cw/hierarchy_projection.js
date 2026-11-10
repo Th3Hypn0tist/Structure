@@ -54,8 +54,14 @@ function graphProjection(outgoing,root,page,depth,availableRefs){
       if(!edgeSeen.has(edgeId)){
         edgeSeen.add(edgeId);
         membership_edges.push({source_ref:parent.ref,target_ref:ref,
-          ...(edge.owner_entity_ref?{owner_entity_ref:edge.owner_entity_ref,
-            property_ref:edge.property_ref,link_type_ref:edge.link_type_ref}:{}),
+          ...(edge.owner_entity_ref?{
+            owner_entity_ref:edge.owner_entity_ref,
+            property_ref:edge.property_ref,
+            link_type_ref:edge.link_type_ref,
+            ruleset_ref:edge.ruleset_ref,
+            from:edge.from,
+            to:edge.to,
+          }:{}),
         });
       }
     }
@@ -91,6 +97,8 @@ export function canonicalLinkHierarchyView(links,entityRefs,root,type='*',page=0
       owner_entity_ref:link.owner_entity_ref,
       property_ref:link.property_ref,
       link_type_ref:link.link_type_ref,
+      ruleset_ref:link.ruleset_ref,
+      from:link.from,to:link.to,
     });
   }
   return {...graphProjection(outgoing,root,page,depth,all),
