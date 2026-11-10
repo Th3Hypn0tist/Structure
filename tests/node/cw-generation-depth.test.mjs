@@ -66,6 +66,7 @@ test('multi-generation Hierarchy and Mindmap retain real parents and read-only i
 
 test('repeated references are shown once, and cycles stay bounded',()=>{
   const doc={entities:[
+    abs('#ABS:TOP',['#ABS:R']),
     abs('#ABS:R',['#ABS:A','#ABS:B']),
     abs('#ABS:A',['#ABS:R','#FILE:SHARED']),
     abs('#ABS:B',['#FILE:SHARED']),
