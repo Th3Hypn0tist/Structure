@@ -18,6 +18,7 @@ import { availableFlowProfiles, createFlowNode, createConnectedFlowNode,
   compatibleFlowChildProfiles } from '../cw/flow_node_authoring.js';
 import { preflightEntityMerge } from '../cw/merge_preflight.js';
 import { prepareSafeEntityMerge } from '../cw/merge_authoring.js';
+import { analyzeMergePropertyConflicts, resolveMergePropertyConflicts } from '../cw/merge_conflicts.js';
 import {flowVisualProfile,flowLinkVisual,flowProjectionDiagnostics} from '../cw/flow_projection.js';
 import {projectBehavior} from '../cw/behavior_projection.js';
 import { createGeneral, renameGeneral, deleteLeafGeneral, duplicateLeafGeneral, reorderMember } from '../cw/authoring.js';
@@ -681,27 +682,47 @@ export class StructureCwEditor {
     if(refs.length!==2)
       return this.showStatus('Select exactly two canonical Entities to merge');
     const source=refs[0],target=refs[1];
-    let prepared;
+    const snapshot=JSON.stringify(this.cw);
+    let analysis,prepared=null;
     try{
-      prepared=prepareSafeEntityMerge(this.cw,source,target);
+      analysis=analyzeMergePropertyConflicts(this.cw,source,target);
+      if(!analysis.conflicts.length)
+        prepared=prepareSafeEntityMerge(this.cw,source,target);
+      else if(!analysis.can_choose)
+        throw Error('Merge conflicts require explicit reference mapping: '
+          +analysis.conflicts.flatMap(c=>c.block_reasons).join('; ')
+          +analysis.blocked.join('; '));
     }catch(error){
-      this.report(error,'cw_merge_preflight');
-      return;
+      this.report(error,'cw_merge_preflight');return;
     }
-    // Only the user explicitly selecting the survivor may initiate this
-    // destructive operation. No auto-merge on a mere Merge Check.
+    const selectors=analysis.conflicts.map((conflict,index)=>({
+      id:'choice_'+index,
+      label:conflict.property_ref+' ('+conflict.source_type+')',
+      type:'select',
+      options:[
+        {value:'',label:'Choose explicitly'},
+        {value:'keep_target',label:'Keep target Property'},
+        {value:'keep_source',label:'Keep source Property'},
+      ],value:'',
+    }));
     this.menu.open({
       kind:'form',title:'Merge canonical Entities · explicit confirmation',
       fields:[
         {id:'source',label:'Remove Entity',type:'text',value:source,disabled:true},
         {id:'target',label:'Keep Entity',type:'text',value:target,disabled:true},
         {id:'properties',label:'Merge summary',type:'textarea',rows:7,disabled:true,
-          value:JSON.stringify({
+          value:JSON.stringify(prepared?{
             added_properties:prepared.merged_property_ids,
             exact_properties:prepared.exact_property_ids,
             remapped:prepared.remapped_references,
             collapsed_memberships:prepared.collapsed_memberships,
+          }:{
+            conflicts:analysis.conflicts.map(c=>({
+              property_ref:c.property_ref,source_type:c.source_type,
+              target_type:c.target_type,decision_status:c.decision_status,
+            })),
           },null,2)},
+        ...selectors,
         {id:'confirm',label:'Type MERGE',type:'text',value:''},
       ],
       submitLabel:'Commit canonical merge',
@@ -710,10 +731,17 @@ export class StructureCwEditor {
           this.showStatus('Merge requires explicit MERGE confirmation');
           return false;
         }
+        if(JSON.stringify(this.cw)!==snapshot){
+          this.showStatus('Canonical CW changed since merge preflight; reopen Merge');
+          return false;
+        }
         try{
-          // Recalculate against the current accepted CW snapshot; a stale
-          // preflight must never authorize a different model.
-          const next=prepareSafeEntityMerge(this.cw,source,target);
+          const decisions=Object.fromEntries(analysis.conflicts.map((c,i)=>[
+            c.property_ref,values['choice_'+i],
+          ]));
+          const next=prepared
+            ?prepareSafeEntityMerge(this.cw,source,target)
+            :resolveMergePropertyConflicts(this.cw,source,target,decisions);
           void this.commit(next.model,`Merged ${source} → ${target}`,{
             focus:target,page:0,
           }).then(()=>{
