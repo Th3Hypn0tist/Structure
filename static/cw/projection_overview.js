@@ -137,7 +137,8 @@ export function composeProjectionOverview(scenes,canonicalLinks){
         canonical_ref:scene.canonicalRefs?.has(node.ref)===true?node.ref:null,
         position};
     });
-    for(const edge of (scene.structureTreeVisible!==false && scene.geometry.membershipEdges)
+    for(const edge of (scene.topology!=='structure_tree'
+      ||scene.structureTreeVisible!==false) && scene.geometry.membershipEdges
       ?scene.geometry.edges:[]){
       localEdges.push({
         from:scene.id+'::'+edge.source_ref,
