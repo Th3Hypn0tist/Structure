@@ -257,9 +257,10 @@ export class StructureCwEditor {
     });
     hierarchyLabel.append(this.hierarchySelect);
     // Projection layout is an instance property, never a canonical node type.
-    const viewLabel=document.createElement('span');
+    const viewLabel=document.createElement('label');
     viewLabel.className='cw2d-layout-label';
-    this.viewLayoutLabel=viewLabel;
+    viewLabel.append(document.createTextNode('Layout '),this.projectionSelect);
+    this.viewLayoutLabel=null;
     this.layoutSideButtons=new Map();
     const layoutSides=document.createElement('span');
     layoutSides.className='cw2d-sides';
@@ -1864,23 +1865,18 @@ export class StructureCwEditor {
     if(!this.hierarchySelect)return;
     const existing=this.hierarchySelect.value;
     this.hierarchySelect.replaceChildren();
-    const memberships=(this.projectionModel?.hierarchies??[])
-      .filter(h=>h.kind==='members'&&this.navigation?.absRefs.includes(h.hierarchy_id));
     const available=[
       ...(this.projectionModel?.structure_tree?['structure_tree']:[]),
-      ...memberships.map(h=>'members:'+h.hierarchy_id),
       ...(this.navigation?.absRefs?.length?['members']:[]),
       'model','link:*',
       ...new Set((this.links()||[]).map(l=>
         l.link_type_ref?`link:${l.link_type_ref}`:null).filter(Boolean))];
-    const labels=new Map(memberships.map(h=>[
-      'members:'+h.hierarchy_id,'MEMBERS · '+(h.label??h.hierarchy_id)]));
     for(const type of available){
       const opt=document.createElement('option');
       opt.value=type;
-      opt.textContent=labels.get(type)??(
+      opt.textContent=(
         type==='structure_tree'?'StructureTree'
-        :type==='members'?'MEMBERS · All abstractions'
+        :type==='members'?'MEMBERS'
         :type==='model'?'Model closure (non-hierarchy)'
         :type==='link:*'?'All canonical Link relations'
         :`Link: ${type.slice(5)}`);
