@@ -166,7 +166,7 @@ test('Keep Both remaps explicit cross-Entity scoped Link Property refs',()=>{
   assert.deepEqual(v.parent_ref,{
     entity_ref:'#FILE:B',property_ref:'DATA_FROM_A',
   });
-  assert.deepEqual(doc.entities[2].properties[0].value.parent_ref,{
+  assert.deepEqual(doc.entities[2].properties.find(p=>p.id==='CALL').value.parent_ref,{
     entity_ref:'#FILE:A',property_ref:'DATA',
   });
 });
