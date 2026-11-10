@@ -710,7 +710,8 @@ export class StructureCwEditor {
       fields:[
         {id:'source',label:'Remove Entity',type:'text',value:source,disabled:true},
         {id:'target',label:'Keep Entity',type:'text',value:target,disabled:true},
-        {id:'properties',label:'Merge summary',type:'textarea',rows:7,disabled:true,
+        {id:'properties',label:'Review exact Property payloads',
+          type:'textarea',rows:15,disabled:true,
           value:JSON.stringify(prepared?{
             added_properties:prepared.merged_property_ids,
             exact_properties:prepared.exact_property_ids,
@@ -718,8 +719,12 @@ export class StructureCwEditor {
             collapsed_memberships:prepared.collapsed_memberships,
           }:{
             conflicts:analysis.conflicts.map(c=>({
-              property_ref:c.property_ref,source_type:c.source_type,
-              target_type:c.target_type,decision_status:c.decision_status,
+              property_ref:c.property_ref,
+              removed_entity_property:this.navigation.byRef.get(source)
+                ?.properties?.find(p=>p.id===c.property_ref),
+              surviving_entity_property:this.navigation.byRef.get(target)
+                ?.properties?.find(p=>p.id===c.property_ref),
+              allowed_decisions:c.allowed_decisions,
             })),
           },null,2)},
         ...selectors,
