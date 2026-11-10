@@ -695,16 +695,27 @@ export class StructureCwEditor {
     }catch(error){
       this.report(error,'cw_merge_preflight');return;
     }
-    const selectors=analysis.conflicts.map((conflict,index)=>({
-      id:'choice_'+index,
-      label:conflict.property_ref+' ('+conflict.source_type+')',
-      type:'select',
-      options:[
-        {value:'',label:'Choose explicitly'},
-        {value:'keep_target',label:'Keep target Property'},
-        {value:'keep_source',label:'Keep source Property'},
-      ],value:'',
-    }));
+    const selectors=analysis.conflicts.flatMap((conflict,index)=>[
+      {
+        id:'choice_'+index,
+        label:conflict.property_ref+' ('+conflict.source_type+')',
+        type:'select',
+        options:[
+          {value:'',label:'Choose explicitly'},
+          ...(conflict.allowed_decisions.includes('keep_target')
+            ?[{value:'keep_target',label:'Keep target Property'}]:[]),
+          ...(conflict.allowed_decisions.includes('keep_source')
+            ?[{value:'keep_source',label:'Keep source Property'}]:[]),
+          ...(conflict.allowed_decisions.includes('keep_both')
+            ?[{value:'keep_both',label:'Keep both (new Property id)'}]:[]),
+        ],value:'',
+      },
+      ...(conflict.allowed_decisions.includes('keep_both')?[{
+        id:'property_id_'+index,label:'New source Property.id',
+        type:'text',value:conflict.suggested_property_ref,
+        enabledWhen:values=>values['choice_'+index]==='keep_both',
+      }]:[]),
+    ]);
     this.menu.open({
       kind:'form',title:'Merge canonical Entities · explicit confirmation',
       fields:[
@@ -725,6 +736,7 @@ export class StructureCwEditor {
               surviving_entity_property:this.navigation.byRef.get(target)
                 ?.properties?.find(p=>p.id===c.property_ref),
               allowed_decisions:c.allowed_decisions,
+              suggested_property_ref:c.suggested_property_ref??null,
             })),
           },null,2)},
         ...selectors,
@@ -741,9 +753,12 @@ export class StructureCwEditor {
           return false;
         }
         try{
-          const decisions=Object.fromEntries(analysis.conflicts.map((c,i)=>[
-            c.property_ref,values['choice_'+i],
-          ]));
+          const decisions=Object.fromEntries(analysis.conflicts.map((c,i)=>{
+            const action=values['choice_'+i];
+            return [c.property_ref,action==='keep_both'
+              ?{action,new_property_ref:String(values['property_id_'+i]??'').trim()}
+              :action];
+          }));
           const next=prepared
             ?prepareSafeEntityMerge(this.cw,source,target)
             :resolveMergePropertyConflicts(this.cw,source,target,decisions);
