@@ -525,9 +525,16 @@ export class StructureCwEditor {
         ?[{id:'general',label:'General · #ABS'}]:[]),
       ...(availableFlowProfiles(this.cw,this.catalog).length
         ?[{id:'flownode',label:'FlowNode · canonical profile'}]:[]),
-      ...WEB_SVG_PROJECTIONS.map(item=>({
-        id:'projection:'+item.id,label:item.label,
-      })),
+      // These are Add-node/presentation choices, NOT Projection instance types.
+      // A renderer grammar is not sufficient authority to author a CW node.
+      {
+        id:'presentation_nodes',label:'Presentation node types',
+        childTitle:'Add node / presentation type',
+        children:WEB_SVG_PROJECTIONS.map(item=>({
+          id:'node:'+item.id,label:item.label,
+          detail:'Requires canonical authoring capability',
+        })),
+      },
     ];
     this.menu.open({
       kind:'choices',title:'Add new',position,
@@ -535,23 +542,24 @@ export class StructureCwEditor {
       onChoose:choice=>{
         if(choice.id==='general'){this.openCreate();return false;}
         if(choice.id==='flownode'){this.openFlowNodeCreate();return false;}
-        if(choice.id.startsWith('projection:')){
-          this.openProjectionCreate(choice.id.slice('projection:'.length));
-          return false;
+        if(choice.id.startsWith('node:')){
+          // No silent creation of a Projection in response to Add Node.
+          // A valid node-creation implementation must resolve its actual
+          // canonical Entity/Property authoring contract first.
+          this.showStatus('Add '+choice.label+
+            ': canonical node authoring is not yet available; CW unchanged');
+          return true;
         }
         return false;
       },
     });
   }
-  openProjectionCreate(initialLayout=this.projectionType){
+  openProjectionCreate(){
     if(!this.source)return this.showStatus('Open a canonical CW package first');
-    const choices=WEB_SVG_PROJECTIONS.map(p=>({value:p.id,label:p.label}));
     this.menu.open({
       kind:'form',title:'Create Projection · existing canonical CW',
       fields:[
         {id:'name',label:'Projection name',type:'text',value:''},
-        {id:'layout',label:'Projection type',type:'select',
-          options:choices,value:initialLayout},
       ],
       submitLabel:'Create Projection',
       onSubmit:values=>{
@@ -559,7 +567,9 @@ export class StructureCwEditor {
           this.saveActiveSource();
           const instance=this.projections.create(this.source.id,{
             name:values.name,focus:this.focus,
-            topology:this.workingTopology,layout:values.layout,
+            // A new instance inherits the current projection's presentation
+            // defaults, which remain independently editable after creation.
+            topology:this.workingTopology,layout:this.projectionType,
           });
           this.applyProjectionInstance(instance);
           this.saveActiveSource();this.render();
