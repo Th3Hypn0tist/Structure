@@ -127,6 +127,29 @@ export class StructureCwEditor {
     this.projectionSelect.addEventListener('change',()=>{
       this.setProjection(this.projectionSelect.value);
     });
+    this.generationLabel=document.createElement('label');
+    this.generationLabel.className='cw2d-generations';
+    this.generationLabel.append(document.createTextNode('Generations ↓'));
+    this.generationSelect=document.createElement('select');
+    this.generationSelect.setAttribute('aria-label','Generations downward');
+    for(let depth=0;depth<=8;depth++){
+      const option=document.createElement('option');
+      option.value=String(depth);
+      option.textContent=String(depth);
+      this.generationSelect.append(option);
+    }
+    this.generationSelect.value='1';
+    this.generationSelect.addEventListener('change',()=>{
+      if(!this.source||this.workingTopology!=='members')return;
+      const count=Number(this.generationSelect.value);
+      if(!Number.isInteger(count)||count<0||count>8)return;
+      this.focusView().generations=count;
+      this.page=0;
+      this.persistView();
+      this.saveActiveSource();
+      this.render();
+    });
+    this.generationLabel.append(this.generationSelect);
     this.presetsButton = control('Presets', () => this.openPresets());
     this.linksButton = control('Links: ON', () => {
       this.showLinkLines = !this.showLinkLines;
@@ -146,7 +169,8 @@ export class StructureCwEditor {
       this.flowNodeButton,
       this.renameButton,this.duplicateButton,this.deleteButton,this.batchLinkButton,
       this.mergeCheckButton,this.mergeButton,
-      this.undoButton,this.redoButton,this.projectionSelect,this.alignButton,this.presetsButton,
+      this.undoButton,this.redoButton,this.projectionSelect,this.generationLabel,
+      this.alignButton,this.presetsButton,
       this.linksButton,this.fitButton,this.resetButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
     this.toolbar.append(this.status);
@@ -219,7 +243,7 @@ export class StructureCwEditor {
     const key = this.focusKey();
     if (!this.views.has(key)) this.views.set(key,{
       positions:{},nodeModes:{},offset:[0,0],side:'right',auto:true,
-      layoutMode:null,arrayWidth:4,connectorType:'curved',
+      layoutMode:null,arrayWidth:4,connectorType:'curved',generations:1,
     });
     return this.views.get(key);
   }
@@ -426,7 +450,9 @@ export class StructureCwEditor {
     if (!this.focus || !this.navigation) return null;
     if(this.workingTopology==='model')
       return modelClosureView(this.cw,this.focus,this.page);
-    if(this.workingTopology==='members')return this.navigation.view(this.focus,this.page);
+    if(this.workingTopology==='members')
+      return this.navigation.view(this.focus,this.page,
+        this.focusView().generations??1);
     return linkTopologyView(this.links(),this.focus,
       this.workingTopology.slice('link:'.length),this.page);
   }
@@ -1387,6 +1413,14 @@ export class StructureCwEditor {
     this.details.append(help);
   }
   render(){
+    if(this.generationSelect){
+      const count=this.focus?this.focusView().generations??1:1;
+      this.generationSelect.value=String(count);
+      this.generationSelect.disabled=!this.source||this.workingTopology!=='members';
+      this.generationLabel.title=this.workingTopology==='members'
+        ?'Number of actual CW MEMBERS generations below the focused Entity'
+        :'Generation depth applies to MEMBERS topology only';
+    }
     this.renderNav();this.renderDetails();
     const view=this.currentView();
     this.world.replaceChildren();
@@ -1400,6 +1434,8 @@ export class StructureCwEditor {
       positions:settings.positions||{},nodeModes:settings.nodeModes||{},
       offset:settings.offset||[0,0],side:settings.side||'right',
       layoutMode:settings.layoutMode??null,arrayWidth:settings.arrayWidth??4,
+      membershipEdges:this.workingTopology==='members'?view.membership_edges:undefined,
+      depths:this.workingTopology==='members'?view.depths:undefined,
       // Flowchart topology is supplied by explicit CW Link Properties.
       links:this.links().filter(link=>link.status==='resolved'
         &&visibleRefs.has(link.from.entity_ref)&&visibleRefs.has(link.to.entity_ref)),
@@ -1416,7 +1452,7 @@ export class StructureCwEditor {
     if(this.workingTopology==='members'&&topology.membershipEdges){
       // Generic layout may expose more than one valid group handle (mindmap).
       // MEMBER lines are always derived geometry, never Link Properties.
-      if(this.projectionType==='hierarchy'){
+      if(this.projectionType==='hierarchy'&&!topology.multiGeneration){
         edges.append(this.drawLine(topology.origin,topology.junction,
           'cw2d-edge',settings.connectorType==='angular'));
       }
@@ -1646,6 +1682,11 @@ export class StructureCwEditor {
       layer.append(group);
     }
     this.world.append(layer);
+    if(view.truncated){
+      const warning=svg('text',{x:-1030,y:-705,class:'cw2d-projection-notice'});
+      warning.textContent='Projection limited to 512 visible Entities; focus deeper to continue';
+      this.world.append(warning);
+    }
     if(this.projectionType==='flowchart'&&flowDiagnostics.length){
       const report=svg('text',{x:-1040,y:-698,class:'cw2d-projection-notice',
         'data-flow-diagnostics':String(flowDiagnostics.length)});
