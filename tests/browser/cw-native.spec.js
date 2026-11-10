@@ -881,3 +881,112 @@ test('Merge conflict UI displays both exact Event payloads and requires explicit
   await menu.getByRole('button',{name:'Cancel'}).click();
   await expect(menu).not.toHaveAttribute('open','');
 });
+
+
+test('Keep Both round-trip: canonical FlowNode merge, server commit, reload, export and reimport',async({page})=>{
+  const fixtureRoot=resolve('StartTemplate/FlowNode_CW_Import_Test_v1.3');
+  const entries=[];
+  function visit(dir){
+    for(const item of readdirSync(dir,{withFileTypes:true})){
+      const path=join(dir,item.name);
+      if(item.isDirectory())visit(path);
+      else if(item.isFile()&&!item.name.endsWith('.md'))
+        entries.push({name:'FlowNode_CW_Import_Test_v1.3/'+
+          relative(fixtureRoot,path).split(sep).join('/'),data:readFileSync(path)});
+    }
+  }
+  visit(fixtureRoot);
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'FlowNode_CW_Import_Test_v1.3.cwpkg',mimeType:'application/zip',
+    buffer:Buffer.from(createStoreZip(entries)),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const source='#FILE:flowfixture:MergeSource';
+  const target='#FILE:flowfixture:MergeTarget';
+  const before=await page.evaluate(async({source,target})=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const {createFlowNode}=await import('/static/cw/flow_node_authoring.js');
+    const editor=Cw2dSurface.editor();
+    const initial=editor.cw.entities.length;
+    const prototype='#FILE:flowfixture:A21_validate';
+    let draft=editor.cw;
+    for(const [ref,label] of [[source,'Source'],[target,'Target']]){
+      draft=createFlowNode(draft,editor.catalog,{
+        prototype_entity_ref:prototype,entity_ref:ref,name:'Merge '+label,
+      }).model;
+      const newlyCreated=draft.entities.find(e=>e.id===ref);
+      newlyCreated.properties.push({
+        id:'DATA_MERGE',property_type_ref:'data',ruleset_ref:'RULESET_DATA',
+        status:'unlocked',value:{
+          data_type_ref:'merge_payload',value:null,properties:{label},
+        },
+      });
+    }
+    await editor.commit(draft,'Added two canonical merge candidates');
+    return initial;
+  },{source,target});
+  await expect.poll(async()=>page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities.length;
+  })).toBe(before+2);
+  await page.evaluate(async({source,target})=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const editor=Cw2dSurface.editor();
+    editor.selected=new Set([source,target]);
+    editor.openMerge();
+  },{source,target});
+  const menu=page.locator('webgui-context-menu');
+  await expect(menu).toHaveAttribute('open','');
+  const compare=await menu.locator('[data-context-field="properties"]').inputValue();
+  expect(compare).toContain('"label": "Source"');
+  expect(compare).toContain('"label": "Target"');
+  await menu.locator('[data-context-field="choice_0"]').selectOption('keep_both');
+  await menu.locator('[data-context-field="property_id_0"]').fill('DATA_FROM_SOURCE');
+  await menu.locator('[data-context-field="confirm"]').fill('MERGE');
+  await menu.getByRole('button',{name:'Commit canonical merge'}).click();
+  await expect.poll(async()=>page.evaluate(async(source)=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities.some(e=>e.id===source);
+  },source)).toBe(false);
+  const asserted=async()=>page.evaluate(async({source,target})=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const editor=Cw2dSurface.editor();
+    const owner=editor.cw.entities.find(e=>e.id===target);
+    return {
+      sourcePresent:editor.cw.entities.some(e=>e.id===source),
+      targetCount:editor.cw.entities.filter(e=>e.id===target).length,
+      targetProps:owner?.properties.filter(p=>p.property_type_ref==='data')
+        .map(p=>({id:p.id,label:p.value?.properties?.label})),
+      entityCount:editor.cw.entities.length,
+      hasLegacySurface:!!document.getElementById('surface-ssvg'),
+    };
+  },{source,target});
+  const expected={
+    sourcePresent:false,targetCount:1,
+    targetProps:[
+      {id:'DATA_MERGE',label:'Target'},
+      {id:'DATA_FROM_SOURCE',label:'Source'},
+    ],
+    entityCount:before+1,
+    hasLegacySurface:false,
+  };
+  expect(await asserted()).toEqual(expected);
+  await page.reload();
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  expect(await asserted()).toEqual(expected);
+  const [download]=await Promise.all([
+    page.waitForEvent('download'),page.getByRole('button',{name:'Save'}).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\.cwpkg$/);
+  const exported=readFileSync(await download.path());
+  expect(exported.length).toBeGreaterThan(2000);
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Merged_FlowNode.cwpkg',mimeType:'application/zip',buffer:exported,
+  });
+  await expect.poll(async()=>page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().source?.name;
+  })).toBe('Merged_FlowNode');
+  expect(await asserted()).toEqual(expected);
+});
