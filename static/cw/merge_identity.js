@@ -117,10 +117,18 @@ export function remapSourcePropertyIdentity(model,{
   }
   const renamed=draftSource.properties.find(p=>p.id===oldId);
   renamed.id=newId;
-  const afterLinks=inspectCanonicalLinks(next);
+  // An explicit cross-owner scoped endpoint points to the *surviving*
+  // Entity's new Property. During preparation the Property still belongs to
+  // SOURCE; validate against a temporary post-merge target namespace. Never
+  // insert this provisional copy into the returned canonical draft.
+  const provisional=clone(next);
+  requireEntity(provisional,targetRef).properties.push(clone(renamed));
+  const afterLinks=inspectCanonicalLinks(provisional);
   for(const {owner_entity_ref:ownerRef,property_ref:propertyId} of updates){
     const checked=afterLinks.find(link=>
-      link.owner_entity_ref===ownerRef&&link.property_ref===propertyId);
+      link.owner_entity_ref===ownerRef
+      &&link.property_ref===(ownerRef===sourceRef&&propertyId===oldId
+        ?newId:propertyId));
     if(checked?.status!=='resolved')
       throw Error('Remapped canonical Link endpoints do not resolve: '
         +ownerRef+'/'+propertyId);
