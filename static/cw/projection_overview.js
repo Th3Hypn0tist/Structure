@@ -81,8 +81,8 @@ export function projectionOverviewScene({
     }];
   }));
   const overlays=instance.showLinks===false?[]:
-    visibleCanonicalLinks(links,view.refs,
-      instance.linkFilter&&instance.linkFilter!=='*'?[instance.linkFilter]:null)
+    visibleCanonicalLinks(links,view.refs,null)
+    .filter(link=>instance.hiddenLinkTypes?.[link.link_type_ref]!==true)
     .map(link=>({source_ref:link.from.entity_ref,
       target_ref:link.to.entity_ref,link_type_ref:link.link_type_ref}))
     .filter(edge=>geometry.nodes.has(edge.source_ref)&&geometry.nodes.has(edge.target_ref));
@@ -92,7 +92,10 @@ export function projectionOverviewScene({
     // ==. The derived StructureTree node refs are never treated as Entities.
     canonicalRefs:new Set(navigation.byRef.keys()),
     collapseEqual:instance.collapseEqual===true,
-    showLinks:instance.showLinks!==false,linkFilter:instance.linkFilter??'*',
+    showLinks:instance.showLinks!==false,
+    hiddenLinkTypes:instance.hiddenLinkTypes??{},
+    structureTreeVisible:instance.structureTreeVisible!==false,
+    verticalSort:instance.verticalSort??'structure_tree',
     canvasOffset:Array.isArray(instance.canvasOffset)&&instance.canvasOffset.length===2
       ?instance.canvasOffset:[ordinal*800,0],
     geometry,overlays,view,visuals,
@@ -134,7 +137,8 @@ export function composeProjectionOverview(scenes,canonicalLinks){
         canonical_ref:scene.canonicalRefs?.has(node.ref)===true?node.ref:null,
         position};
     });
-    for(const edge of scene.geometry.membershipEdges?scene.geometry.edges:[]){
+    for(const edge of (scene.structureTreeVisible!==false && scene.geometry.membershipEdges)
+      ?scene.geometry.edges:[]){
       localEdges.push({
         from:scene.id+'::'+edge.source_ref,
         to:scene.id+'::'+edge.target_ref,
@@ -201,7 +205,7 @@ export function composeProjectionOverview(scenes,canonicalLinks){
       const first=inputs.find(scene=>scene.id===a.instance);
       const second=inputs.find(scene=>scene.id===b.instance);
       const allowed=scene=>Boolean(scene?.showLinks)
-        &&(scene.linkFilter==='*'||scene.linkFilter===link.link_type_ref);
+        &&scene.hiddenLinkTypes?.[link.link_type_ref]!==true;
       if(!allowed(first)||!allowed(second))continue;
       const isLocal=a.instance===b.instance;
       rawEdges.push({
