@@ -124,3 +124,63 @@ export function batchDependencyOnProvider(model,catalog,{
   }
   return {model:next,created,existing};
 }
+
+
+// Candidate authoring is deliberately constrained by the package's mounted
+// Ruleset and explicitly resolved main/prop endpoint identity. No free-form
+// Event/Function/Effect synthesis occurs. The server validates each whole
+// canonical model before committing it.
+import { availableCanonicalLinkCandidates } from './link_candidates.js';
+
+function encodedEndpoint(endpoint, declaringEntityRef) {
+  if (endpoint.type === 'main') return endpoint.entity_ref;
+  if (endpoint.entity_ref === declaringEntityRef) return endpoint.property_ref;
+  return { entity_ref: endpoint.entity_ref, property_ref: endpoint.property_ref };
+}
+
+const equalCanonicalValue=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+
+export function createCanonicalLink(model,catalog,candidate) {
+  if(!model||!Array.isArray(model.entities))
+    throw new Error('Canonical Model required');
+  if(!candidate||typeof candidate!=='object')
+    throw new Error('A selected canonical Link candidate is required');
+  const available=availableCanonicalLinkCandidates(
+    model,catalog,candidate.source,candidate.target);
+  const selection=available.find(rule=>rule.id===candidate.id
+    &&rule.link_type_ref===candidate.link_type_ref);
+  if(!selection)throw new Error('Selected Link Ruleset is not compatible with endpoints');
+  const from=selection.source,to=selection.target;
+  const owner=entity(model,from.entity_ref);
+  if(owner.status==='locked')throw new Error('Locked declaring Entity cannot be mutated');
+  if(!Array.isArray(owner.properties))
+    throw new Error('Declaring Entity requires properties[]');
+
+  if(selection.link_type_ref==='dependency'){
+    return createDependencyLink(model,catalog,{
+      source_entity_ref:from.entity_ref,target_entity_ref:to.entity_ref,
+      declaring_entity_ref:from.entity_ref,
+    });
+  }
+  const parent_ref=encodedEndpoint(from,owner.id);
+  const child_ref=encodedEndpoint(to,owner.id);
+  const value={link_type_ref:selection.link_type_ref,
+    parent_ref,child_ref,properties:{}};
+  const previous=owner.properties.find(property=>
+    property.property_type_ref==='link'
+    &&property.ruleset_ref===selection.id
+    &&equalCanonicalValue(property.value,value));
+  if(previous)return {model:clone(model),owner_entity_ref:owner.id,
+    property_ref:previous.id,existing:true};
+  const next=clone(model);
+  const declaring=entity(next,owner.id);
+  const ids=new Set(declaring.properties.map(property=>property.id));
+  const stem='LINK_'+selection.link_type_ref.toUpperCase();
+  let number=1,id;
+  do{id=stem+'_'+String(number++).padStart(4,'0');}while(ids.has(id));
+  declaring.properties.push({
+    id,property_type_ref:'link',ruleset_ref:selection.id,status:'unlocked',
+    value,
+  });
+  return {model:next,owner_entity_ref:owner.id,property_ref:id,existing:false};
+}
