@@ -99,6 +99,7 @@ export class StructureCwEditor {
     this.newButton = control('+ General', () => this.openCreate());
     this.flowNodeButton = control('+ FlowNode',()=>this.openFlowNodeCreate(),
       'Create a canonical FlowNode from an existing declared profile');
+    this.flowNodeButton.hidden=true;
     this.renameButton = control('Rename', () => this.rename());
     this.duplicateButton = control('Duplicate', () => this.duplicate());
     this.deleteButton = control('Delete', () => this.delete());
@@ -299,6 +300,7 @@ export class StructureCwEditor {
     this.linkIndex = inspectCanonicalLinks(this.cw);
     this.source = { ...source };
     this.catalog = catalog??null;
+    this.flowNodeButton.hidden=!availableFlowProfiles(this.cw,this.catalog).length;
     this.navigation = nav;
     // Some valid CW packages (including FlowNode) have FILE Entities but no ABS.
     // Focus the first *existing* canonical Entity; never materialize a fake ABS.
