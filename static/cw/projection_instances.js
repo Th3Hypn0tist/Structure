@@ -2,7 +2,9 @@
 // A source may have multiple independent Presentation instances of the same Entities.
 const STORAGE_KEY='structure.cw2d.projection_instances.v1';
 const clone=value=>structuredClone(value);
-const fields=['focus','page','topology','layout','camera','showLinks','linkFilter','hierarchyStates','collapseEqual','canvasOffset','visible'];
+const fields=['focus','page','topology','layout','camera','showLinks','linkFilter',
+  'hiddenLinkTypes','eventsVisible','structureTreeVisible','verticalSort',
+  'hierarchyStates','collapseEqual','canvasOffset','visible'];
 
 export class CwProjectionInstances {
   constructor(storage=globalThis.localStorage){
@@ -20,7 +22,9 @@ export class CwProjectionInstances {
     if(!this.sources[sourceId]||!Array.isArray(this.sources[sourceId].instances)){
       this.sources[sourceId]={
         serial:1,active:'p1',
-        instances:[{id:'p1',name:'Projection 1',canvasOffset:[0,0],visible:true,...clone(defaults)}],
+        instances:[{id:'p1',name:'Projection 1',canvasOffset:[0,0],visible:true,
+          hiddenLinkTypes:{},eventsVisible:true,structureTreeVisible:true,
+          verticalSort:'structure_tree',...clone(defaults)}],
       };
       this.persist();
     }
@@ -49,6 +53,19 @@ export class CwProjectionInstances {
         ||offset.some(value=>typeof value!=='number'||!Number.isFinite(value)))
         throw Error('Projection canvas offset must be two finite coordinates');
     }
+    if(Object.hasOwn(values,'hiddenLinkTypes')){
+      const hidden=values.hiddenLinkTypes;
+      if(!hidden||Array.isArray(hidden)||typeof hidden!=='object'
+        ||Object.entries(hidden).some(([type,value])=>!type||value!==true))
+        throw Error('Hidden Link types must be a map of non-empty type refs to true');
+    }
+    if(Object.hasOwn(values,'verticalSort')
+      &&(typeof values.verticalSort!=='string'||!values.verticalSort.trim()))
+      throw Error('Vertical Sort requires a topology reference');
+    for(const key of ['eventsVisible','structureTreeVisible']){
+      if(Object.hasOwn(values,key)&&typeof values[key]!=='boolean')
+        throw Error(key+' must be boolean');
+    }
     for(const key of fields)if(Object.hasOwn(values,key))instance[key]=clone(values[key]);
     this.persist();
     return clone(instance);
@@ -72,7 +89,8 @@ export class CwProjectionInstances {
     const instance={id,name,focus:values.focus,page:0,
       topology:values.topology,layout:values.layout,
       camera:{x:0,y:0,zoom:1},showLinks:true,linkFilter:'*',
-      collapseEqual:false,visible:true,
+      hiddenLinkTypes:{},eventsVisible:true,structureTreeVisible:true,
+      verticalSort:'structure_tree',collapseEqual:false,visible:true,
       canvasOffset:[(source.instances.length)*800,0],
       hierarchyStates:{[values.topology]:{root:values.focus,page:0}}};
     source.instances.push(instance);
