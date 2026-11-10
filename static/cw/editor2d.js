@@ -8,8 +8,9 @@ import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../web
 import { cwNavigation } from '../cw/navigation.js';
 import { inspectCanonicalLinks, visibleCanonicalLinks }
   from '../cw/link_projection.js';
-import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider }
-  from '../cw/link_authoring.js';
+import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider,
+  createCanonicalLink } from '../cw/link_authoring.js';
+import { availableCanonicalLinkCandidates } from '../cw/link_candidates.js';
 import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
 import {flowVisualProfile,flowLinkVisual,flowProjectionDiagnostics} from '../cw/flow_projection.js';
@@ -616,26 +617,27 @@ export class StructureCwEditor {
     return rules.length===1 && !this.catalog?.forbidden_link_types?.includes('dependency')
       ? rules : [];
   }
-  openLinkMenu(sourceRef,targetRef,event){
-    if(!this.navigation?.byRef.has(sourceRef)||!this.navigation?.byRef.has(targetRef))
-      return this.showStatus('Link rejected: canonical endpoint does not resolve');
-    const options=this.availableMainLinks();
-    if(!options.length)
-      return this.showStatus('No package-pinned compatible main→main Link Ruleset');
+  openLinkMenu(source,target,event){
+    let options;
+    try{
+      options=availableCanonicalLinkCandidates(this.cw,this.catalog,source,target);
+    }catch(error){this.report(error,'cw_link_candidates');return;}
+    if(!options.length){
+      this.showStatus('No compatible pinned Link Ruleset for the selected endpoints');
+      return;
+    }
     this.menu.open({
       kind:'choices',title:'Canonical Link · source → target',
       position:{x:event.clientX,y:event.clientY},
       choices:options.map(rule=>({
-        id:rule.id,label:rule.link_type_ref,detail:
-          `${rule.parent_role??'source'} → ${rule.child_role??'target'}`,
+        id:rule.id,label:rule.link_type_ref,
+        detail:`${rule.parent_role??'source'} → ${rule.child_role??'target'}`,
       })),
       onChoose:choice=>{
-        if(!options.some(rule=>rule.id===choice.id))return false;
+        const selected=options.find(rule=>rule.id===choice.id);
+        if(!selected)return false;
         try{
-          const result=createDependencyLink(this.cw,this.catalog,{
-            source_entity_ref:sourceRef,target_entity_ref:targetRef,
-            declaring_entity_ref:sourceRef,
-          });
+          const result=createCanonicalLink(this.cw,this.catalog,selected);
           if(result.existing){
             this.showStatus('This exact canonical Link already exists');
             return true;
@@ -748,10 +750,24 @@ export class StructureCwEditor {
     if(g.kind==='node'||g.kind==='handle') this.persistView();
     if(g.kind==='link'){
       const hit=document.elementFromPoint(event.clientX,event.clientY);
-      const target=hit?.closest?.('[data-entity-ref]')?.dataset?.entityRef;
-      if(target&&target!==g.ref)this.openLinkMenu(g.ref,target,event);
-      else if(!target&&this.navigation?.absRefs.includes(g.ref))this.openCreate(g.ref);
-      else this.showStatus('Main anchor: drop on Entity for Link, empty for child Add');
+      const node=hit?.closest?.('[data-entity-ref]');
+      const anchor=hit?.closest?.('[data-anchor-entity-ref]');
+      const target=anchor?.dataset?.anchorEntityRef??node?.dataset?.entityRef;
+      const source=g.endpoint??{type:'main',entity_ref:g.ref};
+      const endpoint=target?{
+        type:anchor?.dataset?.anchorType==='prop'?'prop':'main',
+        entity_ref:target,
+        ...(anchor?.dataset?.anchorType==='prop'
+          ?{property_ref:anchor.dataset.anchorPropertyRef}:{}),
+      }:null;
+      if(endpoint&&!(
+        source.type===endpoint.type &&source.entity_ref===endpoint.entity_ref
+        &&(source.property_ref??null)===(endpoint.property_ref??null))){
+        this.openLinkMenu(source,endpoint,event);
+      }else if(!endpoint&&source.type==='main'
+          &&this.navigation?.absRefs.includes(source.entity_ref)){
+        this.openCreate(source.entity_ref);
+      }else this.showStatus('No compatible canonical Link target or creation route');
       this.render();
     }
   }
@@ -1273,7 +1289,11 @@ export class StructureCwEditor {
           const tip=svg('title');tip.textContent=`${ref}/${propertyRef}`;
           anchor.append(tip);
           anchor.addEventListener('pointerdown',event=>{
-            event.stopPropagation();event.preventDefault();
+            this.startGesture('link',ref,event,{
+              source_side:'right',
+              endpoint:{type:'prop',entity_ref:ref,property_ref:propertyRef},
+            });
+            this.showStatus('Property anchor: drop on compatible canonical endpoint');
           });
           anchor.addEventListener('click',event=>{
             event.stopPropagation();this.chooseProperty(ref,propertyRef);
@@ -1289,8 +1309,10 @@ export class StructureCwEditor {
           'data-anchor-side':side,
         });
         anchor.addEventListener('pointerdown',event=>{
-          this.startGesture('link',ref,event,{source_side:side});
-          this.showStatus('Anchor: drop on Entity to choose pinned Link Ruleset');
+          this.startGesture('link',ref,event,{
+            source_side:side,endpoint:{type:'main',entity_ref:ref},
+          });
+          this.showStatus('Main anchor: drop on Entity/Property to choose canonical Link');
         });
         group.append(anchor);
       }
