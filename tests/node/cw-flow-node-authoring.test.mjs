@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {availableFlowProfiles,createFlowNode}
+import {availableFlowProfiles,createFlowNode,createConnectedFlowNode,
+  compatibleFlowChildProfiles}
   from '../../static/cw/flow_node_authoring.js';
 
 const node=(id,role,properties=[])=>({
@@ -48,4 +49,38 @@ test('reject ambiguous, unsupported, duplicate and incorrect families without mu
   assert.throws(()=>attempt({name:''}),/name required/);
   assert.throws(()=>attempt({}, {node_types:['ABS']}),/no package-supported/);
   assert.deepEqual(input,before);
+});
+
+test('Flowchart source main anchor can create one canonical FlowNode and one flow Link atomically',()=>{
+  const model={entities:[
+    node('#FILE:Start','start'),
+    node('#FILE:Process','process'),
+    node('#FILE:Toggle','toggle'),
+    node('#FILE:End','end'),
+  ]};
+  const pinned={...catalog,link_rulesets:[{
+    id:'RULESET_LINK_FLOW',property_type_ref:'link',
+    link_type_ref:'flow',required_fields:[],
+  }],forbidden_link_types:[]};
+  const compatible=compatibleFlowChildProfiles(model,pinned,'#FILE:Start');
+  assert.ok(compatible.some(p=>p.node_flow_type_ref==='process'));
+  assert.ok(!compatible.some(p=>p.node_flow_type_ref==='toggle'));
+  const original=structuredClone(model);
+  const result=createConnectedFlowNode(model,pinned,{
+    source_entity_ref:'#FILE:Start',prototype_entity_ref:'#FILE:Process',
+    entity_ref:'#FILE:NewProcess',name:'New process',
+  });
+  assert.equal(result.model.entities.length,5);
+  assert.equal(result.model.entities[4].properties.length,0);
+  assert.equal(result.model.entities[0].properties.length,1);
+  assert.equal(result.model.entities[0].properties[0].value.link_type_ref,'flow');
+  assert.equal(result.model.entities[0].properties[0].value.parent_ref,'#FILE:Start');
+  assert.equal(result.model.entities[0].properties[0].value.child_ref,'#FILE:NewProcess');
+  assert.equal(result.link_owner_entity_ref,'#FILE:Start');
+  assert.deepEqual(model,original);
+  assert.throws(()=>createConnectedFlowNode(model,pinned,{
+    source_entity_ref:'#FILE:Start',prototype_entity_ref:'#FILE:Toggle',
+    entity_ref:'#FILE:NewToggle',name:'New toggle',
+  }),/one compatible pinned flow/);
+  assert.deepEqual(model,original);
 });
