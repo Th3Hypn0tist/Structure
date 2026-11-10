@@ -235,7 +235,7 @@ export function composeProjectionOverview(scenes,canonicalLinks){
 
 export function renderProjectionComposition(scenes,links,{
   activeId=null,onActivate=()=>{},onNodeSelect=()=>{},onCanonicalLink=()=>{},
-  selectedCrossRef=null,viewBox=null,drawing=null,
+  onLayoutSettings=()=>{},selectedCrossRef=null,viewBox=null,drawing=null,
 }={}){
   const composed=composeProjectionOverview(scenes,links);
   const root=document.createElement('div');root.className='cw2d-composition';
@@ -364,6 +364,32 @@ export function renderProjectionComposition(scenes,links,{
       else onActivate(instance);
     });
     drawing.append(group);
+  }
+  // Layout controls belong to the same mounted SVG as their nodes. Their
+  // coordinates are derived from each Projection's own latent geometry.
+  for(const scene of scenes){
+    const offset=scene.canvasOffset??[0,0];
+    const positions=scene.geometry.handles?.length
+      ?scene.geometry.handles
+      :scene.geometry.junction
+        ?[{x:scene.geometry.junction[0],y:scene.geometry.junction[1],
+          side:scene.geometry.side??'right'}]:[];
+    for(const handle of positions){
+      const group=svg('g',{class:'cw2d-layout-handle cw2d-composition-layout-handle',
+        transform:'translate('+(handle.x+offset[0])+' '+(handle.y+offset[1])+')'});
+      group.dataset.projectionId=scene.id;
+      group.dataset.layoutParent=scene.root;
+      group.dataset.layoutSide=handle.side??'right';
+      group.append(
+        svg('circle',{r:18,class:'cw2d-layout-hit'}),
+        svg('circle',{r:9,class:'cw2d-layout-ring'}),
+        svg('circle',{r:3,class:'cw2d-layout-dot'}));
+      group.addEventListener('dblclick',event=>{
+        event.preventDefault();event.stopPropagation();
+        onLayoutSettings(scene.id,event);
+      });
+      drawing.append(group);
+    }
   }
   root.append(drawing);
   return root;
