@@ -532,5 +532,5 @@ test('CW FlowNode create uses explicit profile and survives canonical Save/Resto
   const [download]=await Promise.all([
     page.waitForEvent('download'),page.getByRole('button',{name:'Save'}).click(),
   ]);
-  expect(download.suggestedFilename()).toMatch(/\\.cwpkg$/);
+  expect(download.suggestedFilename()).toMatch(/\.cwpkg$/);
 });
