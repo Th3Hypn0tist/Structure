@@ -2,7 +2,7 @@
 // A source may have multiple independent Presentation instances of the same Entities.
 const STORAGE_KEY='structure.cw2d.projection_instances.v1';
 const clone=value=>structuredClone(value);
-const fields=['focus','page','topology','layout','camera','showLinks','linkFilter','hierarchyStates','collapseEqual'];
+const fields=['focus','page','topology','layout','camera','showLinks','linkFilter','hierarchyStates','collapseEqual','canvasOffset'];
 
 export class CwProjectionInstances {
   constructor(storage=globalThis.localStorage){
@@ -20,7 +20,7 @@ export class CwProjectionInstances {
     if(!this.sources[sourceId]||!Array.isArray(this.sources[sourceId].instances)){
       this.sources[sourceId]={
         serial:1,active:'p1',
-        instances:[{id:'p1',name:'Projection 1',...clone(defaults)}],
+        instances:[{id:'p1',name:'Projection 1',canvasOffset:[0,0],...clone(defaults)}],
       };
       this.persist();
     }
@@ -33,12 +33,24 @@ export class CwProjectionInstances {
     const source=this.sources[sourceId];
     return source?.instances.find(item=>item.id===source.active)??source?.instances[0]??null;
   }
-  update(sourceId,values){
-    const instance=this.active(sourceId);
-    if(!instance)throw Error('Active Projection instance missing');
+  updateInstance(sourceId,id,values){
+    const source=this.sources[sourceId];
+    const instance=source?.instances.find(item=>item.id===id);
+    if(!instance)throw Error('Projection instance missing: '+id);
+    if(Object.hasOwn(values,'canvasOffset')){
+      const offset=values.canvasOffset;
+      if(!Array.isArray(offset)||offset.length!==2
+        ||offset.some(value=>typeof value!=='number'||!Number.isFinite(value)))
+        throw Error('Projection canvas offset must be two finite coordinates');
+    }
     for(const key of fields)if(Object.hasOwn(values,key))instance[key]=clone(values[key]);
     this.persist();
     return clone(instance);
+  }
+  update(sourceId,values){
+    const active=this.active(sourceId);
+    if(!active)throw Error('Active Projection instance missing');
+    return this.updateInstance(sourceId,active.id,values);
   }
   select(sourceId,id){
     const source=this.sources[sourceId];
@@ -54,7 +66,7 @@ export class CwProjectionInstances {
     const instance={id,name,focus:values.focus,page:0,
       topology:values.topology,layout:values.layout,
       camera:{x:0,y:0,zoom:1},showLinks:true,linkFilter:'*',
-      collapseEqual:false,
+      collapseEqual:false,canvasOffset:[(source.instances.length)*800,0],
       hierarchyStates:{[values.topology]:{root:values.focus,page:0}}};
     source.instances.push(instance);
     source.active=id;

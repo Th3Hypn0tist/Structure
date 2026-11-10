@@ -29,6 +29,7 @@ const fallback=(navigation,projectionModel,topology)=>{
 };
 export function projectionOverviewScene({
   instance,sourceId,document:canonical,navigation,projectionModel,links,views,
+  ordinal=0,
 }){
   if(!instance || !canonical || !navigation)throw Error('Projection overview requires CW and instance');
   const topology=String(instance.topology??'model');
@@ -75,6 +76,8 @@ export function projectionOverviewScene({
   return {id:instance.id,name:instance.name,layout,topology,root:view.ref,
     collapseEqual:instance.collapseEqual===true,
     showLinks:instance.showLinks!==false,linkFilter:instance.linkFilter??'*',
+    canvasOffset:Array.isArray(instance.canvasOffset)&&instance.canvasOffset.length===2
+      ?instance.canvasOffset:[ordinal*800,0],
     geometry,overlays,view,
     labels:new Map(view.refs.map(ref=>[ref,
       navigation.byRef.get(ref)?.name??view.virtual?.get(ref)?.name??ref]))};
@@ -87,7 +90,6 @@ export function composeProjectionOverview(scenes,canonicalLinks){
   const staged=[];
   const sourceByRenderId=new Map();
   const localEdges=[];
-  let cursorX=36;
   for(const scene of inputs){
     const values=[...scene.geometry.nodes.values()];
     if(!values.length)continue;
@@ -95,8 +97,11 @@ export function composeProjectionOverview(scenes,canonicalLinks){
     const maxX=Math.max(...values.map(n=>n.x+n.w/2));
     const minY=Math.min(...values.map(n=>n.y-n.h/2));
     const maxY=Math.max(...values.map(n=>n.y+n.h/2));
-    const startX=cursorX, shiftX=startX-minX,shiftY=92-minY;
-    cursorX+=Math.max(340,maxX-minX+110)+110;
+    // Projection-local placement is independent of its current node bounds.
+    // Recomputing an origin from minX/minY on every drag would shift every
+    // other node whenever a layout extremum moves.
+    const [shiftX,shiftY]=scene.canvasOffset??[0,0];
+    const startX=minX+shiftX-38,startY=minY+shiftY-48;
     const nodes=values.map(node=>{
       const renderId=scene.id+'::'+node.ref;
       const position=[node.x+shiftX,node.y+shiftY,0];
@@ -121,8 +126,8 @@ export function composeProjectionOverview(scenes,canonicalLinks){
       projection_instance_id:scene.id,
       projection_abstraction:{id:scene.id,display:{collapse_equal:scene.collapseEqual}},
       nodes,links:[],
-      bounds:{x:startX,y:20,width:Math.max(340,maxX-minX+110),
-        height:Math.max(220,maxY-minY+130)},
+      bounds:{x:startX,y:startY,width:Math.max(340,maxX-minX+76),
+        height:Math.max(220,maxY-minY+96)},
       name:scene.name,topology:scene.topology,layout:scene.layout,
     });
   }
