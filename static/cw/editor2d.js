@@ -76,6 +76,7 @@ export class StructureCwEditor {
     this.selected = new Set();
     this.selectedProperty = null;
     this.selectedLink = null;
+    this.crossProjectionLinkStart=null;
     this.showLinkLines = true;
     this.linkTypeFilter = '*';
     this.navSearch = '';
@@ -422,7 +423,10 @@ export class StructureCwEditor {
     projectionModel=this.projectionModel }={}) {
     const nav = cwNavigation(document);
     const changedSource=!!this.source&&this.source.id!==source.id;
-    if(changedSource){this.undoStack=[];this.redoStack=[];}
+    if(changedSource){
+      this.undoStack=[];this.redoStack=[];
+      this.crossProjectionLinkStart=null;
+    }
     this.cw = clone(document);
     this.linkIndex = inspectCanonicalLinks(this.cw);
     this.source = { ...source };
@@ -608,8 +612,47 @@ export class StructureCwEditor {
       this.overview.append(renderProjectionComposition(scenes,this.links(),{
         activeId:this.projections.active(this.source.id)?.id,
         onActivate:id=>this.selectProjectionInstance(id),
+        onNodeSelect:(ref,id,event)=>this.selectCrossProjectionNode(ref,id,event),
+        onCanonicalLink:(backing,event)=>this.inspectCrossProjectionLink(backing,event),
+        selectedCrossRef:this.crossProjectionLinkStart?.ref??null,
       }));
     }
+  }
+  selectCrossProjectionNode(ref,instanceId,event){
+    // One canonical Entity identity, multiple independent render locations.
+    if(!this.navigation?.byRef.has(ref))return this.selectProjectionInstance(instanceId);
+    const origin=this.crossProjectionLinkStart;
+    if(event.shiftKey&&origin&&origin.ref!==ref){
+      this.crossProjectionLinkStart=null;
+      this.renderProjectionOverview();
+      this.openLinkMenu({type:'main',entity_ref:origin.ref},
+        {type:'main',entity_ref:ref},event);
+      return;
+    }
+    this.crossProjectionLinkStart={ref,instanceId};
+    this.selectProjectionInstance(instanceId);
+    this.showStatus('Cross-Projection Link source: '+ref+
+      ' · Shift-click another canonical Entity to select a Link type');
+    this.renderProjectionOverview();
+  }
+  inspectCrossProjectionLink(backing,event){
+    const exact=[...new Map(backing.map(item=>[
+      JSON.stringify([item.owner_entity_ref,item.property_ref]),item,
+    ])).values()];
+    if(!exact.length)return;
+    if(exact.length===1){this.chooseLink(exact[0]);return;}
+    this.menu.open({
+      kind:'choices',title:'Canonical Link Properties · choose exact identity',
+      position:{x:event.clientX,y:event.clientY},
+      choices:exact.map((item,index)=>({
+        id:String(index),label:item.owner_entity_ref+'/'+item.property_ref,
+      })),
+      onChoose:choice=>{
+        const item=exact[Number(choice.id)];
+        if(item)this.chooseLink(item);
+        return true;
+      },
+    });
   }
   renderProjectionInstances(){
     if(!this.projectionInstanceSelect)return;

@@ -195,7 +195,10 @@ export function composeProjectionOverview(scenes,canonicalLinks){
     edges:[...aggregated.values()],scenes:composed};
 }
 
-export function renderProjectionComposition(scenes,links,{activeId=null,onActivate=()=>{}}={}){
+export function renderProjectionComposition(scenes,links,{
+  activeId=null,onActivate=()=>{},onNodeSelect=()=>{},onCanonicalLink=()=>{},
+  selectedCrossRef=null,
+}={}){
   const composed=composeProjectionOverview(scenes,links);
   const root=document.createElement('div');root.className='cw2d-composition';
   const legend=document.createElement('div');legend.className='cw2d-composition-legend';
@@ -231,13 +234,24 @@ export function renderProjectionComposition(scenes,links,{activeId=null,onActiva
     tip.textContent=edge.backingLinks.length
       ?edge.backingLinks.map(link=>link.owner_entity_ref+'/'+link.property_ref).join('\n')
       :'Derived '+edge.kind+' topology · no canonical Link';
-    line.append(tip);drawing.append(line);
+    line.append(tip);
+    if(edge.kind==='canonical'&&edge.backingLinks.length){
+      line.classList.add('selectable');
+      line.addEventListener('click',event=>{
+        event.preventDefault();event.stopPropagation();
+        onCanonicalLink(edge.backingLinks,event);
+      });
+    }
+    drawing.append(line);
   }
   for(const node of composed.nodes){
     const group=svg('g',{transform:'translate('+
       node.position[0]+' '+node.position[1]+')',
       class:'cw2d-composition-node'+
-        (node.merged_projection_identity?' equal':'')});
+        (node.merged_projection_identity?' equal':'')+
+        (node.canonical_ref&&node.canonical_ref===selectedCrossRef?' link-source':'')});
+    if(node.canonical_ref)group.dataset.canonicalRef=node.canonical_ref;
+    group.dataset.projectionInstances=node.instances.join(',');
     group.append(svg('rect',{x:-node.width/2,y:-node.height/2,
       width:node.width,height:node.height,rx:7}));
     const text=svg('text',{x:0,y:4,'text-anchor':'middle'});
@@ -248,7 +262,12 @@ export function renderProjectionComposition(scenes,links,{activeId=null,onActiva
     tip.textContent=(node.canonical_ref??node.projection_id)+
       (node.merged_projection_identity?'\n== exact identity · '+node.instances.join(', '):'');
     group.append(tip);
-    group.addEventListener('click',()=>onActivate(node.instances[0]));
+    group.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();
+      const instance=node.instances.includes(activeId)?activeId:node.instances[0];
+      if(node.canonical_ref)onNodeSelect(node.canonical_ref,instance,event);
+      else onActivate(instance);
+    });
     drawing.append(group);
   }
   root.append(drawing);
