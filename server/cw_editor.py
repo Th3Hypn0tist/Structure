@@ -366,6 +366,11 @@ class CWEditorStore:
             self._commit_source_locked(source_id, candidate)
         return projection
 
+    def read_projection(self, *, source_id: str) -> dict[str, Any]:
+        """Rebuild a read-only, derived hierarchy/structure view of a mounted CW source."""
+        source_id = _source_key(source_id)
+        return _project(self.files(source_id=source_id), source_id)
+
     def files(self, *, source_id: str) -> list[dict[str, str]]:
         source_id = _source_key(source_id)
         with self._lock:
