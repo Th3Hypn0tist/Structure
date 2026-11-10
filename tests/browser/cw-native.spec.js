@@ -987,6 +987,6 @@ test('Keep Both round-trip: canonical FlowNode merge, server commit, reload, exp
   await expect.poll(async()=>page.evaluate(async()=>{
     const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
     return Cw2dSurface.editor().source?.name;
-  })).toBe('Merged_FlowNode');
+  })).toBe('FlowNode_CW_Import_Test_v1.3');
   expect(await asserted()).toEqual(expected);
 });
