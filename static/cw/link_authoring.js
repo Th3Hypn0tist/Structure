@@ -39,11 +39,14 @@ export function createDependencyLink(model,catalog,{
   const owner=entity(next,declaring_entity_ref);
   if(owner.status==='locked')throw new Error('Cannot mutate a locked declaring Entity');
   if(!Array.isArray(owner.properties))throw new Error('Declaring Entity needs properties[]');
+  const authoredValue={link_type_ref:'dependency',parent_ref:from.id,
+    child_ref:target_entity_ref,properties:{}};
+  // Same endpoints are not automatically the same canonical Link: an
+  // explicit required_link_ref, role, bind point, or metadata is meaningful.
+  // Suppress only an exactly identical authored Property value.
   const prior=owner.properties.find(p=>p.property_type_ref==='link'
     &&p.ruleset_ref===rule.id
-    &&p.value?.link_type_ref==='dependency'
-    &&p.value?.parent_ref===from.id
-    &&p.value?.child_ref===target_entity_ref);
+    &&JSON.stringify(p.value)===JSON.stringify(authoredValue));
   if(prior)return {model:next,owner_entity_ref:owner.id,property_ref:prior.id,
     existing:true};
   const ids=new Set(owner.properties.map(p=>p.id));
@@ -52,8 +55,7 @@ export function createDependencyLink(model,catalog,{
   do{id=`LINK_DEPENDENCY_${String(i++).padStart(4,'0')}`;}while(ids.has(id));
   owner.properties.push({
     id,property_type_ref:'link',ruleset_ref:rule.id,status:'unlocked',
-    value:{link_type_ref:'dependency',parent_ref:from.id,
-      child_ref:target_entity_ref,properties:{}},
+    value:authoredValue,
   });
   return {model:next,owner_entity_ref:owner.id,property_ref:id,existing:false};
 }
