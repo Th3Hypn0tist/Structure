@@ -582,3 +582,67 @@ test('StateBind requires explicit target bind point and preserves existing canon
   });
   expect(after).toBe(before);
 });
+
+test('Flowchart child Add writes new Entity and Flow Link as one canonical commit',async({page})=>{
+  const root=resolve('StartTemplate/FlowNode_CW_Import_Test_v1.3');
+  const entries=[];
+  function walk(dir){
+    for(const item of readdirSync(dir,{withFileTypes:true})){
+      const path=join(dir,item.name);
+      if(item.isDirectory())walk(path);
+      else if(item.isFile()&&!item.name.endsWith('.md')){
+        entries.push({name:'FlowNode_CW_Import_Test_v1.3/'+
+          relative(root,path).split(sep).join('/'),data:readFileSync(path)});
+      }
+    }
+  }
+  walk(root);
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'FlowNode_CW_Import_Test_v1.3.cwpkg',mimeType:'application/zip',
+    buffer:Buffer.from(createStoreZip(entries)),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const baseline=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const editor=Cw2dSurface.editor();
+    const count=editor.cw.entities.length;
+    const links=editor.links().length;
+    editor.setProjection('flowchart');
+    editor.openFlowChildCreate('#FILE:flowfixture:A06_fork_checks');
+    return {count,links};
+  });
+  const menu=page.locator('webgui-context-menu');
+  await expect(menu).toHaveAttribute('open','');
+  await menu.locator('[data-context-field="prototype"]')
+    .selectOption('#FILE:flowfixture:A21_validate');
+  await menu.locator('[data-context-field="id"]')
+    .fill('#FILE:flowfixture:NEW_process');
+  await menu.locator('[data-context-field="name"]').fill('New process');
+  await menu.getByRole('button',{name:'Create connected FlowNode'}).click();
+  await expect.poll(async()=>page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities.length;
+  })).toBe(baseline.count+1);
+  const result=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    const parent=e.cw.entities.find(n=>n.id==='#FILE:flowfixture:A06_fork_checks');
+    return {
+      focus:e.focus,topology:e.workingTopology,
+      entity:e.cw.entities.find(n=>n.id==='#FILE:flowfixture:NEW_process'),
+      link:parent.properties.find(p=>p.value?.link_type_ref==='flow'
+        &&p.value?.child_ref==='#FILE:flowfixture:NEW_process'),
+      totalLinks:e.links().length,
+    };
+  });
+  expect(result.entity.properties).toEqual([]);
+  expect(result.entity.metadata.structure.node_flow_type_ref).toBe('process');
+  expect(result.link.ruleset_ref).toBe('RULESET_LINK_FLOW');
+  expect(result.totalLinks).toBe(baseline.links+1);
+  expect(result.focus).toBe('#FILE:flowfixture:NEW_process');
+  expect(result.topology).toBe('model');
+  await page.reload();
+  await expect(page.locator('[data-entity-ref="#FILE:flowfixture:NEW_process"]'))
+    .toBeVisible();
+});
