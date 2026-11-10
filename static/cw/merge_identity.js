@@ -6,6 +6,8 @@
 // source-scoped {entity_ref, property_ref} endpoints. No other field or payload
 // is guessed to be a reference. A known-but-not-supported reference blocks.
 //
+import { inspectCanonicalLinks } from './link_projection.js';
+
 // Pure transform: never mutates the received CW. Final validity and
 // serialization are checked by existing merge and server-side CW validation.
 const clone=value=>structuredClone(value);
@@ -67,6 +69,7 @@ export function remapSourcePropertyIdentity(model,{
   if(['members','asset'].includes(src[0].property_type_ref))
     throw Error('MEMBERS/Asset identity requires dedicated migration');
   const next=clone(model),updates=[];
+  const originalLinks=inspectCanonicalLinks(model);
   const draftSource=requireEntity(next,sourceRef);
   // Unknown root/Entity metadata may carry owner-qualified Property addresses.
   // Such references are never silently changed by this narrow remapper.
@@ -97,6 +100,11 @@ export function remapSourcePropertyIdentity(model,{
       const needs=endpointNeedsRewrite(parent_ref,e.id,sourceRef,oldId)
         ||endpointNeedsRewrite(child_ref,e.id,sourceRef,oldId);
       if(!needs)continue;
+      const oldLink=originalLinks.find(link=>
+        link.owner_entity_ref===e.id&&link.property_ref===p.id);
+      if(oldLink?.status!=='resolved')
+        throw Error('Cannot remap a Link with unresolved canonical endpoints: '
+          +e.id+'/'+p.id);
       if(e.status==='locked'||p.status==='locked')
         throw Error('Locked owner/Link prevents Property endpoint remapping: '
           +e.id+'/'+p.id);
@@ -109,6 +117,14 @@ export function remapSourcePropertyIdentity(model,{
   }
   const renamed=draftSource.properties.find(p=>p.id===oldId);
   renamed.id=newId;
+  const afterLinks=inspectCanonicalLinks(next);
+  for(const {owner_entity_ref:ownerRef,property_ref:propertyId} of updates){
+    const checked=afterLinks.find(link=>
+      link.owner_entity_ref===ownerRef&&link.property_ref===propertyId);
+    if(checked?.status!=='resolved')
+      throw Error('Remapped canonical Link endpoints do not resolve: '
+        +ownerRef+'/'+propertyId);
+  }
   return {model:next,source_entity_ref:sourceRef,target_entity_ref:targetRef,
     old_property_ref:oldId,new_property_ref:newId,remapped_link_properties:updates};
 }
