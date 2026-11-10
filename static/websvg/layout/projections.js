@@ -101,6 +101,83 @@ function mindmap(input){
       {side:'right',x:junction[0],y:junction[1]}]};
 }
 
+// Multi-generation presentation tree. The caller supplies observed edges;
+ // no inferred parenthood, synthetic link, or semantic mutation is allowed.
+function membershipGenerations(input,asMindmap){
+  const {root,members,positions={},nodeModes={},offset=[0,0],
+    side='right',membershipEdges=[],depths={}}=input;
+  const all=[root,...members],visible=new Set(all);
+  const rootCoords=positions[root]??[0,0];
+  finitePair(rootCoords,'root');
+  const adjacency=new Map(all.map(ref=>[ref,[]]));
+  const parent=new Map(),firstBranch=new Map([[root,0]]);
+  const realEdges=[];
+  for(const e of membershipEdges){
+    if(!visible.has(e.source_ref)||!visible.has(e.target_ref)
+      ||e.source_ref===e.target_ref)continue;
+    adjacency.get(e.source_ref).push(e.target_ref);
+    realEdges.push(e);
+    if(!parent.has(e.target_ref)&&e.target_ref!==root)
+      parent.set(e.target_ref,e.source_ref);
+  }
+  const layers=new Map([[0,[root]]]);
+  for(const ref of members){
+    const depth=Number.isInteger(depths[ref])?depths[ref]:1;
+    if(!layers.has(depth))layers.set(depth,[]);
+    layers.get(depth).push(ref);
+  }
+  const nodes=new Map([[root,makeNode(root,rootCoords[0],rootCoords[1],210,66)]]);
+  const horizontal=side==='right'||side==='left';
+  const sign=side==='left'||side==='top'?-1:1;
+  const siblings=adjacency.get(root);
+  for(const ref of members){
+    const depth=Number.isInteger(depths[ref])?depths[ref]:1;
+    let x,y;
+    if(asMindmap){
+      let ancestor=ref,guard=0;
+      while(parent.has(ancestor)&&parent.get(ancestor)!==root&&guard++<all.length)
+        ancestor=parent.get(ancestor);
+      const branchIndex=siblings.indexOf(ancestor);
+      const branch=branchIndex<0?members.indexOf(ref):branchIndex;
+      const isLeft=branch%2===0;
+      const sideMembers=members.filter(item=>{
+        let cur=item,steps=0;
+        while(parent.has(cur)&&parent.get(cur)!==root&&steps++<all.length)
+          cur=parent.get(cur);
+        const rootIndex=siblings.indexOf(cur);
+        return (rootIndex<0?members.indexOf(item):rootIndex)%2===(isLeft?0:1)
+          &&(depths[item]??1)===depth;
+      });
+      const lane=sideMembers.indexOf(ref);
+      x=rootCoords[0]+(isLeft?-1:1)*(depth*320+offset[0]);
+      y=rootCoords[1]+(lane-(sideMembers.length-1)/2)*105+offset[1];
+    }else{
+      const level=layers.get(depth);
+      const lane=level.indexOf(ref);
+      const span=(lane-(level.length-1)/2)*105;
+      x=rootCoords[0]+(horizontal?sign*depth*320:span)+offset[0];
+      y=rootCoords[1]+(horizontal?span:sign*depth*160)+offset[1];
+    }
+    nodes.set(ref,place(makeNode(ref,x,y,210,66),positions,nodeModes));
+  }
+  const edges=realEdges.map(({source_ref,target_ref})=>{
+    const a=nodes.get(source_ref),b=nodes.get(target_ref);
+    const selectedSide=asMindmap
+      ?(b.x<a.x?'left':'right'):side;
+    return {source_ref,target_ref,from:port(a,selectedSide),
+      to:port(b,mirror(selectedSide)),side:selectedSide};
+  });
+  const r=nodes.get(root);
+  const junction=[r.x+155+offset[0],r.y+offset[1]];
+  const handles=asMindmap
+    ?[{side:'left',x:r.x-155-offset[0],y:r.y+offset[1]},
+      {side:'right',x:junction[0],y:junction[1]}]
+    :[];
+  return {nodes,edges,origin:port(r,side),junction,side,
+    targetSide:mirror(side),membershipEdges:true,handles,
+    multiGeneration:true};
+}
+
 function flowchart(input){
   const {root,members,positions={},nodeModes={},offset=[0,0],side='right',
     links=[]}=input;
@@ -229,10 +306,16 @@ function timeline(input){
 export function projectWebSvgLayout(raw){
   const input={...raw,projection:raw?.projection??'hierarchy'};
   validate(input);
-  if(input.projection==='hierarchy')return {
-    ...treeLayout(input),membershipEdges:true,handles:[],
-  };
-  if(input.projection==='mindmap')return mindmap(input);
+  if(input.projection==='hierarchy'){
+    if(input.membershipEdges?.some(e=>e.source_ref!==input.root))
+      return membershipGenerations(input,false);
+    return {...treeLayout(input),membershipEdges:true,handles:[]};
+  }
+  if(input.projection==='mindmap'){
+    if(input.membershipEdges?.some(e=>e.source_ref!==input.root))
+      return membershipGenerations(input,true);
+    return mindmap(input);
+  }
   if(input.projection==='flowchart')return flowchart(input);
   if(input.projection==='matrix')return grid(input,false);
   if(input.projection==='relational_schema')return grid(input,true);
