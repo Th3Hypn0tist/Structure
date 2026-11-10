@@ -219,7 +219,7 @@ export class StructureCwEditor {
       try{localStorage.setItem('structure.cw2d.overview.v1',
         this.showProjectionOverview?'1':'0');}catch{}
       this.renderProjectionOverview();
-    },'View all Projection instances without editing canonical CW');
+    },'Switch between the active Projection and shared CW canvas');
     this.viewControls.append(projectionLabel,this.projectionAddButton,
       this.projectionRemoveButton,this.projectionEqualButton,
       this.projectionOverviewButton);
@@ -310,7 +310,9 @@ export class StructureCwEditor {
       }
       if (event.key.toLowerCase() === 'd' && event.ctrlKey) { event.preventDefault(); this.duplicate(); }
       if (event.key.toLowerCase() === 'f' && !event.ctrlKey && !event.altKey) {
-        this.fitToView();
+        if(this.showProjectionOverview&&this.projections.list(this.source?.id).length>=2)
+          this.overviewInteraction.fit();
+        else this.fitToView();
       }
       if (event.ctrlKey && !event.shiftKey && event.key.toLowerCase()==='z') {
         event.preventDefault();void this.undo();
@@ -605,11 +607,15 @@ export class StructureCwEditor {
     if(!this.overview)return;
     const instances=this.source?this.projections.list(this.source.id):[];
     this.overview.replaceChildren();
-    this.overview.hidden=!this.showProjectionOverview||instances.length<2;
+    const shared=this.showProjectionOverview&&instances.length>=2;
+    this.overview.hidden=!shared;
+    this.svg.hidden=shared;
+    this.stage.classList.toggle('cw2d-shared-mode',shared);
+    this.projectionOverviewButton.textContent=shared?'Single Projection':'All Projections';
     this.projectionOverviewButton.disabled=instances.length<2;
-    this.projectionOverviewButton.setAttribute('aria-pressed',
-      String(this.showProjectionOverview&&instances.length>=2));
-    if(this.overview.hidden)return;
+    this.projectionOverviewButton.setAttribute('aria-pressed',String(shared));
+    this.overviewFitButton.disabled=!shared;
+    if(!shared)return;
     const scenes=[];
     for(const [ordinal,instance] of instances.entries()){
       try{
