@@ -47,7 +47,12 @@ export function analyzeMergePropertyConflicts(model,sourceRef,targetRef){
       &&sourceProp.status!=='locked'&&targetProp.status!=='locked'
       &&!referenced
       &&!['asset','members'].includes(sourceProp.property_type_ref);
-    const remap=probeSourcePropertyIdentity(model,sourceRef,targetRef,ref);
+    const remapEligible=sourceProp.property_type_ref===targetProp.property_type_ref
+      &&sourceProp.status!=='locked'&&targetProp.status!=='locked'
+      &&!['asset','members'].includes(sourceProp.property_type_ref);
+    const remap=remapEligible
+      ?probeSourcePropertyIdentity(model,sourceRef,targetRef,ref)
+      :{allowed:false,reason:'Property type/status requires dedicated migration'};
     const allowed=[
       ...(useAllowed?['keep_target','keep_source']:[]),
       ...(remap.allowed?['keep_both']:[]),
