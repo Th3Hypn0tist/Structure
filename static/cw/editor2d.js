@@ -109,6 +109,8 @@ export class StructureCwEditor {
     this.flowNodeButton = control('+ FlowNode',()=>this.openFlowNodeCreate(),
       'Create a canonical FlowNode from an existing declared profile');
     this.flowNodeButton.hidden=true;
+    this.addButton=control('+ Add',()=>this.openAddMenu(),
+      'Create a canonical node or a new presentation Projection');
     this.renameButton = control('Rename', () => this.rename());
     this.duplicateButton = control('Duplicate', () => this.duplicate());
     this.deleteButton = control('Delete', () => this.delete());
@@ -209,10 +211,8 @@ export class StructureCwEditor {
       this.selectWorkingTopology(this.hierarchySelect.value);
     });
     hierarchyLabel.append(this.hierarchySelect);
-    const viewLabel=document.createElement('label');
-    viewLabel.className='cw2d-control-label';
-    viewLabel.textContent='View layout';
-    viewLabel.append(this.projectionSelect);
+    // The six diagram grammars are creation choices, not layout toolbar modes.
+    // An existing Projection's grammar is selected by its own instance identity.
     this.layoutSideButtons=new Map();
     const layoutSides=document.createElement('span');
     layoutSides.className='cw2d-sides';
@@ -483,15 +483,40 @@ export class StructureCwEditor {
     this.saveActiveSource();
     this.render();
   }
-  openProjectionCreate(){
+  openAddMenu(){
+    if(!this.source)return this.showStatus('Open a canonical CW package first');
+    const choices=[
+      ...(this.navigation.absRefs.includes(this.focus)
+        ?[{id:'general',label:'General · #ABS'}]:[]),
+      ...(availableFlowProfiles(this.cw,this.catalog).length
+        ?[{id:'flownode',label:'FlowNode · canonical profile'}]:[]),
+      ...WEB_SVG_PROJECTIONS.map(item=>({
+        id:'projection:'+item.id,label:item.label,
+      })),
+    ];
+    this.menu.open({
+      kind:'choices',title:'Add new',
+      choices,
+      onChoose:choice=>{
+        if(choice.id==='general'){this.openCreate();return false;}
+        if(choice.id==='flownode'){this.openFlowNodeCreate();return false;}
+        if(choice.id.startsWith('projection:')){
+          this.openProjectionCreate(choice.id.slice('projection:'.length));
+          return false;
+        }
+        return false;
+      },
+    });
+  }
+  openProjectionCreate(initialLayout=this.projectionType){
     if(!this.source)return this.showStatus('Open a canonical CW package first');
     const choices=WEB_SVG_PROJECTIONS.map(p=>({value:p.id,label:p.label}));
     this.menu.open({
       kind:'form',title:'Create Projection · existing canonical CW',
       fields:[
         {id:'name',label:'Projection name',type:'text',value:''},
-        {id:'layout',label:'Projection view',type:'select',
-          options:choices,value:this.projectionType},
+        {id:'layout',label:'Projection type',type:'select',
+          options:choices,value:initialLayout},
       ],
       submitLabel:'Create Projection',
       onSubmit:values=>{
@@ -1357,7 +1382,7 @@ export class StructureCwEditor {
     this.nav.append(h);
     // Canonical creation intents are not application-global commands.
     this.newButton.hidden=!this.navigation.absRefs.includes(this.focus);
-    this.nav.append(this.newButton,this.flowNodeButton);
+    this.nav.append(this.addButton);
     const search=document.createElement('input');
     search.type='search';search.dataset.cwSearch='';
     search.placeholder='Search canonical Entities';
