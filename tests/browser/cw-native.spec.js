@@ -646,3 +646,97 @@ test('Flowchart child Add writes new Entity and Flow Link as one canonical commi
   await expect(page.locator('[data-entity-ref="#FILE:flowfixture:NEW_process"]'))
     .toBeVisible();
 });
+
+test('Event Condition UI creates typed boolean equality with canonical target owner',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const initial=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const editor=Cw2dSurface.editor();
+    const original=editor.cw.entities.find(e=>e.id==='#FILE:renderer').properties.length;
+    editor.openLinkMenu(
+      {type:'prop',entity_ref:'#FILE:index',property_ref:'DATA_PAGE_REQUEST'},
+      {type:'prop',entity_ref:'#FILE:renderer',property_ref:'EVENT_RENDER_PAGE'},
+      {clientX:340,clientY:240});
+    return original;
+  });
+  const menu=page.locator('webgui-context-menu');
+  await expect(menu).toHaveAttribute('open','');
+  await menu.locator('[data-choice-id="RULESET_LINK_EVENT_CONDITION"]').click();
+  await menu.locator('[data-context-field="condition_mode"]').selectOption('value_equals');
+  await menu.locator('[data-context-field="expected_value_type"]').selectOption('boolean');
+  await menu.locator('[data-context-field="expected_value"]').fill('false');
+  await menu.getByRole('button',{name:'Create Event Condition'}).click();
+  await expect.poll(async()=>page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities.find(e=>e.id==='#FILE:renderer').properties.length;
+  })).toBe(initial+1);
+  const result=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities.find(e=>e.id==='#FILE:renderer')
+      .properties.filter(p=>p.value?.link_type_ref==='event_condition'
+        &&p.value?.condition_mode==='value_equals').at(-1);
+  });
+  expect(result.ruleset_ref).toBe('RULESET_LINK_EVENT_CONDITION');
+  expect(result.value.parent_ref).toEqual({entity_ref:'#FILE:index',property_ref:'DATA_PAGE_REQUEST'});
+  expect(result.value.child_ref).toBe('EVENT_RENDER_PAGE');
+  expect(result.value.expected_value).toBe(false);
+  await page.reload();
+  const again=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities.find(e=>e.id==='#FILE:renderer')
+      .properties.some(p=>p.value?.link_type_ref==='event_condition'
+        &&p.value?.condition_mode==='value_equals'
+        &&p.value.expected_value===false);
+  });
+  expect(again).toBe(true);
+});
+test('Function Call UI accepts only owner-local Data refs and commits canonical Link',async({page})=>{
+  await page.goto('/');
+  await page.locator('input[accept*=".cwpkg"]').setInputFiles({
+    name:'Ultralight_CMS.cwpkg',mimeType:'application/zip',buffer:fixturePackage(),
+  });
+  await expect(page.locator('.cw2d-layout-handle')).toBeVisible();
+  const before=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    const e=Cw2dSurface.editor();
+    const count=e.cw.entities.find(x=>x.id==='#FILE:renderer').properties.length;
+    e.openLinkMenu(
+      {type:'prop',entity_ref:'#FILE:renderer',property_ref:'FUNCTION_RESOLVE_PAGE'},
+      {type:'prop',entity_ref:'#FILE:renderer',property_ref:'FUNCTION_COMPOSE_DOCUMENT'},
+      {clientX:370,clientY:240});
+    return count;
+  });
+  const menu=page.locator('webgui-context-menu');
+  await menu.locator('[data-choice-id="RULESET_LINK_FUNCTION_CALL"]').click();
+  await menu.locator('[data-context-field="input_refs"]').fill('UNKNOWN_DATA');
+  await menu.getByRole('button',{name:'Create Function Call'}).click();
+  await expect(menu).toHaveAttribute('open','');
+  await expect(page.locator('.cw2d-status')).toContainText('must resolve in the same owner');
+  await menu.locator('[data-context-field="input_refs"]').fill('DATA_SELECTED_CONTENT');
+  await menu.locator('[data-context-field="output_refs"]').fill('DATA_RENDER_DRAFT');
+  await menu.getByRole('button',{name:'Create Function Call'}).click();
+  await expect.poll(async()=>page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities.find(x=>x.id==='#FILE:renderer').properties.length;
+  })).toBe(before+1);
+  const link=await page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities.find(x=>x.id==='#FILE:renderer')
+      .properties.find(p=>p.value?.link_type_ref==='function_call');
+  });
+  expect(link.value).toEqual({
+    link_type_ref:'function_call',parent_ref:'FUNCTION_RESOLVE_PAGE',
+    child_ref:'FUNCTION_COMPOSE_DOCUMENT',
+    input_refs:['DATA_SELECTED_CONTENT'],output_refs:['DATA_RENDER_DRAFT'],properties:{},
+  });
+  await page.getByRole('button',{name:'Undo'}).click();
+  await expect.poll(async()=>page.evaluate(async()=>{
+    const {Cw2dSurface}=await import('/static/surfaces/cw2d.js');
+    return Cw2dSurface.editor().cw.entities.find(x=>x.id==='#FILE:renderer')
+      .properties.some(p=>p.value?.link_type_ref==='function_call');
+  })).toBe(false);
+});
