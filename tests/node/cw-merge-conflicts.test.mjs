@@ -148,17 +148,21 @@ test('Keep Both remaps explicit cross-Entity scoped Link Property refs',()=>{
   const doc={entities:[
     entity('#FILE:A',[prop('DATA','data',{value:'source'})]),
     entity('#FILE:B',[prop('DATA','data',{value:'target'})]),
-    entity('#FILE:C',[prop('CALL','link',{
-      link_type_ref:'event_input',
-      parent_ref:{entity_ref:'#FILE:A',property_ref:'DATA'},
-      child_ref:{entity_ref:'#FILE:C',property_ref:'EVENT'},
-      properties:{},
-    })]),
+    entity('#FILE:C',[
+      prop('EVENT','event',{event_type_ref:'received'}),
+      prop('CALL','link',{
+        link_type_ref:'event_input',
+        parent_ref:{entity_ref:'#FILE:A',property_ref:'DATA'},
+        child_ref:{entity_ref:'#FILE:C',property_ref:'EVENT'},
+        properties:{},
+      }),
+    ]),
   ]};
   const out=resolveMergePropertyConflicts(doc,'#FILE:A','#FILE:B',{
     DATA:{action:'keep_both',new_property_ref:'DATA_FROM_A'},
   });
-  const v=out.model.entities.find(e=>e.id==='#FILE:C').properties[0].value;
+  const v=out.model.entities.find(e=>e.id==='#FILE:C')
+    .properties.find(p=>p.id==='CALL').value;
   assert.deepEqual(v.parent_ref,{
     entity_ref:'#FILE:B',property_ref:'DATA_FROM_A',
   });
