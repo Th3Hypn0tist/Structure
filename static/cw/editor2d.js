@@ -1012,19 +1012,18 @@ export class StructureCwEditor {
     catch { return; }
     if (!state?.source?.id) return;
     try {
-      const result=await requestJson('/api/cw/document?source_id='+
+      // A restored document, its projection and package Ruleset catalog
+      // must be from the same accepted source snapshot.
+      const snapshot=await requestJson('/api/cw/source-snapshot?source_id='+
         encodeURIComponent(state.source.id));
-      const [catalog,representation]=await Promise.all([
-        requestJson('/api/cw/authoring/catalog?source_id='+
-          encodeURIComponent(state.source.id)),
-        requestJson('/api/cw/representation?source_id='+
-          encodeURIComponent(state.source.id)),
-      ]);
-      this.loadCw(result.document,state.source,{
-        focus:state.focus,page:state.page,catalog:catalog.catalog,
+      if(!snapshot.document||!snapshot.projection?.authoring_catalog)
+        throw Error('Restored CW source snapshot is incomplete');
+      this.loadCw(snapshot.document,state.source,{
+        focus:state.focus,page:state.page,
+        catalog:snapshot.projection.authoring_catalog,
         topology:state.workingTopology??'members',
         projection:state.projectionType??'hierarchy',
-        projectionModel:representation.projection,
+        projectionModel:snapshot.projection,
         rulesetContext:state.rulesetContext??GENERAL_CONTEXT,
       });
       this.showStatus(`CW restored: ${this.cw.entities.length} Entities`);
