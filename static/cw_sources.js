@@ -302,14 +302,23 @@ function setProjectionTopology(instanceId,topologyRef,{
   const model=projections.get(instance.source_id);
   if(topologyRef!=='structure_tree'){
     const type=requireLinkTopology(model,topologyRef);
+    const previous=instance.topology_states?.[topologyRef]??{};
+    const nextRoot=rootRef??previous.root_ref??defaultLinkRoot(model,type);
+    const nextDepth=depth===undefined?(previous.depth??null):depth;
+    // Reject invalid projection edits before touching instance state.
+    const candidate=linkTopologyScene(model,{
+      topology_ref:topologyRef,root_ref:nextRoot,depth:nextDepth,
+    });
+    if(candidate.topology_truncated)status(
+      'CW Link projection contains more than 512 visible nodes; narrow root/depth');
     instance.topology_states??={};
-    const previous=instance.topology_states[topologyRef]??{};
     instance.topology_states[topologyRef]={
-      root_ref:rootRef??previous.root_ref??defaultLinkRoot(model,type),
-      depth:depth===undefined?(previous.depth??null):depth,
+      root_ref:nextRoot,
+      depth:nextDepth,
       node_positions:previous.node_positions??{},
     };
   }
+  delete instance.topology_unavailable;
   instance.topology_ref=topologyRef;
   StructureRenderBatch.invalidate('projection_topology:'+instanceId+':'+topologyRef);
   return instance;
