@@ -12,6 +12,7 @@ from typing import Any
 
 from CIC.api_core import import_files
 from CIC.correspondence import compare_implementation_correspondence
+from CIC.import_comparison import compare_imported_file_inventory
 from CIC.solver import SolverPolicy
 
 
@@ -36,6 +37,7 @@ def roundtrip_generated_code(
         materialize_events=False,
     )
     comparison = compare_implementation_correspondence(expected_cw, bundle.ir)
+    file_inventory = compare_imported_file_inventory(expected_cw, bundle.ir)
     stages = [
         {
             "id": "code_input",
@@ -57,6 +59,11 @@ def roundtrip_generated_code(
             "canonical_semantic_authority": False,
         },
         {
+            "id": "file_inventory_comparison",
+            "status": file_inventory["file_inventory_verdict"],
+            "canonical_semantic_authority": False,
+        },
+        {
             "id": "structuretree_comparison",
             "status": comparison["verdict"],
             "canonical_semantic_authority": False,
@@ -68,6 +75,7 @@ def roundtrip_generated_code(
         "status": comparison["verdict"],
         "stages": stages,
         "comparison": comparison,
+        "file_inventory_comparison": file_inventory,
         "import_diagnostics": bundle.ir.get("diagnostic_summary", {}),
         "code_ir": bundle.ir,
         "canonical_mutations": 0,
