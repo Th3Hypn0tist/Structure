@@ -123,7 +123,7 @@ def scan_folder(
         owner = details.get("owner")
         if isinstance(owner, str) and "<locals>" in owner:
             nested_functions += 1
-        if details.get("decomposition_state") != "full":
+        if details.get("decomposition_state") != "complete":
             partial_functions += 1
 
     reference_summary = _resolution_summary(
