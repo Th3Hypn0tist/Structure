@@ -9,7 +9,9 @@ const rawLink=(document,link)=>document.entities
   .find(e=>e.id===link.owner_entity_ref)?.properties
   ?.find(p=>p.id===link.property_ref);
 
-export function createFlowSimulation(document,links,entryRef){
+export function createFlowSimulation(document,links,entryRef,{
+  runtimeValues=null,sourceId=null,
+}={}){
   if(!document?.entities?.some(e=>e.id===entryRef))
     throw Error('Simulation start must resolve to canonical Entity');
   if(flowVisualProfile(document.entities.find(e=>e.id===entryRef))?.role!=='start')
@@ -17,11 +19,77 @@ export function createFlowSimulation(document,links,entryRef){
   const eligible=(links??[]).filter(link=>link.status==='resolved'
     &&link.link_type_ref==='flow');
   return {
-    document,links:eligible,
+    document,links:eligible,runtimeValues,sourceId,
     queue:[{entity_ref:entryRef,inbound:null,token:'token-1'}],
     trace:[],step_count:0,next_token:2,waiting:null,
     status:'running',limit:512,
   };
+}
+
+// Predicate grammar from the canonical Decision profile. Only exact
+// {entity_ref, property_ref} runtime VALUEs may resolve state_ref operands.
+export function evaluateDecisionPredicate(expression,runtimeValues,sourceId,depth=0){
+  if(depth>32)throw Error('Decision predicate depth exceeded');
+  if(!expression||typeof expression!=='object'||Array.isArray(expression))
+    throw Error('Decision predicate must be structured');
+  if(expression.default===true)return false;
+  const operand=value=>{
+    if(value&&typeof value==='object'&&Object.hasOwn(value,'literal'))
+      return structuredClone(value.literal);
+    if(value?.state_ref){
+      const ref=value.state_ref;
+      const result=runtimeValues?.get(sourceId,ref.entity_ref,ref.property_ref);
+      if(!result?.present)throw Error('Missing simulation VALUE for '+
+        ref.entity_ref+'/'+ref.property_ref);
+      return result.value;
+    }
+    if(value?.op)return evaluateDecisionPredicate(
+      value,runtimeValues,sourceId,depth+1);
+    throw Error('Invalid Decision operand');
+  };
+  if(expression.op==='and'){
+    if(!Array.isArray(expression.args)||!expression.args.length)
+      throw Error('AND requires explicit args');
+    return expression.args.every(v=>evaluateDecisionPredicate(
+      v,runtimeValues,sourceId,depth+1));
+  }
+  if(expression.op==='or'){
+    if(!Array.isArray(expression.args)||!expression.args.length)
+      throw Error('OR requires explicit args');
+    return expression.args.some(v=>evaluateDecisionPredicate(
+      v,runtimeValues,sourceId,depth+1));
+  }
+  if(expression.op==='not')return !evaluateDecisionPredicate(
+    expression.arg,runtimeValues,sourceId,depth+1);
+  const a=operand(expression.left),b=operand(expression.right);
+  switch(expression.op){
+    case 'eq':return a===b;
+    case 'neq':return a!==b;
+    case 'lt':return a<b;
+    case 'lte':return a<=b;
+    case 'gt':return a>b;
+    case 'gte':return a>=b;
+    default:throw Error('Unsupported Decision operator: '+expression.op);
+  }
+}
+
+function selectDeclaredDecisionBranch(session,outgoing){
+  if(!session.runtimeValues||!session.sourceId)return null;
+  const configured=outgoing.map(link=>({
+    link,branch:rawLink(session.document,link)?.value?.properties??{},
+  }));
+  if(configured.some(({branch})=>
+    !branch.branch_name||!branch.condition))return null;
+  const defaults=configured.filter(({branch})=>branch.condition.default===true);
+  if(defaults.length>1)throw Error('Multiple Decision ELSE branches');
+  const matches=[];
+  for(const {link,branch} of configured){
+    if(branch.condition.default===true)continue;
+    if(evaluateDecisionPredicate(branch.condition,
+      session.runtimeValues,session.sourceId))matches.push(link);
+  }
+  if(matches.length>1)throw Error('Decision predicates matched multiple branches');
+  return matches[0]??defaults[0]?.link??null;
 }
 
 export function simulationChoices(session){
@@ -112,6 +180,18 @@ export function stepFlowSimulation(session,{
     if(!outgoing.length){
       session.status='blocked';
       return mark(session,item,'not_ready',{reason:'decision_has_no_branches'});
+    }
+    let selected=null;
+    try{selected=selectDeclaredDecisionBranch(session,outgoing);}
+    catch(error){
+      session.status='blocked';
+      return mark(session,item,'not_ready',
+        {reason:'decision_predicate_error',detail:error.message});
+    }
+    if(selected){
+      nextFrom(session,[selected],item.token);
+      return mark(session,item,'decision_evaluated',{
+        link_ref:address(selected),next_ref:selected.to.entity_ref});
     }
     session.waiting={kind:'decision',item,links:outgoing};
     session.status='waiting';
