@@ -18,7 +18,7 @@ export class ProjectionOverviewInteraction {
     }catch{}
     this.drag=null;
     this.suppressClickUntil=0;
-    editor.overview.addEventListener('pointerdown',event=>this.begin(event));
+    editor.overview.addEventListener('pointerdown',event=>this.begin(event),{signal:editor.lifecycle.signal});
     // A drag must never synthesize a subsequent canonical Link/source click.
     editor.overview.addEventListener('click',event=>{
       if(performance.now()<this.suppressClickUntil){
@@ -26,11 +26,17 @@ export class ProjectionOverviewInteraction {
         event.stopImmediatePropagation();
         this.suppressClickUntil=0;
       }
-    },true);
-    window.addEventListener('pointermove',event=>this.move(event));
-    window.addEventListener('pointerup',event=>this.end(event,false));
-    window.addEventListener('pointercancel',event=>this.end(event,true));
-    editor.overview.addEventListener('wheel',event=>this.wheel(event),{passive:false});
+    },{capture:true,signal:editor.lifecycle.signal});
+    window.addEventListener('pointermove',event=>this.move(event),{signal:editor.lifecycle.signal});
+    window.addEventListener('pointerup',event=>this.end(event,false),{signal:editor.lifecycle.signal});
+    window.addEventListener('pointercancel',event=>this.end(event,true),{signal:editor.lifecycle.signal});
+    editor.overview.addEventListener('wheel',event=>this.wheel(event),
+      {passive:false,signal:editor.lifecycle.signal});
+  }
+  cancel(){
+    if(!this.drag)return;
+    const drag=this.drag;
+    this.end({pointerId:drag.pointerId},true);
   }
   viewBox(){
     return this.camera.get(this.editor.source?.id)??null;
