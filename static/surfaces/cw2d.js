@@ -77,6 +77,9 @@ async function activate(context=null){
 }
 async function deactivate(){if(root)root.hidden=true;}
 async function unmount(){
+  // Remounting must not retain orphan keyboard/pointer handlers with stale
+  // canonical source and selection state.
+  editor?.dispose();
   root?.remove();style?.remove();
   root=null;style=null;editor=null;
 }
