@@ -179,7 +179,10 @@ function renderControls() {
   ]));
   if(instance.topology_ref?.startsWith('link:')){
     const active=activeProjectionContext();
-    const selected=active?.node?.canonical_ref;
+    const explicitlySelected=Boolean(state.activeProjectionId
+      &&state.selectedProjectionIds?.has(state.activeProjectionId)
+      &&active?.instance?.id===instance.id);
+    const selected=explicitlySelected?active?.node?.canonical_ref:null;
     const root=SDOM.button('Root = selected',{
       type:'button',title:'Use selected canonical Entity as Link topology root',
     });
