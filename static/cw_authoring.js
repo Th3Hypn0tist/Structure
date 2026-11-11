@@ -215,7 +215,7 @@ async function openCreateLink() {
   const extra = jsonInput({});
   ruleset.onchange = () => { linkType.value = rules.find(rule => rule.id === ruleset.value)?.link_type_ref || ''; };
   dialog('Create CW Link', [
-    SDOM.h('div', { className: 'muted', text: `Declarer/owner: ${descriptor.entity_ref}` }),
+    SDOM.h('div', { className: 'muted', text: `Selected Entity: ${descriptor.entity_ref} · Link owner is Ruleset-defined` }),
     field('Link Property ID', id), field('Link Ruleset', ruleset), field('link_type_ref', linkType),
     field('Additional value fields JSON', extra),
     SDOM.h('small', { className: 'muted', text: 'Apply starts direct endpoint picking: TOP socket = visual source, BOTTOM socket = visual target. Dependency visual direction is mapped back to canonical parent/provider and child/dependent automatically. Esc cancels.' }),

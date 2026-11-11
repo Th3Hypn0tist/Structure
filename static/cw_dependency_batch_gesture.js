@@ -7,6 +7,8 @@ import { canvas, project } from './scene_view.js';
 import { WorkspaceSources } from './cw_sources.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
+import { prepareDependencyLink } from './cw/dependency_link.js';
+import { commitCwOperation } from './cw/operations.js';
 import { reportStructureError } from './ui_shell.js';
 import {isLogicEntityRef,isRulesetContext} from './cw/ruleset_scope.js';
 
@@ -124,12 +126,6 @@ function pickProvider(clientX, clientY) {
   return winner;
 }
 
-function providerToken(entityRef) {
-  const raw = String(entityRef || '').replace(/^#/, '').split(':').pop() || '';
-  const token = raw.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  if (!token) throw new Error(`Cannot derive dependency Link id token from provider ${entityRef}`);
-  return token;
-}
 function requiredDependencyRef(model, dependentRef) {
   const matches = (model?.canonical_property_records || []).filter(record =>
     record?.owner_entity_ref === dependentRef
@@ -141,30 +137,32 @@ function requiredDependencyRef(model, dependentRef) {
   return matches[0]?.property_id || null;
 }
 function operationsForProvider(providerRef) {
-  const model = WorkspaceSources.projections.get(gesture.source_id);
-  if (!model) throw new Error(`CW source is not mounted: ${gesture.source_id}`);
-  const propertyId = `LINK_${providerToken(providerRef)}_DEPENDENCY`;
-  return gesture.dependent_entity_refs.map(dependentRef => {
-    const requiredLinkRef = requiredDependencyRef(model, dependentRef);
-    const value = {
-      link_type_ref: 'dependency',
-      parent_ref: providerRef,
-      child_ref: dependentRef,
-      properties: {},
-    };
-    if (requiredLinkRef) value.required_link_ref = requiredLinkRef;
-    return {
-      owner_entity_ref: dependentRef,
-      property: {
-        id: propertyId,
-        property_type_ref: 'link',
-        ruleset_ref: gesture.rule.id,
-        status: 'unlocked',
-        value,
-      },
-    };
-  });
+  const model=WorkspaceSources.projections.get(gesture.source_id);
+  if(!model)throw Error('CW source is not mounted: '+gesture.source_id);
+  const records=model.canonical_property_records??[];
+  const operations=[];
+  for(const dependentRef of gesture.dependent_entity_refs){
+    // Keep package-local Required Link binding policy intact until the
+    // pinned-vs-mounted schema migration is explicitly specified.
+    const requiredLinkRef=requiredDependencyRef(model,dependentRef);
+    const draft=prepareDependencyLink({
+      provider_entity_ref:providerRef,dependent_entity_ref:dependentRef,
+      rule:gesture.rule,
+      existing_properties:records.filter(item=>
+        item.owner_entity_ref===dependentRef)
+        .map(item=>({id:item.property_id,
+          property_type_ref:item.property_type_ref,
+          ruleset_ref:item.ruleset_ref,value:item.value})),
+      extra_value_fields:requiredLinkRef===null?{}
+        :{required_link_ref:requiredLinkRef},
+    });
+    if(!draft.existing)
+      operations.push({owner_entity_ref:draft.owner_entity_ref,
+        property:draft.property});
+  }
+  return operations;
 }
+
 async function commitProvider(providerRef) {
   if(gesture.committing)return;
   gesture.committing=true;
@@ -176,12 +174,14 @@ async function commitProvider(providerRef) {
     &&(isLogicEntityRef(providerRef)
       ||gesture.dependent_entity_refs.some(isLogicEntityRef)))
     throw Error('#LOGIC dependency authoring requires CW Ruleset context');
-  const operations = operationsForProvider(providerRef);
-  const payload = await fetchJson('/api/cw/property/batch-create', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ source_id: sourceId,
-      expected_revision:gesture.expected_revision,
-      operations }),
+  const operations=operationsForProvider(providerRef);
+  if(!operations.length){
+    reset();status('Every selected dependency already exists');
+    return {ok:true,unchanged:true};
+  }
+  const payload=await commitCwOperation('batch_create_properties',{
+    source_id:sourceId,expected_revision:gesture.expected_revision,
+    operations,
   });
   if (!payload?.projection) throw new Error('CW dependency batch response is missing projection');
   WorkspaceSources.replaceProjectionModel(sourceId, payload.projection);

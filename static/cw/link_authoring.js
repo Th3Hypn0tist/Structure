@@ -2,6 +2,8 @@
 // main→main route. Its Ruleset must exist in the mounted package catalog.
 // Other route types require their own explicit endpoint/bind-point contracts.
 
+import { prepareDependencyLink } from './dependency_link.js';
+
 const clone = value => structuredClone(value);
 function entity(model, ref) {
   const found=model?.entities?.find(e=>e.id===ref);
@@ -29,35 +31,30 @@ function refsOf(value, entityRef, propertyRef) {
   return false;
 }
 export function createDependencyLink(model,catalog,{
-  source_entity_ref,target_entity_ref,declaring_entity_ref,
+  source_entity_ref,target_entity_ref,
 }={}) {
-  if(!model||!Array.isArray(model.entities))throw new Error('Canonical Model required');
+  if(!model||!Array.isArray(model.entities))
+    throw Error('Canonical Model required');
   const rule=availableDependency(catalog);
-  const next=clone(model);
-  const from=entity(next,source_entity_ref);
-  entity(next,target_entity_ref);
-  const owner=entity(next,declaring_entity_ref);
-  if(owner.status==='locked')throw new Error('Cannot mutate a locked declaring Entity');
-  if(!Array.isArray(owner.properties))throw new Error('Declaring Entity needs properties[]');
-  const authoredValue={link_type_ref:'dependency',parent_ref:from.id,
-    child_ref:target_entity_ref,properties:{}};
-  // Same endpoints are not automatically the same canonical Link: an
-  // explicit required_link_ref, role, bind point, or metadata is meaningful.
-  // Suppress only an exactly identical authored Property value.
-  const prior=owner.properties.find(p=>p.property_type_ref==='link'
-    &&p.ruleset_ref===rule.id
-    &&JSON.stringify(p.value)===JSON.stringify(authoredValue));
-  if(prior)return {model:next,owner_entity_ref:owner.id,property_ref:prior.id,
-    existing:true};
-  const ids=new Set(owner.properties.map(p=>p.id));
-  let i=1;
-  let id;
-  do{id=`LINK_DEPENDENCY_${String(i++).padStart(4,'0')}`;}while(ids.has(id));
-  owner.properties.push({
-    id,property_type_ref:'link',ruleset_ref:rule.id,status:'unlocked',
-    value:authoredValue,
+  entity(model,source_entity_ref);
+  const dependent=entity(model,target_entity_ref);
+  if(dependent.status==='locked')
+    throw Error('Cannot mutate a locked dependent Entity');
+  if(!Array.isArray(dependent.properties))
+    throw Error('Dependent Entity needs properties[]');
+
+  const draft=prepareDependencyLink({
+    provider_entity_ref:source_entity_ref,
+    dependent_entity_ref:target_entity_ref,
+    rule,existing_properties:dependent.properties,
   });
-  return {model:next,owner_entity_ref:owner.id,property_ref:id,existing:false};
+  const next=clone(model);
+  if(!draft.existing)
+    entity(next,draft.owner_entity_ref).properties.push(draft.property);
+  return {
+    model:next,owner_entity_ref:draft.owner_entity_ref,
+    property_ref:draft.property_ref,existing:draft.existing,
+  };
 }
 
 export function deleteCanonicalLink(model,{owner_entity_ref,property_ref}={}){
@@ -115,7 +112,6 @@ export function batchDependencyOnProvider(model,catalog,{
     const candidate=createDependencyLink(next,catalog,{
       source_entity_ref:provider_entity_ref,
       target_entity_ref:dependent,
-      declaring_entity_ref:provider_entity_ref,
     });
     next=candidate.model;
     (candidate.existing?existing:created).push({
@@ -166,7 +162,6 @@ export function createCanonicalLink(model,catalog,candidate) {
   if(selection.link_type_ref==='dependency'){
     return createDependencyLink(model,catalog,{
       source_entity_ref:from.entity_ref,target_entity_ref:to.entity_ref,
-      declaring_entity_ref:from.entity_ref,
     });
   }
   const parent_ref=encodedEndpoint(from,owner.id);

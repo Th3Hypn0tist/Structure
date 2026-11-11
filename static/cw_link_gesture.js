@@ -9,6 +9,8 @@ import { StructureRenderBatch } from './structure_render_batch.js';
 import { ProjectionLanguage } from './projection_language.js';
 import { reportStructureError } from './ui_shell.js';
 import {isLogicEntityRef,mentionsLogic,isRulesetContext} from './cw/ruleset_scope.js';
+import { prepareDependencyLink } from './cw/dependency_link.js';
+import { commitCwOperation } from './cw/operations.js';
 
 const gesture = {
   active: false,
@@ -195,26 +197,44 @@ async function commitLink() {
     &&(isLogicEntityRef(gesture.owner_entity_ref)
       ||mentionsLogic(endpoints)||mentionsLogic(gesture.additional)))
     throw Error('#LOGIC Link authoring requires CW Ruleset context');
-  const property = {
-    id: gesture.property_id,
-    property_type_ref: 'link',
-    ruleset_ref: gesture.rule.id,
-    status: 'unlocked',
-    value: {
-      link_type_ref: gesture.rule.link_type_ref,
-      ...endpoints,
-      ...gesture.additional,
-      properties: {},
-    },
-  };
-  const sourceId = gesture.source_id;
-  const ownerRef = gesture.owner_entity_ref;
-  const propertyId = gesture.property_id;
-  const payload = await fetchJson('/api/cw/property/create', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ source_id: sourceId,
-      expected_revision:gesture.expected_revision,
-      owner_entity_ref: ownerRef, property }),
+  const sourceId=gesture.source_id;
+  const propertyId=gesture.property_id;
+  let ownerRef=gesture.owner_entity_ref;
+  let property;
+  if(gesture.rule.link_type_ref==='dependency'){
+    // Visual source/target orientation is not canonical Link ownership.
+    const records=WorkspaceSources.projections.get(sourceId)
+      ?.canonical_property_records??[];
+    const draft=prepareDependencyLink({
+      provider_entity_ref:endpoints.parent_ref,
+      dependent_entity_ref:endpoints.child_ref,
+      rule:gesture.rule,property_id:propertyId,
+      existing_properties:records.filter(item=>
+        item.owner_entity_ref===endpoints.child_ref)
+        .map(item=>({id:item.property_id,
+          property_type_ref:item.property_type_ref,
+          ruleset_ref:item.ruleset_ref,value:item.value})),
+      extra_value_fields:gesture.additional,
+    });
+    if(draft.existing){
+      reset();
+      status('Canonical dependency already exists: '+
+        draft.owner_entity_ref+'/'+draft.property_ref);
+      return;
+    }
+    ownerRef=draft.owner_entity_ref;
+    property=draft.property;
+  }else{
+    property={
+      id:propertyId,property_type_ref:'link',
+      ruleset_ref:gesture.rule.id,status:'unlocked',
+      value:{link_type_ref:gesture.rule.link_type_ref,
+        ...endpoints,...gesture.additional,properties:{}},
+    };
+  }
+  const payload=await commitCwOperation('create_property',{
+    source_id:sourceId,expected_revision:gesture.expected_revision,
+    owner_entity_ref:ownerRef,property,
   });
   if (!payload?.projection) throw new Error('CW Link authoring response is missing projection');
   WorkspaceSources.replaceProjectionModel(sourceId, payload.projection);

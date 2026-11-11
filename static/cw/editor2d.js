@@ -27,6 +27,7 @@ import { structureTreeNodes, structureTreeView, canonicalLinkHierarchyView }
   from '../cw/hierarchy_projection.js';
 import { inspectCanonicalLinks, visibleCanonicalLinks }
   from '../cw/link_projection.js';
+import { commitCwOperation } from './operations.js';
 import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider,
   createCanonicalLink, rewireCanonicalLink } from '../cw/link_authoring.js';
 import { availableCanonicalLinkCandidates } from '../cw/link_candidates.js';
@@ -1391,7 +1392,7 @@ export class StructureCwEditor {
       // overwriting an accepted package revision with a stale browser model.
       if(!this.sourceRevision)throw Error(
         'CW source revision unavailable; reload before canonical edit');
-      const accepted=await requestJson('/api/cw/model/replace',{
+      const accepted=await commitCwOperation('replace_document',{
         source_id:this.source.id,document:next,
         expected_revision:this.sourceRevision,
       });
