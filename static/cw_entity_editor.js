@@ -139,7 +139,8 @@ async function applyChanges(entity, descriptor, controls, button) {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ source_id: descriptor.source_id, mutations }),
     });
-    WorkspaceSources.projections.set(descriptor.source_id, payload.projection);
+    WorkspaceSources.replaceProjectionModel(
+      descriptor.source_id,payload.projection);
     StructureRenderBatch.invalidate(`cw_mutated:${descriptor.entity_ref}`);
     const refreshed = await fetchEntity(descriptor);
     const scoped=displayDocument({entities:[refreshed.entity]},
