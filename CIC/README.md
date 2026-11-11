@@ -100,3 +100,47 @@ The synchronization mechanism itself is outside CIC and outside this contract. A
 **One truth. Many topologies. No duplicate truth.**
 
 For CIC itself, the one truth is this directory in the CW repository.
+
+
+## Structure consumer: documentation and correspondence recovery
+
+The synchronized `Structure/CIC/` consumer implements an additional,
+**non-authoritative** evidence route while the application integration is
+being restored. This does not transfer CIC source-of-truth status from the CW
+repository to Structure.
+
+The same `import_files` / `import_folder` importer now retains three
+separate evidence surfaces:
+
+- **EXPECTED:** a separately supplied canonical CW document.
+- **DECLARED:** exact canonical markers observed in code comments, each with a
+  source location; documentation fragments also retain literal markers.
+- **OBSERVED:** deterministic parser, import, reference, call and event evidence.
+  A marker alone never proves that observed implementation behavior matches
+  EXPECTED semantics.
+
+In the Structure consumer, `scan` and `import` expose explicit
+`--solver-mode manual --solver-token-budget N` options. The default remains
+`off`. Manual mode prepares inspectable exact-marker documentation
+correspondence proposals. **It is not a connected bot-backed semantic solver**:
+no tokens are spent, nothing is automatically approved, and no canonical
+document is changed by these proposals.
+
+The Structure consumer also exposes:
+
+```bash
+python -m CIC scan <source-folder>
+python -m CIC scan <source-folder> --solver-mode manual --solver-token-budget 1000
+python -m CIC correspondence <cw-input> <import.ir.json>
+python -m CIC roundtrip <cw-input> <generated-files.json>
+```
+
+`generated-files.json` is a JSON list of `{"path":"...","content":"..."}`
+records. Round-trip re-imports through **the same ordinary Code Import
+path**, then produces a separate correspondence report. Until every required
+semantic comparison surface has an exact proven binding and semantics
+verification, the report remains `UNRESOLVED`; it must not be described as
+equivalent merely because matching names or markers exist.
+
+These are implementation-restoration changes in `deploy-cancidate`. They
+have not yet passed the delayed conformance test phase.
