@@ -1660,6 +1660,54 @@ export class StructureCwEditor {
       },
     });
   }
+  openDecisionBranchEditor(){
+    const selected=this.selectedLink;
+    if(!selected)return;
+    const owner=this.navigation?.byRef.get(selected.entity_ref);
+    const original=owner?.properties?.find(p=>
+      p.id===selected.property_ref&&p.property_type_ref==='link'
+      &&p.value?.link_type_ref==='flow');
+    if(!original)return;
+    const declaration=original.value?.properties??{};
+    this.menu.open({
+      kind:'form',title:'Decision branch · exact canonical Flow Link',
+      fields:[
+        {id:'name',label:'Branch name',type:'text',
+          value:declaration.branch_name??''},
+        {id:'condition',label:'Condition JSON (blank clears)',type:'text',
+          value:declaration.condition===undefined?''
+            :JSON.stringify(declaration.condition)},
+      ],
+      submitLabel:'Validate and save branch',
+      onSubmit:values=>{
+        try{
+          const name=String(values.name??'').trim();
+          const raw=String(values.condition??'').trim();
+          const condition=raw?JSON.parse(raw):undefined;
+          if(!name)return false;
+          if(condition!==undefined&&(!condition||Array.isArray(condition)
+            ||typeof condition!=='object'))return false;
+          const from=this.links().find(l=>
+            l.owner_entity_ref===selected.entity_ref
+            &&l.property_ref===selected.property_ref)?.from;
+          const role=flowVisualProfile(this.navigation.byRef.get(from?.entity_ref))?.role;
+          if(role!=='decision')throw Error('Source must be explicitly declared Decision');
+          const next=clone(this.cw);
+          const target=next.entities.find(e=>e.id===selected.entity_ref)
+            ?.properties.find(p=>p.id===selected.property_ref);
+          if(!target||target.status==='locked')
+            throw Error('Link is not available for authoring');
+          target.value.properties={...target.value.properties,
+            branch_name:name};
+          if(condition===undefined)delete target.value.properties.condition;
+          else target.value.properties.condition=condition;
+          void this.commit(next,'Edited Decision branch '+selected.property_ref)
+            .catch(error=>this.report(error,'cw_decision_branch_commit'));
+          return true;
+        }catch(error){this.report(error,'cw_decision_branch');return false;}
+      },
+    });
+  }
   openLinkRewire(){
     const selected=this.selectedLink;
     if(!selected)return this.showStatus('Select a canonical Link first');
@@ -2215,6 +2263,13 @@ export class StructureCwEditor {
         this.details.append(value);
         if(property.property_type_ref==='link'){
           if(this.selectedLink){
+            const currentLink=this.links().find(l=>
+              l.owner_entity_ref===entity.id&&l.property_ref===property.id);
+            const role=flowVisualProfile(this.navigation.byRef.get(
+              currentLink?.from?.entity_ref))?.role;
+            if(property.value?.link_type_ref==='flow'&&role==='decision')
+              this.details.append(control('Edit Decision branch',
+                ()=>this.openDecisionBranchEditor()));
             this.details.append(control('Rewire endpoint',()=>this.openLinkRewire()));
             this.details.append(control('Delete this Link',()=>this.confirmLinkDelete()));
           }
