@@ -32,7 +32,15 @@ function createSurfaceSwitch(){
     });
     return item;
   };
-  const two=button('2D',()=>SurfaceHost.activate('cw2d',{refresh:true}));
+  const two=button('2D',async()=>{
+    const handoff=SurfaceHost.active()==='cw3d'
+      ?await Cw3dSurface.capture():null;
+    await SurfaceHost.activate('cw2d',{
+      refresh:true,
+      projection:handoff?.source_id===Cw2dSurface.editor()?.source?.id
+        ?handoff.projection:null,
+    });
+  });
   const three=button('3D',async()=>{
     const editor=Cw2dSurface.editor();
     if(!editor?.source?.id)
