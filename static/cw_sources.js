@@ -137,6 +137,33 @@ function baseLocalScene(instance) {
   }
   return RepositoryProjectionScene.buildScene(projectionViewModel(instance), 0);
 }
+const EVENT_CAUSAL_TYPES=new Set([
+  'event_cause','event_input','event_output','event_effect',
+  'event_handler','effect_target','event_condition',
+]);
+function selectVerticalLayoutTopology(scene,instance){
+  const sort=instance.display?.vertical_sort??'structure_tree';
+  if(sort==='structure_tree'){
+    if(scene.topology_kind==='canonical_link')return scene;
+    const members=(scene.links??[]).filter(link=>
+      link.link_kind==='structure_tree'||link.link_kind==='hierarchy');
+    return members.length?{...scene,
+      layout_topology_kind:'structure_tree',
+      layout_topology_links:members}:scene;
+  }
+  const type=sort.startsWith('cw:')?sort.slice(3)
+    :sort.startsWith('link:')?sort.slice(5):sort;
+  const selected=(scene.links??[]).filter(link=>link.canonical_relation===true
+    &&(sort==='events'
+      ?EVENT_CAUSAL_TYPES.has(link.link_kind)
+      :link.link_kind===type));
+  // An explicitly chosen Vertical Sort source can be absent in the current
+  // node closure. Keep existing topology geometry rather than invent edges.
+  if(!selected.length)return scene;
+  return {...scene,layout_topology_kind:'canonical_link',
+    layout_link_types:sort==='events'?[...EVENT_CAUSAL_TYPES]:[type],
+    layout_topology_links:selected};
+}
 function applyHierarchyLocalPositions(scene, instance) {
   const positions=instance.topology_ref?.startsWith('link:')
     ?(instance.topology_states?.[instance.topology_ref]?.node_positions??{})
@@ -197,7 +224,8 @@ function validateProjectionIdentityUniqueness(scene) {
 }
 function projectionScene(instance) {
   const local = applyHierarchyLocalPositions(baseLocalScene(instance), instance);
-  const visible = applySharedProjectionVisibility(local, instance);
+  const arranged = selectVerticalLayoutTopology(local,instance);
+  const visible = applySharedProjectionVisibility(arranged, instance);
   const viewed = ProjectionViewModes.apply(visible, instance.view_mode || 'semantic_space', instance.dimensionality || '3d');
   const world = applyProjectionTransform(viewed, instance);
   return validateProjectionIdentityUniqueness(scopeScene(world, instance));
