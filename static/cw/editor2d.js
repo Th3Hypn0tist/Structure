@@ -9,6 +9,7 @@ import { DEFAULT_MOUSE_PREFERENCES, loadMousePreferences,
   saveMousePreferences } from '../cw/mouse_preferences.js';
 import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
+import { verticalSortSources } from '../cw/vertical_sort.js';
 import { navigationRelations, navigationCandidates } from '../cw/surgical_navigation.js';
 import { CwProjectionInstances } from '../cw/projection_instances.js';
 import { projectionOverviewScene, renderProjectionComposition }
@@ -263,6 +264,19 @@ export class StructureCwEditor {
       this.selectWorkingTopology(this.hierarchySelect.value);
     });
     hierarchyLabel.append(this.hierarchySelect);
+    const sortLabel=document.createElement('label');
+    sortLabel.className='cw2d-control-label';
+    sortLabel.textContent='Vertical Sort';
+    this.verticalSortSelect=document.createElement('select');
+    this.verticalSortSelect.className='cw2d-filter';
+    this.verticalSortSelect.setAttribute('aria-label','Vertical Sort topology');
+    this.verticalSortSelect.addEventListener('change',()=>{
+      if(!this.source)return;
+      this.verticalSort=this.verticalSortSelect.value;
+      this.saveActiveSource();
+      this.render();
+    });
+    sortLabel.append(this.verticalSortSelect);
     // Projection layout is an instance property, never a canonical node type.
     const viewLabel=document.createElement('label');
     viewLabel.className='cw2d-layout-label';
@@ -277,7 +291,7 @@ export class StructureCwEditor {
       layoutSides.append(button);
     }
     this.layoutButton=control('Layout settings',()=>this.openLayoutSettings());
-    this.viewControls.append(hierarchyLabel,viewLabel,this.generationLabel,
+    this.viewControls.append(hierarchyLabel,sortLabel,viewLabel,this.generationLabel,
       layoutSides,this.layoutButton,this.presetsButton,this.linksButton,this.alignButton);
     const cameraControls=document.createElement('span');
     cameraControls.className='cw2d-camera-controls';
@@ -2009,6 +2023,25 @@ export class StructureCwEditor {
     const help=document.createElement('p');help.textContent='Drag nodes to position them, drag the junction to move the child group. Double-click a node to focus its #ABS abstraction.';
     this.details.append(help);
   }
+  renderVerticalSortSelect(){
+    if(!this.verticalSortSelect)return;
+    const sources=verticalSortSources(this.projectionModel,this.links());
+    const selected=this.verticalSort??'structure_tree';
+    this.verticalSortSelect.replaceChildren();
+    // A saved source may refer to a topology that is not in the current
+    // visible document. Preserve it rather than silently changing sort.
+    if(!sources.some(source=>source.id===selected)){
+      sources.unshift({id:selected,label:selected+' (no relations)'});
+    }
+    for(const source of sources){
+      const option=document.createElement('option');
+      option.value=source.id;
+      option.textContent=source.label;
+      this.verticalSortSelect.append(option);
+    }
+    this.verticalSortSelect.value=selected;
+    this.verticalSortSelect.disabled=!this.source;
+  }
   renderHierarchySelect(){
     if(!this.hierarchySelect)return;
     const existing=this.hierarchySelect.value;
@@ -2041,6 +2074,7 @@ export class StructureCwEditor {
     this.renderProjectionInstances();
     if(updateOverview)this.renderProjectionOverview();
     this.renderHierarchySelect();
+    this.renderVerticalSortSelect();
     for(const [side,button] of this.layoutSideButtons||[])
       button.setAttribute('aria-pressed',String(this.focusView().side===side));
     if(this.generationSelect){
