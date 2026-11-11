@@ -639,6 +639,7 @@ class CWEditorStore:
         source_id: str,
         entity: Any,
         artifact_ref: Any = None,
+        expected_revision: str | None = None,
     ) -> dict[str, Any]:
         source_id = _source_key(source_id)
         if not isinstance(entity, dict):
@@ -666,6 +667,7 @@ class CWEditorStore:
             accepted = self._files_by_source.get(source_id)
             if not accepted:
                 raise CWEditorError(f"CW source is not mounted: {source_id}")
+            _require_expected_revision(accepted, expected_revision)
             candidate = copy.deepcopy(accepted)
             package, manifest_index, manifest = _manifest_context(candidate)
             if entity_ref in package["entity_index"]:
@@ -720,7 +722,10 @@ class CWEditorStore:
 
         return {"deleted_entity_ref": entity_ref, "projection": projection}
 
-    def create_property(self, *, source_id: str, owner_entity_ref: str, property: Any) -> dict[str, Any]:
+    def create_property(
+        self, *, source_id: str, owner_entity_ref: str, property: Any,
+        expected_revision: str | None = None,
+    ) -> dict[str, Any]:
         source_id = _source_key(source_id)
         if not isinstance(owner_entity_ref, str) or not owner_entity_ref:
             raise CWEditorError("CW Property create requires owner_entity_ref")
@@ -736,6 +741,7 @@ class CWEditorStore:
             accepted = self._files_by_source.get(source_id)
             if not accepted:
                 raise CWEditorError(f"CW source is not mounted: {source_id}")
+            _require_expected_revision(accepted, expected_revision)
             candidate = copy.deepcopy(accepted)
             package = read_cw_input(candidate)["package"]
             if owner_entity_ref not in package["entity_index"]:
@@ -753,7 +759,10 @@ class CWEditorStore:
         created = next(item for item in finalized["properties"] if isinstance(item, dict) and item.get("id") == property_id)
         return {"entity": copy.deepcopy(finalized), "property": copy.deepcopy(created), "projection": projection}
 
-    def delete_property(self, *, source_id: str, owner_entity_ref: str, property_id: str) -> dict[str, Any]:
+    def delete_property(
+        self, *, source_id: str, owner_entity_ref: str, property_id: str,
+        expected_revision: str | None = None,
+    ) -> dict[str, Any]:
         source_id = _source_key(source_id)
         if not isinstance(owner_entity_ref, str) or not owner_entity_ref:
             raise CWEditorError("CW Property delete requires owner_entity_ref")
@@ -763,6 +772,7 @@ class CWEditorStore:
             accepted = self._files_by_source.get(source_id)
             if not accepted:
                 raise CWEditorError(f"CW source is not mounted: {source_id}")
+            _require_expected_revision(accepted, expected_revision)
             candidate = copy.deepcopy(accepted)
             package = read_cw_input(candidate)["package"]
             prop = package["properties_by_entity"].get(owner_entity_ref, {}).get(property_id)
