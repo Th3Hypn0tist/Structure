@@ -20,7 +20,7 @@ def _function_records(symbol: dict[str, Any]):
     elif kind == "class":
         for method in symbol.get("methods", []):
             if isinstance(method, dict):
-                yield method
+                yield from _function_records({**method,"kind":"function"})
     for child in symbol.get("nested_functions", []):
         if isinstance(child, dict):
             yield from _function_records(child)
