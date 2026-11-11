@@ -180,3 +180,31 @@ budget and a named provider. The provider sees detached evidence and returns
 inspectable unapproved proposals; imported CW is never changed by provider
 output. No provider is registered by default, and CLI flags alone never
 connect one.
+
+
+## Canonical vs observed StructureTree views
+
+The consumer's Code IR and CW-derived StructureTree are separately
+materializable:
+
+```bash
+python -m CIC cw-tree <cw-input>
+python -m CIC observed-tree <import.ir.json>
+python -m CIC compare-import <cw-input> <import.ir.json>
+```
+
+`cw-tree` reads canonical `#FILE` Entities and their explicit source
+metadata, plus attached Function/primitive surfaces. `observed-tree` reads
+the existing Code IR: one observed FILE per source file, separate Function
+surfaces, distinct call sites and import records. Both are **derived views**.
+
+`compare-import` looks only at the **FILE inventory**, using a unique
+literal `#FILE` declaration per observed file as an exact identity binding.
+It can report `EQUIVALENT` for that narrowly defined FILE inventory context
+only when canonical source metadata and the observed files agree with complete
+coverage. Missing or cloned markers remain unresolved/conflicting. Its
+independent `implementation_semantic_verdict` remains `UNRESOLVED`, because
+matching files does not establish Function/call/flow/side-effect equivalence.
+
+Likewise `roundtrip` now includes a separate FILE inventory comparison stage
+without upgrading the full StructureTree comparison verdict.
