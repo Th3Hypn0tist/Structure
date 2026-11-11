@@ -137,7 +137,9 @@ async function applyChanges(entity, descriptor, controls, button) {
   try {
     const payload = await fetchJson('/api/cw/mutate', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ source_id: descriptor.source_id, mutations }),
+      body: JSON.stringify({ source_id: descriptor.source_id,
+        expected_revision:WorkspaceSources.acceptedSourceRevision(descriptor.source_id),
+        mutations }),
     });
     WorkspaceSources.replaceProjectionModel(
       descriptor.source_id,payload.projection);
