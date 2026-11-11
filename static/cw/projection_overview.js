@@ -326,7 +326,8 @@ export function renderProjectionComposition(scenes,links,{
     const exact=edge.kind==='canonical'&&edge.type==='flow'
       &&edge.backingLinks.length===1
       ?decisionPorts.byCanonicalLink.get(JSON.stringify([
-        edge.backingLinks[0].owner_entity_ref,edge.backingLinks[0].property_ref])):null;
+        edge.backingLinks[0].owner_entity_ref,edge.backingLinks[0].property_ref,
+        edge.from,edge.to])):null;
     const fromPort=exact?.output?.nodeId===edge.from?exact.output.point:from;
     const toPort=exact?.input?.nodeId===edge.to?exact.input.point:to;
     const line=svg('line',{x1:fromPort[0],y1:fromPort[1],
@@ -365,6 +366,15 @@ export function renderProjectionComposition(scenes,links,{
         ?(port.branchName??'Unnamed Decision branch'):'Incoming Flow')+
         ' · '+port.link.owner_entity_ref+'/'+port.link.property_ref;
       circle.append(title);
+      if(port.direction==='output'&&port.branchName){
+        const caption=svg('text',{
+          x:port.point[0]+8,y:port.point[1]-10,
+          class:'cw2d-decision-branch-label',
+        });
+        caption.textContent=port.branchName.length>20
+          ?port.branchName.slice(0,19)+'…':port.branchName;
+        drawing.append(caption);
+      }
       circle.addEventListener('click',event=>{
         event.preventDefault();event.stopPropagation();
         onCanonicalLink([{
