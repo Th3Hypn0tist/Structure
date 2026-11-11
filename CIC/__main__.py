@@ -17,6 +17,7 @@ from .solver import SolverPolicy
 from .correspondence import compare_implementation_correspondence
 from .roundtrip import roundtrip_generated_code
 from .structuretree_comparison import compare_structuretrees
+from .observed_structuretree import build_observed_structuretree
 
 
 def _selftest(cw_root=None, spec_set=None) -> dict:
@@ -159,6 +160,9 @@ def main(argv=None) -> int:
     imp.add_argument("--solver-mode",choices=("off","manual"),default="off")
     imp.add_argument("--solver-token-budget",type=int,default=0)
 
+    observed_tree = sub.add_parser("observed-tree")
+    observed_tree.add_argument("import_ir")
+
     compare_tree = sub.add_parser("compare-tree")
     compare_tree.add_argument("expected_tree_json")
     compare_tree.add_argument("observed_tree_json")
@@ -224,6 +228,11 @@ def main(argv=None) -> int:
             "specification_bound": False,
             "version_stamped": True,
         }, ensure_ascii=False, indent=2))
+        return 0
+    if args.command == "observed-tree":
+        ir=json.loads(Path(args.import_ir).read_text(encoding="utf-8"))
+        print(json.dumps(build_observed_structuretree(ir),
+                         ensure_ascii=False,indent=2))
         return 0
     if args.command == "compare-tree":
         def load_json(path):
