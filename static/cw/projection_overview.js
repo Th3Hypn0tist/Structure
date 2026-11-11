@@ -8,6 +8,7 @@ import { visibleCanonicalLinks } from './link_projection.js';
 import { ProjectionComposition } from '../projection_composition.js';
 import { flowVisualProfile } from './flow_projection.js';
 import { flowReadiness } from './flow_readiness.js';
+import { decisionPortLayout } from './decision_ports.js';
 import { verticalSortMembers, EVENT_CAUSAL_LINK_TYPES } from './vertical_sort.js';
 
 const NS='http://www.w3.org/2000/svg';
@@ -91,6 +92,7 @@ export function projectionOverviewScene({
     return [ref,{
       type:entity?.entity_type_ref??null,
       flowProfile:profile,
+      dynamicPortSettings:settings.dynamicPortSettings?.[ref]??null,
       flowReadiness:layout==='flowchart'&&profile
         ?flowReadiness(canonical,links,ref,runtimeValues,sourceId):null,
       properties:layout==='relational_schema'
@@ -264,6 +266,7 @@ export function renderProjectionComposition(scenes,links,{
   activeId=null,onActivate=()=>{},onNodeSelect=()=>{},onCanonicalLink=()=>{},
   onLayoutSettings=()=>{},onAnchorStart=()=>{},onAnchorEnd=()=>{},
   onPropertySelect=()=>{},onValueSelect=()=>{},
+  onDecisionPortSettings=()=>{},canonicalDocument=null,
   selectedCrossRef=null,viewBox=null,drawing=null,
 }={}){
   const composed=composeProjectionOverview(scenes,links);
@@ -305,6 +308,7 @@ export function renderProjectionComposition(scenes,links,{
     class:'cw2d-composition-arrow-shape'}));
   defs.append(marker);drawing.append(defs);
   const byId=new Map(composed.nodes.map(node=>[node.projection_id,node]));
+  const decisionPorts=decisionPortLayout(composed,canonicalDocument);
   const borderPoint=(a,b)=>{
     const dx=b.position[0]-a.position[0],dy=b.position[1]-a.position[1];
     if(dx===0&&dy===0)return [a.position[0],a.position[1]];
@@ -317,8 +321,16 @@ export function renderProjectionComposition(scenes,links,{
     const a=byId.get(edge.from),b=byId.get(edge.to);
     if(!a||!b)continue;
     const from=borderPoint(a,b),to=borderPoint(b,a);
-    const line=svg('line',{x1:from[0],y1:from[1],
-      x2:to[0],y2:to[1],
+    // The exact canonical Link may have its own dynamic Decision port.
+    // Aggregated edges are not split into synthetic canonical relations.
+    const exact=edge.kind==='canonical'&&edge.type==='flow'
+      &&edge.backingLinks.length===1
+      ?decisionPorts.byCanonicalLink.get(JSON.stringify([
+        edge.backingLinks[0].owner_entity_ref,edge.backingLinks[0].property_ref])):null;
+    const fromPort=exact?.output?.nodeId===edge.from?exact.output.point:from;
+    const toPort=exact?.input?.nodeId===edge.to?exact.input.point:to;
+    const line=svg('line',{x1:fromPort[0],y1:fromPort[1],
+      x2:toPort[0],y2:toPort[1],
       ...(edge.kind==='canonical'
         ?{'marker-end':'url(#cw2d-composition-arrow)'}:{}),
       class:'cw2d-composition-edge '+(edge.kind==='membership'
@@ -336,6 +348,48 @@ export function renderProjectionComposition(scenes,links,{
       });
     }
     drawing.append(line);
+  }
+  // Port sets are distinct per Decision. Incoming links are always centered
+  // opposite their outgoing branch ports, independent of screen cardinality.
+  for(const [nodeId,group] of decisionPorts.ports){
+    const node=byId.get(nodeId);
+    if(!node)continue;
+    for(const port of [...group.input_ports,...group.output_ports]){
+      const circle=svg('circle',{cx:port.point[0],cy:port.point[1],r:5.5,
+        class:'cw2d-decision-port '+port.direction});
+      circle.dataset.canonicalOwnerRef=port.link.owner_entity_ref;
+      circle.dataset.canonicalPropertyRef=port.link.property_ref;
+      circle.dataset.direction=port.direction;
+      const title=svg('title');
+      title.textContent=(port.direction==='output'
+        ?(port.branchName??'Unnamed Decision branch'):'Incoming Flow')+
+        ' · '+port.link.owner_entity_ref+'/'+port.link.property_ref;
+      circle.append(title);
+      circle.addEventListener('click',event=>{
+        event.preventDefault();event.stopPropagation();
+        onCanonicalLink([{
+          owner_entity_ref:port.link.owner_entity_ref,
+          property_ref:port.link.property_ref,
+          from:port.link.from,to:port.link.to,
+        }],event);
+      });
+      drawing.append(circle);
+    }
+    // Fixed and automatic orientation are independent presentation settings.
+    const origin=svg('circle',{
+      cx:node.position[0],cy:node.position[1]-node.height/2-13,r:5,
+      class:'cw2d-decision-orientation',
+    });
+    const t=svg('title');
+    t.textContent='Decision ports · '+group.orientation_mode+
+      ' · double-click orientation settings';
+    origin.append(t);
+    origin.addEventListener('dblclick',event=>{
+      event.preventDefault();event.stopPropagation();
+      const id=node.instances.includes(activeId)?activeId:node.instances[0];
+      onDecisionPortSettings(node.canonical_ref,id,event);
+    });
+    drawing.append(origin);
   }
   for(const node of composed.nodes){
     const group=svg('g',{transform:'translate('+
