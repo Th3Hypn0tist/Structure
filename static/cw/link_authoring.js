@@ -133,6 +133,7 @@ export function batchDependencyOnProvider(model,catalog,{
 // Event/Function/Effect synthesis occurs. The server validates each whole
 // canonical model before committing it.
 import { availableCanonicalLinkCandidates } from './link_candidates.js';
+import { inspectCanonicalLinks } from './link_projection.js';
 
 function encodedEndpoint(endpoint, declaringEntityRef) {
   if (endpoint.type === 'main') return endpoint.entity_ref;
@@ -255,4 +256,53 @@ export function createCanonicalLink(model,catalog,candidate) {
     value,
   });
   return {model:next,owner_entity_ref:owner.id,property_ref:id,existing:false};
+}
+
+
+// Rewire one endpoint of an EXISTING canonical Link Property. Its owner,
+// property id, Ruleset and all declared link metadata are immutable here.
+// Refuse a rewire that would require moving the Link to another owner.
+export function rewireCanonicalLink(model,catalog,{
+  owner_entity_ref,property_ref,endpoint,replacement,
+}={}){
+  if(!['source','target'].includes(endpoint))
+    throw Error('Link rewire endpoint must be source or target');
+  const declaring=entity(model,owner_entity_ref);
+  const original=declaring.properties?.find(property=>
+    property.id===property_ref&&property.property_type_ref==='link');
+  if(!original)throw Error('Canonical Link identity does not resolve');
+  if(declaring.status==='locked'||original.status==='locked')
+    throw Error('Locked canonical Link cannot be rewired');
+  const exact=inspectCanonicalLinks(model).find(link=>
+    link.owner_entity_ref===owner_entity_ref&&link.property_ref===property_ref);
+  if(!exact||exact.status!=='resolved')
+    throw Error('Link rewire requires two resolved existing endpoints');
+  const source=endpoint==='source'?replacement:exact.from;
+  const target=endpoint==='target'?replacement:exact.to;
+  if(!source||!target||!['main','prop'].includes(source.type)
+    ||!['main','prop'].includes(target.type))
+    throw Error('Link rewire requires exact canonical Entity/Property endpoint');
+  const candidates=availableCanonicalLinkCandidates(model,catalog,source,target);
+  const compatible=candidates.find(candidate=>
+    candidate.id===original.ruleset_ref
+    &&candidate.link_type_ref===original.value?.link_type_ref);
+  if(!compatible)throw Error('The pinned Link Ruleset forbids these endpoints');
+  const requiredOwner=compatible.link_type_ref==='event_condition'
+    ?target.entity_ref:source.entity_ref;
+  if(requiredOwner!==owner_entity_ref)
+    throw Error('Rewire would change canonical Link ownership; identity preserved, no mutation');
+  const from=encodedEndpoint(source,owner_entity_ref);
+  const to=encodedEndpoint(target,owner_entity_ref);
+  const next=clone(model);
+  const owner=entity(next,owner_entity_ref);
+  const property=owner.properties.find(item=>item.id===property_ref);
+  const value={...property.value,parent_ref:from,child_ref:to};
+  if(equalCanonicalValue(value,property.value))
+    return {model:next,owner_entity_ref,property_ref,unchanged:true};
+  if(owner.properties.some(item=>item!==property
+    &&item.property_type_ref==='link'&&item.ruleset_ref===property.ruleset_ref
+    &&equalCanonicalValue(item.value,value)))
+    throw Error('Rewire would duplicate another exact canonical Link');
+  property.value=value;
+  return {model:next,owner_entity_ref,property_ref,unchanged:false};
 }
