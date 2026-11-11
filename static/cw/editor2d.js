@@ -10,7 +10,8 @@ import { DEFAULT_MOUSE_PREFERENCES, loadMousePreferences,
 import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
 import {GENERAL_CONTEXT,CW_RULESET_CONTEXT,rulesetContextAvailable,
-  displayDocument,displayLinks,displayProjectionModel,assertRulesetMutation
+  displayDocument,displayLinks,displayProjectionModel,assertRulesetMutation,
+  mentionsLogic
 } from '../cw/ruleset_scope.js';
 import { RuntimeValueStore } from '../cw/runtime_value_store.js';
 import { CwTargetExportRegistry } from '../cw/target_export.js';
@@ -794,7 +795,68 @@ export class StructureCwEditor {
       },
     });
   }
-  async refreshCanonicalAfterExternalAuthoring(sourceId,{
+  openCanonicalPropertyCreate(ownerRef){
+    const entity=this.navigation?.byRef.get(ownerRef);
+    const rules=this.catalog?.property_rulesets??[];
+    if(!entity||!rules.length)return this.showStatus(
+      'Exact Entity and package Property Rulesets are required');
+    if(entity.id.startsWith('#LOGIC:')
+      &&this.rulesetContext!==CW_RULESET_CONTEXT)
+      return this.showStatus('#LOGIC authoring requires CW Ruleset context');
+    this.menu.open({
+      kind:'form',title:'Create owner-scoped Property · '+ownerRef,
+      fields:[
+        {id:'id',label:'Property ID',type:'text',value:''},
+        {id:'ruleset_ref',label:'Package Ruleset',type:'select',
+          options:rules.map(rule=>({
+            value:rule.id,label:rule.id+' · '+rule.property_type_ref,
+          })),value:rules[0].id},
+        {id:'value',label:'Canonical value JSON',type:'textarea',
+          rows:8,value:'{}'},
+      ],
+      submitLabel:'Create Property',
+      onSubmit:values=>{
+        const id=String(values.id??'').trim();
+        const rule=rules.find(row=>row.id===values.ruleset_ref);
+        if(!id||!rule){
+          this.showStatus('Property ID and exact Ruleset are required');
+          return false;
+        }
+        if(entity.properties.some(row=>row.id===id)){
+          this.showStatus('Property ID already exists in this Entity');
+          return false;
+        }
+        let value;
+        try{
+          value=JSON.parse(String(values.value??''));
+          if(!value||Array.isArray(value)||typeof value!=='object')
+            throw Error('Canonical Property value must be JSON object');
+        }catch(error){this.report(error,'cw_property_value');return false;}
+        if(this.rulesetContext!==CW_RULESET_CONTEXT&&mentionsLogic(value)){
+          this.showStatus('#LOGIC references require CW Ruleset context');
+          return false;
+        }
+        if(this.isCommitting)return false;
+        const sourceId=this.source.id;
+        this.isCommitting=true;
+        void (async()=>{
+          await requestJson('/api/cw/property/create',{
+            source_id:sourceId,owner_entity_ref:ownerRef,
+            property:{id,property_type_ref:rule.property_type_ref,
+              ruleset_ref:rule.id,status:'unlocked',value},
+          });
+          await this.refreshCanonicalAfterExternalAuthoring(sourceId);
+          if(this.navigation?.byRef.has(ownerRef))
+            this.chooseProperty(ownerRef,id);
+          this.showStatus('Created Property '+ownerRef+'/'+id+
+            ' · server-validated CW');
+        })().catch(error=>this.report(error,'cw_property_create'))
+          .finally(()=>{this.isCommitting=false;});
+        return true;
+      },
+    });
+  }
+    async refreshCanonicalAfterExternalAuthoring(sourceId,{
     focus=this.focus,topology=this.workingTopology,
   }={}){
     const snapshot=await requestJson('/api/cw/source-snapshot?source_id='+
@@ -2588,6 +2650,10 @@ export class StructureCwEditor {
     const type=document.createElement('p');type.textContent=`Type: ${entity.entity_type_ref}`;
     this.details.append(type);
     const properties=document.createElement('h4');properties.textContent='Properties';this.details.append(properties);
+    if(this.catalog?.property_rulesets?.length)
+      this.details.append(control('+ Canonical Property',
+        ()=>this.openCanonicalPropertyCreate(entity.id),
+        'Use an explicit package Ruleset and owner-local Property ID'));
     for(const p of entity.properties||[]){
       const item=document.createElement('details');
       const summary=document.createElement('summary');summary.textContent=`${p.id} · ${p.property_type_ref}`;
