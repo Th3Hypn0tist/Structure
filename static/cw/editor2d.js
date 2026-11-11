@@ -10,8 +10,8 @@ import { DEFAULT_MOUSE_PREFERENCES, loadMousePreferences,
 import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
 import {GENERAL_CONTEXT,CW_RULESET_CONTEXT,rulesetContextAvailable,
-  displayDocument,displayLinks,displayProjectionModel,assertLogicAuthoringScope,
-  allowsEntity } from '../cw/ruleset_scope.js';
+  displayDocument,displayLinks,displayProjectionModel,assertRulesetMutation
+} from '../cw/ruleset_scope.js';
 import { RuntimeValueStore } from '../cw/runtime_value_store.js';
 import { createFlowSimulation,stepFlowSimulation,simulationChoices,
   simulationSnapshot,applySimulatedStateSource } from '../cw/flow_simulator.js';
@@ -1027,7 +1027,8 @@ export class StructureCwEditor {
   }={}) {
     if(!this.source||!this.cw)throw Error('Open a canonical CW package first');
     if(this.isCommitting)throw Error('Canonical CW transaction already in progress');
-    const nav=cwNavigation(next);
+    assertRulesetMutation(this.cw,next,this.rulesetContext);
+    const nav=cwNavigation(displayDocument(next,this.rulesetContext));
     if(focus&&!nav.byRef.has(focus))
       focus=nav.roots[0]??nav.byRef.keys().next().value??null;
     const before=clone(this.cw);
