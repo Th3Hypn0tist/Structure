@@ -80,7 +80,8 @@ export function projectionOverviewScene({
       root:view.ref,membershipEdges:view.membership_edges,
       positions:settings.positions??{},nodeModes:settings.nodeModes??{},
       childGroupPositions:settings.childGroupPositions??{},
-      outputAnchors:settings.outputAnchors??{},side:settings.side??'right',
+      outputAnchors:settings.outputAnchors??{},
+      childOrders:settings.childOrders??{},side:settings.side??'right',
     })
     :baselineGeometry;
   const visuals=new Map(view.refs.map(ref=>{
