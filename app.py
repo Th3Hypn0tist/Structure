@@ -273,10 +273,13 @@ class Handler(BaseHTTPRequestHandler):
                 source_id = payload.get("source_id")
                 # Export uses the complete current browser CW snapshot; a
                 # background persistence request may still be pending.
-                files = CW_EDITOR.export_document_files(
-                    source_id=source_id,
-                    document=payload.get("document"),
-                )
+                if "document" in payload:
+                    files = CW_EDITOR.export_document_files(
+                        source_id=source_id,
+                        document=payload["document"],
+                    )
+                else:
+                    files = CW_EDITOR.export_current_files(source_id=source_id)
                 filename = payload.get("filename")
                 if not isinstance(filename, str) or not filename.strip():
                     filename = f"{str(source_id).replace(':', '-')}.cwpkg"
