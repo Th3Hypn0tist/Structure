@@ -8,6 +8,7 @@ import { WorkspaceSources } from './cw_sources.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 import { reportStructureError } from './ui_shell.js';
+import {isLogicEntityRef,isRulesetContext} from './cw/ruleset_scope.js';
 
 const gesture = {
   active: false,
@@ -40,6 +41,10 @@ function selectedDependents() {
     byEntity.set(entityRef, { entity_ref: entityRef, source_id: itemSourceId, model: context.model });
   }
   if (!sourceId || !byEntity.size) throw new Error('Select one or more canonical dependent Entities first');
+  const scope=state.workspace?.sources
+    ?.find(source=>source.id===sourceId)?.ruleset_context??'general';
+  if(!isRulesetContext(scope)&&[...byEntity.keys()].some(isLogicEntityRef))
+    throw Error('#LOGIC dependency authoring requires CW Ruleset context');
   return { source_id: sourceId, dependents: [...byEntity.values()] };
 }
 
@@ -153,6 +158,12 @@ function operationsForProvider(providerRef) {
 }
 async function commitProvider(providerRef) {
   const sourceId = gesture.source_id;
+  const scope=state.workspace?.sources?.find(source=>source.id===sourceId)
+    ?.ruleset_context??'general';
+  if(!isRulesetContext(scope)
+    &&(isLogicEntityRef(providerRef)
+      ||gesture.dependent_entity_refs.some(isLogicEntityRef)))
+    throw Error('#LOGIC dependency authoring requires CW Ruleset context');
   const operations = operationsForProvider(providerRef);
   const payload = await fetchJson('/api/cw/property/create-batch', {
     method: 'POST', headers: { 'content-type': 'application/json' },
