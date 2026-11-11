@@ -270,7 +270,7 @@ async function exportActiveSource() {
   let source; try { source = activeSource(); } catch (error) { status(error.message); return; }
   const response = await fetch('/api/cw/export', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ source_id: source.id, filename: `${source.name || 'CW'}.zip` }),
+    body: JSON.stringify({ source_id: source.id, filename: `${source.name || 'CW'}.cwpkg` }),
   });
   if (!response.ok) {
     let message = `${response.status} ${response.statusText}`;
@@ -279,7 +279,7 @@ async function exportActiveSource() {
   }
   const blob = await response.blob(); const url = URL.createObjectURL(blob);
   try {
-    const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${source.name || 'CW'}.zip`;
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${source.name || 'CW'}.cwpkg`;
     document.body.appendChild(anchor); anchor.click(); anchor.remove();
   } finally { URL.revokeObjectURL(url); }
   status(`CW exported: ${source.name || source.id}`);
@@ -296,7 +296,7 @@ function installUi() {
   const batchDependency = SDOM.button('Batch Dependency', { id: 'cwBatchDependency', title: 'Create one owner-local dependency Link on each selected dependent Entity' });
   const deleteProperty = SDOM.button('Delete Property', { id: 'cwDeleteProperty', title: 'Delete canonical CW Property from selected Entity' });
   const deleteEntity = SDOM.button('Delete Entity', { id: 'cwDeleteEntity', title: 'Delete selected canonical CW Entity' });
-  const exportCw = SDOM.button('Export CW', { id: 'exportCw', title: 'Export active canonical CW package as ZIP' });
+  const exportCw = SDOM.button('Export CW', { id: 'exportCw', title: 'Export accepted canonical CW package (.cwpkg)' });
   toolbar.append(createEntity, createProperty, createEvent, createLink, batchDependency, deleteProperty, deleteEntity, exportCw);
   createEntity.onclick = openCreateEntity;
   createProperty.onclick = reportAction('cw_authoring', openCreateProperty);
