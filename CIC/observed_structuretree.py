@@ -96,7 +96,7 @@ def build_observed_structuretree(ir: dict[str, Any]) -> dict[str, Any]:
                 if not isinstance(primitive, dict):
                     primitive = {}
                 add(ref, "function", {
-                    "owner_file_ref": file_ref,
+                    "kind": "observed_function",
                     "qualified_name": qualified,
                     "parameters": copy.deepcopy(function.get("parameters", [])),
                     "returns_annotation": function.get("returns_annotation"),
@@ -107,7 +107,7 @@ def build_observed_structuretree(ir: dict[str, Any]) -> dict[str, Any]:
                 }, ref)
                 if primitive:
                     add("OBS_LOGIC::"+ref,"function_logic",{
-                        "owner_function_ref":ref,
+                        "kind":"observed_primitive_logic",
                         "primitive_set_ref":primitive.get("primitive_set_ref"),
                         # Explicit ordered Function logic body: NEVER sort.
                         "body":copy.deepcopy(primitive.get("body",[])),
