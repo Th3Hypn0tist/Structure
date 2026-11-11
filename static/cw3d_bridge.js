@@ -74,7 +74,8 @@ window.addEventListener('message',async event=>{
   const sourceId=data.source_id;
   if(!sourceIdValid(sourceId))return;
   const reply=(ok,message)=>window.parent.postMessage({
-    type:RESULT,source_id:sourceId,ok,message,
+    type:RESULT,source_id:sourceId,request_id:data.request_id??null,
+    ok,message,
   },location.origin);
   try{
     await waitWorkspace();
