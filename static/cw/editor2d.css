@@ -245,3 +245,14 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
 .cw2d-composition-node rect.cw2d-composition-schema-row-hit:hover{
   fill:rgba(119,178,207,.16);stroke:rgba(119,178,207,.35);stroke-width:1;
 }
+
+/* Schema row identity and mutable simulation VALUE are distinct hit targets. */
+.cw2d-composition-node .cw2d-composition-schema-value-label{
+  fill:#99cfc1;font-size:11px;pointer-events:none;
+}
+.cw2d-composition-node rect.cw2d-composition-schema-value-hit{
+  fill:transparent;stroke:none;cursor:pointer;pointer-events:all;
+}
+.cw2d-composition-node rect.cw2d-composition-schema-value-hit:hover{
+  fill:rgba(117,202,162,.18);stroke:rgba(117,202,162,.55);stroke-width:1;
+}
