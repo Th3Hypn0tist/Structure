@@ -41,6 +41,7 @@ async function activate(context=null){
     source_id:source.source_id,
     source_name:source.source_name??source.source_id,
     ruleset_context:source.ruleset_context??'general',
+    projection:source.projection??null,
   };
   await loaded;
   frame.contentWindow?.postMessage({
