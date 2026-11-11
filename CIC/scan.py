@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from CIC.api import DEFAULT_EXCLUDED_DIRS, _normalize_relative, _read_text, _walk_source_files, import_files
 from CIC.cw import CWValidationError, validate_cw
@@ -70,6 +70,8 @@ def scan_folder(
     *,
     excluded_dirs: frozenset[str] = DEFAULT_EXCLUDED_DIRS,
     solver_policy: SolverPolicy | None = None,
+    solver_proposal_provider: Callable[[dict[str, Any], int], dict[str, Any]] | None = None,
+    solver_provider_ref: str | None = None,
 ) -> dict[str, Any]:
     """Scan a real corpus through the same CIC importer without writing artifacts."""
     root = Path(code_folder).expanduser().resolve()
@@ -87,7 +89,11 @@ def scan_folder(
             continue
         text_files.append({"path": relative, "content": source})
 
-    bundle = import_files(text_files, solver_policy=solver_policy)
+    bundle = import_files(
+        text_files, solver_policy=solver_policy,
+        solver_proposal_provider=solver_proposal_provider,
+        solver_provider_ref=solver_provider_ref,
+    )
     languages: Counter[str] = Counter()
     parser_status: Counter[str] = Counter()
     imports = 0
