@@ -132,8 +132,7 @@ async function fetchActiveEntity() {
   const payload = await fetchJson('/api/cw/entity', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ source_id: descriptor.source.id,
-        expected_revision:WorkspaceSources.acceptedSourceRevision(descriptor.source.id),
-        entity_ref: descriptor.entity_ref }),
+      entity_ref: descriptor.entity_ref }),
   });
   const scoped=displayDocument({entities:[payload.entity]},
     descriptor.source.ruleset_context);
@@ -266,7 +265,9 @@ function openDeleteEntity() {
   ], async () => {
     const payload = await fetchJson('/api/cw/entity/delete', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ source_id: descriptor.source.id, entity_ref: descriptor.entity_ref }),
+      body: JSON.stringify({ source_id: descriptor.source.id,
+        expected_revision:WorkspaceSources.acceptedSourceRevision(descriptor.source.id),
+        entity_ref: descriptor.entity_ref }),
     });
     replaceProjection(descriptor.source.id, payload, `cw_entity_deleted:${descriptor.entity_ref}`);
     state.selectedProjectionIds.clear(); state.activeProjectionId = null; state.activeProjectionInstanceId = null;
