@@ -117,6 +117,24 @@ function renderControls() {
   controls.push(SDOM.h('label',{className:'projection-toggle'},[
     SDOM.h('span',{text:'Topology'}),topology,
   ]));
+  const dimensionality=SDOM.h('select',{
+    attrs:{'aria-label':'Projection dimensionality'},
+  });
+  for(const id of ['2d','3d']){
+    const option=SDOM.h('option',{attrs:{value:id},text:id.toUpperCase()});
+    if((instance.dimensionality??'3d')===id)option.selected=true;
+    dimensionality.append(option);
+  }
+  dimensionality.onchange=()=>{
+    try{
+      workspaceSources()?.setProjectionDimensionality(
+        instance.id,dimensionality.value);
+      renderControls();
+    }catch(error){status('Dimensionality rejected: '+error.message);}
+  };
+  controls.push(SDOM.h('label',{className:'projection-toggle'},[
+    SDOM.h('span',{text:'Display'}),dimensionality,
+  ]));
   const hierarchyToggle=SDOM.input({
     type:'checkbox',checked:instance.display.structure_tree_visible!==false,
   });
