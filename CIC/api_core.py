@@ -11,6 +11,7 @@ from CIC.call_resolution import resolve_function_calls
 from CIC.cw import ingest_cw
 from CIC.diagnostics import summarize_diagnostics
 from CIC.documentation import extract_documentation_fragments
+from CIC.markers import extract_declared_markers
 from CIC.event_canonicalization import apply_canonical_event, approve_canonical_event, propose_canonical_event
 from CIC.event_logic import EventTriggerRule, detect_event_candidates
 from CIC.event_mapping import propose_event_mapping
@@ -322,10 +323,18 @@ def import_files(
     # Documentation evidence is derived from the same imported corpus.
     # It remains separate from canonical #FILE and all CW Property semantics.
     ir_document["documentation_evidence"] = extract_documentation_fragments(normalized)
+    ir_document["declared_marker_evidence"] = extract_declared_markers(normalized)
     ir_document["documentation_input"] = {
         "fragment_count": len(ir_document["documentation_evidence"]),
         "canonical_semantic_authority": False,
         "identity_binding": "explicit_markers_only",
+    }
+    ir_document["correspondence_evidence"] = {
+        "expected_authority": "canonical_CW_not_inferred",
+        "declared": "declared_marker_evidence",
+        "observed": "files + call_evidence + reference_evidence",
+        "canonical_identity_requires_explicit_binding": True,
+        "marker_verifies_implementation": False,
     }
     ir_document["diagnostic_summary"] = summarize_diagnostics(imported)
     ir_document["reference_evidence"] = resolve_code_references(ir_document)
