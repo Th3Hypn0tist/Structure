@@ -109,6 +109,15 @@ export function displayProjectionModel(model,context){
     }:rootInfo,
   };
 }
+export function displayAuthoringCatalog(catalog,context){
+  if(!catalog||isRulesetContext(context))return catalog;
+  return {...catalog,
+    entities:(catalog.entities??[]).filter(entry=>
+      allowsEntity(entry.ref,context)),
+    properties:(catalog.properties??[]).filter(entry=>
+      allowsEntity(entry.owner_entity_ref,context)),
+  };
+}
 export function assertLogicAuthoringScope(ref,context){
   if(isLogicEntityRef(ref)&&!isRulesetContext(context))
     throw Error('#LOGIC may be viewed or edited only in CW Ruleset context');
