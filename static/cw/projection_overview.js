@@ -359,7 +359,7 @@ export function renderProjectionComposition(scenes,links,{
       const rowY=-node.height/2+56+index*17;
       const row=svg('text',{x:-node.width/2+10,y:rowY,
         class:'cw2d-composition-property'});
-      row.textContent=property.id+' · '+property.property_type_ref;
+      row.textContent=property.id.length>13?property.id.slice(0,12)+'…':property.id;
       group.append(row);
       if(node.canonical_ref){
         const hit=svg('rect',{
