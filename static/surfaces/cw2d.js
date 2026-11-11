@@ -21,7 +21,37 @@ async function mount() {
   };
   await editor.restoreLastSource();
 }
-async function activate() {if(root)root.hidden=false;}
+async function activate(context=null){
+  if(root)root.hidden=false;
+  if(context?.refresh!==true||!editor?.source?.id)return;
+  const sourceId=editor.source.id;
+  const query=encodeURIComponent(sourceId);
+  const endpoints=[
+    '/api/cw/document?source_id='+query,
+    '/api/cw/representation?source_id='+query,
+    '/api/cw/authoring/catalog?source_id='+query,
+  ];
+  const results=await Promise.all(endpoints.map(async url=>{
+    const response=await fetch(url,{cache:'no-store'});
+    const body=await response.json();
+    if(!response.ok||body.ok!==true)
+      throw Error(body.error??'CW source refresh failed');
+    return body;
+  }));
+  const [document,representation,catalog]=results;
+  if(editor.source?.id!==sourceId)return;
+  if(JSON.stringify(document.document)!==JSON.stringify(editor.cw)){
+    // Another surface may have authored the canonical CW. Never retain
+    // undo snapshots that could overwrite those external accepted changes.
+    editor.undoStack=[];editor.redoStack=[];
+    editor.flowSimulation=null;
+  }
+  editor.loadCw(document.document,editor.source,{
+    focus:editor.focus,page:editor.page,catalog:catalog.catalog,
+    topology:editor.workingTopology,projection:editor.projectionType,
+    projectionModel:representation.projection,
+  });
+}
 async function deactivate(){if(root)root.hidden=true;}
 async function unmount(){
   root?.remove();style?.remove();
