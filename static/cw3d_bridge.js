@@ -47,9 +47,16 @@ window.addEventListener('message',async event=>{
         ?data.source_name.slice(0,160):sourceId,
       transport:'cw',visible:true,read_only:false};
     // Reuse the mounted model reference, retaining the existing 3D instance.
-    if(state.workspace.sources?.some(source=>source.id===sourceId))
+    // Switching CW packages must not expose a previous package's scoped
+    // LOGIC projection. Keep all other mounted source models isolated.
+    for(const other of state.workspace.sources??[]){
+      if(other.id!==sourceId&&other.visible===true)
+        WorkspaceSources.setSourceVisible(other.id,false);
+    }
+    if(state.workspace.sources?.some(source=>source.id===sourceId)){
       WorkspaceSources.replaceProjectionModel(sourceId,visibleProjection);
-    else WorkspaceSources.mountProjectionSource(descriptor,visibleProjection);
+      WorkspaceSources.setSourceVisible(sourceId,true);
+    }else WorkspaceSources.mountProjectionSource(descriptor,visibleProjection);
     WorkspaceSources.fitSourcesToView();
     reply(true,'CW projection mounted in 3D');
   }catch(error){
