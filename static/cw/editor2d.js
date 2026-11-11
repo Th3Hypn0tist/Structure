@@ -10,6 +10,8 @@ import { DEFAULT_MOUSE_PREFERENCES, loadMousePreferences,
 import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
 import { RuntimeValueStore } from '../cw/runtime_value_store.js';
+import { createFlowSimulation,stepFlowSimulation,simulationChoices,
+  simulationSnapshot } from '../cw/flow_simulator.js';
 import { verticalSortSources } from '../cw/vertical_sort.js';
 import { navigationRelations, navigationCandidates } from '../cw/surgical_navigation.js';
 import { CwProjectionInstances } from '../cw/projection_instances.js';
@@ -96,6 +98,7 @@ export class StructureCwEditor {
     this.projectionType = 'hierarchy';
     this.projections=new CwProjectionInstances();
     this.runtimeValues=new RuntimeValueStore();
+    this.flowSimulation=null;
     this.projectionModel=null;
     this.virtualNodes=new Map();
     this.primaryLinkTypeRef = null; // Layout selector; distinct from working topology.
@@ -488,6 +491,7 @@ export class StructureCwEditor {
     const nav = cwNavigation(document);
     const changedSource=!!this.source&&this.source.id!==source.id;
     if(changedSource){
+      this.flowSimulation=null;
       this.undoStack=[];this.redoStack=[];
       this.pendingAnchorLink=null;
       this.crossProjectionLinkStart=null;
@@ -985,6 +989,7 @@ export class StructureCwEditor {
         if(this.undoStack.length>50)this.undoStack.shift();
         this.redoStack=[];
       }
+      this.flowSimulation=null; // Canonical changes invalidate the derived trace.
       this.loadCw(accepted.document??next,this.source,{
         focus,page,catalog:accepted.projection?.authoring_catalog??this.catalog,
         topology:this.workingTopology,projection:this.projectionType,
@@ -2082,6 +2087,70 @@ export class StructureCwEditor {
     }
     this.details.append(list);
   }
+  beginFlowSimulation(entityRef){
+    try{
+      this.flowSimulation=createFlowSimulation(this.cw,this.links(),entityRef);
+      this.showStatus('Simulation started · '+entityRef);
+      this.render();
+    }catch(error){this.report(error,'cw_flow_simulation_start');}
+  }
+  advanceFlowSimulation(options={}){
+    if(!this.flowSimulation)return;
+    try{
+      const result=stepFlowSimulation(this.flowSimulation,options);
+      this.showStatus('Simulation · '+(result?.status??this.flowSimulation.status));
+      this.render();
+    }catch(error){this.report(error,'cw_flow_simulation_step');}
+  }
+  renderFlowSimulationInspector(entity){
+    if(this.projectionType!=='flowchart')return;
+    const role=flowVisualProfile(entity)?.role;
+    if(!role)return;
+    const section=document.createElement('section');
+    section.className='cw2d-flow-simulation';
+    const heading=document.createElement('h4');
+    heading.textContent='Flow simulation · no production effects';
+    section.append(heading);
+    if(role==='start'){
+      section.append(control('Start from this Start node',()=>{
+        this.beginFlowSimulation(entity.id);
+      }));
+    }
+    const session=this.flowSimulation;
+    if(!session){this.details.append(section);return;}
+    const snapshot=simulationSnapshot(session);
+    const status=document.createElement('p');
+    status.textContent=snapshot.status+' · '+snapshot.step_count+
+      ' steps · '+snapshot.active_tokens.length+' queued tokens';
+    section.append(status);
+    if(session.waiting?.kind==='decision'){
+      const note=document.createElement('p');
+      note.textContent='Choose an explicit canonical Decision branch';
+      section.append(note);
+      for(const choice of simulationChoices(session)){
+        section.append(control(choice.label+' · '+choice.property_ref,()=>{
+          this.advanceFlowSimulation({selected_link_ref:choice.id});
+        }));
+      }
+    }else if(session.waiting?.kind==='delay'){
+      section.append(control('Resume explicit Delay',()=>{
+        this.advanceFlowSimulation({resume_delay:true});
+      }));
+    }else if(session.status==='running'){
+      section.append(control('Step',()=>this.advanceFlowSimulation()));
+    }
+    section.append(control('Clear simulation',()=>{
+      this.flowSimulation=null;this.render();
+    }));
+    const trace=document.createElement('details');
+    const summary=document.createElement('summary');
+    summary.textContent='Derived trace ('+snapshot.trace.length+')';
+    trace.append(summary);
+    const pre=document.createElement('pre');
+    pre.textContent=JSON.stringify(snapshot.trace.slice(-50),null,2);
+    trace.append(pre);section.append(trace);
+    this.details.append(section);
+  }
   renderBehaviorInspector(entityRef){
     // This view never claims to execute a Function or Event: the model may
     // declare structure only, and runtime conditions are context-dependent.
@@ -2201,6 +2270,7 @@ export class StructureCwEditor {
     }
     this.renderLinkInspector();
     this.renderBehaviorInspector(entity.id);
+    this.renderFlowSimulationInspector(entity);
     if(this.selectedEntity()&&
       (this.workingTopology==='members'||this.workingTopology.startsWith('members:'))){
       const selected=this.selectedEntity();
