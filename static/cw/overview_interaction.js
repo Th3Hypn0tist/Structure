@@ -74,6 +74,14 @@ export class ProjectionOverviewInteraction {
     const node=event.target.closest?.('.cw2d-composition-node');
     const frame=event.target.closest?.('.cw2d-composition-frame');
     const handle=event.target.closest?.('.cw2d-composition-layout-handle');
+    // Child endpoint handles and inspector controls own their gestures.
+    // Starting a node drag here would race Link creation and erase the
+    // clicked DOM target before its click/pointerup action can complete.
+    if(event.target.closest?.(
+      '.cw2d-composition-anchor,.cw2d-composition-schema-row-hit,'+
+      '.cw2d-composition-schema-value-hit,.cw2d-decision-port,'+
+      '.cw2d-decision-orientation'
+    ))return;
     if((node?.dataset.merged==='true')||event.shiftKey||event.ctrlKey)return;
     const instanceId=handle?.dataset.projectionId??frame?.dataset.projectionId
       ??node?.dataset.projectionInstances?.split(',')[0]??null;
@@ -197,7 +205,10 @@ export class ProjectionOverviewInteraction {
       }
       if(g.kind==='pan')this.persistCamera();
     }
-    this.editor.renderProjectionOverview();
+    // A pointerdown/up with no drag must preserve the original SVG node
+    // until the browser dispatches click/dblclick/contextmenu. Replacing
+    // it here silently breaks selection and keyboard-assisted operations.
+    if(g.moved||cancel)this.editor.renderProjectionOverview();
   }
   wheel(event){
     const svg=this.svg();
