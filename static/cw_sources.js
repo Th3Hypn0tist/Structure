@@ -407,6 +407,25 @@ function replaceProjectionModel(sourceId, projection) {
   // with the verified local scope reapplied before a frame is rendered.
   projections.set(sourceId,scoped);
   ensurePrimaryProjection(sourceId);
+  const visibleTypes=new Set((scoped.canonical_relation_records??[])
+    .map(record=>record.link_type_ref).filter(Boolean));
+  const invalid=[];
+  for(const instance of assertWorkspace().projections){
+    if(instance.source_id!==sourceId)continue;
+    const current=instance.topology_ref;
+    if(typeof current==='string'&&current.startsWith('link:')
+      &&!visibleTypes.has(current.slice(5))){
+      invalid.push(current);
+      // Explicitly recorded presentation fallback: a removed Link type
+      // cannot continue claiming an active canonical topology.
+      instance.topology_unavailable=current;
+      instance.topology_ref='structure_tree';
+    }
+  }
+  if(invalid.length){
+    status('CW projection topology unavailable after accepted update: '+
+      [...new Set(invalid)].join(', ')+'; showing StructureTree');
+  }
   StructureRenderBatch.invalidate(`cw_reprojected:${sourceId}`); renderSourcesPanel(); ProjectionVisibility.renderControls();
   return projection;
 }
