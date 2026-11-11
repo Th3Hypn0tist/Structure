@@ -380,6 +380,19 @@ class CWEditorStore:
         source_id = _source_key(source_id)
         return _project(self.files(source_id=source_id), source_id)
 
+    def read_source_snapshot(self, *, source_id: str) -> dict[str, Any]:
+        """Read document, projection and package Rulesets from ONE mounted snapshot.
+
+        This is a derived read API, never a second canonical document store.
+        It cannot mix the before/after states of a concurrent accepted edit.
+        """
+        source_id = _source_key(source_id)
+        files = self.files(source_id=source_id)
+        return {
+            "document": copy.deepcopy(read_cw_input(files)["document"]),
+            "projection": _project(files, source_id),
+        }
+
     def files(self, *, source_id: str) -> list[dict[str, str]]:
         source_id = _source_key(source_id)
         with self._lock:
