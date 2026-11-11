@@ -144,3 +144,39 @@ equivalent merely because matching names or markers exist.
 
 These are implementation-restoration changes in `deploy-cancidate`. They
 have not yet passed the delayed conformance test phase.
+
+
+## Explicit semantic StructureTree comparison
+
+`compare-tree` is an additional *read-only* comparator for two already
+materialized, evidence-backed semantic StructureTree envelopes. It does not
+derive semantic bindings from filenames, labels or visual geometry.
+
+```bash
+python -m CIC compare-tree expected-tree.json observed-tree.json \
+  context.json bindings.json
+```
+
+Each tree declares `items` with `ref`, `surface` and a structured
+`semantic` object. Both trees declare `complete_surfaces`; incomplete
+coverage prevents `EQUIVALENT`. Context declares `topology_ref`,
+`abstraction_level` and a nonempty list of compared semantic surfaces.
+Every cross-tree binding must declare `expected_ref`, `observed_ref`,
+`authority` (`exact_generation_provenance`,
+`approved_correspondence` or `exact_canonical_marker`) and the exact
+`evidence_ref` supporting that binding.
+
+Equality compares the supplied structured semantic payload, preserving
+array order and distinct call-site records while ignoring JSON object key
+serialization order. It **cannot** turn marker identity into a claim that
+the implementation is behaviorally equivalent: source evidence extraction,
+binding review, and comparison-context coverage remain separate. A verdict
+of `EQUIVALENT` is scoped to the exact supplied surfaces and does **not**
+claim global implementation equivalence.
+
+The optional Solver proposal-provider port is available only through the
+Python importer/scan APIs with an explicit manual `SolverPolicy`, a positive
+budget and a named provider. The provider sees detached evidence and returns
+inspectable unapproved proposals; imported CW is never changed by provider
+output. No provider is registered by default, and CLI flags alone never
+connect one.
