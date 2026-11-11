@@ -220,6 +220,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = CW_EDITOR.mutate(
                     source_id=payload.get("source_id"),
                     mutations=payload.get("mutations"),
+                    expected_revision=payload.get("expected_revision"),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/entity/rename":
