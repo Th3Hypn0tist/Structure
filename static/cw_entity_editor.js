@@ -142,7 +142,11 @@ async function applyChanges(entity, descriptor, controls, button) {
     WorkspaceSources.projections.set(descriptor.source_id, payload.projection);
     StructureRenderBatch.invalidate(`cw_mutated:${descriptor.entity_ref}`);
     const refreshed = await fetchEntity(descriptor);
-    renderEntity(refreshed.entity, descriptor);
+    const scoped=displayDocument({entities:[refreshed.entity]},
+      source?.ruleset_context);
+    if(!scoped.entities.length)
+      throw Error('#LOGIC Entity requires CW Ruleset context');
+    renderEntity(scoped.entities[0], descriptor);
     status(`CW accepted: ${mutations.length} canonical change${mutations.length === 1 ? '' : 's'}`);
   } catch (error) {
     reportStructureError(error, { type: 'cw_edit', source_id: descriptor.source_id, entity_ref: descriptor.entity_ref });
