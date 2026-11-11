@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 
 SolverMode = Literal["off", "manual"]
@@ -42,6 +43,7 @@ class SolverResult:
     proposals: tuple[dict[str, Any], ...]
     canonical_changes: int
     placeholder: bool
+    provider_ref: str | None = None
 
     def report(self) -> dict[str, Any]:
         return {
@@ -52,6 +54,8 @@ class SolverResult:
             "proposal_count": len(self.proposals),
             "canonical_changes": self.canonical_changes,
             "placeholder": self.placeholder,
+            "provider_ref": self.provider_ref,
+            "provider_connected": self.provider_ref is not None,
         }
 
 
@@ -117,6 +121,8 @@ def run_solver(
     ir: dict[str, Any],
     *,
     policy: SolverPolicy | None = None,
+    proposal_provider: Callable[[dict[str, Any], int], dict[str, Any]] | None = None,
+    provider_ref: str | None = None,
 ) -> SolverResult:
     """Run the CIC solver branch without changing semantics.
 
@@ -133,16 +139,82 @@ def run_solver(
         raise TypeError("CIC solver input must be a Code IR object")
 
     selected = policy or SolverPolicy()
-    # OFF consumes zero budget and emits nothing. MANUAL prepares inspectable
-    # exact-evidence proposals, but no bot or semantic interpreter is attached.
-    # The positive token budget is only an upper-bound permission for an
-    # eventual bot integration; never claim those tokens were used.
-    proposals = (
-        _evidence_alignment_proposals(ir)
-        if selected.mode == "manual" else ()
-    )
+    if proposal_provider is not None and selected.mode != "manual":
+        raise ValueError("Solver provider requires explicit manual mode")
+    if proposal_provider is not None and (
+        not callable(proposal_provider)
+        or not isinstance(provider_ref, str) or not provider_ref.strip()
+    ):
+        raise ValueError("Solver provider requires callable and explicit provider_ref")
+    if proposal_provider is None and provider_ref is not None:
+        raise ValueError("provider_ref cannot imply a connected bot")
+
+    prepared = _evidence_alignment_proposals(ir) if selected.mode == "manual" else ()
+    tokens_used = 0
+    provider_proposals: tuple[dict[str, Any], ...] = ()
+    if proposal_provider is not None:
+        # The provider receives a detached copy of implementation +
+        # documentation evidence, never an editable CW authority object.
+        response = proposal_provider(copy.deepcopy(ir), selected.token_budget)
+        if not isinstance(response, dict):
+            raise ValueError("Solver provider response must be an object")
+        usage = response.get("tokens_used")
+        records = response.get("proposals")
+        if not isinstance(usage, int) or isinstance(usage, bool) or not (
+            0 <= usage <= selected.token_budget
+        ):
+            raise ValueError("Solver provider exceeded or omitted token budget")
+        if not isinstance(records, list):
+            raise ValueError("Solver provider proposals must be an array")
+        known_evidence = {
+            record.get("fragment_ref")
+            for record in ir.get("documentation_evidence", [])
+            if isinstance(record, dict)
+        } | {
+            record.get("file_ref")
+            for record in ir.get("files", [])
+            if isinstance(record, dict)
+        } | {
+            record.get("call_id")
+            for record in ir.get("call_evidence", [])
+            if isinstance(record, dict)
+        }
+        known_evidence.discard(None)
+        seen_refs: set[str] = set()
+        validated: list[dict[str, Any]] = []
+        for record in records:
+            if not isinstance(record, dict):
+                raise ValueError("Solver proposal must be an object")
+            ref = record.get("proposal_ref")
+            evidence_refs = record.get("evidence_refs")
+            if not isinstance(ref, str) or not ref or ref in seen_refs:
+                raise ValueError("Solver proposal identity missing or duplicated")
+            if (not isinstance(evidence_refs, list) or not evidence_refs
+                or not all(isinstance(item, str)
+                           and item in known_evidence for item in evidence_refs)):
+                raise ValueError("Solver proposal lacks exact known evidence")
+            if record.get("canonical_changes") not in (None, 0):
+                raise ValueError("Solver may not claim canonical mutations")
+            if record.get("state") not in (None, "proposed", "unresolved"):
+                raise ValueError("Solver may produce proposals, never approvals")
+            if record.get("canonical_semantic_authority") is True:
+                raise ValueError("Solver cannot declare canonical authority")
+            seen_refs.add(ref)
+            validated.append({
+                **copy.deepcopy(record),
+                "proposal_ref": ref,
+                "evidence_refs": list(evidence_refs),
+                "state": record.get("state") or "proposed",
+                "canonical_changes": 0,
+                "canonical_semantic_authority": False,
+                "provider_ref": provider_ref,
+            })
+        tokens_used = usage
+        provider_proposals = tuple(validated)
+
     status = (
         "PASS_THROUGH_DISABLED" if selected.mode == "off"
+        else "PROVIDER_PROPOSALS_UNAPPROVED" if proposal_provider is not None
         else "EVIDENCE_PROPOSALS_ONLY"
     )
     return SolverResult(
@@ -150,8 +222,9 @@ def run_solver(
         status=status,
         mode=selected.mode,
         token_budget=selected.token_budget,
-        tokens_used=0,
-        proposals=proposals,
+        tokens_used=tokens_used,
+        proposals=(*prepared, *provider_proposals),
         canonical_changes=0,
-        placeholder=True,
+        placeholder=proposal_provider is None,
+        provider_ref=provider_ref if proposal_provider is not None else None,
     )
