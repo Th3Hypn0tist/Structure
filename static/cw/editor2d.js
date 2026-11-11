@@ -758,6 +758,12 @@ export class StructureCwEditor {
         onCanonicalLink:(backing,event)=>this.inspectCrossProjectionLink(backing,event),
         onAnchorStart:(endpoint,id,event)=>this.beginAnchorLink(endpoint,id,event),
         onAnchorEnd:(endpoint,id,event)=>this.endAnchorLink(endpoint,id,event),
+        canonicalDocument:this.cw,
+        onDecisionPortSettings:(entityRef,id,event)=>{
+          if(this.projections.active(this.source.id)?.id!==id)
+            this.selectProjectionInstance(id);
+          this.openDecisionPortSettings(entityRef,{x:event.clientX,y:event.clientY});
+        },
         onLayoutSettings:(id,event,parentRef,side)=>{
           if(this.projections.active(this.source.id)?.id!==id)
             this.selectProjectionInstance(id);
@@ -1727,6 +1733,34 @@ export class StructureCwEditor {
     const p=new DOMPoint(event.clientX,event.clientY)
       .matrixTransform(matrix.inverse());
     return [p.x,p.y];
+  }
+  openDecisionPortSettings(entityRef,position=null){
+    if(!this.navigation?.byRef.has(entityRef))return;
+    const v=this.focusView();
+    const previous=v.dynamicPortSettings?.[entityRef]??{};
+    const mode=previous.orientation_mode==='fixed'?'fixed':'automatic';
+    this.menu.open({
+      kind:'form',title:'Decision ports · projection only',
+      position,
+      fields:[
+        {id:'orientation',label:'Orientation',type:'select',
+          value:mode,options:['automatic','fixed']},
+        {id:'angle',label:'Fixed output angle (degrees)',type:'number',
+          value:previous.angle_deg??0,step:1},
+      ],
+      onSubmit:values=>{
+        const angle=Number(values.angle);
+        if(!Number.isFinite(angle)
+          ||!['automatic','fixed'].includes(values.orientation))return false;
+        v.dynamicPortSettings??={};
+        v.dynamicPortSettings[entityRef]={
+          orientation_mode:values.orientation,
+          angle_deg:((angle%360)+360)%360,
+        };
+        this.persistView();this.render();
+        return true;
+      },
+    });
   }
   openLayoutSettings(position=null,group=null) {
     if(!this.focus)return;
