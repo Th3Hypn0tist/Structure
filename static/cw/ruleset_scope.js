@@ -41,7 +41,7 @@ export function displayDocument(canonical,context){
           if(property.property_type_ref==='members'){
             return [{...property,value:{...property.value,
               member_refs:(property.value?.member_refs??[]).filter(ref=>
-                !isLogicEntityRef(ref))}}];
+                !mentionsLogic(ref))}}];
           }
           // An otherwise visible owner may carry a Link or Property that
           // explicitly references LOGIC. Do not leak that hidden structure
