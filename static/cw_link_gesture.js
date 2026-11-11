@@ -1,13 +1,14 @@
 // Direct Link authoring gesture over projected CW Entity and Property surfaces.
 // Authoring sockets are transient view geometry only. The accepted result is always a canonical Link Property.
 import { Drawing } from './drawing.js';
-import { linkSettings, nodeMasterSize, status, fetchJson } from './structure_runtime.js';
+import { linkSettings, nodeMasterSize, status, fetchJson, state } from './structure_runtime.js';
 import { canvas, project } from './scene_view.js';
 import { WorkspaceSources } from './cw_sources.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 import { ProjectionLanguage } from './projection_language.js';
 import { reportStructureError } from './ui_shell.js';
+import {isLogicEntityRef,mentionsLogic,isRulesetContext} from './cw/ruleset_scope.js';
 
 const gesture = {
   active: false,
@@ -20,6 +21,7 @@ const gesture = {
   visual_source_endpoint: null,
   visual_target_endpoint: null,
   hit_targets: [],
+  ruleset_context: 'general',
 };
 
 function reset() {
@@ -33,6 +35,7 @@ function reset() {
   gesture.visual_source_endpoint = null;
   gesture.visual_target_endpoint = null;
   gesture.hit_targets.length = 0;
+  gesture.ruleset_context='general';
   StructureRenderBatch.invalidate('cw_link_gesture_reset');
 }
 function cancel(message = 'CW Link authoring cancelled') { reset(); status(message); }
@@ -47,6 +50,11 @@ function begin({ source_id, owner_entity_ref, property_id, rule, additional = {}
   gesture.source_id = source_id;
   gesture.owner_entity_ref = owner_entity_ref;
   gesture.property_id = property_id;
+  gesture.ruleset_context=state.workspace?.sources
+    ?.find(source=>source.id===source_id)?.ruleset_context??'general';
+  if(!isRulesetContext(gesture.ruleset_context)
+    &&(isLogicEntityRef(owner_entity_ref)||mentionsLogic(additional)))
+    throw Error('#LOGIC Link authoring requires CW Ruleset context');
   gesture.rule = { ...rule };
   gesture.additional = { ...additional };
   gesture.stage = 'source';
@@ -162,6 +170,12 @@ function canonicalEndpoints() {
 }
 async function commitLink() {
   const endpoints = canonicalEndpoints();
+  const currentScope=state.workspace?.sources
+    ?.find(source=>source.id===gesture.source_id)?.ruleset_context??'general';
+  if(!isRulesetContext(currentScope)
+    &&(isLogicEntityRef(gesture.owner_entity_ref)
+      ||mentionsLogic(endpoints)||mentionsLogic(gesture.additional)))
+    throw Error('#LOGIC Link authoring requires CW Ruleset context');
   const property = {
     id: gesture.property_id,
     property_type_ref: 'link',
