@@ -2157,7 +2157,9 @@ export class StructureCwEditor {
   }
   beginFlowSimulation(entityRef){
     try{
-      this.flowSimulation=createFlowSimulation(this.cw,this.links(),entityRef);
+      this.flowSimulation=createFlowSimulation(this.cw,this.links(),entityRef,{
+        runtimeValues:this.runtimeValues,sourceId:this.source.id,
+      });
       this.showStatus('Simulation started · '+entityRef);
       this.render();
     }catch(error){this.report(error,'cw_flow_simulation_start');}
