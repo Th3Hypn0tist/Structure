@@ -519,8 +519,14 @@ StructureRenderPipeline.addBeforeFrame('cw-source-lifecycle', observeWorkspace, 
 StructureRenderPipeline.addPass('cw-sources', drawSources, 100);
 window.addEventListener('load', installUi, { once: true });
 
+function acceptedSourceRevision(sourceId){
+  const revision=projections.get(sourceId)?.source_revision;
+  if(typeof revision!=='string'||!/^[a-f0-9]{64}$/.test(revision))
+    throw Error('CW accepted source revision missing; reload before editing');
+  return revision;
+}
 const WorkspaceSources = Object.freeze({
-  mountProjectionSource, replaceProjectionModel, removeSource, setSourceVisible, applySharedProjectionVisibility, fitSourcesToView, renderSourcesPanel, resetTransientSourcesForWorkspace,
+  acceptedSourceRevision, mountProjectionSource, replaceProjectionModel, removeSource, setSourceVisible, applySharedProjectionVisibility, fitSourcesToView, renderSourcesPanel, resetTransientSourcesForWorkspace,
   pickNodeAt, nodesInScreenBox, sourceNodeScreenBounds, stats: sourceStats, projections, sourceScenes,
   viewModes: ProjectionViewModes.modes, dimensionalities: ProjectionViewModes.dimensionalities, exactEntityIdentity, validateProjectionIdentityUniqueness,
   activeProjectionContext, projectionContextForRenderId, detachProjectionFromNode, setProjectionDepth, setProjectionHierarchy, setProjectionDimensionality,
