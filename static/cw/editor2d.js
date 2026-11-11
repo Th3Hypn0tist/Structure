@@ -2173,6 +2173,52 @@ export class StructureCwEditor {
       });
       holder.append(checkbox,document.createTextNode('Auto Align this node'));
       this.details.append(holder);
+      const active=this.projections.active(this.source?.id);
+      const scene=this.overviewScenes?.find(item=>item.id===active?.id);
+      const parent=scene?.geometry?.parentByChild?.get(entity.id);
+      if(parent){
+        const side=settings.outputAnchors?.[entity.id]??settings.side??'right';
+        const group=scene.geometry.sideGroups?.find(item=>
+          item.parent===parent&&item.side===side);
+        const controls=document.createElement('div');
+        controls.className='cw2d-node-group-controls';
+        const label=document.createElement('label');
+        label.textContent='Output anchor · '+parent+' ';
+        const select=document.createElement('select');
+        select.setAttribute('aria-label','Node output anchor');
+        for(const candidate of SIDES){
+          const option=document.createElement('option');
+          option.value=candidate;
+          option.textContent=candidate;
+          select.append(option);
+        }
+        select.value=side;
+        select.addEventListener('change',()=>{
+          settings.outputAnchors??={};
+          settings.outputAnchors[entity.id]=select.value;
+          this.persistView();this.render();
+        });
+        label.append(select);
+        controls.append(label);
+        if(group?.children?.includes(entity.id)){
+          const order=group.children;
+          const index=order.indexOf(entity.id);
+          const reorder=delta=>{
+            const next=[...order],destination=index+delta;
+            if(destination<0||destination>=next.length)return;
+            [next[index],next[destination]]=[next[destination],next[index]];
+            settings.childOrders??={};
+            settings.childOrders[parent]??={};
+            settings.childOrders[parent][side]=next;
+            this.persistView();this.render();
+          };
+          const earlier=control('Earlier',()=>reorder(-1));
+          const later=control('Later',()=>reorder(1));
+          earlier.disabled=index===0;later.disabled=index===order.length-1;
+          controls.append(earlier,later);
+        }
+        this.details.append(controls);
+      }
     }
     const help=document.createElement('p');help.textContent='Drag nodes to position them, drag the junction to move the child group. Double-click a node to focus its #ABS abstraction.';
     this.details.append(help);
