@@ -6,6 +6,7 @@ import { structureTreeView, canonicalLinkHierarchyView } from './hierarchy_proje
 import { visibleCanonicalLinks } from './link_projection.js';
 import { ProjectionComposition } from '../projection_composition.js';
 import { flowVisualProfile } from './flow_projection.js';
+import { verticalSortMembers } from './vertical_sort.js';
 
 const NS='http://www.w3.org/2000/svg';
 const svg=(tag,attrs={})=>{
@@ -54,8 +55,12 @@ export function projectionOverviewScene({
           :null;
   if(!view)throw Error('Unknown Projection topology: '+topology);
   const visible=new Set(view.refs);
+  // Sort choice and visible relation layers are orthogonal: hidden links may
+  // still provide ordering without making the canonical Link visible.
+  const members=verticalSortMembers(view.refs,view.ref,
+    instance.verticalSort??'structure_tree',projectionModel,links);
   const geometry=projectWebSvgLayout({
-    projection:layout,root:view.ref,members:view.refs.filter(ref=>ref!==view.ref),
+    projection:layout,root:view.ref,members,
     positions:settings.positions??{},nodeModes:settings.nodeModes??{},
     offset:settings.offset??[0,0],side:settings.side??'right',
     layoutMode:settings.layoutMode??null,arrayWidth:settings.arrayWidth??4,
