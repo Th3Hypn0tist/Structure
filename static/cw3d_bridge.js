@@ -132,14 +132,14 @@ window.addEventListener('message',async event=>{
     const scope=requestedScope===CW_RULESET_CONTEXT
       &&body.projection?.format_context?.package===true
       ?CW_RULESET_CONTEXT:GENERAL_CONTEXT;
-    const catalogResponse=await fetch('/api/cw/authoring/catalog?source_id='+
-      encodeURIComponent(sourceId),{cache:'no-store'});
-    const catalogBody=await catalogResponse.json();
-    if(!catalogResponse.ok||catalogBody.ok!==true||!catalogBody.catalog)
-      throw Error(catalogBody.error??'CW authoring catalog unavailable');
+    // Projection and package-derived authoring catalog are built from
+    // exactly one server-validated source snapshot, not independent fetches.
+    const fullCatalog=body.projection.authoring_catalog;
+    if(!fullCatalog?.format||!Array.isArray(fullCatalog.link_rulesets))
+      throw Error('CW projection has no validated package authoring catalog');
     const visibleProjection={
       ...displayProjectionModel(body.projection,scope),
-      authoring_catalog:displayAuthoringCatalog(catalogBody.catalog,scope),
+      authoring_catalog:displayAuthoringCatalog(fullCatalog,scope),
     };
     const descriptor={id:sourceId,
       name:typeof data.source_name==='string'
