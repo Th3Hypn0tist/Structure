@@ -10,6 +10,7 @@ from typing import Any, Iterable
 from CIC.call_resolution import resolve_function_calls
 from CIC.cw import ingest_cw
 from CIC.diagnostics import summarize_diagnostics
+from CIC.documentation import extract_documentation_fragments
 from CIC.event_canonicalization import apply_canonical_event, approve_canonical_event, propose_canonical_event
 from CIC.event_logic import EventTriggerRule, detect_event_candidates
 from CIC.event_mapping import propose_event_mapping
@@ -318,6 +319,14 @@ def import_files(
         "skipped_binary": [],
     }
 
+    # Documentation evidence is derived from the same imported corpus.
+    # It remains separate from canonical #FILE and all CW Property semantics.
+    ir_document["documentation_evidence"] = extract_documentation_fragments(normalized)
+    ir_document["documentation_input"] = {
+        "fragment_count": len(ir_document["documentation_evidence"]),
+        "canonical_semantic_authority": False,
+        "identity_binding": "explicit_markers_only",
+    }
     ir_document["diagnostic_summary"] = summarize_diagnostics(imported)
     ir_document["reference_evidence"] = resolve_code_references(ir_document)
     ir_document["call_evidence"] = resolve_function_calls(ir_document)
@@ -326,6 +335,8 @@ def import_files(
     solver_result = run_solver(ir_document, policy=solver_policy)
     solved_ir = solver_result.ir
     solved_ir["solver"] = solver_result.report()
+    solved_ir["solver_proposals"] = [copy.deepcopy(item)
+                                      for item in solver_result.proposals]
 
     cw = _cw_document(solved_ir.get("files", []))
     if materialize_events:
