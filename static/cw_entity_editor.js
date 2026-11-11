@@ -147,6 +147,8 @@ async function applyChanges(entity, descriptor, controls, button, expectedRevisi
     const refreshedRevision = WorkspaceSources.acceptedSourceRevision(descriptor.source_id);
     const refreshed = await fetchEntity(descriptor);
     if (selectionKey(selectionDescriptor()) !== selectionKey(descriptor)) return;
+    if(refreshed.source_revision!==refreshedRevision)
+      throw Error('CW changed while refreshing Entity; Reload CW before editing');
     const scoped=displayDocument({entities:[refreshed.entity]},
       source?.ruleset_context);
     if(!scoped.entities.length)
@@ -192,6 +194,9 @@ async function loadSelection(descriptor) {
     const expectedRevision = WorkspaceSources.acceptedSourceRevision(descriptor.source_id);
     const payload = await fetchEntity(descriptor);
     if (serial !== loadSerial || selectionKey(selectionDescriptor()) !== selectionKey(descriptor)) return;
+    if(payload.source_revision!==expectedRevision
+      ||WorkspaceSources.acceptedSourceRevision(descriptor.source_id)!==expectedRevision)
+      throw Error('CW changed while reading Entity; Reload CW before editing');
     const source=state.workspace?.sources?.find(item=>item.id===descriptor.source_id);
     const scoped=displayDocument({entities:[payload.entity]},
       source?.ruleset_context);

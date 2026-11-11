@@ -524,7 +524,7 @@ export class StructureCwEditor {
     try{
       const entries = await readZipEntries(file);
       const selection = cwPackageEntries(entries);
-      const sourceId = `cw:package:${Date.now()}:${Math.random().toString(36).slice(2,8)}`;
+      const sourceId = `cw:package:${crypto.randomUUID()}`;
       const result = await requestJson('/api/cw/projection',{
         source_id:sourceId,files:cwPayloadEntries(entries,selection),
       });

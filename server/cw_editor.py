@@ -456,15 +456,28 @@ class CWEditorStore:
             raise CWEditorError(f"CW source is not mounted: {source_id}")
         return files
 
-    def entity(self, *, source_id: str, entity_ref: str) -> dict[str, Any]:
+    def read_entity_snapshot(self, *, source_id: str, entity_ref: str) -> dict[str, Any]:
+        """Read one Entity with the revision of the same accepted package.
+
+        A separately fetched revision could refer to different shard bytes
+        when another editor commits between HTTP requests.
+        """
         source_id = _source_key(source_id)
         if not isinstance(entity_ref, str) or not entity_ref:
             raise CWEditorError("CW Entity ref is required")
         files = self.files(source_id=source_id)
         matches = [item for item in _all_entities(files) if item.get("id") == entity_ref]
         if len(matches) != 1:
-            raise CWEditorError(f"CW Entity {entity_ref} must resolve exactly once; found {len(matches)}")
-        return matches[0]
+            raise CWEditorError(
+                f"CW Entity {entity_ref} must resolve exactly once; found {len(matches)}"
+            )
+        return {"entity": matches[0], "source_revision": _source_revision(files)}
+
+    def entity(self, *, source_id: str, entity_ref: str) -> dict[str, Any]:
+        """Compatibility read: callers requiring a revision use read_entity_snapshot."""
+        return self.read_entity_snapshot(
+            source_id=source_id, entity_ref=entity_ref,
+        )["entity"]
 
     def document(self, *, source_id: str) -> dict[str, Any]:
         """Return the validated assembled canonical CW document for one mounted package."""

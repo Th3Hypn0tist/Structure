@@ -216,7 +216,7 @@ class Handler(BaseHTTPRequestHandler):
                 payload = self._body()
                 return self._json({
                     "ok": True,
-                    "entity": CW_EDITOR.entity(
+                    **CW_EDITOR.read_entity_snapshot(
                         source_id=payload.get("source_id"),
                         entity_ref=payload.get("entity_ref"),
                     ),

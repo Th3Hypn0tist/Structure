@@ -135,6 +135,13 @@ async function fetchActiveEntity() {
     body: JSON.stringify({ source_id: descriptor.source.id,
       entity_ref: descriptor.entity_ref }),
   });
+  if(payload.source_revision!==descriptor.source_revision
+    ||WorkspaceSources.acceptedSourceRevision(descriptor.source.id)!==descriptor.source_revision)
+    throw new Error('CW changed while opening Entity; Reload CW before editing');
+  const current=activeContext();
+  if(current?.instance?.source_id!==descriptor.source.id
+    ||current?.node?.canonical_ref!==descriptor.entity_ref)
+    throw new Error('CW selection changed while opening Entity; select again');
   const scoped=displayDocument({entities:[payload.entity]},
     descriptor.source.ruleset_context);
   if(!scoped.entities.length)
@@ -278,11 +285,16 @@ function openDeleteEntity() {
 async function reloadActiveSource() {
   const sourceId = activeContext()?.instance?.source_id;
   if (!sourceId) throw new Error('Select a mounted CW source to reload');
+  // A concurrent local commit can finish while this GET is in flight.
+  // Such a stale GET must not replace the newer local accepted projection.
+  const beforeRevision = WorkspaceSources.acceptedSourceRevision(sourceId);
   const payload = await fetchJson('/api/cw/representation?source_id='+
     encodeURIComponent(sourceId), { cache: 'no-store' });
   if (!payload.projection?.source_revision
     || !payload.projection?.authoring_catalog)
     throw new Error('Accepted CW projection snapshot is incomplete');
+  if(WorkspaceSources.acceptedSourceRevision(sourceId)!==beforeRevision)
+    throw new Error('CW changed during Reload; retry to avoid stale projection');
   // Read-only recovery from a conflict: keep projection instances, discard
   // selection referring to a potentially replaced canonical Entity.
   WorkspaceSources.replaceProjectionModel(sourceId, payload.projection);

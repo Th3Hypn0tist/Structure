@@ -101,6 +101,8 @@ async function projectIngress(sourceId, files) {
     body: JSON.stringify({ source_id: sourceId, files: payloadFiles,
       expected_revision: expectedRevision }),
   });
+  if(WorkspaceSources.acceptedSourceRevision(sourceId)!==expectedRevision)
+    throw Error('CW changed during package import; Reload CW before further editing');
   WorkspaceSources.replaceProjectionModel(sourceId, payload.projection);
   attachedIngress.set(sourceId, { files: selected });
   WorkspaceSources.fitSourcesToView();
