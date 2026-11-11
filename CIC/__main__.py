@@ -14,6 +14,7 @@ from . import format_filetree, format_links, import_folder, ingest_cw, report_cw
 from .cw_version import verify_cw_versions
 from .report import format_cw_report
 from .solver import SolverPolicy
+from .correspondence import compare_implementation_correspondence
 
 
 def _selftest(cw_root=None, spec_set=None) -> dict:
@@ -156,6 +157,10 @@ def main(argv=None) -> int:
     imp.add_argument("--solver-mode",choices=("off","manual"),default="off")
     imp.add_argument("--solver-token-budget",type=int,default=0)
 
+    correspondence = sub.add_parser("correspondence")
+    correspondence.add_argument("cw_input")
+    correspondence.add_argument("import_ir")
+
     report = sub.add_parser("report")
     report.add_argument("cw_input")
     report.add_argument("--json", action="store_true", dest="as_json")
@@ -206,6 +211,12 @@ def main(argv=None) -> int:
             "version_stamped": True,
         }, ensure_ascii=False, indent=2))
         return 0
+    if args.command == "correspondence":
+        expected=ingest_cw(Path(args.cw_input))
+        observed=json.loads(Path(args.import_ir).read_text(encoding="utf-8"))
+        report=compare_implementation_correspondence(expected,observed)
+        print(json.dumps(report,ensure_ascii=False,indent=2))
+        return 0 if report["verdict"]=="MATCH" else 2
     if args.command == "report":
         result = report_cw(Path(args.cw_input))
         print(json.dumps(result, ensure_ascii=False, indent=2) if args.as_json else format_cw_report(result))
