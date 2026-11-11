@@ -529,7 +529,7 @@ export class StructureCwEditor {
     this.linkIndex=displayLinks(inspectCanonicalLinks(this.cw),scope);
     this.source={...source};
     this.catalog=catalog??null;
-    this.flowNodeButton.hidden=!availableFlowProfiles(this.cw,this.catalog).length;
+    this.flowNodeButton.hidden=!availableFlowProfiles(this.displayCw,this.catalog).length;
     this.navigation = nav;
     this.navigationCursor=null;
     this.navigationParentContext=null;
@@ -696,7 +696,7 @@ export class StructureCwEditor {
     const choices=[
       ...(this.navigation.absRefs.includes(this.focus)
         ?[{id:'general',label:'General · #ABS'}]:[]),
-      ...(availableFlowProfiles(this.cw,this.catalog).length
+      ...(availableFlowProfiles(this.displayCw,this.catalog).length
         ?[{id:'flownode',label:'FlowNode · canonical profile'}]:[]),
       // These are Add-node/presentation choices, NOT Projection instance types.
       // A renderer grammar is not sufficient authority to author a CW node.
@@ -1284,6 +1284,8 @@ export class StructureCwEditor {
     this.showStatus('Entity has no resolvable #ABS MEMBERS parent in this projection');
   }
   openFlowNodeTypeMenu(profiles,{sourceRef=null}={}){
+    profiles=profiles.filter(profile=>
+      this.navigation?.byRef.has(profile.prototype_entity_ref));
     if(!profiles.length)return this.showStatus(
       sourceRef?'No compatible canonical FlowNode child types':
         'Package has no explicitly supported Flowchart node types');
@@ -1318,14 +1320,15 @@ export class StructureCwEditor {
   openFlowChildCreate(sourceRef){
     if(!this.source||!this.catalog||!this.cw)return;
     return this.openFlowNodeTypeMenu(
-      compatibleFlowChildProfiles(this.cw,this.catalog,sourceRef),
+      compatibleFlowChildProfiles(this.cw,this.catalog,sourceRef).filter(
+        profile=>this.navigation.byRef.has(profile.prototype_entity_ref)),
       {sourceRef});
   }
   openFlowNodeCreate(){
     if(!this.cw||!this.source||!this.catalog)
       return this.showStatus('Open a canonical CW package first');
     return this.openFlowNodeTypeMenu(
-      availableFlowProfiles(this.cw,this.catalog));
+      availableFlowProfiles(this.displayCw,this.catalog));
   }
   openCreate(parentRef=this.focus) {
     if(!this.source || !parentRef || !this.navigation?.absRefs.includes(parentRef))
