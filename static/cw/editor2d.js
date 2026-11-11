@@ -141,6 +141,8 @@ export class StructureCwEditor {
     this.title = document.createElement('structure-brand');
     this.openButton = control('Open', () => this.picker.click(), 'Open .cwpkg');
     this.saveButton = control('Save', () => void this.save(), 'Export canonical .cwpkg');
+    this.reloadButton=control('Reload CW',()=>void this.reloadAcceptedSource(),
+      'Discard stale local history and read the currently accepted package');
     this.targetExportButton=control('Target Export',()=>this.openTargetExport(),
       'Generate derived artifacts through a registered target adapter; no execution');
     this.newButton = control('+ General', () => this.openCreate());
@@ -232,8 +234,8 @@ export class StructureCwEditor {
     });
     // Global toolbar owns only document-level actions. Creation and
     // selection-dependent operations belong to Navigation / Inspector.
-    this.toolbar.append(this.title,this.openButton,this.saveButton,
-      this.targetExportButton,this.undoButton,this.redoButton,this.rulesetContextLabel,this.settingsButton,this.picker);
+    this.toolbar.append(this.title,this.openButton,this.reloadButton,
+      this.saveButton,this.targetExportButton,this.undoButton,this.redoButton,this.rulesetContextLabel,this.settingsButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
     this.toolbar.append(this.status);
 
@@ -769,7 +771,17 @@ export class StructureCwEditor {
       },
     });
   }
-  acceptedSourceRevision(){
+  async reloadAcceptedSource(){
+    if(!this.source)return this.showStatus('Open CW before reloading');
+    if(this.isCommitting)return this.showStatus(
+      'Cannot reload while a canonical transaction is in progress');
+    const sourceId=this.source.id;
+    try{
+      await this.refreshCanonicalAfterExternalAuthoring(sourceId);
+      this.showStatus('CW reloaded from accepted package · stale history cleared');
+    }catch(error){this.report(error,'cw_reload');}
+  }
+    acceptedSourceRevision(){
     if(typeof this.sourceRevision!=='string'
       ||!/^[a-f0-9]{64}$/.test(this.sourceRevision))
       throw Error('Accepted CW revision missing; reload before editing');
