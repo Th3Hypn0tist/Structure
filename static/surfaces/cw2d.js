@@ -26,30 +26,24 @@ async function activate(context=null){
   if(context?.refresh!==true||!editor?.source?.id)return;
   const sourceId=editor.source.id;
   const query=encodeURIComponent(sourceId);
-  const endpoints=[
-    '/api/cw/document?source_id='+query,
-    '/api/cw/representation?source_id='+query,
-    '/api/cw/authoring/catalog?source_id='+query,
-  ];
-  const results=await Promise.all(endpoints.map(async url=>{
-    const response=await fetch(url,{cache:'no-store'});
-    const body=await response.json();
-    if(!response.ok||body.ok!==true)
-      throw Error(body.error??'CW source refresh failed');
-    return body;
-  }));
-  const [document,representation,catalog]=results;
+  const response=await fetch('/api/cw/source-snapshot?source_id='+query,
+    {cache:'no-store'});
+  const snapshot=await response.json();
+  if(!response.ok||snapshot.ok!==true
+    ||!snapshot.document||!snapshot.projection?.authoring_catalog)
+    throw Error(snapshot.error??'Validated CW source snapshot unavailable');
   if(editor.source?.id!==sourceId)return;
-  if(JSON.stringify(document.document)!==JSON.stringify(editor.cw)){
+  if(JSON.stringify(snapshot.document)!==JSON.stringify(editor.cw)){
     // Another surface may have authored the canonical CW. Never retain
     // undo snapshots that could overwrite those external accepted changes.
     editor.undoStack=[];editor.redoStack=[];
     editor.flowSimulation=null;
   }
-  editor.loadCw(document.document,editor.source,{
-    focus:editor.focus,page:editor.page,catalog:catalog.catalog,
+  editor.loadCw(snapshot.document,editor.source,{
+    focus:editor.focus,page:editor.page,
+    catalog:snapshot.projection.authoring_catalog,
     topology:editor.workingTopology,projection:editor.projectionType,
-    projectionModel:representation.projection,
+    projectionModel:snapshot.projection,
   });
   // Only presentation state crosses the reverse surface boundary. The
   // canonical source was independently reloaded and remains authoritative.
