@@ -8,6 +8,8 @@ import {displayProjectionModel,
 
 const TYPE='structure:cw3d:mount-source';
 const RESULT='structure:cw3d:mount-result';
+const SNAPSHOT_REQUEST='structure:cw3d:projection-snapshot';
+const SNAPSHOT_RESULT='structure:cw3d:projection-snapshot-result';
 const sourceIdValid=id=>typeof id==='string'&&id.length>0&&id.length<=160
   &&/^[A-Za-z0-9._:-]+$/.test(id);
 const waitWorkspace=async()=>{
@@ -83,6 +85,32 @@ function applyProjectionHandoff(sourceId,model,handoff){
 window.addEventListener('message',async event=>{
   if(event.source!==window.parent||event.origin!==location.origin)return;
   const data=event.data;
+  if(data?.type===SNAPSHOT_REQUEST){
+    const active=WorkspaceSources.activeProjectionContext();
+    const instance=active?.instance;
+    const source=instance?.source_id;
+    const topology=instance?.topology_ref??'structure_tree';
+    const depth=topology.startsWith('link:')
+      ?instance?.topology_states?.[topology]?.depth
+      :instance?.hierarchy_states?.[instance?.hierarchy_ref]?.depth;
+    window.parent.postMessage({
+      type:SNAPSHOT_RESULT,request_id:data.request_id??null,
+      source_id:source??null,
+      projection:instance?{
+        focus_ref:active?.node?.canonical_ref
+          ??instance?.topology_states?.[topology]?.root_ref??null,
+        topology_ref:topology,
+        generation_depth:depth??null,
+        hidden_link_types:{...(instance.display?.hidden_link_types??{})},
+        structure_tree_visible:instance.display?.structure_tree_visible!==false,
+        events_visible:instance.display?.events_visible!==false,
+        vertical_sort:instance.display?.vertical_sort??'structure_tree',
+        dimensionality:instance.dimensionality,
+        view_mode:instance.view_mode,
+      }:null,
+    },location.origin);
+    return;
+  }
   if(data?.type!==TYPE)return;
   const sourceId=data.source_id;
   if(!sourceIdValid(sourceId))return;
