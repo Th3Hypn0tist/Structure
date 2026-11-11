@@ -189,14 +189,15 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/cw/projection":
                 payload = self._body()
                 source_id = payload.get("source_id")
-                projection = CW_EDITOR.project(
+                CW_EDITOR.project(
                     payload.get("files"),
                     source_id=source_id,
                 )
+                # Both derived outputs must come from one accepted package
+                # snapshot, including its revision and authoring catalog.
                 return self._json({
                     "ok": True,
-                    "projection": projection,
-                    "document": CW_EDITOR.document(source_id=source_id),
+                    **CW_EDITOR.read_source_snapshot(source_id=source_id),
                 })
             if path == "/api/cw/entity":
                 payload = self._body()
