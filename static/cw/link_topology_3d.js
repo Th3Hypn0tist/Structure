@@ -41,9 +41,12 @@ export function linkTopologyScene(model,{
   if(model?.kind!=='cw_projection')throw Error('Canonical CW projection required');
   const type=requireLinkTopology(model,topology_ref);
   const byRef=nodeByRef(model);
-  const root=byRef.has(root_ref)?root_ref:defaultLinkRoot(model,type);
+  if(root_ref!==null&&!byRef.has(root_ref))
+    throw Error('Canonical Link topology root does not resolve: '+root_ref);
+  const root=root_ref??defaultLinkRoot(model,type);
   if(!root)return {kind:'repository_renderer_scene',source_id:model.source_id,
-    nodes:[],links:[],topology_kind:'canonical_link',topology_link_type:type,
+    nodes:[],links:[],topology_links:[],
+    topology_kind:'canonical_link',topology_link_type:type,
     active_hierarchy_id:null,summary:model.summary};
   if(depth!==null&&(!Number.isInteger(depth)||depth<0||depth>32))
     throw Error('Link topology depth must be 0..32 or all');
@@ -109,7 +112,10 @@ export function linkTopologyScene(model,{
     });
   return {
     kind:'repository_renderer_scene',source_id:model.source_id,
-    nodes,links,active_hierarchy_id:null,
+    nodes,links,
+    // Derived topology is independent of the visible overlay filter. A
+    // hidden Link type may still be the selected Vertical Sort topology.
+    topology_links:links,active_hierarchy_id:null,
     hierarchy_kind:null,hierarchy_view:null,
     topology_kind:'canonical_link',topology_ref,
     topology_link_type:type,topology_root_ref:root,
