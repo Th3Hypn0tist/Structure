@@ -94,6 +94,7 @@ export class StructureCwEditor {
     this.selectedProperty = null;
     this.selectedLink = null;
     this.crossProjectionLinkStart=null;
+    this.lastCanvasClick=null;
     this.pendingAnchorLink=null;
     this.pendingRewire=null;
     this.showLinkLines = true;
@@ -614,6 +615,7 @@ export class StructureCwEditor {
     this.flowSimulation=null;
     this.gesture=null;
     this.menu.close();
+    this.lastCanvasClick=null;
     this.rulesetContext=context;
     this.loadCw(this.cw,this.source,{
       focus:this.focus,page:this.page,catalog:this.catalog,
@@ -1045,6 +1047,20 @@ export class StructureCwEditor {
     if(!this.navigation?.byRef.has(ref))
       return this.selectProjectionInstance(instanceId);
     const multiple=event.ctrlKey||event.shiftKey;
+    const previous=this.lastCanvasClick;
+    const now=event.timeStamp;
+    const doubleClick=!multiple&&previous?.ref===ref
+      &&previous?.instanceId===instanceId
+      &&Number.isFinite(now)&&now>=previous.time
+      &&now-previous.time<=380;
+    this.lastCanvasClick=multiple?null:{ref,instanceId,time:now};
+    if(doubleClick){
+      this.lastCanvasClick=null;
+      // The first click may have repainted the node, preventing the browser
+      // from dispatching dblclick to its original SVG element.
+      this.openCrossProjectionNode(ref,instanceId,event);
+      return;
+    }
     const origin=this.crossProjectionLinkStart;
     if(origin&&!multiple){
       this.crossProjectionLinkStart=null;
@@ -1085,6 +1101,7 @@ export class StructureCwEditor {
     }else this.navigate(ref);
   }
   openCrossProjectionNodeContext(ref,instanceId,event){
+    this.lastCanvasClick=null;
     if(!this.navigation?.byRef.has(ref))return;
     if(this.projections.active(this.source.id)?.id!==instanceId)
       this.selectProjectionInstance(instanceId);
