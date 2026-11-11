@@ -212,6 +212,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = CW_EDITOR.replace_document(
                     source_id=payload.get("source_id"),
                     document=payload.get("document"),
+                    expected_revision=payload.get("expected_revision"),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/mutate":
