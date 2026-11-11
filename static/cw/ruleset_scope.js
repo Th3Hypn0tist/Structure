@@ -92,6 +92,16 @@ export function displayProjectionModel(model,context){
           &&allowsEntity(target,context);
       }),
     hierarchies,available_hierarchies:hierarchies,
+    summary:{
+      ...(model.summary??{}),
+      entities:nodes.filter(node=>node.semantic_node===true).length,
+      semantic_nodes:nodes.filter(node=>node.semantic_node===true).length,
+      functions:nodes.reduce((sum,node)=>sum+
+        (node.function_surfaces?.length??0),0),
+      events:nodes.reduce((sum,node)=>sum+
+        (node.event_surfaces?.length??0),0),
+      hierarchies:hierarchies.length,
+    },
     structure_tree:rootInfo?{...rootInfo,
       identity_family_roots:Object.fromEntries(Object.entries(
         rootInfo.identity_family_roots??{}).filter(([family])=>family!=='#LOGIC')),
