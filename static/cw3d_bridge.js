@@ -58,6 +58,8 @@ function applyProjectionHandoff(sourceId,model,handoff){
     }
     if(typeof handoff.events_visible==='boolean')
       display.events_visible=handoff.events_visible;
+    if(typeof handoff.structure_tree_visible==='boolean')
+      display.structure_tree_visible=handoff.structure_tree_visible;
     if(typeof handoff.vertical_sort==='string'&&handoff.vertical_sort)
       display.vertical_sort=handoff.vertical_sort;
     // 3D ViewMode is an independent presentation policy. Dimensionality is
