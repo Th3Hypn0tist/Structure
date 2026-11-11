@@ -97,7 +97,8 @@ window.addEventListener('message',async event=>{
     const descriptor={id:sourceId,
       name:typeof data.source_name==='string'
         ?data.source_name.slice(0,160):sourceId,
-      transport:'cw',visible:true,read_only:false};
+      transport:'cw',visible:true,read_only:false,
+      ruleset_context:scope};
     // Reuse the mounted model reference, retaining the existing 3D instance.
     // Switching CW packages must not expose a previous package's scoped
     // LOGIC projection. Keep all other mounted source models isolated.
@@ -106,6 +107,8 @@ window.addEventListener('message',async event=>{
         WorkspaceSources.setSourceVisible(other.id,false);
     }
     if(state.workspace.sources?.some(source=>source.id===sourceId)){
+      const mounted=state.workspace.sources.find(source=>source.id===sourceId);
+      mounted.ruleset_context=scope;
       WorkspaceSources.replaceProjectionModel(sourceId,visibleProjection);
       WorkspaceSources.setSourceVisible(sourceId,true);
     }else WorkspaceSources.mountProjectionSource(descriptor,visibleProjection);
