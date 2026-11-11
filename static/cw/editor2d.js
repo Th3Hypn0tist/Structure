@@ -803,7 +803,7 @@ export class StructureCwEditor {
           // Package-specific artifact ownership and validation belong to
           // the server. Do not synthesize a local Entity or Model shard.
           await requestJson('/api/cw/entity/create',{
-            source_id:sourceId,
+            source_id:sourceId,expected_revision:this.sourceRevision,
             artifact_ref:String(values.artifact_ref??'').trim()||null,
             entity:{id,name,entity_type_ref:nodeType,
               status:'unlocked',properties:[]},
@@ -865,7 +865,8 @@ export class StructureCwEditor {
         this.isCommitting=true;
         void (async()=>{
           await requestJson('/api/cw/property/create',{
-            source_id:sourceId,owner_entity_ref:ownerRef,
+            source_id:sourceId,expected_revision:this.sourceRevision,
+            owner_entity_ref:ownerRef,
             property:{id,property_type_ref:rule.property_type_ref,
               ruleset_ref:rule.id,status:'unlocked',value},
           });
@@ -946,7 +947,8 @@ export class StructureCwEditor {
     this.isCommitting=true;
     void (async()=>{
       await requestJson('/api/cw/property/delete',{
-        source_id:sourceId,owner_entity_ref:ownerRef,property_id:propertyRef,
+        source_id:sourceId,expected_revision:this.sourceRevision,
+        owner_entity_ref:ownerRef,property_id:propertyRef,
       });
       await this.refreshCanonicalAfterExternalAuthoring(sourceId);
       if(this.source?.id===sourceId){
