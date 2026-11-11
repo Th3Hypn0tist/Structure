@@ -291,7 +291,9 @@ function setProjectionHierarchy(instanceId, hierarchyRef) {
 }
 // Select Link-topology independently of the hierarchy selector. All
 // identities and edges still come from the same validated CW source.
-function setProjectionTopology(instanceId,topologyRef,{rootRef=null,depth=null}={}){
+function setProjectionTopology(instanceId,topologyRef,{
+  rootRef=undefined,depth=undefined,
+}={}){
   const instance=projectionInstance(instanceId);
   if(!instance)throw Error('Projection not found: '+instanceId);
   if(typeof topologyRef!=='string'||!topologyRef)
@@ -303,7 +305,7 @@ function setProjectionTopology(instanceId,topologyRef,{rootRef=null,depth=null}=
     const previous=instance.topology_states[topologyRef]??{};
     instance.topology_states[topologyRef]={
       root_ref:rootRef??previous.root_ref??defaultLinkRoot(model,type),
-      depth:depth??previous.depth??null,
+      depth:depth===undefined?(previous.depth??null):depth,
       node_positions:previous.node_positions??{},
     };
   }
