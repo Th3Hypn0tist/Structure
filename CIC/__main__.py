@@ -15,6 +15,7 @@ from .cw_version import verify_cw_versions
 from .report import format_cw_report
 from .solver import SolverPolicy
 from .correspondence import compare_implementation_correspondence
+from .roundtrip import roundtrip_generated_code
 
 
 def _selftest(cw_root=None, spec_set=None) -> dict:
@@ -157,6 +158,12 @@ def main(argv=None) -> int:
     imp.add_argument("--solver-mode",choices=("off","manual"),default="off")
     imp.add_argument("--solver-token-budget",type=int,default=0)
 
+    roundtrip = sub.add_parser("roundtrip")
+    roundtrip.add_argument("cw_input")
+    roundtrip.add_argument("generated_files_json")
+    roundtrip.add_argument("--solver-mode",choices=("off","manual"),default="off")
+    roundtrip.add_argument("--solver-token-budget",type=int,default=0)
+
     correspondence = sub.add_parser("correspondence")
     correspondence.add_argument("cw_input")
     correspondence.add_argument("import_ir")
@@ -211,6 +218,13 @@ def main(argv=None) -> int:
             "version_stamped": True,
         }, ensure_ascii=False, indent=2))
         return 0
+    if args.command == "roundtrip":
+        expected=ingest_cw(Path(args.cw_input))
+        generated=json.loads(Path(args.generated_files_json).read_text(encoding="utf-8"))
+        policy=SolverPolicy(mode=args.solver_mode,token_budget=args.solver_token_budget)
+        report=roundtrip_generated_code(expected,generated,solver_policy=policy)
+        print(json.dumps(report,ensure_ascii=False,indent=2))
+        return 0 if report["status"]=="EQUIVALENT" else 2
     if args.command == "correspondence":
         expected=ingest_cw(Path(args.cw_input))
         observed=json.loads(Path(args.import_ir).read_text(encoding="utf-8"))
