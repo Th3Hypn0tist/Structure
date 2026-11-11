@@ -25,7 +25,7 @@ export function rulesetContextAvailable(catalog){
     Array.isArray(catalog.property_rulesets)
     ||Array.isArray(catalog.link_rulesets)));
 }
-const mentionsLogic=value=>{
+export const mentionsLogic=value=>{
   if(typeof value==='string')return isLogicEntityRef(value);
   if(!value||typeof value!=='object')return false;
   if(Array.isArray(value))return value.some(mentionsLogic);
