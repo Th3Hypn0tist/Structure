@@ -18,6 +18,55 @@ const waitWorkspace=async()=>{
   throw Error('3D workspace did not initialize');
 };
 
+function applyProjectionHandoff(sourceId,model,handoff){
+  if(!handoff||typeof handoff!=='object'||Array.isArray(handoff))return {
+    applied_hierarchy:null,unmapped_topology:null,
+  };
+  const instances=(state.workspace.projections??[])
+    .filter(instance=>instance.source_id===sourceId);
+  const topology=handoff.topology_ref;
+  const hierarchyRef=typeof topology==='string'&&(topology==='structure_tree'
+    ||model.hierarchies?.some(h=>h.hierarchy_id===topology))
+    ?topology:null;
+  const availableHierarchy=model.hierarchies?.some(h=>h.hierarchy_id===hierarchyRef);
+  const focusNode=model.nodes?.find(n=>n.canonical_ref===handoff.focus_ref
+    ||n.structural_ref===handoff.focus_ref);
+  const desiredId=focusNode?.projection_id??null;
+  const applied=availableHierarchy?hierarchyRef:null;
+  for(const instance of instances){
+    if(applied){
+      WorkspaceSources.setProjectionHierarchy(instance.id,applied);
+      const hierarchy=instance.hierarchy_states[applied];
+      if(desiredId&&model.hierarchies.find(h=>h.hierarchy_id===applied)
+        ?.memberships?.some(m=>m.member_ref===handoff.focus_ref
+          ||m.parent_ref===handoff.focus_ref)){
+        hierarchy.root_ref=desiredId;
+      }
+      if(Number.isInteger(handoff.generation_depth)
+        &&handoff.generation_depth>=0&&handoff.generation_depth<=32){
+        WorkspaceSources.setProjectionDepth(instance.id,
+          handoff.generation_depth===0?null:handoff.generation_depth);
+      }
+    }
+    if(!instance.display||typeof instance.display!=='object')
+      instance.display={};
+    const display=instance.display;
+    const hidden=handoff.hidden_link_types;
+    if(hidden&&typeof hidden==='object'&&!Array.isArray(hidden)){
+      if(Object.values(hidden).every(value=>value===true))
+        display.hidden_link_types={...hidden};
+    }
+    if(typeof handoff.events_visible==='boolean')
+      display.events_visible=handoff.events_visible;
+    if(typeof handoff.vertical_sort==='string'&&handoff.vertical_sort)
+      display.vertical_sort=handoff.vertical_sort;
+    // 3D ViewMode is an independent presentation policy. Dimensionality is
+    // explicitly not implied by #LOGIC and can be changed by the 3D renderer.
+  }
+  return {applied_hierarchy:applied,
+    unmapped_topology:topology&&!applied?topology:null};
+}
+
 window.addEventListener('message',async event=>{
   if(event.source!==window.parent||event.origin!==location.origin)return;
   const data=event.data;
@@ -57,8 +106,13 @@ window.addEventListener('message',async event=>{
       WorkspaceSources.replaceProjectionModel(sourceId,visibleProjection);
       WorkspaceSources.setSourceVisible(sourceId,true);
     }else WorkspaceSources.mountProjectionSource(descriptor,visibleProjection);
+    const applied=applyProjectionHandoff(
+      sourceId,visibleProjection,data.projection);
     WorkspaceSources.fitSourcesToView();
-    reply(true,'CW projection mounted in 3D');
+    reply(true,applied.unmapped_topology
+      ?'CW mounted; 2D topology '+applied.unmapped_topology+
+        ' has no matching 3D hierarchy. Canonical relations remain overlays.'
+      :'CW source and projection context mounted in 3D');
   }catch(error){
     reply(false,String(error.message??error));
   }
