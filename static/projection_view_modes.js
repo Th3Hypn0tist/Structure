@@ -86,9 +86,16 @@ function relativeDepths(nodes) {
   }));
 }
 function topologyLink(scene, link) {
-  if (!link) return false;
-  if (scene.active_hierarchy_id && link.hierarchy_id === scene.active_hierarchy_id) return true;
-  return link.link_kind === 'hierarchy';
+  if(!link)return false;
+  if(scene.topology_kind==='canonical_link'){
+    // The selected canonical Link type supplies the presentation graph.
+    // No canonical dependency is converted into MEMBERS or hierarchy.
+    return link.canonical_relation===true
+      &&link.link_kind===scene.topology_link_type;
+  }
+  if(scene.active_hierarchy_id&&link.hierarchy_id===scene.active_hierarchy_id)
+    return true;
+  return link.link_kind==='hierarchy'||link.link_kind==='structure_tree';
 }
 function hierarchyTopology(scene) {
   const nodeIds = new Set(scene.nodes.map(node => node.projection_id));
