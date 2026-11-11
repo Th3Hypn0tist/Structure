@@ -31,7 +31,7 @@ const fallback=(navigation,projectionModel,topology)=>{
 };
 export function projectionOverviewScene({
   instance,sourceId,document:canonical,navigation,projectionModel,links,views,
-  ordinal=0,
+  ordinal=0,runtimeValues=null,
 }){
   if(!instance || !canonical || !navigation)throw Error('Projection overview requires CW and instance');
   const topology=String(instance.topology??'model');
@@ -81,7 +81,9 @@ export function projectionOverviewScene({
       flowProfile:profile,
       properties:layout==='relational_schema'
         ?(entity?.properties??[]).slice(0,8).map(p=>({
-          id:p.id,property_type_ref:p.property_type_ref})):[],
+          id:p.id,property_type_ref:p.property_type_ref,
+          simulation_value:runtimeValues?.get(sourceId,ref,p.id)??{present:false},
+        })):[],
       endpointProperties:(entity?.properties??[]).slice(0,6).map(p=>p.id),
       boundTime:layout==='timeline'?(settings.timeBindings?.[ref]??null):null,
     }];
@@ -247,7 +249,8 @@ export function composeProjectionOverview(scenes,canonicalLinks){
 export function renderProjectionComposition(scenes,links,{
   activeId=null,onActivate=()=>{},onNodeSelect=()=>{},onCanonicalLink=()=>{},
   onLayoutSettings=()=>{},onAnchorStart=()=>{},onAnchorEnd=()=>{},
-  onPropertySelect=()=>{},selectedCrossRef=null,viewBox=null,drawing=null,
+  onPropertySelect=()=>{},onValueSelect=()=>{},
+  selectedCrossRef=null,viewBox=null,drawing=null,
 }={}){
   const composed=composeProjectionOverview(scenes,links);
   const root=document.createElement('div');root.className='cw2d-composition';
@@ -377,6 +380,32 @@ export function renderProjectionComposition(scenes,links,{
           onPropertySelect(node.canonical_ref,property.id,instance,event);
         });
         group.append(hit);
+        const value=property.simulation_value;
+        const text=value?.present?JSON.stringify(value.value):'VALUE';
+        const label=svg('text',{
+          x:node.width/2-10,y:rowY,'text-anchor':'end',
+          class:'cw2d-composition-schema-value-label',
+        });
+        label.textContent=text.length>11?text.slice(0,10)+'…':text;
+        group.append(label);
+        const valueHit=svg('rect',{
+          x:node.width/2-80,y:rowY-14,width:73,height:17,
+          class:'cw2d-composition-schema-value-hit',
+        });
+        valueHit.dataset.canonicalRef=node.canonical_ref;
+        valueHit.dataset.propertyRef=property.id;
+        valueHit.dataset.targetKind='state_value';
+        const valueTip=svg('title');
+        valueTip.textContent=node.canonical_ref+'/'+property.id+
+          ' · noncanonical simulation VALUE / StateBind target';
+        valueHit.append(valueTip);
+        valueHit.addEventListener('pointerdown',event=>event.stopPropagation());
+        valueHit.addEventListener('click',event=>{
+          event.preventDefault();event.stopPropagation();
+          const instance=node.instances.includes(activeId)?activeId:node.instances[0];
+          onValueSelect(node.canonical_ref,property.id,instance,event);
+        });
+        group.append(valueHit);
       }
     }
     if(node.layout==='timeline'){
