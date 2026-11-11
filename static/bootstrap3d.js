@@ -8,6 +8,7 @@ import './structure_render_batch.js';
 import './projection_visibility.js';
 import './playback_runtime.js';
 import './cw_sources.js';
+import './cw3d_bridge.js';
 import './cw_causal_runtime.js';
 import './cw_causal_renderer.js';
 import './cw_ingress_ui.js';
