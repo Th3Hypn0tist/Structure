@@ -178,6 +178,14 @@ def run_solver(
             record.get("call_id")
             for record in ir.get("call_evidence", [])
             if isinstance(record, dict)
+        } | {
+            record.get("evidence_ref")
+            for record in ir.get("declared_marker_evidence", [])
+            if isinstance(record, dict)
+        } | {
+            record.get("evidence_id")
+            for record in ir.get("reference_evidence", [])
+            if isinstance(record, dict)
         }
         known_evidence.discard(None)
         seen_refs: set[str] = set()
