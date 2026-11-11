@@ -20,8 +20,8 @@ export function createFlowSimulation(document,links,entryRef,{
     &&link.link_type_ref==='flow');
   return {
     document,links:eligible,runtimeValues,sourceId,
-    queue:[{entity_ref:entryRef,inbound:null,token:'token-1'}],
-    trace:[],step_count:0,next_token:2,waiting:null,
+    queue:[{entity_ref:entryRef,inbound:null,token:'token-1',scopes:[]}],
+    trace:[],step_count:0,next_token:2,waiting:null,joinArrivals:new Map(),
     status:'running',limit:512,
   };
 }
@@ -102,10 +102,10 @@ export function simulationChoices(session){
   });
 }
 
-function nextFrom(session,links,token){
+function nextFrom(session,links,token,scopes=[]){
   for(const link of links){
     session.queue.push({entity_ref:link.to.entity_ref,
-      inbound:address(link),token});
+      inbound:address(link),token,scopes:[...scopes]});
   }
 }
 function mark(session,item,status,extra={}){
@@ -134,7 +134,7 @@ export function stepFlowSimulation(session,{
       const chosen=wait.links.find(link=>address(link)===selected_link_ref);
       if(!chosen)return {status:'waiting_decision',choices:simulationChoices(session)};
       item=wait.item;session.waiting=null;
-      nextFrom(session,[chosen],item.token);
+      nextFrom(session,[chosen],item.token,item.scopes);
       session.status='running';
       return mark(session,item,'decision_selected',
         {link_ref:address(chosen),next_ref:chosen.to.entity_ref});
@@ -142,21 +142,27 @@ export function stepFlowSimulation(session,{
     if(wait.kind==='delay'){
       if(!resume_delay)return {status:'waiting_delay',duration:wait.duration};
       item=wait.item;session.waiting=null;
-      nextFrom(session,wait.links,item.token);
+      nextFrom(session,wait.links,item.token,item.scopes);
       session.status='running';
       return mark(session,item,'delay_resumed',{duration:wait.duration});
     }
     throw Error('Unknown simulation waiting state');
   }
   item=session.queue.shift();
-  if(!item){session.status='finished';return null;}
+  if(!item){
+    session.status=session.joinArrivals.size?'blocked':'finished';
+    if(session.joinArrivals.size)return {status:'not_ready',
+      reason:'unmatched_join_arrivals'};
+    return null;
+  }
   const entity=session.document.entities.find(e=>e.id===item.entity_ref);
   const role=flowVisualProfile(entity)?.role??'general';
   const outgoing=session.links.filter(link=>link.from.entity_ref===item.entity_ref);
   const incoming=session.links.filter(link=>link.to.entity_ref===item.entity_ref);
   if(role==='end'||role==='terminal'){
     const result=mark(session,item,'completed');
-    if(!session.queue.length)session.status='finished';
+    if(!session.queue.length&&!session.joinArrivals.size)
+      session.status='finished';
     return result;
   }
   if(role==='start'||role==='merge'){
@@ -164,7 +170,7 @@ export function stepFlowSimulation(session,{
       session.status='blocked';
       return mark(session,item,'not_ready',{reason:'expected_one_output'});
     }
-    nextFrom(session,outgoing,item.token);
+    nextFrom(session,outgoing,item.token,item.scopes);
     return mark(session,item,'advanced',{next_ref:outgoing[0].to.entity_ref});
   }
   if(role==='fork'){
@@ -172,9 +178,13 @@ export function stepFlowSimulation(session,{
       session.status='blocked';
       return mark(session,item,'not_ready',{reason:'fork_requires_multiple_outputs'});
     }
-    // Each branch is an explicit token. Join synchronization is never guessed.
-    for(const link of outgoing)nextFrom(session,[link],'token-'+session.next_token++);
-    return mark(session,item,'forked',{count:outgoing.length});
+    // Fork context is explicit simulation token provenance. Canonical Flow
+    // edges remain unchanged and the simulator never infers node ownership.
+    const scope='fork-'+session.next_token++;
+    for(const link of outgoing)
+      nextFrom(session,[link],'token-'+session.next_token++,
+        [...(item.scopes??[]),scope]);
+    return mark(session,item,'forked',{count:outgoing.length,scope});
   }
   if(role==='decision'){
     if(!outgoing.length){
@@ -189,7 +199,7 @@ export function stepFlowSimulation(session,{
         {reason:'decision_predicate_error',detail:error.message});
     }
     if(selected){
-      nextFrom(session,[selected],item.token);
+      nextFrom(session,[selected],item.token,item.scopes);
       return mark(session,item,'decision_evaluated',{
         link_ref:address(selected),next_ref:selected.to.entity_ref});
     }
@@ -211,9 +221,39 @@ export function stepFlowSimulation(session,{
     return {status:'waiting_delay',duration:session.waiting.duration};
   }
   if(role==='join'){
-    session.status='blocked';
-    return mark(session,item,'not_ready',
-      {reason:'join_requires_explicit_token_synchronization'});
+    if(incoming.length<2||outgoing.length!==1){
+      session.status='blocked';
+      return mark(session,item,'not_ready',{reason:'join_flow_cardinality'});
+    }
+    const scope=item.scopes?.at(-1);
+    if(!scope||!item.inbound){
+      session.status='blocked';
+      return mark(session,item,'not_ready',
+        {reason:'join_requires_explicit_fork_provenance'});
+    }
+    const key=JSON.stringify([item.entity_ref,scope]);
+    const expected=new Set(incoming.map(address));
+    if(!expected.has(item.inbound)){
+      session.status='blocked';
+      return mark(session,item,'not_ready',
+        {reason:'join_inbound_link_unresolved'});
+    }
+    const arrivals=session.joinArrivals.get(key)??new Set();
+    if(arrivals.has(item.inbound)){
+      session.status='blocked';
+      return mark(session,item,'not_ready',
+        {reason:'duplicate_join_arrival',scope});
+    }
+    arrivals.add(item.inbound);
+    if(arrivals.size<expected.size){
+      session.joinArrivals.set(key,arrivals);
+      return mark(session,item,'join_waiting',
+        {scope,arrived:arrivals.size,expected:expected.size});
+    }
+    session.joinArrivals.delete(key);
+    nextFrom(session,outgoing,item.token,item.scopes.slice(0,-1));
+    return mark(session,item,'join_released',
+      {scope,arrived:arrivals.size});
   }
   if(['process','input','output','subprocess'].includes(role)){
     session.status='blocked';
@@ -228,9 +268,10 @@ export function simulationSnapshot(session){
   return {
     status:session.status,step_count:session.step_count,
     active_tokens:session.queue.map(item=>({
-      entity_ref:item.entity_ref,token:item.token,
+      entity_ref:item.entity_ref,token:item.token,scopes:[...(item.scopes??[])],
     })),
     waiting:session.waiting?.kind??null,
+    join_pending:session.joinArrivals.size,
     trace:clone(session.trace),
   };
 }
