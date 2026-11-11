@@ -9,10 +9,13 @@ declaration records an observed source location and literal marker text.
 import io
 import re
 import tokenize
+from html.parser import HTMLParser
 from pathlib import PurePosixPath
 from typing import Any, Iterable
 
 from CIC.identity import normalize_source_path
+from CIC.modules.javascript import _lex as lex_js
+from CIC.modules.css import _tokenize as lex_css
 
 _MARKER = re.compile(
     r"(?<![A-Za-z0-9_])#(?P<kind>"
@@ -25,47 +28,53 @@ _DOC_SUFFIXES = frozenset({".md", ".markdown", ".rst", ".txt"})
 _HTML_SUFFIXES = frozenset({".html", ".htm"})
 
 
-def _comments(path: str, text: str) -> list[tuple[int, int, str, str]]:
+class _HTMLMarkerComments(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.records: list[tuple[int,int,str,str]] = []
+
+    def handle_comment(self, data: str) -> None:
+        line,column = self.getpos()
+        self.records.append((line,column,"<!--"+data+"-->","html_comment"))
+
+
+def _comments(path: str, text: str) -> list[tuple[int,int,str,str]]:
     suffix = PurePosixPath(path).suffix.lower()
-    results: list[tuple[int, int, str, str]] = []
     if suffix == ".py":
+        result: list[tuple[int,int,str,str]] = []
         try:
             for token in tokenize.generate_tokens(io.StringIO(text).readline):
                 if token.type == tokenize.COMMENT:
-                    results.append((
+                    result.append((
                         token.start[0],token.start[1],token.string,"python_comment",
                     ))
-        except (tokenize.TokenError, IndentationError):
-            # Syntactically incomplete code remains parser evidence; do not
-            # incorrectly read a string as a canonical marker.
+        except (tokenize.TokenError,IndentationError):
+            # Partial code is allowed; never read strings as markers.
             pass
-        return results
+        return result
     if suffix in _HTML_SUFFIXES:
-        for match in re.finditer(r"<!--[\s\S]*?-->", text):
-            line = text.count("\n", 0, match.start()) + 1
-            col = match.start() - (text.rfind("\n", 0, match.start()) + 1)
-            results.append((line,col,match.group(0),"html_comment"))
-        return results
-    if suffix in _JS_SUFFIXES or suffix == ".css":
-        # Full-line comments, not tokens embedded in strings. Multi-line
-        # blocks must begin at leading whitespace; inline blocks are not
-        # accepted without a parser proving their lexical context.
-        in_block = False
-        for line_number,line in enumerate(text.splitlines(),1):
-            stripped = line.lstrip()
-            column = len(line)-len(stripped)
-            if in_block:
-                results.append((line_number,column,stripped,"block_comment"))
-                if "*/" in stripped:in_block=False
-                continue
-            if stripped.startswith("//") and suffix in _JS_SUFFIXES:
-                results.append((line_number,column,stripped,"line_comment"))
-            elif stripped.startswith("/*"):
-                results.append((line_number,column,stripped,"block_comment"))
-                in_block = "*/" not in stripped
-        return results
+        parser = _HTMLMarkerComments()
+        parser.feed(text)
+        return parser.records
+    if suffix in _JS_SUFFIXES:
+        tokens,_diagnostics = lex_js(text)
+        return [(item.line,item.column,item.value,"js_comment")
+                for item in tokens if item.kind=="comment"]
+    if suffix == ".css":
+        tokens,_diagnostics = lex_css(text)
+        return [(item.line,item.column,item.value,"css_comment")
+                for item in tokens if item.kind=="comment"]
     return []
 
+
+def _offset_position(line: int,column: int,text: str,offset: int) -> dict[str,int]:
+    before=text[:offset]
+    breaks=before.count("\\n")
+    return {
+        "line":line+breaks,
+        "column":column+len(before) if breaks==0
+        else len(before.rsplit("\\n",1)[-1]),
+    }
 
 def extract_declared_markers(
     files: Iterable[dict[str, Any]],
@@ -84,9 +93,9 @@ def extract_declared_markers(
                     "marker_ref": ref,
                     "marker_type": match.group("kind"),
                     "source_path": path,
-                    "span": {
-                        "line":line,"column":column+match.start(),
-                    },
+                    "span": _offset_position(
+                        line,column,comment,match.start(),
+                    ),
                     "host_transport": comment_kind,
                     "evidence_kind":"declared_marker",
                     "canonical_semantic_authority":False,
