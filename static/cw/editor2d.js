@@ -705,6 +705,9 @@ export class StructureCwEditor {
   openAddMenu(position=null){
     if(!this.source)return this.showStatus('Open a canonical CW package first');
     const choices=[
+      ...(this.catalog?.node_types?.length
+        ?[{id:'canonical_entity',label:'Canonical Entity · package NodeType',
+          detail:'Create a real Entity using this CW package Format'}]:[]),
       ...(this.navigation.absRefs.includes(this.focus)
         ?[{id:'general',label:'General · #ABS'}]:[]),
       ...(availableFlowProfiles(this.displayCw,this.catalog).length
@@ -724,6 +727,9 @@ export class StructureCwEditor {
       kind:'choices',title:'Add new',position,
       choices,
       onChoose:choice=>{
+        if(choice.id==='canonical_entity'){
+          this.openCanonicalEntityCreate();return false;
+        }
         if(choice.id==='general'){this.openCreate();return false;}
         if(choice.id==='flownode'){this.openFlowNodeCreate();return false;}
         if(choice.id.startsWith('node:')){
@@ -738,7 +744,78 @@ export class StructureCwEditor {
       },
     });
   }
-  openProjectionCreate(){
+  openCanonicalEntityCreate(){
+    if(!this.source||!this.catalog?.node_types?.length)
+      return this.showStatus('CW package has no authorable NodeType catalog');
+    this.menu.open({
+      kind:'form',title:'Create canonical Entity · package NodeType',
+      fields:[
+        {id:'id',label:'Canonical Entity ID',type:'text',value:''},
+        {id:'name',label:'Entity name',type:'text',value:''},
+        {id:'node_type',label:'Package NodeType',type:'select',
+          options:this.catalog.node_types,
+          value:this.catalog.node_types[0]},
+        {id:'artifact_ref',label:'Artifact ref (optional)',type:'text',value:''},
+      ],
+      submitLabel:'Create Entity',
+      onSubmit:values=>{
+        const id=String(values.id??'').trim();
+        const name=String(values.name??'').trim();
+        const nodeType=String(values.node_type??'');
+        if(!id||!name||!this.catalog.node_types.includes(nodeType)){
+          this.showStatus('Entity ID, name and declared NodeType required');
+          return false;
+        }
+        if(id.startsWith('#LOGIC:')
+          &&this.rulesetContext!==CW_RULESET_CONTEXT){
+          this.showStatus('#LOGIC creation requires CW Ruleset context');
+          return false;
+        }
+        if(this.isCommitting)return false;
+        const sourceId=this.source.id;
+        this.isCommitting=true;
+        void (async()=>{
+          // Package-specific artifact ownership and validation belong to
+          // the server. Do not synthesize a local Entity or Model shard.
+          await requestJson('/api/cw/entity/create',{
+            source_id:sourceId,
+            artifact_ref:String(values.artifact_ref??'').trim()||null,
+            entity:{id,name,entity_type_ref:nodeType,
+              status:'unlocked',properties:[]},
+          });
+          await this.refreshCanonicalAfterExternalAuthoring(sourceId,{
+            focus:id,topology:'model',
+          });
+          this.showStatus('Created canonical Entity '+id+
+            ' · one CW Model shard · shared canvas');
+        })().catch(error=>this.report(error,'cw_entity_create'))
+          .finally(()=>{this.isCommitting=false;});
+        return true;
+      },
+    });
+  }
+  async refreshCanonicalAfterExternalAuthoring(sourceId,{
+    focus=this.focus,topology=this.workingTopology,
+  }={}){
+    const snapshot=await requestJson('/api/cw/source-snapshot?source_id='+
+      encodeURIComponent(sourceId));
+    if(!snapshot.document||!snapshot.projection?.authoring_catalog)
+      throw Error('Accepted CW source snapshot is incomplete');
+    if(this.source?.id!==sourceId)return;
+    // Server-native shard operations are external to local model-replace
+    // history. Never leave stale Undo/Redo capable of overwriting accepted
+    // package changes.
+    this.undoStack=[];this.redoStack=[];this.flowSimulation=null;
+    this.loadCw(snapshot.document,this.source,{
+      focus,catalog:snapshot.projection.authoring_catalog,
+      topology,projection:this.projectionType,
+      projectionModel:snapshot.projection,
+      rulesetContext:this.rulesetContext,
+    });
+    if(topology!==this.workingTopology)this.selectWorkingTopology(topology);
+    if(focus&&this.navigation.byRef.has(focus))this.navigate(focus);
+  }
+    openProjectionCreate(){
     if(!this.source)return this.showStatus('Open a canonical CW package first');
     this.menu.open({
       kind:'form',title:'Create Projection · existing canonical CW',
