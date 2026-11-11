@@ -22,6 +22,8 @@ const gesture = {
   visual_target_endpoint: null,
   hit_targets: [],
   ruleset_context: 'general',
+  expected_revision: null,
+  committing: false,
 };
 
 function reset() {
@@ -36,10 +38,17 @@ function reset() {
   gesture.visual_target_endpoint = null;
   gesture.hit_targets.length = 0;
   gesture.ruleset_context='general';
+  gesture.expected_revision=null;
+  gesture.committing=false;
   StructureRenderBatch.invalidate('cw_link_gesture_reset');
 }
-function cancel(message = 'CW Link authoring cancelled') { reset(); status(message); }
-function begin({ source_id, owner_entity_ref, property_id, rule, additional = {} }) {
+function cancel(message = 'CW Link authoring cancelled') {
+  if(gesture.committing)return status('CW Link commit is in progress');
+  reset();status(message);
+}
+function begin({ source_id, owner_entity_ref, property_id, rule,
+  additional = {}, expected_revision = null }) {
+  if(gesture.committing)throw Error('CW Link commit is in progress');
   if (!source_id || !owner_entity_ref || !property_id) throw new Error('CW Link gesture requires source, owner and Property id');
   if (!rule?.id || !rule?.link_type_ref) throw new Error('CW Link gesture requires a package-derived Link Ruleset');
   if (!additional || Array.isArray(additional) || typeof additional !== 'object') throw new Error('CW Link gesture additional fields must be an object');
@@ -51,8 +60,13 @@ function begin({ source_id, owner_entity_ref, property_id, rule, additional = {}
   if(!isRulesetContext(scope)
     &&(isLogicEntityRef(owner_entity_ref)||mentionsLogic(additional)))
     throw Error('#LOGIC Link authoring requires CW Ruleset context');
+  // Freeze the revision before any endpoint selection or further user edits.
+  const revision=expected_revision??WorkspaceSources.acceptedSourceRevision(source_id);
+  if(typeof revision!=='string'||!/^[a-f0-9]{64}$/.test(revision))
+    throw Error('CW Link authoring requires an accepted source revision');
   // Rejected gestures must not leave an active half-constructed operation.
   gesture.active = true;
+  gesture.expected_revision=revision;
   gesture.source_id = source_id;
   gesture.owner_entity_ref = owner_entity_ref;
   gesture.property_id = property_id;
@@ -171,6 +185,9 @@ function canonicalEndpoints() {
   return { parent_ref: source, child_ref: target };
 }
 async function commitLink() {
+  if(gesture.committing)return;
+  gesture.committing=true;
+  try {
   const endpoints = canonicalEndpoints();
   const currentScope=state.workspace?.sources
     ?.find(source=>source.id===gesture.source_id)?.ruleset_context??'general';
@@ -196,16 +213,20 @@ async function commitLink() {
   const payload = await fetchJson('/api/cw/property/create', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ source_id: sourceId,
-      expected_revision:WorkspaceSources.acceptedSourceRevision(sourceId),
+      expected_revision:gesture.expected_revision,
       owner_entity_ref: ownerRef, property }),
   });
   if (!payload?.projection) throw new Error('CW Link authoring response is missing projection');
   WorkspaceSources.replaceProjectionModel(sourceId, payload.projection);
   reset();
   status(`CW Link created: ${ownerRef} / ${propertyId}`);
+  } finally { gesture.committing=false; }
 }
 function handleSocketClick(event) {
   if (!gesture.active || event.button !== 0) return false;
+  if(gesture.committing){
+    event.preventDefault();event.stopImmediatePropagation();return true;
+  }
   const target = pickSocket(event.clientX, event.clientY);
   if (!target) return false;
   event.preventDefault();

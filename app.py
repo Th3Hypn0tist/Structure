@@ -5,6 +5,7 @@ import io
 import json
 import mimetypes
 import os
+import re
 import urllib.parse
 import uuid
 import zipfile
@@ -12,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server.cw_batch import create_properties_batch
 from server.cw_authoring_catalog import build_authoring_catalog
-from server.cw_editor import CWEditorStore
+from server.cw_editor import CWEditorStore, CWRevisionConflict
 from server.start_templates import StartTemplateLibrary
 from server.test_runner import run_startup_suite
 from server.workspace import WORKSPACE_VERSION, WorkspaceStore, starting_workspace
@@ -74,6 +75,14 @@ def cw_package_zip(files: list[dict[str, str]]) -> bytes:
                 raise ValueError(f"CW export artifact content missing: {path}")
             archive.writestr(path, raw)
     return output.getvalue()
+
+
+def required_cw_revision(payload: dict) -> str:
+    """Canonical write APIs require the source revision seen by the caller."""
+    revision = payload.get("expected_revision")
+    if not isinstance(revision, str) or re.fullmatch(r"[a-f0-9]{64}", revision) is None:
+        raise ValueError("CW edit requires an accepted SHA-256 expected_revision")
+    return revision
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -217,7 +226,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = CW_EDITOR.replace_document(
                     source_id=payload.get("source_id"),
                     document=payload.get("document"),
-                    expected_revision=payload.get("expected_revision"),
+                    expected_revision=required_cw_revision(payload),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/mutate":
@@ -225,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = CW_EDITOR.mutate(
                     source_id=payload.get("source_id"),
                     mutations=payload.get("mutations"),
-                    expected_revision=payload.get("expected_revision"),
+                    expected_revision=required_cw_revision(payload),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/entity/rename":
@@ -234,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
                     source_id=payload.get("source_id"),
                     entity_ref=payload.get("entity_ref"),
                     name=payload.get("name"),
-                    expected_revision=payload.get("expected_revision"),
+                    expected_revision=required_cw_revision(payload),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/entity/create":
@@ -243,7 +252,7 @@ class Handler(BaseHTTPRequestHandler):
                     source_id=payload.get("source_id"),
                     entity=payload.get("entity"),
                     artifact_ref=payload.get("artifact_ref"),
-                    expected_revision=payload.get("expected_revision"),
+                    expected_revision=required_cw_revision(payload),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/entity/delete":
@@ -251,7 +260,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = CW_EDITOR.delete_entity(
                     source_id=payload.get("source_id"),
                     entity_ref=payload.get("entity_ref"),
-                    expected_revision=payload.get("expected_revision"),
+                    expected_revision=required_cw_revision(payload),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/property/create":
@@ -260,7 +269,7 @@ class Handler(BaseHTTPRequestHandler):
                     source_id=payload.get("source_id"),
                     owner_entity_ref=payload.get("owner_entity_ref"),
                     property=payload.get("property"),
-                    expected_revision=payload.get("expected_revision"),
+                    expected_revision=required_cw_revision(payload),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/property/batch-create":
@@ -269,7 +278,7 @@ class Handler(BaseHTTPRequestHandler):
                     CW_EDITOR,
                     source_id=payload.get("source_id"),
                     operations=payload.get("operations"),
-                    expected_revision=payload.get("expected_revision"),
+                    expected_revision=required_cw_revision(payload),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/property/delete":
@@ -278,7 +287,7 @@ class Handler(BaseHTTPRequestHandler):
                     source_id=payload.get("source_id"),
                     owner_entity_ref=payload.get("owner_entity_ref"),
                     property_id=payload.get("property_id"),
-                    expected_revision=payload.get("expected_revision"),
+                    expected_revision=required_cw_revision(payload),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/export":
@@ -307,7 +316,7 @@ class Handler(BaseHTTPRequestHandler):
                 workspace = STORE.save(self._body())
                 return self._json({"ok": True, "workspace": workspace})
             return self._json({"ok": False, "error": "not_found"}, 404)
-        except FileExistsError as exc:
+        except (FileExistsError, CWRevisionConflict) as exc:
             return self._json({"ok": False, "error": str(exc)}, 409)
         except Exception as exc:
             return self._json({"ok": False, "error": str(exc)}, 400)

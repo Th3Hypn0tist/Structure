@@ -120,7 +120,7 @@ async function fetchEntity(descriptor) {
     body: JSON.stringify({ source_id: descriptor.source_id, entity_ref: descriptor.entity_ref }),
   });
 }
-async function applyChanges(entity, descriptor, controls, button) {
+async function applyChanges(entity, descriptor, controls, button, expectedRevision) {
   let mutations;
   try { mutations = collectMutations(entity, controls); }
   catch (error) { status(`CW edit rejected: ${error.message}`); return; }
@@ -138,32 +138,34 @@ async function applyChanges(entity, descriptor, controls, button) {
     const payload = await fetchJson('/api/cw/mutate', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ source_id: descriptor.source_id,
-        expected_revision:WorkspaceSources.acceptedSourceRevision(descriptor.source_id),
+        expected_revision:expectedRevision,
         mutations }),
     });
     WorkspaceSources.replaceProjectionModel(
       descriptor.source_id,payload.projection);
     StructureRenderBatch.invalidate(`cw_mutated:${descriptor.entity_ref}`);
+    const refreshedRevision = WorkspaceSources.acceptedSourceRevision(descriptor.source_id);
     const refreshed = await fetchEntity(descriptor);
+    if (selectionKey(selectionDescriptor()) !== selectionKey(descriptor)) return;
     const scoped=displayDocument({entities:[refreshed.entity]},
       source?.ruleset_context);
     if(!scoped.entities.length)
       throw Error('#LOGIC Entity requires CW Ruleset context');
-    renderEntity(scoped.entities[0], descriptor);
+    renderEntity(scoped.entities[0], descriptor, refreshedRevision);
     status(`CW accepted: ${mutations.length} canonical change${mutations.length === 1 ? '' : 's'}`);
   } catch (error) {
     reportStructureError(error, { type: 'cw_edit', source_id: descriptor.source_id, entity_ref: descriptor.entity_ref });
     status(`CW edit rejected: ${error.message}`);
   } finally { button.disabled = false; }
 }
-function renderEntity(entity, descriptor) {
+function renderEntity(entity, descriptor, expectedRevision) {
   showPanel();
   const name = SDOM.input({ type: 'text', value: entity.name || '' });
   const entityType = SDOM.input({ type: 'text', value: entity.entity_type_ref || '', placeholder: 'null / unresolved' });
   const properties = (entity.properties || []).map(propertyEditor);
   const apply = SDOM.button('Apply canonical changes');
   const controls = { name, entityType, properties };
-  apply.onclick = () => applyChanges(entity, descriptor, controls, apply);
+  apply.onclick = () => applyChanges(entity, descriptor, controls, apply, expectedRevision);
   replaceBody([
     SDOM.h('div', { className: 'entity-id-row' }, ['ID ', SDOM.h('code', { text: descriptor.entity_ref })]),
     SDOM.field('Name', name),
@@ -187,6 +189,7 @@ async function loadSelection(descriptor) {
   showPanel();
   replaceBody([SDOM.h('div', { className: 'muted', text: `Loading ${descriptor.entity_ref}…` })]);
   try {
+    const expectedRevision = WorkspaceSources.acceptedSourceRevision(descriptor.source_id);
     const payload = await fetchEntity(descriptor);
     if (serial !== loadSerial || selectionKey(selectionDescriptor()) !== selectionKey(descriptor)) return;
     const source=state.workspace?.sources?.find(item=>item.id===descriptor.source_id);
@@ -194,7 +197,7 @@ async function loadSelection(descriptor) {
       source?.ruleset_context);
     if(!scoped.entities.length)
       throw Error('#LOGIC Entity requires CW Ruleset context');
-    renderEntity(scoped.entities[0], descriptor);
+    renderEntity(scoped.entities[0], descriptor, expectedRevision);
   } catch (error) {
     if (serial !== loadSerial) return;
     reportStructureError(error, { type: 'cw_edit_load', source_id: descriptor.source_id, entity_ref: descriptor.entity_ref });

@@ -25,7 +25,8 @@ function authoringContext() {
   if (!isRulesetContext(source.ruleset_context)
     &&isLogicEntityRef(context?.node?.canonical_ref))
     throw new Error('#LOGIC editing requires CW Ruleset context');
-  return { context, source, catalog };
+  return { context, source, catalog,
+    source_revision:WorkspaceSources.acceptedSourceRevision(sourceId) };
 }
 function activeSource() { return authoringContext().source; }
 function activeCanonicalEntity() {
@@ -118,7 +119,7 @@ function openCreateEntity() {
     const payload = await fetchJson('/api/cw/entity/create', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ source_id: current.source.id,
-        expected_revision:WorkspaceSources.acceptedSourceRevision(current.source.id),
+        expected_revision:current.source_revision,
         artifact_ref: artifact.value.trim() || null, entity: {
         id: entityId, name: entityName, entity_type_ref: entityTypeRef, status: 'unlocked', properties: [],
       } }),
@@ -144,7 +145,7 @@ async function createProperty(descriptor, property, reason) {
   const payload = await fetchJson('/api/cw/property/create', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ source_id: descriptor.source.id,
-      expected_revision:WorkspaceSources.acceptedSourceRevision(descriptor.source.id),
+      expected_revision:descriptor.source_revision,
       owner_entity_ref: descriptor.entity_ref, property }),
   });
   replaceProjection(descriptor.source.id, payload, reason);
@@ -220,7 +221,7 @@ async function openCreateLink() {
       &&mentionsLogic(additional))
       throw new Error('#LOGIC Link references require CW Ruleset context');
     CWLinkGesture.begin({
-      source_id: descriptor.source.id,
+      source_id: descriptor.source.id, expected_revision:descriptor.source_revision,
       owner_entity_ref: descriptor.entity_ref,
       property_id: propertyId,
       rule,
@@ -248,7 +249,7 @@ async function openDeleteProperty() {
       body: JSON.stringify({
         source_id: descriptor.source.id,
         owner_entity_ref: descriptor.entity_ref,
-        expected_revision:WorkspaceSources.acceptedSourceRevision(descriptor.source.id),
+        expected_revision:descriptor.source_revision,
         property_id: propertyId,
       }),
     });
@@ -266,13 +267,31 @@ function openDeleteEntity() {
     const payload = await fetchJson('/api/cw/entity/delete', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ source_id: descriptor.source.id,
-        expected_revision:WorkspaceSources.acceptedSourceRevision(descriptor.source.id),
+        expected_revision:descriptor.source_revision,
         entity_ref: descriptor.entity_ref }),
     });
     replaceProjection(descriptor.source.id, payload, `cw_entity_deleted:${descriptor.entity_ref}`);
     state.selectedProjectionIds.clear(); state.activeProjectionId = null; state.activeProjectionInstanceId = null;
     status(`CW Entity deleted: ${descriptor.entity_ref}`);
   });
+}
+async function reloadActiveSource() {
+  const sourceId = activeContext()?.instance?.source_id;
+  if (!sourceId) throw new Error('Select a mounted CW source to reload');
+  const payload = await fetchJson('/api/cw/representation?source_id='+
+    encodeURIComponent(sourceId), { cache: 'no-store' });
+  if (!payload.projection?.source_revision
+    || !payload.projection?.authoring_catalog)
+    throw new Error('Accepted CW projection snapshot is incomplete');
+  // Read-only recovery from a conflict: keep projection instances, discard
+  // selection referring to a potentially replaced canonical Entity.
+  WorkspaceSources.replaceProjectionModel(sourceId, payload.projection);
+  state.selectedProjectionIds.clear();
+  state.selectedProjectionPositions.clear();
+  state.activeProjectionId = null;
+  state.activeProjectionInstanceId = null;
+  StructureRenderBatch.invalidate(`cw_reload:${sourceId}`);
+  status(`CW reloaded from accepted package: ${sourceId}`);
 }
 async function exportActiveSource() {
   let source; try { source = activeSource(); } catch (error) { status(error.message); return; }
@@ -307,7 +326,8 @@ function installUi() {
   const deleteProperty = SDOM.button('Delete Property', { id: 'cwDeleteProperty', title: 'Delete canonical CW Property from selected Entity' });
   const deleteEntity = SDOM.button('Delete Entity', { id: 'cwDeleteEntity', title: 'Delete selected canonical CW Entity' });
   const exportCw = SDOM.button('Export CW', { id: 'exportCw', title: 'Export accepted canonical CW package (.cwpkg)' });
-  toolbar.append(createEntity, createProperty, createEvent, createLink, batchDependency, deleteProperty, deleteEntity, exportCw);
+  const reloadCw = SDOM.button('Reload CW', { id: 'reloadCw', title: 'Reload accepted CW source without modifying it' });
+  toolbar.append(createEntity, createProperty, createEvent, createLink, batchDependency, deleteProperty, deleteEntity, reloadCw, exportCw);
   createEntity.onclick = openCreateEntity;
   createProperty.onclick = reportAction('cw_authoring', openCreateProperty);
   createEvent.onclick = reportAction('cw_authoring', openCreateEvent);
@@ -315,6 +335,7 @@ function installUi() {
   batchDependency.onclick = openBatchDependency;
   deleteProperty.onclick = reportAction('cw_authoring', openDeleteProperty);
   deleteEntity.onclick = openDeleteEntity;
+  reloadCw.onclick = reportAction('cw_reload', reloadActiveSource);
   exportCw.onclick = reportAction('cw_export', exportActiveSource);
 }
 window.addEventListener('load', installUi, { once: true });
@@ -322,5 +343,5 @@ window.addEventListener('load', installUi, { once: true });
 export const CWAuthoring = Object.freeze({
   authoringContext, activeSource, activeCanonicalEntity,
   openCreateEntity, openCreateProperty, openCreateEvent, openCreateLink, openBatchDependency,
-  openDeleteProperty, openDeleteEntity, exportActiveSource,
+  openDeleteProperty, openDeleteEntity, reloadActiveSource, exportActiveSource,
 });

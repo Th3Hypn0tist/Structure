@@ -21,6 +21,11 @@ class CWEditorError(ValueError):
     pass
 
 
+class CWRevisionConflict(CWEditorError):
+    """An edit targeted a superseded accepted CW source."""
+    pass
+
+
 def _source_key(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
         raise CWEditorError("CW source_id must be a non-empty string")
@@ -111,7 +116,7 @@ def _require_expected_revision(
         raise CWEditorError("CW expected_revision must be a SHA-256 revision")
     current = _source_revision(accepted)
     if expected_revision != current:
-        raise CWEditorError(
+        raise CWRevisionConflict(
             "CW source revision conflict; reload accepted package before editing"
         )
 

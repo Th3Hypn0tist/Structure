@@ -518,17 +518,22 @@ export class StructureCwEditor {
     });
   }
   async openPackage(file) {
-    const entries = await readZipEntries(file);
-    const selection = cwPackageEntries(entries);
-    const sourceId = `cw:package:${Date.now()}:${Math.random().toString(36).slice(2,8)}`;
-    const result = await requestJson('/api/cw/projection',{
-      source_id:sourceId,files:cwPayloadEntries(entries,selection),
-    });
-    this.rulesetContext=GENERAL_CONTEXT;
-    this.loadCw(result.document,{id:sourceId,name:selection.name || file.name},
-      {catalog:result.projection?.authoring_catalog,
-        projectionModel:result.projection});
-    this.showStatus(`CW loaded: ${this.cw.entities.length} Entities`);
+    if(this.isCommitting)throw Error('Complete the CW transaction before opening another package');
+    // A pending source switch excludes edits to the previous canonical CW.
+    this.isCommitting=true;
+    try{
+      const entries = await readZipEntries(file);
+      const selection = cwPackageEntries(entries);
+      const sourceId = `cw:package:${Date.now()}:${Math.random().toString(36).slice(2,8)}`;
+      const result = await requestJson('/api/cw/projection',{
+        source_id:sourceId,files:cwPayloadEntries(entries,selection),
+      });
+      this.rulesetContext=GENERAL_CONTEXT;
+      this.loadCw(result.document,{id:sourceId,name:selection.name || file.name},
+        {catalog:result.projection?.authoring_catalog,
+          projectionModel:result.projection});
+      this.showStatus(`CW loaded: ${this.cw.entities.length} Entities`);
+    }finally{this.isCommitting=false;}
   }
   loadCw(document,source,{ focus=null,page=0,catalog=this.catalog,
     topology=this.workingTopology,projection=this.projectionType,

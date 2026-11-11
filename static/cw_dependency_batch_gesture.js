@@ -15,6 +15,8 @@ const gesture = {
   source_id: null,
   dependent_entity_refs: [],
   rule: null,
+  expected_revision: null,
+  committing: false,
   hit_targets: [],
 };
 
@@ -23,10 +25,15 @@ function reset() {
   gesture.source_id = null;
   gesture.dependent_entity_refs = [];
   gesture.rule = null;
+  gesture.expected_revision = null;
+  gesture.committing = false;
   gesture.hit_targets.length = 0;
   StructureRenderBatch.invalidate('cw_dependency_batch_reset');
 }
-function cancel(message = 'Batch dependency authoring cancelled') { reset(); status(message); }
+function cancel(message = 'Batch dependency authoring cancelled') {
+  if(gesture.committing)return status('Batch dependency commit is in progress');
+  reset();status(message);
+}
 
 function selectedDependents() {
   const byEntity = new Map();
@@ -55,11 +62,13 @@ function dependencyRule(model) {
 }
 
 function begin() {
+  if(gesture.committing)throw Error('Batch dependency commit is in progress');
   const selection = selectedDependents();
   const first = selection.dependents[0];
   const rule = dependencyRule(first.model);
   gesture.active = true;
   gesture.source_id = selection.source_id;
+  gesture.expected_revision = WorkspaceSources.acceptedSourceRevision(selection.source_id);
   gesture.dependent_entity_refs = selection.dependents.map(item => item.entity_ref).sort();
   gesture.rule = { ...rule };
   gesture.hit_targets.length = 0;
@@ -157,6 +166,9 @@ function operationsForProvider(providerRef) {
   });
 }
 async function commitProvider(providerRef) {
+  if(gesture.committing)return;
+  gesture.committing=true;
+  try {
   const sourceId = gesture.source_id;
   const scope=state.workspace?.sources?.find(source=>source.id===sourceId)
     ?.ruleset_context??'general';
@@ -168,7 +180,7 @@ async function commitProvider(providerRef) {
   const payload = await fetchJson('/api/cw/property/batch-create', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ source_id: sourceId,
-      expected_revision:WorkspaceSources.acceptedSourceRevision(sourceId),
+      expected_revision:gesture.expected_revision,
       operations }),
   });
   if (!payload?.projection) throw new Error('CW dependency batch response is missing projection');
@@ -178,9 +190,13 @@ async function commitProvider(providerRef) {
   reset();
   status(`Batch dependency created · ${count} owner-local ${propertyId} Link${count === 1 ? '' : 's'} · provider ${providerRef}`);
   return payload;
+  } finally { gesture.committing=false; }
 }
 function handleClick(event) {
   if (!gesture.active || event.button !== 0) return false;
+  if(gesture.committing){
+    event.preventDefault();event.stopImmediatePropagation();return true;
+  }
   const target = pickProvider(event.clientX, event.clientY);
   if (!target) return false;
   event.preventDefault();
