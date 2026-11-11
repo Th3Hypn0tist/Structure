@@ -703,6 +703,11 @@ export class StructureCwEditor {
         activeId:this.projections.active(this.source.id)?.id,
         onActivate:id=>this.selectProjectionInstance(id),
         onNodeSelect:(ref,id,event)=>this.selectCrossProjectionNode(ref,id,event),
+        onPropertySelect:(entityRef,propertyRef,id)=>{
+          if(this.projections.active(this.source.id)?.id!==id)
+            this.selectProjectionInstance(id);
+          this.chooseProperty(entityRef,propertyRef);
+        },
         onCanonicalLink:(backing,event)=>this.inspectCrossProjectionLink(backing,event),
         onAnchorStart:(endpoint,id,event)=>this.beginAnchorLink(endpoint,id,event),
         onAnchorEnd:(endpoint,id,event)=>this.endAnchorLink(endpoint,id,event),
