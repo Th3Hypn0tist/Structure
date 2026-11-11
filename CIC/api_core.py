@@ -127,6 +127,24 @@ def _function_properties(file_record: dict[str, Any], symbols: list[dict[str, An
                     "decorators": symbol.get("decorators", []),
                     "span": symbol.get("span"),
                     "decomposition_state": symbol.get("decomposition_state", "none"),
+                    # Retain the actual structured Function semantics from
+                    # deterministic extraction. Every item remains observed
+                    # implementation evidence, not a canonical CW assertion.
+                    "primitive_decomposition": copy.deepcopy(
+                        symbol.get("primitive_decomposition")
+                    ) if isinstance(symbol.get("primitive_decomposition"),dict)
+                    else None,
+                    "implementation_logic": copy.deepcopy(
+                        symbol.get("logic")
+                    ) if isinstance(symbol.get("logic"),dict) else None,
+                    # Exact raw source survives only on Function surfaces.
+                    # Fully decomposed Function source is archived and cannot
+                    # compete with the structured body as semantic authority.
+                    "source_state": symbol.get("source_state","active"),
+                    "source_fragment": symbol.get("source"),
+                    "source_fragment_authority": "archived_provenance"
+                    if symbol.get("source_state")=="archived"
+                    else "unresolved_implementation_evidence",
                 },
             },
         })
