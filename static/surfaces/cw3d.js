@@ -40,6 +40,7 @@ async function activate(context=null){
   currentSource={
     source_id:source.source_id,
     source_name:source.source_name??source.source_id,
+    ruleset_context:source.ruleset_context??'general',
   };
   await loaded;
   frame.contentWindow?.postMessage({
