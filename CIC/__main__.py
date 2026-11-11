@@ -13,6 +13,7 @@ from pathlib import Path
 from . import format_filetree, format_links, import_folder, ingest_cw, report_cw, scan_folder, validate_toolchain
 from .cw_version import verify_cw_versions
 from .report import format_cw_report
+from .solver import SolverPolicy
 
 
 def _selftest(cw_root=None, spec_set=None) -> dict:
@@ -143,6 +144,8 @@ def main(argv=None) -> int:
 
     scan = sub.add_parser("scan")
     scan.add_argument("code_folder")
+    scan.add_argument("--solver-mode",choices=("off","manual"),default="off")
+    scan.add_argument("--solver-token-budget",type=int,default=0)
 
     imp = sub.add_parser("import")
     imp.add_argument("code_folder")
@@ -150,6 +153,8 @@ def main(argv=None) -> int:
     imp.add_argument("--force", action="store_true")
     imp.add_argument("--cw-root")
     imp.add_argument("--spec-set")
+    imp.add_argument("--solver-mode",choices=("off","manual"),default="off")
+    imp.add_argument("--solver-token-budget",type=int,default=0)
 
     report = sub.add_parser("report")
     report.add_argument("cw_input")
@@ -178,11 +183,15 @@ def main(argv=None) -> int:
         print(json.dumps(_release_check(args.cw_root, args.spec_set), ensure_ascii=False, indent=2))
         return 0
     if args.command == "scan":
-        result = scan_folder(Path(args.code_folder))
+        policy=SolverPolicy(mode=args.solver_mode,token_budget=args.solver_token_budget)
+        result = scan_folder(Path(args.code_folder),solver_policy=policy)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["cw_gate_b"]["status"] == "PASS" else 1
     if args.command == "import":
-        result = import_folder(Path(args.code_folder), Path(args.cw_folder), force=args.force, cw_root=args.cw_root, spec_set=args.spec_set)
+        policy=SolverPolicy(mode=args.solver_mode,token_budget=args.solver_token_budget)
+        result = import_folder(Path(args.code_folder), Path(args.cw_folder),
+                               force=args.force, cw_root=args.cw_root,
+                               spec_set=args.spec_set, solver_policy=policy)
         print(json.dumps({
             "status": "OK",
             "code_folder": str(result.code_folder),
