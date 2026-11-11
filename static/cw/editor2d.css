@@ -228,3 +228,13 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
 
 /* Instance visibility never removes the common CW canvas. */
 .cw2d-view-controls .cw2d-control-label select {max-width:240px;}
+
+/* Projection-local topology controls; no canonical write authority. */
+.cw2d-hierarchy-navigation{display:inline-flex;gap:2px;align-items:center;}
+.cw2d-hierarchy-navigation button{min-width:29px;padding:5px 7px;}
+.cw2d-topology-visibility{display:grid;gap:4px;max-height:240px;overflow:auto;
+  padding:6px 8px;border:1px solid #304258;border-radius:5px;}
+.cw2d-topology-visibility h4{margin:3px 0 5px;}
+.cw2d-topology-visibility label{display:flex;align-items:center;gap:8px;
+  font-size:12px;color:#c6d7e8;cursor:pointer;overflow-wrap:anywhere;}
+.cw2d-topology-visibility input{flex:none;}
