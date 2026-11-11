@@ -402,11 +402,26 @@ class CWEditorStore:
         self._persist_sources_locked(next_sources)
         self._files_by_source = next_sources
 
-    def project(self, files: Any, *, source_id: str) -> dict[str, Any]:
+    def project(
+        self, files: Any, *, source_id: str,
+        expected_revision: str | None = None,
+    ) -> dict[str, Any]:
         source_id = _source_key(source_id)
         candidate = _copy_files(files)
         projection = _project(candidate, source_id)
         with self._lock:
+            accepted = self._files_by_source.get(source_id)
+            if accepted:
+                if expected_revision is None:
+                    raise CWEditorError(
+                        "CW source is already mounted; replacing it requires "
+                        "the accepted expected_revision"
+                    )
+                _require_expected_revision(accepted, expected_revision)
+            elif expected_revision is not None:
+                raise CWEditorError(
+                    "CW source no longer exists; reload before replacing it"
+                )
             self._commit_source_locked(source_id, candidate)
         return projection
 
@@ -557,26 +572,40 @@ class CWEditorStore:
             "projection": projection,
         }
 
-    def export_current_files(self, *, source_id: str) -> list[dict[str, str]]:
-        """Export exact currently accepted package files without a CW write.
-
-        For viewers with no editable document snapshot (such as CW3D), the
-        mounted server source is authoritative. Exporting must not silently
-        mutate or re-validate a fabricated browser model.
-        """
-        return self.files(source_id=_source_key(source_id))
-
-    def export_document_files(self, *, source_id: str, document: Any) -> list[dict[str, str]]:
-        """Package the caller's current CW, never a stale mounted snapshot.
-
-        The Model replacement is fully validated and committed before the
-        exact accepted package files are copied under the same source lock.
-        Other package declarations and binary assets remain unchanged.
-        """
+    def export_current_files(
+        self, *, source_id: str, expected_revision: str | None = None,
+    ) -> list[dict[str, str]]:
+        """Read only the accepted package snapshot; export never commits CW."""
         source_id = _source_key(source_id)
         with self._lock:
-            self.replace_document(source_id=source_id, document=document)
-            return self.files(source_id=source_id)
+            accepted = self._files_by_source.get(source_id)
+            if not accepted:
+                raise CWEditorError(f"CW source is not mounted: {source_id}")
+            _require_expected_revision(accepted, expected_revision)
+            return copy.deepcopy(accepted)
+
+    def export_document_files(
+        self, *, source_id: str, document: Any,
+        expected_revision: str | None = None,
+    ) -> list[dict[str, str]]:
+        """Legacy document export is a read-only equality precondition.
+
+        A browser document must already match the accepted canonical package.
+        Never use export to implicitly replace Model shards or bypass revision
+        checks. Returning the exact accepted package retains all other files.
+        """
+        if not isinstance(document, dict):
+            raise CWEditorError("CW export document must be a canonical object")
+        with self._lock:
+            accepted = self.export_current_files(
+                source_id=source_id, expected_revision=expected_revision,
+            )
+            if read_cw_input(accepted)["document"] != document:
+                raise CWEditorError(
+                    "CW export document differs from accepted source; "
+                    "commit the edit first or reload CW"
+                )
+            return accepted
 
     def mutate(
         self, *, source_id: str, mutations: Any,
@@ -616,22 +645,25 @@ class CWEditorStore:
 
         return {"projection": projection}
 
-    def rename_entity(self, *, source_id: str, entity_ref: str, name: str) -> dict[str, Any]:
+    def rename_entity(
+        self, *, source_id: str, entity_ref: str, name: str,
+        expected_revision: str | None = None,
+    ) -> dict[str, Any]:
         if not isinstance(name, str) or not name.strip():
             raise CWEditorError("CW Entity name must be non-empty")
-        result = self.mutate(
-            source_id=source_id,
-            mutations=[{
-                "entity_ref": entity_ref,
-                "op": "set",
-                "path": ["name"],
-                "value": name.strip(),
-            }],
-        )
-        return {
-            "entity": self.entity(source_id=source_id, entity_ref=entity_ref),
-            "projection": result["projection"],
-        }
+        # Keep the returned Entity and projection in the same accepted revision.
+        with self._lock:
+            result = self.mutate(
+                source_id=source_id, expected_revision=expected_revision,
+                mutations=[{
+                    "entity_ref": entity_ref,
+                    "op": "set",
+                    "path": ["name"],
+                    "value": name.strip(),
+                }],
+            )
+            entity = self.entity(source_id=source_id, entity_ref=entity_ref)
+        return {"entity": entity, "projection": result["projection"]}
 
     def create_entity(
         self,

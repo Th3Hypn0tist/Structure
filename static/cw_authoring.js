@@ -278,7 +278,9 @@ async function exportActiveSource() {
   let source; try { source = activeSource(); } catch (error) { status(error.message); return; }
   const response = await fetch('/api/cw/export', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ source_id: source.id, filename: `${source.name || 'CW'}.cwpkg` }),
+    body: JSON.stringify({ source_id: source.id,
+      expected_revision: WorkspaceSources.acceptedSourceRevision(source.id),
+      filename: `${source.name || 'CW'}.cwpkg` }),
   });
   if (!response.ok) {
     let message = `${response.status} ${response.statusText}`;

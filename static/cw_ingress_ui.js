@@ -20,12 +20,13 @@ function slug(value) {
   return String(value).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'cw';
 }
 function nextSourceId(name) {
+  // The server retains accepted packages across workspace changes; a name-
+  // based counter against visible sources alone can overwrite a hidden source.
   const used = new Set(assertWorkspace().sources.map(source => source.id));
-  const base = `cw:${slug(name)}`;
-  if (!used.has(base)) return base;
-  let index = 2;
-  while (used.has(`${base}:${index}`)) index += 1;
-  return `${base}:${index}`;
+  let id;
+  do { id = `cw:${slug(name)}:${crypto.randomUUID()}`; }
+  while (used.has(id));
+  return id;
 }
 function sourceDescriptor(sourceId) {
   return assertWorkspace().sources.find(source => source.id === sourceId) || null;
@@ -88,13 +89,17 @@ async function payloadFilesFor(selected, assetsPrefix) {
 async function projectIngress(sourceId, files) {
   const source = sourceDescriptor(sourceId);
   if (!source) throw new Error(`CW model not found: ${sourceId}`);
+  // Capture the accepted version BEFORE reading replacement files; a
+  // concurrent editor commit must not be hidden by the import.
+  const expectedRevision = WorkspaceSources.acceptedSourceRevision(sourceId);
   const { selected, assetsPrefix } = packageFiles([...files]);
   const payloadFiles = await payloadFilesFor(selected, assetsPrefix);
   status(`reading CW ${source.name || sourceId} · package · ${payloadFiles.length} artifacts`);
   const payload = await fetchJson('/api/cw/projection', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ source_id: sourceId, files: payloadFiles }),
+    body: JSON.stringify({ source_id: sourceId, files: payloadFiles,
+      expected_revision: expectedRevision }),
   });
   WorkspaceSources.replaceProjectionModel(sourceId, payload.projection);
   attachedIngress.set(sourceId, { files: selected });

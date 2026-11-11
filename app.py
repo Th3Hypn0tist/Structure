@@ -6,6 +6,7 @@ import json
 import mimetypes
 import os
 import urllib.parse
+import uuid
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -172,7 +173,9 @@ class Handler(BaseHTTPRequestHandler):
                 payload = self._body()
                 template_id = payload.get("template")
                 files = START_TEMPLATES.files(template_id)
-                source_id = f"cw:start:{template_id}"
+                # A new template session must not overwrite a previously
+                # accepted project using the same template identifier.
+                source_id = f"cw:start:{template_id}:{uuid.uuid4().hex}"
                 projection = CW_EDITOR.project(files, source_id=source_id)
                 return self._json({
                     "ok": True,
@@ -192,6 +195,7 @@ class Handler(BaseHTTPRequestHandler):
                 CW_EDITOR.project(
                     payload.get("files"),
                     source_id=source_id,
+                    expected_revision=payload.get("expected_revision"),
                 )
                 # Both derived outputs must come from one accepted package
                 # snapshot, including its revision and authoring catalog.
@@ -230,6 +234,7 @@ class Handler(BaseHTTPRequestHandler):
                     source_id=payload.get("source_id"),
                     entity_ref=payload.get("entity_ref"),
                     name=payload.get("name"),
+                    expected_revision=payload.get("expected_revision"),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/entity/create":
@@ -279,15 +284,19 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/cw/export":
                 payload = self._body()
                 source_id = payload.get("source_id")
-                # Export uses the complete current browser CW snapshot; a
-                # background persistence request may still be pending.
+                # Export is a read-only accepted snapshot operation. Legacy
+                # document payloads are checked, never implicitly committed.
                 if "document" in payload:
                     files = CW_EDITOR.export_document_files(
                         source_id=source_id,
                         document=payload["document"],
+                        expected_revision=payload.get("expected_revision"),
                     )
                 else:
-                    files = CW_EDITOR.export_current_files(source_id=source_id)
+                    files = CW_EDITOR.export_current_files(
+                        source_id=source_id,
+                        expected_revision=payload.get("expected_revision"),
+                    )
                 filename = payload.get("filename")
                 if not isinstance(filename, str) or not filename.strip():
                     filename = f"{str(source_id).replace(':', '-')}.cwpkg"

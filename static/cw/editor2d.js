@@ -1435,6 +1435,7 @@ export class StructureCwEditor {
       const response=await fetch('/api/cw/export',{
         method:'POST',headers:{'content-type':'application/json'},
         body:JSON.stringify({source_id:this.source.id,
+          expected_revision:this.acceptedSourceRevision(),
           filename:`${this.source.name||'CW'}.cwpkg`}),
       });
       if(!response.ok) {
