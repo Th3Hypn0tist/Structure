@@ -88,6 +88,7 @@ export class StructureCwEditor {
     this.rulesetContext=GENERAL_CONTEXT;
     this.displayCw=null;
     this.fullProjectionModel=null;
+    this.sourceRevision=null;
     this.focus = null;
     this.page = 0;
     this.selected = new Set();
@@ -554,6 +555,7 @@ export class StructureCwEditor {
     this.navigationCursor=null;
     this.navigationParentContext=null;
     this.fullProjectionModel=projectionModel;
+    this.sourceRevision=projectionModel?.source_revision??null;
     this.projectionModel=displayProjectionModel(projectionModel,scope);
     this.virtualNodes=structureTreeNodes(this.projectionModel);
     // Some valid CW packages (including FlowNode) have FILE Entities but no ABS.
@@ -1310,8 +1312,13 @@ export class StructureCwEditor {
     const before=clone(this.cw);
     this.isCommitting=true;
     try{
+      // Conditional commit prevents a second editor/surface from silently
+      // overwriting an accepted package revision with a stale browser model.
+      if(!this.sourceRevision)throw Error(
+        'CW source revision unavailable; reload before canonical edit');
       const accepted=await requestJson('/api/cw/model/replace',{
         source_id:this.source.id,document:next,
+        expected_revision:this.sourceRevision,
       });
       // History changes only after a server-validated atomic commit. Failed
       // candidates never mutate the local model or undo/redo stacks.
