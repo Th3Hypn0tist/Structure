@@ -262,6 +262,7 @@ class Handler(BaseHTTPRequestHandler):
                     CW_EDITOR,
                     source_id=payload.get("source_id"),
                     operations=payload.get("operations"),
+                    expected_revision=payload.get("expected_revision"),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/property/delete":
