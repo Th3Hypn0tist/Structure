@@ -727,10 +727,11 @@ export class StructureCwEditor {
         onCanonicalLink:(backing,event)=>this.inspectCrossProjectionLink(backing,event),
         onAnchorStart:(endpoint,id,event)=>this.beginAnchorLink(endpoint,id,event),
         onAnchorEnd:(endpoint,id,event)=>this.endAnchorLink(endpoint,id,event),
-        onLayoutSettings:(id,event)=>{
+        onLayoutSettings:(id,event,parentRef,side)=>{
           if(this.projections.active(this.source.id)?.id!==id)
             this.selectProjectionInstance(id);
-          this.openLayoutSettings({x:event.clientX,y:event.clientY});
+          this.openLayoutSettings({x:event.clientX,y:event.clientY},
+            {parentRef,side});
         },
         selectedCrossRef:this.crossProjectionLinkStart?.ref??null,
         viewBox:this.overviewInteraction.viewBox(),
@@ -1696,9 +1697,33 @@ export class StructureCwEditor {
       .matrixTransform(matrix.inverse());
     return [p.x,p.y];
   }
-  openLayoutSettings(position=null) {
+  openLayoutSettings(position=null,group=null) {
     if(!this.focus)return;
     const v=this.focusView();
+    if(group?.parentRef&&SIDES.includes(group.side)){
+      const {parentRef,side}=group;
+      const offset=v.childGroupPositions?.[parentRef]?.[side]??[0,0];
+      this.menu.open({
+        kind:'form',
+        title:'Child group · '+parentRef+' / '+side,
+        position,
+        fields:[
+          {id:'x',label:'X offset',type:'number',step:1,value:offset[0]},
+          {id:'y',label:'Y offset',type:'number',step:1,value:offset[1]},
+        ],
+        submitLabel:'Apply child group position',
+        onSubmit:values=>{
+          const x=Number(values.x),y=Number(values.y);
+          if(!Number.isFinite(x)||!Number.isFinite(y))return false;
+          v.childGroupPositions??={};
+          v.childGroupPositions[parentRef]??={};
+          v.childGroupPositions[parentRef][side]=[x,y];
+          this.persistView();this.render();
+          return true;
+        },
+      });
+      return;
+    }
     const modes=['top_down_horizontal','left_right_vertical',
       'top_down_array','left_right_array'];
     this.menu.open({
