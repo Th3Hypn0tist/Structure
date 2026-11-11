@@ -12,6 +12,7 @@ from CIC.cw import ingest_cw
 from CIC.diagnostics import summarize_diagnostics
 from CIC.documentation import extract_documentation_fragments
 from CIC.markers import extract_declared_markers
+from CIC.pipeline_status import pipeline_status
 from CIC.event_canonicalization import apply_canonical_event, approve_canonical_event, propose_canonical_event
 from CIC.event_logic import EventTriggerRule, detect_event_candidates
 from CIC.event_mapping import propose_event_mapping
@@ -353,6 +354,9 @@ def import_files(
     else:
         event_materialization = []
     solved_ir["event_materialization"] = event_materialization
+    solved_ir["pipeline_status"] = pipeline_status(
+        solved_ir, cw_candidate=True,
+    )
 
     return ImportBundle(
         cw=cw,
