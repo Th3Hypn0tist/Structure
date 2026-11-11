@@ -53,7 +53,7 @@ export function verticalSortMembers(refs, root, sortRef, projectionModel, links)
   const nodes = [...new Set(refs)].filter(ref => ref !== root);
   if (!sortRef || nodes.length < 2) return nodes;
   const visible = new Set([root, ...nodes]);
-  const indegree = new Map(visible.values().map(ref => [ref,0]));
+  const indegree = new Map([...visible].map(ref => [ref,0]));
   const outgoing = new Map([...visible].map(ref => [ref,[]]));
   const duplicates = new Set();
   let edgeCount = 0;
