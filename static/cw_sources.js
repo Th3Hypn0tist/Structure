@@ -9,6 +9,7 @@ import { RepositoryProjectionRenderer } from './repository_projection_renderer.j
 import { ProjectionViewModes } from './projection_view_modes.js';
 import { ProjectionVisibility } from './projection_visibility.js';
 import {linkTopologyScene,defaultLinkRoot,requireLinkTopology} from './cw/link_topology_3d.js';
+import {displayProjectionModel,displayAuthoringCatalog} from './cw/ruleset_scope.js';
 import { project, viewProjection } from './scene_view.js';
 
 const projections = new Map();
@@ -386,14 +387,25 @@ function mountProjectionSource(source, projection) {
   if (!projection || typeof projection !== 'object') throw new Error(`CW projection missing for ${source.id}`);
   assertWorkspace().sources = assertWorkspace().sources.filter(item => item.id !== source.id);
   assertWorkspace().sources.push({ ...source });
-  projections.set(source.id, projection);
+  const scoped=displayProjectionModel(projection,source.ruleset_context);
+  scoped.authoring_catalog=displayAuthoringCatalog(
+    projection.authoring_catalog,source.ruleset_context);
+  projections.set(source.id, scoped);
   ensurePrimaryProjection(source.id);
   StructureRenderBatch.invalidate(`cw_mounted:${source.id}`); renderSourcesPanel(); ProjectionVisibility.renderControls(); fitSourcesToView();
   return source.id;
 }
 function replaceProjectionModel(sourceId, projection) {
-  if (!sourceDescriptor(sourceId)) throw new Error(`CW model not found: ${sourceId}`);
-  projections.set(sourceId, projection);
+  const descriptor=sourceDescriptor(sourceId);
+  if(!descriptor)throw Error(`CW model not found: ${sourceId}`);
+  const existing=projections.get(sourceId);
+  const scoped=displayProjectionModel(projection,descriptor.ruleset_context);
+  scoped.authoring_catalog=displayAuthoringCatalog(
+    projection.authoring_catalog??existing?.authoring_catalog,
+    descriptor.ruleset_context);
+  // Every accepted edit reuses the same source and projection identities,
+  // with the verified local scope reapplied before a frame is rendered.
+  projections.set(sourceId,scoped);
   ensurePrimaryProjection(sourceId);
   StructureRenderBatch.invalidate(`cw_reprojected:${sourceId}`); renderSourcesPanel(); ProjectionVisibility.renderControls();
   return projection;
