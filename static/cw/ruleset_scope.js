@@ -53,10 +53,23 @@ export function displayProjectionModel(model,context){
     allowsEntity(h.owner_entity_ref,context))
     .map(h=>({...h,memberships:(h.memberships??[]).filter(memberVisible)}));
   const rootInfo=model.structure_tree;
+  const permitted=(link)=>allowsEntity(link.owner_entity_ref,context)
+    &&allowsEntity(link.from?.entity_ref,context)
+    &&allowsEntity(link.to?.entity_ref,context);
   return {...model,nodes,
     links:(model.links??[]).filter(link=>
       projectionIds.has(link.source_projection_id)
       &&projectionIds.has(link.target_projection_id)),
+    canonical_relation_records:(model.canonical_relation_records??[])
+      .filter(record=>{
+        const owner=record.owner_entity_ref;
+        const source=record.source_entity_ref??record.parent_entity_ref
+          ??record.from?.entity_ref;
+        const target=record.target_entity_ref??record.child_entity_ref
+          ??record.to?.entity_ref;
+        return allowsEntity(owner,context)&&allowsEntity(source,context)
+          &&allowsEntity(target,context);
+      }),
     hierarchies,available_hierarchies:hierarchies,
     structure_tree:rootInfo?{...rootInfo,
       identity_family_roots:Object.fromEntries(Object.entries(
