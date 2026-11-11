@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 import tempfile
@@ -80,6 +81,39 @@ def _text_content(item: dict[str, str], path: str) -> str:
 
 def _serialize(value: dict[str, Any]) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2) + "\n"
+
+
+def _source_revision(files: list[dict[str, str]]) -> str:
+    """Stable fingerprint of the entire accepted CW package, not Model alone.
+
+    Only derived metadata: never inserted into the canonical CW document.
+    Distinguishes changes to shards, manifests, Format, or binary assets.
+    """
+    entries = sorted(files, key=lambda item: item["path"])
+    digest = hashlib.sha256()
+    for item in entries:
+        encoding = "content" if "content" in item else "content_base64"
+        for part in (item["path"], encoding, item[encoding]):
+            data = part.encode("utf-8")
+            digest.update(len(data).to_bytes(8, "big"))
+            digest.update(data)
+    return digest.hexdigest()
+
+
+def _require_expected_revision(
+    accepted: list[dict[str, str]], expected_revision: str | None
+) -> None:
+    if expected_revision is None:
+        # Compatibility for existing server-native commands. Client Model
+        # Replace uses an explicit precondition instead of silent last-writer-wins.
+        return
+    if not isinstance(expected_revision, str) or len(expected_revision) != 64:
+        raise CWEditorError("CW expected_revision must be a SHA-256 revision")
+    current = _source_revision(accepted)
+    if expected_revision != current:
+        raise CWEditorError(
+            "CW source revision conflict; reload accepted package before editing"
+        )
 
 
 def _entity_artifact(
@@ -190,6 +224,7 @@ def _project(files: list[dict[str, str]], source_id: str) -> dict[str, Any]:
     model = build_cw_projection(files, source_id=source_id)
     model = apply_canonical_property_surfaces(model, files)
     model["authoring_catalog"] = build_authoring_catalog(files)
+    model["source_revision"] = _source_revision(files)
     return model
 
 
@@ -417,7 +452,10 @@ class CWEditorStore:
         files = self.files(source_id=source_id)
         return copy.deepcopy(read_cw_input(files)["document"])
 
-    def replace_document(self, *, source_id: str, document: Any) -> dict[str, Any]:
+    def replace_document(
+        self, *, source_id: str, document: Any,
+        expected_revision: str | None = None,
+    ) -> dict[str, Any]:
         """Replace only the mounted package Model closure from canonical CW.
 
         Format/, NodeTypes/, assets and other package authority stay exactly as
@@ -449,6 +487,7 @@ class CWEditorStore:
             accepted = self._files_by_source.get(source_id)
             if not accepted:
                 raise CWEditorError(f"CW source is not mounted: {source_id}")
+            _require_expected_revision(accepted, expected_revision)
             candidate = copy.deepcopy(accepted)
             package, manifest_index, manifest = _manifest_context(candidate)
 
