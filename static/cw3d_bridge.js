@@ -2,6 +2,7 @@
 // never a duplicated canonical model or independent semantic authority.
 // The legacy 3D surface consumes the same server-validated CW projection.
 import {WorkspaceSources} from './cw_sources.js';
+import {ProjectionVisibility} from './projection_visibility.js';
 import {state} from './structure_runtime.js';
 import {displayProjectionModel,displayAuthoringCatalog,
   CW_RULESET_CONTEXT,GENERAL_CONTEXT} from './cw/ruleset_scope.js';
@@ -166,6 +167,7 @@ window.addEventListener('message',async event=>{
     const applied=applyProjectionHandoff(
       sourceId,visibleProjection,data.projection);
     WorkspaceSources.fitSourcesToView();
+    ProjectionVisibility.renderControls();
     reply(true,applied.unmapped_topology
       ?'CW mounted; 2D topology '+applied.unmapped_topology+
         ' has no matching 3D hierarchy. Canonical relations remain overlays.'
