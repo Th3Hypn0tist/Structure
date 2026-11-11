@@ -268,7 +268,7 @@ export function renderProjectionComposition(scenes,links,{
   onLayoutSettings=()=>{},onAnchorStart=()=>{},onAnchorEnd=()=>{},
   onPropertySelect=()=>{},onValueSelect=()=>{},
   onDecisionPortSettings=()=>{},canonicalDocument=null,
-  selectedCrossRef=null,viewBox=null,drawing=null,
+  selectedCrossRef=null,selectedRefs=new Set(),viewBox=null,drawing=null,
 }={}){
   const composed=composeProjectionOverview(scenes,links);
   const root=document.createElement('div');root.className='cw2d-composition';
@@ -407,7 +407,8 @@ export function renderProjectionComposition(scenes,links,{
       node.position[0]+' '+node.position[1]+')',
       class:'cw2d-composition-node'+
         (node.merged_projection_identity?' equal':'')+
-        (node.canonical_ref&&node.canonical_ref===selectedCrossRef?' link-source':'')});
+        (node.canonical_ref&&node.canonical_ref===selectedCrossRef?' link-source':'')+
+        (node.canonical_ref&&selectedRefs.has(node.canonical_ref)?' selected':'')});
     if(node.canonical_ref)group.dataset.canonicalRef=node.canonical_ref;
     group.dataset.projectionInstances=node.instances.join(',');
     if(node.merged_projection_identity)group.dataset.merged='true';
