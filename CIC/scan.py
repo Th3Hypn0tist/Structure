@@ -176,6 +176,14 @@ def scan_folder(
             "materialized": len(bundle.ir.get("event_materialization", [])),
         },
         "solver": dict(bundle.ir.get("solver", {})),
+        "pipeline": {
+            "complete": bundle.ir.get("pipeline_status",{}).get("complete",False),
+            "stages": [
+                {"stage":stage.get("stage"),"status":stage.get("status")}
+                for stage in bundle.ir.get("pipeline_status",{}).get("stages",[])
+                if isinstance(stage,dict)
+            ],
+        },
         "documentation": {
             "fragments": len(bundle.ir.get("documentation_evidence", [])),
             "source_files": sorted({
