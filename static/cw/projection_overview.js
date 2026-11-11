@@ -7,6 +7,7 @@ import { structureTreeView, canonicalLinkHierarchyView } from './hierarchy_proje
 import { visibleCanonicalLinks } from './link_projection.js';
 import { ProjectionComposition } from '../projection_composition.js';
 import { flowVisualProfile } from './flow_projection.js';
+import { flowReadiness } from './flow_readiness.js';
 import { verticalSortMembers, EVENT_CAUSAL_LINK_TYPES } from './vertical_sort.js';
 
 const NS='http://www.w3.org/2000/svg';
@@ -90,6 +91,8 @@ export function projectionOverviewScene({
     return [ref,{
       type:entity?.entity_type_ref??null,
       flowProfile:profile,
+      flowReadiness:layout==='flowchart'&&profile
+        ?flowReadiness(canonical,links,ref,runtimeValues,sourceId):null,
       properties:layout==='relational_schema'
         ?(entity?.properties??[]).slice(0,8).map(p=>({
           id:p.id,property_type_ref:p.property_type_ref,
@@ -353,6 +356,18 @@ export function renderProjectionComposition(scenes,links,{
         rx:profile?.kind==='terminal'?node.height/2:7});
     if(profile?.kind==='state')shape.classList.add('state');
     group.append(shape);
+    if(visual?.flowReadiness){
+      const readiness=visual.flowReadiness;
+      const marker=svg('circle',{
+        cx:node.width/2-11,cy:-node.height/2+11,r:4.5,
+        class:'cw2d-flow-readiness '+readiness.status,
+        role:'img','aria-label':'Flow readiness: '+readiness.status,
+      });
+      const tip=svg('title');
+      tip.textContent=readiness.diagnostics.length
+        ?readiness.diagnostics.join('; '):'Flow execution readiness resolved';
+      marker.append(tip);group.append(marker);
+    }
     const label=node.label??node.canonical_ref??node.projection_id;
     if(visual?.type){
       const typeText=svg('text',{x:0,y:visual.properties.length
