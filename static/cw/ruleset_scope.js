@@ -62,11 +62,11 @@ export function displayProjectionModel(model,context){
       &&projectionIds.has(link.target_projection_id)),
     canonical_relation_records:(model.canonical_relation_records??[])
       .filter(record=>{
-        const owner=record.owner_entity_ref;
-        const source=record.source_entity_ref??record.parent_entity_ref
-          ??record.from?.entity_ref;
-        const target=record.target_entity_ref??record.child_entity_ref
-          ??record.to?.entity_ref;
+        const owner=record.property_owner_entity_ref??record.owner_entity_ref;
+        const source=record.parent_endpoint?.entity_ref
+          ??record.source_entity_ref??record.from?.entity_ref;
+        const target=record.child_endpoint?.entity_ref
+          ??record.target_entity_ref??record.to?.entity_ref;
         return allowsEntity(owner,context)&&allowsEntity(source,context)
           &&allowsEntity(target,context);
       }),
