@@ -578,7 +578,10 @@ class CWEditorStore:
             self.replace_document(source_id=source_id, document=document)
             return self.files(source_id=source_id)
 
-    def mutate(self, *, source_id: str, mutations: Any) -> dict[str, Any]:
+    def mutate(
+        self, *, source_id: str, mutations: Any,
+        expected_revision: str | None = None,
+    ) -> dict[str, Any]:
         source_id = _source_key(source_id)
         if not isinstance(mutations, list) or not mutations or len(mutations) > 128:
             raise CWEditorError("CW mutate requires 1..128 mutation records")
@@ -595,6 +598,7 @@ class CWEditorStore:
             accepted = self._files_by_source.get(source_id)
             if not accepted:
                 raise CWEditorError(f"CW source is not mounted: {source_id}")
+            _require_expected_revision(accepted, expected_revision)
             candidate = copy.deepcopy(accepted)
 
             for mutation in mutations:
