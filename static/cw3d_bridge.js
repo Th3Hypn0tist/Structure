@@ -75,8 +75,12 @@ function applyProjectionHandoff(sourceId,model,handoff){
       display.structure_tree_visible=handoff.structure_tree_visible;
     if(typeof handoff.vertical_sort==='string'&&handoff.vertical_sort)
       display.vertical_sort=handoff.vertical_sort;
-    // 3D ViewMode is an independent presentation policy. Dimensionality is
-    // explicitly not implied by #LOGIC and can be changed by the 3D renderer.
+    if(typeof handoff.dimensionality==='string')
+      WorkspaceSources.setProjectionDimensionality(
+        instance.id,handoff.dimensionality);
+    if(typeof handoff.view_mode==='string')
+      WorkspaceSources.setProjectionViewMode(instance.id,handoff.view_mode);
+    // 2D/3D dimensionality is independent of #LOGIC and of the topology.
   }
   return {applied_hierarchy:applied,applied_link_topology:linkTopology,
     unmapped_topology:topology&&!applied&&!linkTopology?topology:null};
