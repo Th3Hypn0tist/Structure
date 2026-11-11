@@ -135,6 +135,21 @@ function renderControls() {
   controls.push(SDOM.h('label',{className:'projection-toggle'},[
     SDOM.h('span',{text:'Display'}),dimensionality,
   ]));
+  const mode=SDOM.h('select',{attrs:{'aria-label':'Projection ViewMode'}});
+  for(const item of workspaceSources()?.viewModes??[]){
+    const option=SDOM.h('option',{attrs:{value:item.id},text:item.label});
+    if(instance.view_mode===item.id)option.selected=true;
+    mode.append(option);
+  }
+  mode.onchange=()=>{
+    try{
+      workspaceSources()?.setProjectionViewMode(instance.id,mode.value);
+      renderControls();
+    }catch(error){status('ViewMode rejected: '+error.message);}
+  };
+  controls.push(SDOM.h('label',{className:'projection-toggle'},[
+    SDOM.h('span',{text:'View'}),mode,
+  ]));
   if(instance.topology_ref?.startsWith('link:')){
     const active=activeProjectionContext();
     const selected=active?.node?.canonical_ref;
