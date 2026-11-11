@@ -349,7 +349,7 @@ export class StructureCwEditor {
         this.pendingRewire=null;
         this.cancelGesture();
       }
-      if (event.key === 'Delete') {
+      if (event.key === 'Delete'||event.key === 'Backspace') {
         if(this.selectedLink)this.confirmLinkDelete();
         else this.delete();
       }
@@ -2023,6 +2023,7 @@ export class StructureCwEditor {
         this.details.append('StructureTree · derived navigation node');
         this.details.append(document.createTextNode(structural.name));
       }else this.details.append('Select a canonical Entity');
+      this.renderLinkInspector();
       return;
     }
     const context=document.createElement('p');
@@ -2114,7 +2115,7 @@ export class StructureCwEditor {
     const available=[
       ...(this.projectionModel?.structure_tree?['structure_tree']:[]),
       ...(this.navigation?.absRefs?.length?['members']:[]),
-      'model','link:*',
+      'model',
       ...new Set((this.links()||[]).map(l=>
         l.link_type_ref?`link:${l.link_type_ref}`:null).filter(Boolean))];
     for(const type of available){
@@ -2124,7 +2125,6 @@ export class StructureCwEditor {
         type==='structure_tree'?'StructureTree'
         :type==='members'?'MEMBERS'
         :type==='model'?'Model closure (non-hierarchy)'
-        :type==='link:*'?'All canonical Link relations'
         :`Link: ${type.slice(5)}`);
       this.hierarchySelect.append(opt);
     }
