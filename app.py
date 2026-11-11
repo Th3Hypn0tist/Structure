@@ -237,6 +237,7 @@ class Handler(BaseHTTPRequestHandler):
                     source_id=payload.get("source_id"),
                     entity=payload.get("entity"),
                     artifact_ref=payload.get("artifact_ref"),
+                    expected_revision=payload.get("expected_revision"),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/entity/delete":
@@ -252,6 +253,7 @@ class Handler(BaseHTTPRequestHandler):
                     source_id=payload.get("source_id"),
                     owner_entity_ref=payload.get("owner_entity_ref"),
                     property=payload.get("property"),
+                    expected_revision=payload.get("expected_revision"),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/property/batch-create":
@@ -268,6 +270,7 @@ class Handler(BaseHTTPRequestHandler):
                     source_id=payload.get("source_id"),
                     owner_entity_ref=payload.get("owner_entity_ref"),
                     property_id=payload.get("property_id"),
+                    expected_revision=payload.get("expected_revision"),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/export":
