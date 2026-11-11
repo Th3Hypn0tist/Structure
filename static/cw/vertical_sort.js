@@ -2,7 +2,7 @@
 // It consumes the selected topology independently of its visual visibility.
 // This adapter reorders projection members; WebSVG remains the geometry owner.
 
-const EVENT_CAUSAL_LINK_TYPES = new Set([
+export const EVENT_CAUSAL_LINK_TYPES = new Set([
   'event_cause', 'event_input', 'event_output', 'event_effect',
   'event_handler', 'effect_target', 'event_condition',
 ]);
