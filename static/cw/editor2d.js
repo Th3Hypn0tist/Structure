@@ -670,11 +670,17 @@ export class StructureCwEditor {
     this.selectedLink=null;this.selectedProperty=null;this.linkStart=null;
     this.navigationCursor=null;this.navigationParentContext=null;
   }
-  selectProjectionInstance(id){
+  selectProjectionInstance(id,{preserveSelection=false}={}){
     if(!this.source)return;
     if(this.projections.active(this.source.id)?.id===id)return;
+    // Multi-selection refers to exact canonical identities, not to instance
+    // render positions. Changing the active Projection must not discard
+    // explicitly accumulated cross-Projection Entity selection.
+    const retained=preserveSelection?new Set(this.selected):null;
     this.saveActiveSource();
     this.applyProjectionInstance(this.projections.select(this.source.id,id));
+    if(retained)this.selected=new Set([...retained].filter(ref=>
+      this.navigation?.byRef.has(ref)));
     this.saveActiveSource();
     this.render();
   }
@@ -1020,27 +1026,38 @@ export class StructureCwEditor {
     }
   }
   selectCrossProjectionNode(ref,instanceId,event){
-    // One canonical Entity identity, multiple independent render locations.
-    if(!this.navigation?.byRef.has(ref))return this.selectProjectionInstance(instanceId);
+    // One canonical Entity may appear in several Projections, but appears at
+    // most once in the accumulated selection (owner-local identities intact).
+    if(!this.navigation?.byRef.has(ref))
+      return this.selectProjectionInstance(instanceId);
+    const multiple=event.ctrlKey||event.shiftKey;
     const origin=this.crossProjectionLinkStart;
-    if(event.shiftKey&&origin&&origin.ref!==ref){
+    if(origin&&!multiple){
       this.crossProjectionLinkStart=null;
       this.renderProjectionOverview();
-      this.openLinkMenu({type:'main',entity_ref:origin.ref},
-        {type:'main',entity_ref:ref},event);
+      if(origin.ref!==ref){
+        this.openLinkMenu({type:'main',entity_ref:origin.ref},
+          {type:'main',entity_ref:ref},event);
+        return;
+      }
+      // Clicking the armed source again cancels this link intent.
+      this.showStatus('Canonical Link selection cancelled');
       return;
     }
-    this.crossProjectionLinkStart={ref,instanceId};
-    this.selectProjectionInstance(instanceId);
-    // A click selects the canonical Entity for the existing Inspector; the
-    // selected Projection instance controls only its presentation context.
-    this.selected.clear();
-    this.selected.add(ref);
+    this.selectProjectionInstance(instanceId,{preserveSelection:multiple});
+    if(multiple){
+      if(this.selected.has(ref))this.selected.delete(ref);
+      else this.selected.add(ref);
+    }else{
+      this.selected.clear();
+      this.selected.add(ref);
+    }
     this.selectedProperty=null;
     this.selectedLink=null;
     this.renderDetails();
-    this.showStatus('Selected '+ref+
-      ' · Shift-click another canonical Entity for a cross-Projection Link');
+    this.showStatus(this.selected.size+' canonical Entit'+
+      (this.selected.size===1?'y':'ies')+' selected · Ctrl/Shift-click to toggle; '+
+      'right-click Entity or use anchors to create a Link');
     this.renderProjectionOverview();
   }
   openCrossProjectionNode(ref,instanceId,event){
@@ -1077,8 +1094,15 @@ export class StructureCwEditor {
         if(choice.id==='inspect'){
           this.selected.clear();this.selected.add(ref);this.renderDetails();
         }else if(choice.id==='focus')this.openCrossProjectionNode(ref,instanceId,event);
-        else if(choice.id==='link')this.beginAnchorLink(
-          {type:'main',entity_ref:ref},instanceId,event);
+        else if(choice.id==='link'){
+          // Explicit cross-Projection source intent. A normal node click
+          // remains selection, never silently initiates a canonical Link.
+          this.pendingAnchorLink=null;
+          this.crossProjectionLinkStart={ref,instanceId};
+          this.showStatus('Link source '+ref+
+            ' · click another canonical Entity to select the exact Link Ruleset');
+          this.renderProjectionOverview();
+        }
         else if(choice.id==='rename')this.rename();
         else if(choice.id==='duplicate')this.duplicate();
         else if(choice.id==='delete')this.delete();
