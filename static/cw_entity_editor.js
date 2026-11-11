@@ -6,6 +6,8 @@ import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 import { WorkspaceSources } from './cw_sources.js';
 import { reportStructureError } from './ui_shell.js';
+import {isRulesetContext,mentionsLogic,displayDocument,
+  isLogicEntityRef} from './cw/ruleset_scope.js';
 
 let observedSelectionKey = null;
 let loadSerial = 0;
@@ -39,6 +41,9 @@ function selectionDescriptor() {
   if (!context?.node || !context?.instance) return null;
   const entityRef = canonicalIdentity(context);
   if (!entityRef) return { kind: 'derived', label: context.node.label || context.node.structural_ref || context.node.projection_id };
+  const source=state.workspace?.sources?.find(item=>item.id===context.instance.source_id);
+  if(!isRulesetContext(source?.ruleset_context)&&isLogicEntityRef(entityRef))
+    return {kind:'derived',label:'CW Ruleset context required'};
   return { kind: 'canonical', source_id: context.instance.source_id, entity_ref: entityRef };
 }
 function selectionKey(value) {
@@ -120,6 +125,13 @@ async function applyChanges(entity, descriptor, controls, button) {
   try { mutations = collectMutations(entity, controls); }
   catch (error) { status(`CW edit rejected: ${error.message}`); return; }
   if (!mutations.length) { status('CW Entity unchanged'); return; }
+  const source=state.workspace?.sources?.find(item=>item.id===descriptor.source_id);
+  if(!isRulesetContext(source?.ruleset_context)
+    &&(isLogicEntityRef(entity.id)
+      ||mutations.some(item=>mentionsLogic(item.value)))){
+    status('#LOGIC editing requires CW Ruleset context');
+    return;
+  }
 
   button.disabled = true;
   try {
@@ -170,7 +182,12 @@ async function loadSelection(descriptor) {
   try {
     const payload = await fetchEntity(descriptor);
     if (serial !== loadSerial || selectionKey(selectionDescriptor()) !== selectionKey(descriptor)) return;
-    renderEntity(payload.entity, descriptor);
+    const source=state.workspace?.sources?.find(item=>item.id===descriptor.source_id);
+    const scoped=displayDocument({entities:[payload.entity]},
+      source?.ruleset_context);
+    if(!scoped.entities.length)
+      throw Error('#LOGIC Entity requires CW Ruleset context');
+    renderEntity(scoped.entities[0], descriptor);
   } catch (error) {
     if (serial !== loadSerial) return;
     reportStructureError(error, { type: 'cw_edit_load', source_id: descriptor.source_id, entity_ref: descriptor.entity_ref });
