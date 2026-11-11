@@ -769,7 +769,13 @@ export class StructureCwEditor {
       },
     });
   }
-  openCanonicalEntityCreate(){
+  acceptedSourceRevision(){
+    if(typeof this.sourceRevision!=='string'
+      ||!/^[a-f0-9]{64}$/.test(this.sourceRevision))
+      throw Error('Accepted CW revision missing; reload before editing');
+    return this.sourceRevision;
+  }
+    openCanonicalEntityCreate(){
     if(!this.source||!this.catalog?.node_types?.length)
       return this.showStatus('CW package has no authorable NodeType catalog');
     this.menu.open({
@@ -803,7 +809,7 @@ export class StructureCwEditor {
           // Package-specific artifact ownership and validation belong to
           // the server. Do not synthesize a local Entity or Model shard.
           await requestJson('/api/cw/entity/create',{
-            source_id:sourceId,expected_revision:this.sourceRevision,
+            source_id:sourceId,expected_revision:this.acceptedSourceRevision(),
             artifact_ref:String(values.artifact_ref??'').trim()||null,
             entity:{id,name,entity_type_ref:nodeType,
               status:'unlocked',properties:[]},
@@ -865,7 +871,7 @@ export class StructureCwEditor {
         this.isCommitting=true;
         void (async()=>{
           await requestJson('/api/cw/property/create',{
-            source_id:sourceId,expected_revision:this.sourceRevision,
+            source_id:sourceId,expected_revision:this.acceptedSourceRevision(),
             owner_entity_ref:ownerRef,
             property:{id,property_type_ref:rule.property_type_ref,
               ruleset_ref:rule.id,status:'unlocked',value},
@@ -947,7 +953,7 @@ export class StructureCwEditor {
     this.isCommitting=true;
     void (async()=>{
       await requestJson('/api/cw/property/delete',{
-        source_id:sourceId,expected_revision:this.sourceRevision,
+        source_id:sourceId,expected_revision:this.acceptedSourceRevision(),
         owner_entity_ref:ownerRef,property_id:propertyRef,
       });
       await this.refreshCanonicalAfterExternalAuthoring(sourceId);
