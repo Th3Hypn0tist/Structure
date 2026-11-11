@@ -20,7 +20,7 @@ import { structureTreeNodes, structureTreeView, canonicalLinkHierarchyView }
 import { inspectCanonicalLinks, visibleCanonicalLinks }
   from '../cw/link_projection.js';
 import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider,
-  createCanonicalLink } from '../cw/link_authoring.js';
+  createCanonicalLink, rewireCanonicalLink } from '../cw/link_authoring.js';
 import { availableCanonicalLinkCandidates } from '../cw/link_candidates.js';
 import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
@@ -81,6 +81,7 @@ export class StructureCwEditor {
     this.selectedLink = null;
     this.crossProjectionLinkStart=null;
     this.pendingAnchorLink=null;
+    this.pendingRewire=null;
     this.showLinkLines = true;
     this.linkTypeFilter = '*';
     this.hiddenLinkTypes = {};
@@ -345,6 +346,7 @@ export class StructureCwEditor {
       }
       if (event.key === 'Escape') {
         this.pendingAnchorLink=null;
+        this.pendingRewire=null;
         this.cancelGesture();
       }
       if (event.key === 'Delete') {
@@ -747,6 +749,24 @@ export class StructureCwEditor {
   }
   beginAnchorLink(endpoint,instanceId,event){
     if(!this.navigation?.byRef.has(endpoint.entity_ref))return false;
+    if(this.pendingRewire){
+      const rewire=this.pendingRewire;
+      this.pendingRewire=null;
+      this.pendingAnchorLink=null;
+      try{
+        const result=rewireCanonicalLink(this.cw,this.catalog,{
+          ...rewire,replacement:endpoint,
+        });
+        if(result.unchanged){
+          this.showStatus('Canonical Link endpoint unchanged');
+          return true;
+        }
+        void this.commit(result.model,
+          'Rewired '+rewire.owner_entity_ref+'/'+rewire.property_ref)
+          .catch(error=>this.report(error,'cw_link_rewire_commit'));
+        return true;
+      }catch(error){this.report(error,'cw_link_rewire');return false;}
+    }
     const active=this.pendingAnchorLink;
     if(active&&this.exactEndpointKey(active.endpoint)!==this.exactEndpointKey(endpoint)){
       this.pendingAnchorLink=null;
@@ -1534,6 +1554,37 @@ export class StructureCwEditor {
       },
     });
   }
+  openLinkRewire(){
+    const selected=this.selectedLink;
+    if(!selected)return this.showStatus('Select a canonical Link first');
+    const link=this.links().find(item=>
+      item.owner_entity_ref===selected.entity_ref
+      &&item.property_ref===selected.property_ref);
+    if(!link||link.status!=='resolved')
+      return this.showStatus('Rewire requires resolved canonical endpoints');
+    this.menu.open({
+      kind:'choices',title:'Rewire exact canonical Link endpoint',
+      choices:[
+        {id:'source',label:'Source (parent_ref)',
+          detail:link.from.entity_ref+
+            (link.from.property_ref?'/'+link.from.property_ref:'')},
+        {id:'target',label:'Target (child_ref)',
+          detail:link.to.entity_ref+
+            (link.to.property_ref?'/'+link.to.property_ref:'')},
+      ],
+      onChoose:choice=>{
+        this.pendingAnchorLink=null;
+        this.pendingRewire={
+          owner_entity_ref:selected.entity_ref,
+          property_ref:selected.property_ref,
+          endpoint:choice.id,
+        };
+        this.showStatus('Rewire '+choice.id+
+          ' · select an exact Entity or Property anchor on the canvas');
+        return true;
+      },
+    });
+  }
   confirmLinkDelete(){
     const selected=this.selectedLink;
     if(!selected)return this.showStatus('Select a canonical Link Property first');
@@ -1943,6 +1994,7 @@ export class StructureCwEditor {
         this.details.append(value);
         if(property.property_type_ref==='link'){
           if(this.selectedLink){
+            this.details.append(control('Rewire endpoint',()=>this.openLinkRewire()));
             this.details.append(control('Delete this Link',()=>this.confirmLinkDelete()));
           }
           const link=this.links().find(l=>l.owner_entity_ref===entity.id
