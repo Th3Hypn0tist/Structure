@@ -150,6 +150,33 @@ function renderControls() {
   controls.push(SDOM.h('label',{className:'projection-toggle'},[
     SDOM.h('span',{text:'View'}),mode,
   ]));
+  // Vertical Sort never toggles Link visibility or changes canonical truth.
+  const verticalSort=SDOM.h('select',{
+    attrs:{'aria-label':'Independent Vertical Sort topology'},
+  });
+  const options=[
+    {id:'structure_tree',label:'Sort: StructureTree'},
+    ...(hasEvents()?[{id:'events',label:'Sort: Events'}]:[]),
+    ...existingLinkTypes().map(id=>({id:'cw:'+id,label:'Sort: Link '+id})),
+  ];
+  const currentSort=instance.display.vertical_sort??'structure_tree';
+  if(!options.some(item=>item.id===currentSort))
+    options.push({id:currentSort,label:currentSort+' (unavailable)'});
+  for(const item of options){
+    const option=SDOM.h('option',{
+      attrs:{value:item.id},text:item.label,
+    });
+    if(currentSort===item.id)option.selected=true;
+    verticalSort.append(option);
+  }
+  verticalSort.onchange=()=>{
+    instance.display.vertical_sort=verticalSort.value;
+    StructureRenderBatch.invalidate('projection_vertical_sort:'+instance.id);
+    renderControls();
+  };
+  controls.push(SDOM.h('label',{className:'projection-toggle'},[
+    SDOM.h('span',{text:'Vertical Sort'}),verticalSort,
+  ]));
   if(instance.topology_ref?.startsWith('link:')){
     const active=activeProjectionContext();
     const selected=active?.node?.canonical_ref;
