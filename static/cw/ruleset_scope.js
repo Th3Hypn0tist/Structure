@@ -25,19 +25,40 @@ export function rulesetContextAvailable(catalog){
     Array.isArray(catalog.property_rulesets)
     ||Array.isArray(catalog.link_rulesets)));
 }
+const mentionsLogic=value=>{
+  if(typeof value==='string')return isLogicEntityRef(value);
+  if(!value||typeof value!=='object')return false;
+  if(Array.isArray(value))return value.some(mentionsLogic);
+  return Object.values(value).some(mentionsLogic);
+};
 export function displayDocument(canonical,context){
   if(!canonical||isRulesetContext(context))return canonical;
   return {...canonical,
-    entities:(canonical.entities??[]).filter(entity=>
-      allowsEntity(entity?.id,context)),
+    entities:(canonical.entities??[])
+      .filter(entity=>allowsEntity(entity?.id,context))
+      .map(entity=>({...entity,
+        properties:(entity.properties??[]).flatMap(property=>{
+          if(property.property_type_ref==='members'){
+            return [{...property,value:{...property.value,
+              member_refs:(property.value?.member_refs??[]).filter(ref=>
+                !isLogicEntityRef(ref))}}];
+          }
+          // An otherwise visible owner may carry a Link or Property that
+          // explicitly references LOGIC. Do not leak that hidden structure
+          // into ordinary inspector output or authoring surfaces.
+          return mentionsLogic(property.value)?[]:[property];
+        }),
+      })),
   };
 }
 export function displayLinks(links,context){
   if(isRulesetContext(context))return links??[];
   return (links??[]).filter(link=>
     allowsEntity(link.owner_entity_ref,context)
-    &&allowsEntity(link.from?.entity_ref,context)
-    &&allowsEntity(link.to?.entity_ref,context));
+    &&allowsEntity(link.from?.entity_ref??link.from?.input?.entity_ref
+      ??link.from?.input,context)
+    &&allowsEntity(link.to?.entity_ref??link.to?.input?.entity_ref
+      ??link.to?.input,context));
 }
 export function displayProjectionModel(model,context){
   if(!model||isRulesetContext(context))return model;
@@ -81,4 +102,28 @@ export function displayProjectionModel(model,context){
 export function assertLogicAuthoringScope(ref,context){
   if(isLogicEntityRef(ref)&&!isRulesetContext(context))
     throw Error('#LOGIC may be viewed or edited only in CW Ruleset context');
+}
+
+
+// Editing a hidden LOGIC reference is prohibited even if a generic command,
+// bulk mutation, Undo or Redo supplies a complete canonical model.
+function logicScopeSnapshot(document){
+  const result=[];
+  for(const entity of document?.entities??[]){
+    if(isLogicEntityRef(entity.id)){
+      result.push(['entity',entity.id,entity]);
+      continue;
+    }
+    for(const property of entity.properties??[]){
+      if(mentionsLogic(property.value))
+        result.push(['property',entity.id,property.id,property]);
+    }
+  }
+  return JSON.stringify(result.sort((a,b)=>
+    JSON.stringify(a.slice(0,3)).localeCompare(JSON.stringify(b.slice(0,3)))));
+}
+export function assertRulesetMutation(before,after,context){
+  if(isRulesetContext(context))return;
+  if(logicScopeSnapshot(before)!==logicScopeSnapshot(after))
+    throw Error('#LOGIC mutation requires explicit CW Ruleset context');
 }
