@@ -77,6 +77,9 @@ const point = (node, side) => WebSvgAnchors.anchorPoint(node, side);
 export class StructureCwEditor {
   constructor(root) {
     this.root = root;
+    // All global event subscriptions belong to one mounted CW surface.
+    // Unmounting must not leave another hidden editor handling shortcuts.
+    this.lifecycle=new AbortController();
     this.cw = null;
     this.source = null;
     this.catalog = null;
@@ -406,7 +409,13 @@ export class StructureCwEditor {
         || event.key.toLowerCase()==='y')) {
         event.preventDefault();void this.redo();
       }
-    });
+    },{signal:this.lifecycle.signal});
+  }
+
+  dispose(){
+    this.lifecycle.abort();
+    this.overviewInteraction?.cancel();
+    this.menu?.close();
   }
 
   report(error, context) {
