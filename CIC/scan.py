@@ -174,6 +174,25 @@ def scan_folder(
             "materialized": len(bundle.ir.get("event_materialization", [])),
         },
         "solver": dict(bundle.ir.get("solver", {})),
+        "documentation": {
+            "fragments": len(bundle.ir.get("documentation_evidence", [])),
+            "source_files": sorted({
+                entry["source_path"]
+                for entry in bundle.ir.get("documentation_evidence", [])
+                if isinstance(entry, dict)
+                and isinstance(entry.get("source_path"), str)
+            }),
+            "canonical_authority": False,
+        },
+        "declared_markers": {
+            "total": len(bundle.ir.get("declared_marker_evidence", [])),
+            "by_type": dict(sorted(Counter(
+                str(item.get("marker_type") or "UNKNOWN")
+                for item in bundle.ir.get("declared_marker_evidence", [])
+                if isinstance(item, dict)
+            ).items())),
+            "implementation_verified": False,
+        },
         "diagnostics": diagnostics,
         "cw_gate_b": {
             "status": gate_b_status,
