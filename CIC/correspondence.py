@@ -111,7 +111,7 @@ def compare_implementation_correspondence(
         "expected_source":"explicit CW argument",
         "declared_source":"CIC declared_marker_evidence",
         "observed_source":"CIC Code IR files",
-        "verdict":"UNRESOLVED" if findings else "UNRESOLVED",
+        "verdict":"UNRESOLVED",
         "reason":"Semantic equivalence requires surface-specific proven correspondence",
         "summary":states,
         "findings":findings,
