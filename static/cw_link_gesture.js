@@ -46,15 +46,17 @@ function begin({ source_id, owner_entity_ref, property_id, rule, additional = {}
   for (const reserved of ['link_type_ref', 'parent_ref', 'child_ref', 'properties']) {
     if (reserved in additional) throw new Error(`CW Link additional fields must not override ${reserved}`);
   }
+  const scope=state.workspace?.sources
+    ?.find(source=>source.id===source_id)?.ruleset_context??'general';
+  if(!isRulesetContext(scope)
+    &&(isLogicEntityRef(owner_entity_ref)||mentionsLogic(additional)))
+    throw Error('#LOGIC Link authoring requires CW Ruleset context');
+  // Rejected gestures must not leave an active half-constructed operation.
   gesture.active = true;
   gesture.source_id = source_id;
   gesture.owner_entity_ref = owner_entity_ref;
   gesture.property_id = property_id;
-  gesture.ruleset_context=state.workspace?.sources
-    ?.find(source=>source.id===source_id)?.ruleset_context??'general';
-  if(!isRulesetContext(gesture.ruleset_context)
-    &&(isLogicEntityRef(owner_entity_ref)||mentionsLogic(additional)))
-    throw Error('#LOGIC Link authoring requires CW Ruleset context');
+  gesture.ruleset_context=scope;
   gesture.rule = { ...rule };
   gesture.additional = { ...additional };
   gesture.stage = 'source';
