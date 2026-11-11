@@ -856,6 +856,32 @@ export class StructureCwEditor {
       },
     });
   }
+    deleteCanonicalProperty(ownerRef,propertyRef){
+    const entity=this.navigation?.byRef.get(ownerRef);
+    const property=entity?.properties?.find(row=>row.id===propertyRef);
+    if(!property||property.status!=='unlocked')
+      return this.showStatus('Only an explicitly unlocked Property can be deleted');
+    if(ownerRef.startsWith('#LOGIC:')
+      &&this.rulesetContext!==CW_RULESET_CONTEXT)
+      return this.showStatus('#LOGIC editing requires CW Ruleset context');
+    if(this.isCommitting)return this.showStatus('Canonical transaction in progress');
+    if(!window.confirm('Delete canonical Property '+ownerRef+'/'+propertyRef+
+      '?\nReferenced Properties cannot be removed if CW validation rejects the change.'))
+      return;
+    const sourceId=this.source.id;
+    this.isCommitting=true;
+    void (async()=>{
+      await requestJson('/api/cw/property/delete',{
+        source_id:sourceId,owner_entity_ref:ownerRef,property_id:propertyRef,
+      });
+      await this.refreshCanonicalAfterExternalAuthoring(sourceId);
+      if(this.source?.id===sourceId){
+        this.runtimeValues.clear(sourceId,ownerRef,propertyRef);
+        this.showStatus('Deleted canonical Property '+ownerRef+'/'+propertyRef);
+      }
+    })().catch(error=>this.report(error,'cw_property_delete'))
+      .finally(()=>{this.isCommitting=false;});
+  }
     async refreshCanonicalAfterExternalAuthoring(sourceId,{
     focus=this.focus,topology=this.workingTopology,
   }={}){
@@ -2660,6 +2686,11 @@ export class StructureCwEditor {
       item.append(summary);
       const value=document.createElement('pre');value.textContent=JSON.stringify(p.value,null,2);
       item.append(value);this.details.append(item);
+      if(p.status==='unlocked'){
+        item.append(control('Delete Property',
+          ()=>this.deleteCanonicalProperty(entity.id,p.id),
+          'Requires explicit confirmation and a successful server CW validation'));
+      }
       if(!inspected){
         const inspect=control('Inspect',()=>this.chooseProperty(entity.id,p.id));
         item.append(inspect);
