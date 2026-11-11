@@ -5,7 +5,7 @@ import json
 import shutil
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any, Iterable
+from typing import Any, Iterable, Callable
 
 from CIC.call_resolution import resolve_function_calls
 from CIC.cw import ingest_cw
@@ -245,6 +245,8 @@ def import_files(
     files: Iterable[dict[str, Any]],
     *,
     solver_policy: SolverPolicy | None = None,
+    solver_proposal_provider: Callable[[dict[str, Any], int], dict[str, Any]] | None = None,
+    solver_provider_ref: str | None = None,
     event_rules: Iterable[EventTriggerRule | dict[str, Any]] = (),
     materialize_events: bool = True,
 ) -> ImportBundle:
@@ -342,7 +344,11 @@ def import_files(
     ir_document["call_evidence"] = resolve_function_calls(ir_document)
     ir_document["event_candidates"] = [asdict(candidate) for candidate in detect_event_candidates(ir_document, event_rules)]
 
-    solver_result = run_solver(ir_document, policy=solver_policy)
+    solver_result = run_solver(
+        ir_document, policy=solver_policy,
+        proposal_provider=solver_proposal_provider,
+        provider_ref=solver_provider_ref,
+    )
     solved_ir = solver_result.ir
     solved_ir["solver"] = solver_result.report()
     solved_ir["solver_proposals"] = [copy.deepcopy(item)
@@ -440,6 +446,8 @@ def import_folder(
     *,
     excluded_dirs: frozenset[str] = DEFAULT_EXCLUDED_DIRS,
     solver_policy: SolverPolicy | None = None,
+    solver_proposal_provider: Callable[[dict[str, Any], int], dict[str, Any]] | None = None,
+    solver_provider_ref: str | None = None,
     event_rules: Iterable[EventTriggerRule | dict[str, Any]] = (),
     materialize_events: bool = True,
     force: bool = False,
@@ -464,6 +472,8 @@ def import_folder(
     bundle = import_files(
         text_files,
         solver_policy=solver_policy,
+        solver_proposal_provider=solver_proposal_provider,
+        solver_provider_ref=solver_provider_ref,
         event_rules=event_rules,
         materialize_events=materialize_events,
     )
