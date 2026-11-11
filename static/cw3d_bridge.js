@@ -33,8 +33,19 @@ function applyProjectionHandoff(sourceId,model,handoff){
     ||n.structural_ref===handoff.focus_ref);
   const desiredId=focusNode?.projection_id??null;
   const applied=availableHierarchy?hierarchyRef:null;
+  const linkTopology=typeof topology==='string'&&topology.startsWith('link:')
+    &&(model.canonical_relation_records??[])
+      .some(record=>record.link_type_ref===topology.slice(5))
+    ?topology:null;
   for(const instance of instances){
-    if(applied){
+    if(linkTopology){
+      WorkspaceSources.setProjectionTopology(instance.id,linkTopology,{
+        rootRef:focusNode?.canonical_ref??null,
+        depth:Number.isInteger(handoff.generation_depth)
+          ?handoff.generation_depth:null,
+      });
+    }else if(applied){
+      WorkspaceSources.setProjectionTopology(instance.id,'structure_tree');
       WorkspaceSources.setProjectionHierarchy(instance.id,applied);
       const hierarchy=instance.hierarchy_states[applied];
       if(desiredId&&model.hierarchies.find(h=>h.hierarchy_id===applied)
@@ -65,8 +76,8 @@ function applyProjectionHandoff(sourceId,model,handoff){
     // 3D ViewMode is an independent presentation policy. Dimensionality is
     // explicitly not implied by #LOGIC and can be changed by the 3D renderer.
   }
-  return {applied_hierarchy:applied,
-    unmapped_topology:topology&&!applied?topology:null};
+  return {applied_hierarchy:applied,applied_link_topology:linkTopology,
+    unmapped_topology:topology&&!applied&&!linkTopology?topology:null};
 }
 
 window.addEventListener('message',async event=>{
