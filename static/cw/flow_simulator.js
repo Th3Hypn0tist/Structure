@@ -154,3 +154,41 @@ export function simulationSnapshot(session){
     trace:clone(session.trace),
   };
 }
+
+
+// Explicit state-source activation is simulation-only. Resolve every binding
+// before changing any runtime VALUE. No implicit producer or control input.
+export function applySimulatedStateSource(document,links,runtimeValues,
+  sourceId,sourceRef,value){
+  const entity=document?.entities?.find(item=>item.id===sourceRef);
+  const role=flowVisualProfile(entity)?.role;
+  if(!['button','constant','toggle','slider'].includes(role))
+    throw Error('Only explicitly declared state source nodes may set VALUE');
+  const bindings=(links??[]).filter(link=>link.status==='resolved'
+    &&link.link_type_ref==='state_bind'
+    &&link.from.entity_ref===sourceRef);
+  if(!bindings.length)throw Error('State source has no explicit StateBind');
+  const targets=[];
+  for(const link of bindings){
+    if(link.to.type!=='prop')throw Error('StateBind target must be exact Property');
+    const entityRef=link.to.entity_ref,propertyRef=link.to.property_ref;
+    const target=document.entities.find(item=>item.id===entityRef);
+    if(!target?.properties?.some(property=>property.id===propertyRef))
+      throw Error('Unresolved StateBind target '+entityRef+'/'+propertyRef);
+    targets.push({entity_ref:entityRef,property_ref:propertyRef,
+      link_ref:address(link)});
+  }
+  // One atomic in-memory update; no partial writes if persistence fails.
+  const old=structuredClone(runtimeValues.sources);
+  try{
+    for(const target of targets){
+      runtimeValues.set(sourceId,document,
+        target.entity_ref,target.property_ref,value);
+    }
+  }catch(error){
+    runtimeValues.sources=old;
+    try{runtimeValues.persist();}catch{}
+    throw error;
+  }
+  return {source_ref:sourceRef,target_count:targets.length,targets};
+}
