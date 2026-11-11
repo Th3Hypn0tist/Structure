@@ -691,7 +691,10 @@ class CWEditorStore:
 
         return {"entity": copy.deepcopy(finalized), "projection": projection}
 
-    def delete_entity(self, *, source_id: str, entity_ref: str) -> dict[str, Any]:
+    def delete_entity(
+        self, *, source_id: str, entity_ref: str,
+        expected_revision: str | None = None,
+    ) -> dict[str, Any]:
         source_id = _source_key(source_id)
         if not isinstance(entity_ref, str) or not entity_ref:
             raise CWEditorError("CW Entity delete requires entity_ref")
@@ -699,6 +702,7 @@ class CWEditorStore:
             accepted = self._files_by_source.get(source_id)
             if not accepted:
                 raise CWEditorError(f"CW source is not mounted: {source_id}")
+            _require_expected_revision(accepted, expected_revision)
             candidate = copy.deepcopy(accepted)
             package, manifest_index, manifest = _manifest_context(candidate)
             entity = package["entity_index"].get(entity_ref)
