@@ -11,6 +11,7 @@ from server.cw_editor import (
     _serialize,
     _serialize_entity_version,
     _source_key,
+    _require_expected_revision,
 )
 from server.cw_package_reader import read_cw_input
 
@@ -20,6 +21,7 @@ def create_properties_batch(
     *,
     source_id: str,
     operations: Any,
+    expected_revision: str | None = None,
 ) -> dict[str, Any]:
     """Create canonical Properties atomically across multiple owner Entities.
 
@@ -58,6 +60,7 @@ def create_properties_batch(
         accepted = store._files_by_source.get(source_id)
         if not accepted:
             raise CWEditorError(f"CW source is not mounted: {source_id}")
+        _require_expected_revision(accepted, expected_revision)
         candidate = copy.deepcopy(accepted)
         package = read_cw_input(candidate)["package"]
 
@@ -80,7 +83,9 @@ def create_properties_batch(
             candidate[artifact_index]["content"] = _serialize(finalized)
 
         projection = _project(candidate, source_id)
-        store._files_by_source[source_id] = candidate
+        # Use the same persisted all-or-nothing commit as single-Property
+        # authoring; direct map assignment lost accepted batch edits on restart.
+        store._commit_source_locked(source_id, candidate)
 
     return {
         "created_properties": created,
