@@ -9,6 +9,9 @@ import { DEFAULT_MOUSE_PREFERENCES, loadMousePreferences,
   saveMousePreferences } from '../cw/mouse_preferences.js';
 import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
+import {GENERAL_CONTEXT,CW_RULESET_CONTEXT,rulesetContextAvailable,
+  displayDocument,displayLinks,displayProjectionModel,assertLogicAuthoringScope,
+  allowsEntity } from '../cw/ruleset_scope.js';
 import { RuntimeValueStore } from '../cw/runtime_value_store.js';
 import { createFlowSimulation,stepFlowSimulation,simulationChoices,
   simulationSnapshot,applySimulatedStateSource } from '../cw/flow_simulator.js';
@@ -77,6 +80,9 @@ export class StructureCwEditor {
     this.catalog = null;
     this.linkIndex = [];
     this.navigation = null;
+    this.rulesetContext=GENERAL_CONTEXT;
+    this.displayCw=null;
+    this.fullProjectionModel=null;
     this.focus = null;
     this.page = 0;
     this.selected = new Set();
@@ -145,6 +151,21 @@ export class StructureCwEditor {
     this.undoButton = control('Undo', () => void this.undo());
     this.redoButton = control('Redo', () => void this.redo());
     this.settingsButton=control('Settings',()=>this.openMouseSettings());
+    this.rulesetContextLabel=document.createElement('label');
+    this.rulesetContextLabel.className='cw2d-ruleset-context';
+    this.rulesetContextLabel.textContent='Context ';
+    this.rulesetContextSelect=document.createElement('select');
+    this.rulesetContextSelect.setAttribute('aria-label','CW Ruleset scope');
+    for(const [id,label] of [
+      [GENERAL_CONTEXT,'General'],[CW_RULESET_CONTEXT,'CW Ruleset']]){
+      const opt=document.createElement('option');
+      opt.value=id;opt.textContent=label;this.rulesetContextSelect.append(opt);
+    }
+    this.rulesetContextSelect.value=GENERAL_CONTEXT;
+    this.rulesetContextSelect.addEventListener('change',()=>{
+      this.selectRulesetContext(this.rulesetContextSelect.value);
+    });
+    this.rulesetContextLabel.append(this.rulesetContextSelect);
     this.alignButton = control('Reset Layout', () => this.align(), 'Clear this view’s authored positions after confirmation');
     this.projectionSelect = document.createElement('select');
     this.projectionSelect.className = 'cw2d-projection-select';
@@ -202,7 +223,7 @@ export class StructureCwEditor {
     // Global toolbar owns only document-level actions. Creation and
     // selection-dependent operations belong to Navigation / Inspector.
     this.toolbar.append(this.title,this.openButton,this.saveButton,
-      this.undoButton,this.redoButton,this.settingsButton,this.picker);
+      this.undoButton,this.redoButton,this.rulesetContextLabel,this.settingsButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
     this.toolbar.append(this.status);
 
@@ -480,6 +501,7 @@ export class StructureCwEditor {
     const result = await requestJson('/api/cw/projection',{
       source_id:sourceId,files:cwPayloadEntries(entries,selection),
     });
+    this.rulesetContext=GENERAL_CONTEXT;
     this.loadCw(result.document,{id:sourceId,name:selection.name || file.name},
       {catalog:result.projection?.authoring_catalog,
         projectionModel:result.projection});
@@ -487,9 +509,14 @@ export class StructureCwEditor {
   }
   loadCw(document,source,{ focus=null,page=0,catalog=this.catalog,
     topology=this.workingTopology,projection=this.projectionType,
-    projectionModel=this.projectionModel }={}) {
-    const nav = cwNavigation(document);
+    projectionModel=this.fullProjectionModel??this.projectionModel,
+    rulesetContext=this.rulesetContext }={}) {
     const changedSource=!!this.source&&this.source.id!==source.id;
+    const requestedScope=changedSource?GENERAL_CONTEXT:rulesetContext;
+    const scope=requestedScope===CW_RULESET_CONTEXT
+      &&rulesetContextAvailable(catalog)?CW_RULESET_CONTEXT:GENERAL_CONTEXT;
+    const visibleDocument=displayDocument(document,scope);
+    const nav=cwNavigation(visibleDocument);
     if(changedSource){
       this.flowSimulation=null;
       this.undoStack=[];this.redoStack=[];
@@ -497,15 +524,18 @@ export class StructureCwEditor {
       this.crossProjectionLinkStart=null;
     }
     this.cw = clone(document);
-    this.linkIndex = inspectCanonicalLinks(this.cw);
-    this.source = { ...source };
-    this.catalog = catalog??null;
+    this.rulesetContext=scope;
+    this.displayCw=displayDocument(this.cw,scope);
+    this.linkIndex=displayLinks(inspectCanonicalLinks(this.cw),scope);
+    this.source={...source};
+    this.catalog=catalog??null;
     this.flowNodeButton.hidden=!availableFlowProfiles(this.cw,this.catalog).length;
     this.navigation = nav;
     this.navigationCursor=null;
     this.navigationParentContext=null;
-    this.projectionModel=projectionModel;
-    this.virtualNodes=structureTreeNodes(projectionModel);
+    this.fullProjectionModel=projectionModel;
+    this.projectionModel=displayProjectionModel(projectionModel,scope);
+    this.virtualNodes=structureTreeNodes(this.projectionModel);
     // Some valid CW packages (including FlowNode) have FILE Entities but no ABS.
     // Focus the first *existing* canonical Entity; never materialize a fake ABS.
     this.focus=focus&&nav.byRef.has(focus)?focus:
@@ -543,6 +573,32 @@ export class StructureCwEditor {
     this.saveActiveSource();
     this.render();
   }
+  selectRulesetContext(context){
+    if(!this.source)return;
+    if(![GENERAL_CONTEXT,CW_RULESET_CONTEXT].includes(context))return;
+    if(context===CW_RULESET_CONTEXT&&!rulesetContextAvailable(this.catalog)){
+      this.showStatus('CW Ruleset context is not available in this package');
+      this.rulesetContextSelect.value=this.rulesetContext;
+      return;
+    }
+    if(this.rulesetContext===context)return;
+    if(this.isCommitting){
+      this.showStatus('Finish the canonical transaction before changing context');
+      return;
+    }
+    // Presentation scope changes do not commit or alter the CW document.
+    this.saveActiveSource();
+    this.rulesetContext=context;
+    this.loadCw(this.cw,this.source,{
+      focus:this.focus,page:this.page,catalog:this.catalog,
+      topology:this.workingTopology,projection:this.projectionType,
+      projectionModel:this.fullProjectionModel,
+      rulesetContext:context,
+    });
+    this.showStatus(context===CW_RULESET_CONTEXT
+      ?'CW Ruleset · #LOGIC available in both 2D and 3D'
+      :'General · #LOGIC excluded from presentation');
+  }
   saveActiveSource() {
     if (!this.source) return;
     try {
@@ -563,6 +619,7 @@ export class StructureCwEditor {
         source:this.source,focus:this.focus,page:this.page,
         active_projection_id:this.projections.active(this.source.id)?.id,
         workingTopology:this.workingTopology,projectionType:this.projectionType,
+        rulesetContext:this.rulesetContext,
       }));
     }catch(error){this.report(error,'workspace_persist');}
   }
@@ -723,7 +780,7 @@ export class StructureCwEditor {
       if(instance.visible===false)continue;
       try{
         scenes.push(projectionOverviewScene({
-          instance,sourceId:this.source.id,document:this.cw,
+          instance,sourceId:this.source.id,document:this.displayCw,
           navigation:this.navigation,projectionModel:this.projectionModel,
           links:this.links(),views:this.views,ordinal,
           runtimeValues:this.runtimeValues,
@@ -762,7 +819,7 @@ export class StructureCwEditor {
         onCanonicalLink:(backing,event)=>this.inspectCrossProjectionLink(backing,event),
         onAnchorStart:(endpoint,id,event)=>this.beginAnchorLink(endpoint,id,event),
         onAnchorEnd:(endpoint,id,event)=>this.endAnchorLink(endpoint,id,event),
-        canonicalDocument:this.cw,
+        canonicalDocument:this.displayCw,
         onDecisionPortSettings:(entityRef,id,event)=>{
           if(this.projections.active(this.source.id)?.id!==id)
             this.selectProjectionInstance(id);
@@ -957,6 +1014,7 @@ export class StructureCwEditor {
         topology:state.workingTopology??'members',
         projection:state.projectionType??'hierarchy',
         projectionModel:representation.projection,
+        rulesetContext:state.rulesetContext??GENERAL_CONTEXT,
       });
       this.showStatus(`CW restored: ${this.cw.entities.length} Entities`);
     } catch(error) {
@@ -1034,7 +1092,7 @@ export class StructureCwEditor {
   currentView() {
     if (!this.focus || !this.navigation) return null;
     if(this.workingTopology==='model')
-      return modelClosureView(this.cw,this.focus,this.page);
+      return modelClosureView(this.displayCw,this.focus,this.page);
     const depth=this.focusView().generations??1;
     if(this.workingTopology==='members'||this.workingTopology.startsWith('members:'))
       return this.navigation.view(this.focus,this.page,depth);
@@ -2488,6 +2546,12 @@ export class StructureCwEditor {
       'View: '+(WEB_SVG_PROJECTIONS.find(p=>p.id===this.projectionType)
         ?.label??this.projectionType);
     this.renderProjectionInstances();
+    this.rulesetContextSelect.value=this.rulesetContext;
+    this.rulesetContextSelect.disabled=!this.source
+      ||!rulesetContextAvailable(this.catalog);
+    this.rulesetContextLabel.title=this.rulesetContextSelect.disabled
+      ?'Ruleset context requires an explicit, validated CW package'
+      :'CW Ruleset allows scoped #LOGIC presentation in 2D and 3D';
     if(updateOverview)this.renderProjectionOverview();
     this.renderHierarchySelect();
     this.renderVerticalSortSelect();
