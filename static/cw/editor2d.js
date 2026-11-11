@@ -336,6 +336,12 @@ export class StructureCwEditor {
       if(event.target===this.svg||event.target===this.overview)
         this.openAddMenu({x:event.clientX,y:event.clientY});
     });
+    this.overview.addEventListener('dblclick',event=>{
+      if(event.target!==this.svg&&event.target!==this.overview
+        &&!event.target.closest?.('.cw2d-composition-frame'))return;
+      event.preventDefault();
+      this.openProjectionPalette({x:event.clientX,y:event.clientY});
+    });
     window.addEventListener('keydown', event => {
       if (event.defaultPrevented||event.altKey||event.metaKey)return;
       if (event.target.closest?.('input,textarea,select,[contenteditable]'))return;
@@ -598,6 +604,31 @@ export class StructureCwEditor {
     this.applyProjectionInstance(this.projections.select(this.source.id,id));
     this.saveActiveSource();
     this.render();
+  }
+  openProjectionPalette(position=null){
+    if(!this.source)return this.showStatus('Open a canonical CW package first');
+    this.menu.open({
+      kind:'choices',title:'Projection palette · existing canonical CW',
+      position,
+      choices:WEB_SVG_PROJECTIONS.map(record=>({
+        id:record.id,label:record.label,
+        detail:'New projection instance · presentation only',
+      })),
+      onChoose:choice=>{
+        try{
+          if(!WEB_SVG_PROJECTIONS.some(record=>record.id===choice.id))
+            return false;
+          const instance=this.projections.create(this.source.id,{
+            name:WEB_SVG_PROJECTIONS.find(record=>record.id===choice.id).label,
+            focus:this.focus,topology:this.workingTopology,layout:choice.id,
+          });
+          this.applyProjectionInstance(instance);
+          this.saveActiveSource();this.render();
+          this.overviewInteraction.fit();
+          return true;
+        }catch(error){this.report(error,'projection_palette_create');return false;}
+      },
+    });
   }
   openAddMenu(position=null){
     if(!this.source)return this.showStatus('Open a canonical CW package first');
