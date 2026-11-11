@@ -32,7 +32,7 @@ class SolverPolicy:
 
 @dataclass(frozen=True)
 class SolverResult:
-    """Pass-through result for the current placeholder solver stage."""
+    """Non-authoritative evidence preparation; no canonical effects."""
 
     ir: dict[str, Any]
     status: str
@@ -55,6 +55,64 @@ class SolverResult:
         }
 
 
+def _evidence_alignment_proposals(ir: dict[str, Any]) -> tuple[dict[str, Any], ...]:
+    """Produce explicit, non-authoritative candidates for human/bot review.
+
+    Only literal marker equality may nominate an observed implementation
+    identity. A marker is a DECLARED claim; it never proves OBSERVED behavior
+    satisfies canonical EXPECTED semantics.
+    """
+    imported: dict[str, list[dict[str, Any]]] = {}
+    for file in ir.get("files", []):
+        if not isinstance(file, dict):
+            continue
+        canonical = file.get("canonical_file_ref")
+        if isinstance(canonical, str) and canonical:
+            imported.setdefault(canonical, []).append(file)
+
+    proposals: list[dict[str, Any]] = []
+    for fragment in ir.get("documentation_evidence", []):
+        if not isinstance(fragment, dict):
+            continue
+        fragment_ref = fragment.get("fragment_ref")
+        location = fragment.get("source_span")
+        for marker in fragment.get("markers", []):
+            if not isinstance(marker, dict):
+                continue
+            marker_ref = marker.get("ref")
+            if not isinstance(marker_ref, str) or not marker_ref:
+                continue
+            # Other marker kinds cannot be matched to observed FILE
+            # evidence; leave them unresolved for a future exact-binding
+            # correspondence stage, never guess function/property owners.
+            matches = imported.get(marker_ref, []) if marker.get("marker_type") == "FILE" else []
+            state = "proposed" if len(matches) == 1 else "unresolved"
+            reasons = (
+                ["EXACT_FILE_MARKER_DECLARED_NOT_OBSERVED_SEMANTICS"]
+                if state == "proposed"
+                else ["NO_UNIQUE_IMPLEMENTATION_EVIDENCE"]
+            )
+            proposals.append({
+                "proposal_ref": f"{fragment_ref}::{marker_ref}",
+                "state": state,
+                "claim_kind": "documentation_implementation_alignment",
+                "declared_marker_ref": marker_ref,
+                "documentation_fragment_ref": fragment_ref,
+                "documentation_location": location,
+                "implementation_evidence_refs": [
+                    match["file_ref"] for match in matches
+                ],
+                "observed_source_paths": [
+                    match["path"] for match in matches
+                ],
+                "reasons": reasons,
+                "canonical_claim": None,
+                "canonical_changes": 0,
+                "semantic_match_verified": False,
+            })
+    return tuple(proposals)
+
+
 def run_solver(
     ir: dict[str, Any],
     *,
@@ -62,14 +120,10 @@ def run_solver(
 ) -> SolverResult:
     """Run the CIC solver branch without changing semantics.
 
-    Current behavior is intentionally pass-through only:
-
-    - default OFF mode consumes zero tokens;
-    - explicit MANUAL mode is accepted only with a positive token budget, but
-      still consumes zero tokens because no token-backed solver is connected;
-    - no proposal is created;
-    - no canonical change is possible;
-    - unresolved evidence is not promoted or guessed.
+    OFF remains zero-cost pass-through. MANUAL uses exact documentation
+    marker references to prepare non-authoritative correspondence candidates.
+    It does not make semantic claims, consume tokens, execute a bot or
+    change canonical CW. Unmatched markers stay explicitly unresolved.
 
     A future token-backed implementation must keep solver output as proposals
     only. Proposal validation/application remains a separate deterministic
@@ -79,15 +133,25 @@ def run_solver(
         raise TypeError("CIC solver input must be a Code IR object")
 
     selected = policy or SolverPolicy()
-    status = "PASS_THROUGH_DISABLED" if selected.mode == "off" else "PASS_THROUGH_PLACEHOLDER"
-
+    # OFF consumes zero budget and emits nothing. MANUAL prepares inspectable
+    # exact-evidence proposals, but no bot or semantic interpreter is attached.
+    # The positive token budget is only an upper-bound permission for an
+    # eventual bot integration; never claim those tokens were used.
+    proposals = (
+        _evidence_alignment_proposals(ir)
+        if selected.mode == "manual" else ()
+    )
+    status = (
+        "PASS_THROUGH_DISABLED" if selected.mode == "off"
+        else "EVIDENCE_PROPOSALS_ONLY"
+    )
     return SolverResult(
         ir=ir,
         status=status,
         mode=selected.mode,
         token_budget=selected.token_budget,
         tokens_used=0,
-        proposals=(),
+        proposals=proposals,
         canonical_changes=0,
         placeholder=True,
     )
