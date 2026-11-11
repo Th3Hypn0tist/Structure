@@ -18,9 +18,9 @@ export function verticalSortSources(projectionModel, links = []) {
   const types = [...new Set(links.map(link => link.link_type_ref)
     .filter(type => typeof type === 'string' && type))].sort();
   for (const type of types) {
-    // The raw canonical link_type_ref is used as sort identity. No closed enum.
-    if (type === 'structure_tree' || type === 'events') continue;
-    sources.push({id:type,label:'Link: ' + type});
+    // Canonical relation topology ids are namespaced to avoid collisions with
+    // reserved derived selectors such as "events" and "structure_tree".
+    sources.push({id:'cw:'+type,label:'Link: ' + type});
   }
   return sources;
 }
@@ -36,7 +36,8 @@ function sortEdges(sortRef, projectionModel, links) {
   return (links ?? []).filter(link => link.status === 'resolved'
     && (sortRef === 'events'
       ? EVENT_CAUSAL_LINK_TYPES.has(link.link_type_ref)
-      : link.link_type_ref === sortRef))
+      : link.link_type_ref === (sortRef.startsWith('cw:')
+        ?sortRef.slice(3):sortRef)))
     .map(link => [link.from?.entity_ref, link.to?.entity_ref])
     .filter(([from,to]) => typeof from === 'string' && typeof to === 'string');
 }
