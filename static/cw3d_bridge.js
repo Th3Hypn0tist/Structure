@@ -3,7 +3,7 @@
 // The legacy 3D surface consumes the same server-validated CW projection.
 import {WorkspaceSources} from './cw_sources.js';
 import {state} from './structure_runtime.js';
-import {displayProjectionModel,
+import {displayProjectionModel,displayAuthoringCatalog,
   CW_RULESET_CONTEXT,GENERAL_CONTEXT} from './cw/ruleset_scope.js';
 
 const TYPE='structure:cw3d:mount-source';
@@ -132,7 +132,15 @@ window.addEventListener('message',async event=>{
     const scope=requestedScope===CW_RULESET_CONTEXT
       &&body.projection?.format_context?.package===true
       ?CW_RULESET_CONTEXT:GENERAL_CONTEXT;
-    const visibleProjection=displayProjectionModel(body.projection,scope);
+    const catalogResponse=await fetch('/api/cw/authoring/catalog?source_id='+
+      encodeURIComponent(sourceId),{cache:'no-store'});
+    const catalogBody=await catalogResponse.json();
+    if(!catalogResponse.ok||catalogBody.ok!==true||!catalogBody.catalog)
+      throw Error(catalogBody.error??'CW authoring catalog unavailable');
+    const visibleProjection={
+      ...displayProjectionModel(body.projection,scope),
+      authoring_catalog:displayAuthoringCatalog(catalogBody.catalog,scope),
+    };
     const descriptor={id:sourceId,
       name:typeof data.source_name==='string'
         ?data.source_name.slice(0,160):sourceId,
