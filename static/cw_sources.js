@@ -222,12 +222,17 @@ function validateProjectionIdentityUniqueness(scene) {
   }
   return scene;
 }
+function projectionLocalLayout(instance){
+  const arranged=selectVerticalLayoutTopology(baseLocalScene(instance),instance);
+  const visible=applySharedProjectionVisibility(arranged,instance);
+  const viewed=ProjectionViewModes.apply(visible,
+    instance.view_mode||'semantic_space',instance.dimensionality||'3d');
+  // Explicit node positions override only derived layout geometry; they are
+  // projection-instance state and never rewrite canonical CW coordinates.
+  return applyHierarchyLocalPositions(viewed,instance);
+}
 function projectionScene(instance) {
-  const local = applyHierarchyLocalPositions(baseLocalScene(instance), instance);
-  const arranged = selectVerticalLayoutTopology(local,instance);
-  const visible = applySharedProjectionVisibility(arranged, instance);
-  const viewed = ProjectionViewModes.apply(visible, instance.view_mode || 'semantic_space', instance.dimensionality || '3d');
-  const world = applyProjectionTransform(viewed, instance);
+  const world=applyProjectionTransform(projectionLocalLayout(instance),instance);
   return validateProjectionIdentityUniqueness(scopeScene(world, instance));
 }
 function sourceScenes() {
@@ -258,13 +263,18 @@ function activeProjectionContext() {
   })();
 }
 function localScenePositionMap(instance) {
-  const scene = applyHierarchyLocalPositions(baseLocalScene(instance), instance);
-  return new Map(scene.nodes.map(node => [node.projection_id, [...node.position]]));
+  const scene=projectionLocalLayout(instance);
+  return new Map(scene.nodes.map(node=>[node.projection_id,[...node.position]]));
 }
 function hierarchySubtreeDragState(instanceId, sourceProjectionId) {
   const instance = projectionInstance(instanceId);
   if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
-  if(instance.topology_ref?.startsWith('link:'))return [];
+  if(instance.topology_ref?.startsWith('link:')){
+    // Canonical Link topologies are not MEMBERS trees: drag the actual
+    // selected Entity, never an inferred subtree.
+    const position=localScenePositionMap(instance).get(sourceProjectionId);
+    return position?[{source_projection_id:sourceProjectionId,position}]:[];
+  }
   const index = RepositoryProjectionScene.hierarchyIndex(projectionViewModel(instance));
   const startRef = index?.refByProjectionId.get(sourceProjectionId);
   if (!index || !startRef || !index.memberRefs.has(startRef)) return [];
