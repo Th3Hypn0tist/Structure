@@ -1887,8 +1887,7 @@ export class StructureCwEditor {
     heading.textContent='Visible topologies';
     visibility.append(heading);
     const choices=[['structure_tree','StructureTree'],['events','Events'],
-      ...types.filter(type=>type!=='*'&&!type.startsWith('event_'))
-        .map(type=>['link:'+type,type])];
+      ...types.filter(type=>type!=='*').map(type=>['link:'+type,type])];
     for(const [type,label] of choices){
       const row=document.createElement('label');
       const toggle=document.createElement('input');
