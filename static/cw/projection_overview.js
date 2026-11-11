@@ -490,7 +490,7 @@ export function renderProjectionComposition(scenes,links,{
       const group=svg('g',{class:'cw2d-layout-handle cw2d-composition-layout-handle',
         transform:'translate('+(handle.x+offset[0])+' '+(handle.y+offset[1])+')'});
       group.dataset.projectionId=scene.id;
-      group.dataset.layoutParent=scene.root;
+      group.dataset.layoutParent=handle.parent_ref??scene.root;
       group.dataset.layoutSide=handle.side??'right';
       group.append(
         svg('circle',{r:18,class:'cw2d-layout-hit'}),
@@ -498,7 +498,8 @@ export function renderProjectionComposition(scenes,links,{
         svg('circle',{r:3,class:'cw2d-layout-dot'}));
       group.addEventListener('dblclick',event=>{
         event.preventDefault();event.stopPropagation();
-        onLayoutSettings(scene.id,event);
+        onLayoutSettings(scene.id,event,handle.parent_ref??scene.root,
+          handle.side??'right');
       });
       drawing.append(group);
     }
