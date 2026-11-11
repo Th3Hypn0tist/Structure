@@ -809,6 +809,8 @@ export class StructureCwEditor {
         activeId:this.projections.active(this.source.id)?.id,
         onActivate:id=>this.selectProjectionInstance(id),
         onNodeSelect:(ref,id,event)=>this.selectCrossProjectionNode(ref,id,event),
+        onNodeOpen:(ref,id,event)=>this.openCrossProjectionNode(ref,id,event),
+        onNodeContext:(ref,id,event)=>this.openCrossProjectionNodeContext(ref,id,event),
         onPropertySelect:(entityRef,propertyRef,id,event)=>{
           if(this.projections.active(this.source.id)?.id!==id)
             this.selectProjectionInstance(id);
@@ -875,7 +877,50 @@ export class StructureCwEditor {
       ' · Shift-click another canonical Entity for a cross-Projection Link');
     this.renderProjectionOverview();
   }
-  openRuntimeValueEditor(entityRef,propertyRef){
+  openCrossProjectionNode(ref,instanceId,event){
+    if(!this.source||!this.navigation?.byRef.has(ref))return;
+    if(this.projections.active(this.source.id)?.id!==instanceId)
+      this.selectProjectionInstance(instanceId);
+    // Double-click navigates the selected Projection to the actual canonical
+    // Entity. It never changes its identity or creates another node.
+    if(this.workingTopology==='members'||this.workingTopology.startsWith('members:')){
+      this.locateEntity(ref);
+    }else this.navigate(ref);
+  }
+  openCrossProjectionNodeContext(ref,instanceId,event){
+    if(!this.navigation?.byRef.has(ref))return;
+    if(this.projections.active(this.source.id)?.id!==instanceId)
+      this.selectProjectionInstance(instanceId);
+    this.selected.clear();
+    this.selected.add(ref);
+    this.selectedLink=null;this.selectedProperty=null;
+    this.renderDetails();this.renderProjectionOverview();
+    this.menu.open({
+      kind:'choices',title:'Canonical Entity · '+ref,
+      position:{x:event.clientX,y:event.clientY},
+      choices:[
+        {id:'inspect',label:'Inspect Entity',detail:'Exact canonical Entity'},
+        {id:'focus',label:'Focus in Projection',detail:'Navigate this view only'},
+        {id:'link',label:'Link from Entity',detail:'Select another exact endpoint'},
+        ...(this.navigation.byRef.get(ref)?.entity_type_ref==='ABS'
+          ?[{id:'rename',label:'Rename General'},
+            {id:'duplicate',label:'Duplicate General'},
+            {id:'delete',label:'Delete unreferenced General'}]:[]),
+      ],
+      onChoose:choice=>{
+        if(choice.id==='inspect'){
+          this.selected.clear();this.selected.add(ref);this.renderDetails();
+        }else if(choice.id==='focus')this.openCrossProjectionNode(ref,instanceId,event);
+        else if(choice.id==='link')this.beginAnchorLink(
+          {type:'main',entity_ref:ref},instanceId,event);
+        else if(choice.id==='rename')this.rename();
+        else if(choice.id==='duplicate')this.duplicate();
+        else if(choice.id==='delete')this.delete();
+        return true;
+      },
+    });
+  }
+    openRuntimeValueEditor(entityRef,propertyRef){
     const entity=this.navigation?.byRef.get(entityRef);
     if(!entity?.properties?.some(p=>p.id===propertyRef))
       return this.showStatus('Simulation VALUE must target an exact canonical Property');
