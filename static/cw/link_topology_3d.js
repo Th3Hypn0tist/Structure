@@ -94,28 +94,35 @@ export function linkTopologyScene(model,{
     return {...node,render_id:node.projection_id,
       position:pointByRef.get(ref),half_size:[...halfSize]};
   });
-  const links=relevant.filter(record=>visible.has(record.parent_endpoint.entity_ref)
-      &&visible.has(record.child_endpoint.entity_ref))
-    .map(record=>{
-      const key=relationRuntimeKey(record);
-      return {
-        projection_id:'canonical-link:'+key,
-        source_id:model.source_id,
-        source_projection_id:byRef.get(record.parent_endpoint.entity_ref).projection_id,
-        target_projection_id:byRef.get(record.child_endpoint.entity_ref).projection_id,
-        link_kind:type,ruleset_ref:record.ruleset_ref??null,
-        relation_runtime_key:key,
-        relation_owner_entity_ref:record.property_owner_entity_ref,
-        relation_property_id:record.property_id,
-        canonical_relation:true,semantic_status:'canonical',authority:'canonical',
-      };
-    });
+  const toOverlay=record=>{
+    const key=relationRuntimeKey(record);
+    return {
+      projection_id:'canonical-link:'+key,
+      source_id:model.source_id,
+      source_projection_id:byRef.get(record.parent_endpoint.entity_ref).projection_id,
+      target_projection_id:byRef.get(record.child_endpoint.entity_ref).projection_id,
+      link_kind:record.link_type_ref,ruleset_ref:record.ruleset_ref??null,
+      relation_runtime_key:key,
+      relation_owner_entity_ref:record.property_owner_entity_ref,
+      relation_property_id:record.property_id,
+      canonical_relation:true,semantic_status:'canonical',authority:'canonical',
+    };
+  };
+  // The selected topology determines node membership and layout, but never
+  // monopolizes overlay visibility. Other canonical Link types can be
+  // displayed simultaneously on those exact same Entity identities.
+  const links=(model.canonical_relation_records??[])
+    .filter(record=>record.endpoint_resolution_state==='RESOLVED'
+      &&visible.has(record.parent_endpoint?.entity_ref)
+      &&visible.has(record.child_endpoint?.entity_ref))
+    .sort(compareEdges).map(toOverlay);
+  const topologyLinks=links.filter(link=>link.link_kind===type);
   return {
     kind:'repository_renderer_scene',source_id:model.source_id,
     nodes,links,
-    // Derived topology is independent of the visible overlay filter. A
-    // hidden Link type may still be the selected Vertical Sort topology.
-    topology_links:links,active_hierarchy_id:null,
+    // Layout remains bound to the explicitly selected topology, regardless
+    // of independent per-Link visibility selections.
+    topology_links:topologyLinks,active_hierarchy_id:null,
     hierarchy_kind:null,hierarchy_view:null,
     topology_kind:'canonical_link',topology_ref,
     topology_link_type:type,topology_root_ref:root,
