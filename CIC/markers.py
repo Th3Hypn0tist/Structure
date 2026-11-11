@@ -89,13 +89,18 @@ def extract_declared_markers(
         for line,column,comment,comment_kind in _comments(path,content):
             for match in _MARKER.finditer(comment):
                 ref = "#" + match.group("kind") + ":" + match.group("identity")
+                position = _offset_position(
+                    line,column,comment,match.start(),
+                )
                 declarations.append({
+                    "evidence_ref": (
+                        f"MARKER::{path}::{position['line']}:"
+                        f"{position['column']}::{ref}"
+                    ),
                     "marker_ref": ref,
                     "marker_type": match.group("kind"),
                     "source_path": path,
-                    "span": _offset_position(
-                        line,column,comment,match.start(),
-                    ),
+                    "span": position,
                     "host_transport": comment_kind,
                     "evidence_kind":"declared_marker",
                     "canonical_semantic_authority":False,
