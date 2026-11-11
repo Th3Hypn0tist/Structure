@@ -127,6 +127,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "service": "Structure", "version": WORKSPACE_VERSION})
             if path == "/api/workspace":
                 return self._json({"ok": True, "workspace": STORE.load()})
+            if path == "/api/cw/source-snapshot":
+                params = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                source_ids = params.get("source_id", [])
+                if len(source_ids) != 1 or not source_ids[0]:
+                    raise ValueError("CW snapshot requires exactly one source_id")
+                return self._json({
+                    "ok": True,
+                    **CW_EDITOR.read_source_snapshot(source_id=source_ids[0]),
+                })
             if path == "/api/cw/representation":
                 params = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                 source_ids = params.get("source_id", [])
