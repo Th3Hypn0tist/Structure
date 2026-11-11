@@ -3,15 +3,25 @@
 let frame=null;
 let loaded=null;
 let currentSource=null;
+let pending=null;
+let sequence=0;
 const RESULT='structure:cw3d:mount-result';
 
 function report(event){
   if(event.source!==frame?.contentWindow||event.origin!==location.origin
     ||event.data?.type!==RESULT)return;
+  const result={ok:event.data.ok===true,
+    message:String(event.data.message??''),source_id:event.data.source_id};
   window.dispatchEvent(new CustomEvent('structure:cw3d:status',{
-    detail:{ok:event.data.ok===true,
-      message:String(event.data.message??''),source_id:event.data.source_id},
+    detail:result,
   }));
+  if(pending&&pending.source_id===result.source_id
+    &&event.data.request_id===pending.request_id){
+    clearTimeout(pending.timer);
+    const current=pending;pending=null;
+    if(result.ok)current.resolve(result);
+    else current.reject(Error(result.message));
+  }
 }
 
 async function mount(){
@@ -44,12 +54,33 @@ async function activate(context=null){
     projection:source.projection??null,
   };
   await loaded;
-  frame.contentWindow?.postMessage({
-    type:'structure:cw3d:mount-source',...currentSource,
-  },location.origin);
+  if(!frame?.contentWindow)throw Error('CW 3D frame is unavailable');
+  if(pending){
+    clearTimeout(pending.timer);
+    pending.reject(Error('CW 3D source mount was superseded'));
+    pending=null;
+  }
+  const request_id='mount-'+(++sequence);
+  return await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{
+      if(pending?.request_id!==request_id)return;
+      pending=null;
+      reject(Error('CW 3D projection mount did not acknowledge'));
+    },12000);
+    pending={request_id,source_id:currentSource.source_id,
+      timer,resolve,reject};
+    frame.contentWindow.postMessage({
+      type:'structure:cw3d:mount-source',request_id,...currentSource,
+    },location.origin);
+  });
 }
 async function deactivate(){if(frame)frame.hidden=true;}
 async function unmount(){
+  if(pending){
+    clearTimeout(pending.timer);
+    pending.reject(Error('CW 3D surface unmounted during projection mount'));
+    pending=null;
+  }
   window.removeEventListener('message',report);
   frame?.remove();frame=null;loaded=null;currentSource=null;
 }
