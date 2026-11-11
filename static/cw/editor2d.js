@@ -588,6 +588,13 @@ export class StructureCwEditor {
     }
     // Presentation scope changes do not commit or alter the CW document.
     this.saveActiveSource();
+    // No transient edit or target selection may cross the visibility boundary.
+    this.pendingAnchorLink=null;
+    this.pendingRewire=null;
+    this.crossProjectionLinkStart=null;
+    this.flowSimulation=null;
+    this.gesture=null;
+    this.menu.close();
     this.rulesetContext=context;
     this.loadCw(this.cw,this.source,{
       focus:this.focus,page:this.page,catalog:this.catalog,
