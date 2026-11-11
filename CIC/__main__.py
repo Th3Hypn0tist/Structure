@@ -18,6 +18,8 @@ from .correspondence import compare_implementation_correspondence
 from .roundtrip import roundtrip_generated_code
 from .structuretree_comparison import compare_structuretrees
 from .observed_structuretree import build_observed_structuretree
+from .canonical_structuretree import build_canonical_structuretree
+from .import_comparison import compare_imported_file_inventory
 
 
 def _selftest(cw_root=None, spec_set=None) -> dict:
@@ -160,6 +162,13 @@ def main(argv=None) -> int:
     imp.add_argument("--solver-mode",choices=("off","manual"),default="off")
     imp.add_argument("--solver-token-budget",type=int,default=0)
 
+    expected_tree = sub.add_parser("cw-tree")
+    expected_tree.add_argument("cw_input")
+
+    compare_import = sub.add_parser("compare-import")
+    compare_import.add_argument("cw_input")
+    compare_import.add_argument("import_ir")
+
     observed_tree = sub.add_parser("observed-tree")
     observed_tree.add_argument("import_ir")
 
@@ -229,6 +238,17 @@ def main(argv=None) -> int:
             "version_stamped": True,
         }, ensure_ascii=False, indent=2))
         return 0
+    if args.command == "cw-tree":
+        canonical=ingest_cw(Path(args.cw_input))
+        print(json.dumps(build_canonical_structuretree(canonical),
+                         ensure_ascii=False,indent=2))
+        return 0
+    if args.command == "compare-import":
+        canonical=ingest_cw(Path(args.cw_input))
+        observed=json.loads(Path(args.import_ir).read_text(encoding="utf-8"))
+        report=compare_imported_file_inventory(canonical,observed)
+        print(json.dumps(report,ensure_ascii=False,indent=2))
+        return 0 if report["file_inventory_verdict"]=="EQUIVALENT" else 2
     if args.command == "observed-tree":
         ir=json.loads(Path(args.import_ir).read_text(encoding="utf-8"))
         print(json.dumps(build_observed_structuretree(ir),
