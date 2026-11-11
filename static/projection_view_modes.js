@@ -102,7 +102,9 @@ function hierarchyTopology(scene) {
   const children = new Map(scene.nodes.map(node => [node.projection_id, []]));
   const parents = new Map(scene.nodes.map(node => [node.projection_id, []]));
   let edgeCount = 0;
-  for (const link of scene.links || []) {
+  // Layout topology is canonical and independent of visibility. An
+  // individually hidden Link type must still be usable for Vertical Sort.
+  for (const link of scene.topology_links || scene.links || []) {
     if (!topologyLink(scene, link)) continue;
     const source = link.source_projection_id;
     const target = link.target_projection_id;
