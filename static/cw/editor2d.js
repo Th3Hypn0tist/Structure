@@ -9,6 +9,7 @@ import { DEFAULT_MOUSE_PREFERENCES, loadMousePreferences,
   saveMousePreferences } from '../cw/mouse_preferences.js';
 import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
+import { RuntimeValueStore } from '../cw/runtime_value_store.js';
 import { verticalSortSources } from '../cw/vertical_sort.js';
 import { navigationRelations, navigationCandidates } from '../cw/surgical_navigation.js';
 import { CwProjectionInstances } from '../cw/projection_instances.js';
@@ -94,6 +95,7 @@ export class StructureCwEditor {
     this.workingTopology = 'members';
     this.projectionType = 'hierarchy';
     this.projections=new CwProjectionInstances();
+    this.runtimeValues=new RuntimeValueStore();
     this.projectionModel=null;
     this.virtualNodes=new Map();
     this.primaryLinkTypeRef = null; // Layout selector; distinct from working topology.
@@ -689,6 +691,7 @@ export class StructureCwEditor {
           instance,sourceId:this.source.id,document:this.cw,
           navigation:this.navigation,projectionModel:this.projectionModel,
           links:this.links(),views:this.views,ordinal,
+          runtimeValues:this.runtimeValues,
         }));
       }catch(error){
         const errorCard=document.createElement('div');
@@ -703,10 +706,23 @@ export class StructureCwEditor {
         activeId:this.projections.active(this.source.id)?.id,
         onActivate:id=>this.selectProjectionInstance(id),
         onNodeSelect:(ref,id,event)=>this.selectCrossProjectionNode(ref,id,event),
-        onPropertySelect:(entityRef,propertyRef,id)=>{
+        onPropertySelect:(entityRef,propertyRef,id,event)=>{
           if(this.projections.active(this.source.id)?.id!==id)
             this.selectProjectionInstance(id);
+          const endpoint={type:'prop',entity_ref:entityRef,property_ref:propertyRef,
+            target_kind:'schema_property'};
+          if(this.pendingRewire)return this.beginAnchorLink(endpoint,id,event);
+          if(this.pendingAnchorLink)return this.endAnchorLink(endpoint,id,event);
           this.chooseProperty(entityRef,propertyRef);
+        },
+        onValueSelect:(entityRef,propertyRef,id,event)=>{
+          if(this.projections.active(this.source.id)?.id!==id)
+            this.selectProjectionInstance(id);
+          const endpoint={type:'prop',entity_ref:entityRef,property_ref:propertyRef,
+            target_kind:'state_value'};
+          if(this.pendingRewire)return this.beginAnchorLink(endpoint,id,event);
+          if(this.pendingAnchorLink)return this.endAnchorLink(endpoint,id,event);
+          this.openRuntimeValueEditor(entityRef,propertyRef);
         },
         onCanonicalLink:(backing,event)=>this.inspectCrossProjectionLink(backing,event),
         onAnchorStart:(endpoint,id,event)=>this.beginAnchorLink(endpoint,id,event),
@@ -748,6 +764,29 @@ export class StructureCwEditor {
     this.showStatus('Selected '+ref+
       ' · Shift-click another canonical Entity for a cross-Projection Link');
     this.renderProjectionOverview();
+  }
+  openRuntimeValueEditor(entityRef,propertyRef){
+    const entity=this.navigation?.byRef.get(entityRef);
+    if(!entity?.properties?.some(p=>p.id===propertyRef))
+      return this.showStatus('Simulation VALUE must target an exact canonical Property');
+    const prior=this.runtimeValues.get(this.source.id,entityRef,propertyRef);
+    this.menu.open({
+      kind:'form',title:'Simulation VALUE · '+entityRef+'/'+propertyRef,
+      fields:[{id:'json',label:'JSON value (empty clears)',type:'text',
+        value:prior.present?JSON.stringify(prior.value):''}],
+      submitLabel:'Set simulation VALUE',
+      onSubmit:values=>{
+        try{
+          const raw=String(values.json??'').trim();
+          if(raw)this.runtimeValues.set(this.source.id,this.cw,entityRef,
+            propertyRef,JSON.parse(raw));
+          else this.runtimeValues.clear(this.source.id,entityRef,propertyRef);
+          this.render();
+          this.showStatus('Noncanonical simulation VALUE '+(raw?'updated':'cleared'));
+          return true;
+        }catch(error){this.report(error,'cw_simulation_value');return false;}
+      },
+    });
   }
   exactEndpointKey(endpoint){
     return JSON.stringify([endpoint.entity_ref,endpoint.property_ref??null]);
@@ -1422,6 +1461,10 @@ export class StructureCwEditor {
     let options;
     try{
       options=availableCanonicalLinkCandidates(this.cw,this.catalog,source,target);
+      if(target.target_kind==='state_value')
+        options=options.filter(candidate=>candidate.link_type_ref==='state_bind');
+      else if(target.target_kind==='schema_property')
+        options=options.filter(candidate=>candidate.link_type_ref!=='state_bind');
     }catch(error){this.report(error,'cw_link_candidates');return;}
     if(!options.length){
       this.showStatus('No compatible pinned Link Ruleset for the selected endpoints');
