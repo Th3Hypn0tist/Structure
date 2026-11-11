@@ -1104,6 +1104,9 @@ export class StructureCwEditor {
   openTargetExport(){
     if(!this.source||!this.cw)
       return this.showStatus('Open a canonical CW package first');
+    if(this.rulesetContext!==CW_RULESET_CONTEXT
+      &&this.cw.entities.some(e=>e.id?.startsWith('#LOGIC:')))
+      return this.showStatus('Target Export requires CW Ruleset context when #LOGIC exists; no silent omission');
     const targets=this.targetExports.list();
     if(!targets.length){
       this.showStatus('No target adapters registered · no backend or implicit execution');
