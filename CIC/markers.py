@@ -69,11 +69,11 @@ def _comments(path: str, text: str) -> list[tuple[int,int,str,str]]:
 
 def _offset_position(line: int,column: int,text: str,offset: int) -> dict[str,int]:
     before=text[:offset]
-    breaks=before.count("\\n")
+    breaks=before.count("\n")
     return {
         "line":line+breaks,
         "column":column+len(before) if breaks==0
-        else len(before.rsplit("\\n",1)[-1]),
+        else len(before.rsplit("\n",1)[-1]),
     }
 
 def extract_declared_markers(
