@@ -108,7 +108,9 @@ export class ProjectionOverviewInteraction {
       initial:point(event,matrix.inverse()),matrix:matrix.inverse(),
       box:[...this.viewBox()],
       offset:[...(instance?.canvasOffset??[0,0])],
-      key:scene?.viewKey,position:geometry?[geometry.x,geometry.y]:null,
+      key:scene?.viewKey,position:geometry?[
+        geometry.x-(scene.geometry.groupShifts?.get(ref)?.[0]??0),
+        geometry.y-(scene.geometry.groupShifts?.get(ref)?.[1]??0)]:null,
       oldPosition:view?.positions?.[ref]?[...view.positions[ref]]:null,
       oldMode:view?.nodeModes?.[ref],
       layoutOffset:[...(view?.offset??[0,0])],
