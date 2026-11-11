@@ -880,6 +880,56 @@ export class StructureCwEditor {
       },
     });
   }
+    editCanonicalProperty(ownerRef,propertyRef){
+    const entity=this.navigation?.byRef.get(ownerRef);
+    const property=entity?.properties?.find(row=>row.id===propertyRef);
+    if(!property)return this.showStatus('Exact owner-local Property not found');
+    if(entity.status==='locked'||property.status==='locked')
+      return this.showStatus('Locked canonical Property cannot be edited in place');
+    if(this.rulesetContext!==CW_RULESET_CONTEXT
+      &&(ownerRef.startsWith('#LOGIC:')||mentionsLogic(property.value)))
+      return this.showStatus('#LOGIC Property editing requires CW Ruleset context');
+    if(this.isCommitting)return this.showStatus('Canonical transaction in progress');
+    this.menu.open({
+      kind:'form',title:'Edit Property value · '+ownerRef+'/'+propertyRef,
+      fields:[{id:'value',label:'Canonical value JSON',type:'textarea',
+        rows:14,value:JSON.stringify(property.value,null,2)}],
+      submitLabel:'Apply Property value',
+      onSubmit:values=>{
+        let value;
+        try{
+          value=JSON.parse(String(values.value??''));
+          if(!value||typeof value!=='object'||Array.isArray(value))
+            throw Error('Canonical Property value requires JSON object');
+          if(this.rulesetContext!==CW_RULESET_CONTEXT&&mentionsLogic(value))
+            throw Error('#LOGIC Property references require CW Ruleset context');
+        }catch(error){this.report(error,'cw_property_edit');return false;}
+        if(JSON.stringify(value)===JSON.stringify(property.value)){
+          this.showStatus('Canonical Property unchanged');
+          return true;
+        }
+        if(!this.sourceRevision){
+          this.showStatus('CW revision missing; reload accepted source before editing');
+          return false;
+        }
+        const sourceId=this.source.id;
+        const revision=this.sourceRevision;
+        this.isCommitting=true;
+        void (async()=>{
+          await requestJson('/api/cw/mutate',{
+            source_id:sourceId,expected_revision:revision,
+            mutations:[{entity_ref:ownerRef,property_id:propertyRef,
+              op:'set',path:['value'],value}],
+          });
+          await this.refreshCanonicalAfterExternalAuthoring(sourceId);
+          if(this.source?.id===sourceId)this.chooseProperty(ownerRef,propertyRef);
+          this.showStatus('Updated owner-local Property value · server-validated');
+        })().catch(error=>this.report(error,'cw_property_edit'))
+          .finally(()=>{this.isCommitting=false;});
+        return true;
+      },
+    });
+  }
     deleteCanonicalProperty(ownerRef,propertyRef){
     const entity=this.navigation?.byRef.get(ownerRef);
     const property=entity?.properties?.find(row=>row.id===propertyRef);
@@ -2754,6 +2804,9 @@ export class StructureCwEditor {
       const value=document.createElement('pre');value.textContent=JSON.stringify(p.value,null,2);
       item.append(value);this.details.append(item);
       if(p.status==='unlocked'){
+        item.append(control('Edit Property value',
+          ()=>this.editCanonicalProperty(entity.id,p.id),
+          'Exact owner-local Property; revision-conditional server transaction'));
         item.append(control('Delete Property',
           ()=>this.deleteCanonicalProperty(entity.id,p.id),
           'Requires explicit confirmation and a successful server CW validation'));
