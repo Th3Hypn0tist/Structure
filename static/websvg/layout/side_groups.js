@@ -19,7 +19,7 @@ const overlap=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2
 
 export function applySideGroupLayout(geometry,{
   root,membershipEdges=[],positions={},nodeModes={},
-  childGroupPositions={},outputAnchors={},side='right',
+  childGroupPositions={},outputAnchors={},childOrders={},side='right',
 }={}){
   const original=geometry?.nodes;
   if(!(original instanceof Map)||!Array.isArray(membershipEdges)
@@ -63,6 +63,14 @@ export function applySideGroupLayout(geometry,{
     const key=groupKey(parent,orientation);
     if(!grouped.has(key))grouped.set(key,{parent,side:orientation,children:[]});
     grouped.get(key).children.push(child);
+  }
+  for(const group of grouped.values()){
+    const order=childOrders?.[group.parent]?.[group.side];
+    if(!Array.isArray(order))continue;
+    const ranks=new Map(order.map((ref,index)=>[ref,index]));
+    const previous=new Map(group.children.map((ref,index)=>[ref,index]));
+    group.children.sort((a,b)=>(ranks.get(a)??Infinity)-(ranks.get(b)??Infinity)
+      ||previous.get(a)-previous.get(b));
   }
 
   const resolved=new Map(),groupShifts=new Map(),handles=[];
@@ -138,5 +146,6 @@ export function applySideGroupLayout(geometry,{
       to:port(to,opposite[selected]),side:selected};
   });
   return {...geometry,nodes:resolved,edges,handles,groupShifts,
+    parentByChild,sideGroups:[...grouped.values()].map(group=>({...group})),
     multiGeneration:geometry.multiGeneration||membershipEdges.length>0};
 }
