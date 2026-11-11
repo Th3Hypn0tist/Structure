@@ -372,8 +372,13 @@ export class StructureCwEditor {
       this.openProjectionPalette({x:event.clientX,y:event.clientY});
     });
     window.addEventListener('keydown', event => {
+      // The old keyboard listener is global; without a surface guard it
+      // edits CW2D while CW3D is active or a dialog has focus.
+      if(this.root.hidden||this.root.closest('[hidden]')
+        ||document.documentElement.dataset.structureSurface==='cw3d')return;
       if (event.defaultPrevented||event.altKey||event.metaKey)return;
-      if (event.target.closest?.('input,textarea,select,[contenteditable]'))return;
+      if (this.menu.hasAttribute('open'))return;
+      if (event.target.closest?.('input,textarea,select,button,[contenteditable]'))return;
       if (!event.ctrlKey&&!event.shiftKey&&this.source
         &&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){
         event.preventDefault();
