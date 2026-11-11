@@ -95,23 +95,37 @@ export function applySideGroupLayout(geometry,{
         return {id:ref,w:node.w,h:node.h,
           auto_align_enabled:nodeModes?.[ref]!==false};
       });
-      const authored=siblings.map(ref=>{
-        const node=original.get(ref);
-        const saved=positions?.[ref];
-        return pair(saved)?saved:[node.x,node.y];
+      const defaults=AutoAlignLayout.defaultSiblingCoordinates(
+        members,orientation,18);
+      const axisCenter=siblings.reduce((sum,ref)=>sum+
+        component(original.get(ref),axis),0)/siblings.length;
+      const authored=siblings.map((ref,index)=>{
+        const base=original.get(ref),saved=positions?.[ref];
+        if(pair(saved))return [...saved];
+        if(orientation===side)return [base.x,base.y];
+        // A newly assigned side has its own radial placement. An explicit
+        // authored position always overrides this fallback.
+        const distance=orientation==='left'||orientation==='right'
+          ?(parentNode.w+base.w)/2+40:(parentNode.h+base.h)/2+72;
+        const radial=orientation==='left'?[parentNode.x-distance,parentNode.y]
+          :orientation==='right'?[parentNode.x+distance,parentNode.y]
+          :orientation==='top'?[parentNode.x,parentNode.y-distance]
+          :[parentNode.x,parentNode.y+distance];
+        radial[idx]=axisCenter+defaults[index];
+        return radial;
       });
-      const defaults=siblings.map(ref=>component(original.get(ref),axis));
+      const baseDefault=defaults.map(value=>axisCenter+value);
       const solved=AutoAlignLayout.interpolateAlignedAxis(
-        members,authored,defaults,orientation);
+        members,authored,baseDefault,orientation);
       const placed=[];
       for(const [index,ref] of siblings.entries()){
         const base=original.get(ref);
-        const alignedDelta=nodeModes?.[ref]===false?0
-          :solved[index]-component(base,axis);
+        const local=[...authored[index]];
+        if(nodeModes?.[ref]!==false)local[idx]=solved[index];
         const inheritedShift=[inherited[0]+shift[0],inherited[1]+shift[1]];
         const node={...base,
-          x:base.x+inheritedShift[0]+(idx===0?alignedDelta:0),
-          y:base.y+inheritedShift[1]+(idx===1?alignedDelta:0)};
+          x:local[0]+inheritedShift[0],
+          y:local[1]+inheritedShift[1]};
         groupShifts.set(ref,inheritedShift);
         resolved.set(ref,node);placed.push(node);
       }
