@@ -195,7 +195,9 @@ async function commitLink() {
   const propertyId = gesture.property_id;
   const payload = await fetchJson('/api/cw/property/create', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ source_id: sourceId, owner_entity_ref: ownerRef, property }),
+    body: JSON.stringify({ source_id: sourceId,
+      expected_revision:WorkspaceSources.acceptedSourceRevision(sourceId),
+      owner_entity_ref: ownerRef, property }),
   });
   if (!payload?.projection) throw new Error('CW Link authoring response is missing projection');
   WorkspaceSources.replaceProjectionModel(sourceId, payload.projection);
