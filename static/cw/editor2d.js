@@ -11,7 +11,7 @@ import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../web
 import { cwNavigation } from '../cw/navigation.js';
 import { RuntimeValueStore } from '../cw/runtime_value_store.js';
 import { createFlowSimulation,stepFlowSimulation,simulationChoices,
-  simulationSnapshot } from '../cw/flow_simulator.js';
+  simulationSnapshot,applySimulatedStateSource } from '../cw/flow_simulator.js';
 import { verticalSortSources } from '../cw/vertical_sort.js';
 import { navigationRelations, navigationCandidates } from '../cw/surgical_navigation.js';
 import { CwProjectionInstances } from '../cw/projection_instances.js';
@@ -2135,6 +2135,26 @@ export class StructureCwEditor {
     }
     this.details.append(list);
   }
+  openStateSourceSimulation(entityRef){
+    const entity=this.navigation?.byRef.get(entityRef);
+    if(!entity)return;
+    this.menu.open({
+      kind:'form',title:'Simulated StateBind · '+entityRef,
+      fields:[{id:'value',label:'Explicit JSON VALUE',type:'text',value:''}],
+      submitLabel:'Apply simulation VALUE',
+      onSubmit:values=>{
+        try{
+          const sourceValue=JSON.parse(String(values.value??''));
+          const result=applySimulatedStateSource(this.cw,this.links(),
+            this.runtimeValues,this.source.id,entityRef,sourceValue);
+          this.showStatus('Simulation StateBind · '+result.target_count+
+            ' exact VALUE targets updated · no canonical mutation');
+          this.render();
+          return true;
+        }catch(error){this.report(error,'cw_sim_statebind');return false;}
+      },
+    });
+  }
   beginFlowSimulation(entityRef){
     try{
       this.flowSimulation=createFlowSimulation(this.cw,this.links(),entityRef);
@@ -2162,6 +2182,11 @@ export class StructureCwEditor {
     if(role==='start'){
       section.append(control('Start from this Start node',()=>{
         this.beginFlowSimulation(entity.id);
+      }));
+    }
+    if(['button','constant','toggle','slider'].includes(role)){
+      section.append(control('Apply simulated StateBind VALUE',()=>{
+        this.openStateSourceSimulation(entity.id);
       }));
     }
     const session=this.flowSimulation;
