@@ -6,6 +6,8 @@ import { StructureRenderBatch } from './structure_render_batch.js';
 import { CWLinkGesture } from './cw_link_gesture.js';
 import { CWDependencyBatchGesture } from './cw_dependency_batch_gesture.js';
 import { reportStructureError } from './ui_shell.js';
+import {isLogicEntityRef,mentionsLogic,isRulesetContext,
+  displayDocument} from './cw/ruleset_scope.js';
 
 function sourceDescriptor(sourceId) {
   return assertWorkspace().sources.find(source => source.id === sourceId) || null;
@@ -20,6 +22,9 @@ function authoringContext() {
   if (source.read_only) throw new Error(`CW source is read-only: ${source.name || source.id}`);
   const catalog = context?.model?.authoring_catalog;
   if (!catalog || typeof catalog !== 'object') throw new Error('Mounted CW projection has no package-derived authoring catalog');
+  if (!isRulesetContext(source.ruleset_context)
+    &&isLogicEntityRef(context?.node?.canonical_ref))
+    throw new Error('#LOGIC editing requires CW Ruleset context');
   return { context, source, catalog };
 }
 function activeSource() { return authoringContext().source; }
@@ -108,6 +113,8 @@ function openCreateEntity() {
   ], async () => {
     const entityId = id.value.trim(); const entityName = name.value.trim(); const entityTypeRef = nodeType.value;
     if (!entityId || !entityName || !entityTypeRef) throw new Error('ID, Name and NodeType are required');
+    if (!isRulesetContext(current.source.ruleset_context)&&isLogicEntityRef(entityId))
+      throw new Error('#LOGIC creation requires CW Ruleset context');
     const payload = await fetchJson('/api/cw/entity/create', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ source_id: current.source.id, artifact_ref: artifact.value.trim() || null, entity: {
@@ -124,7 +131,11 @@ async function fetchActiveEntity() {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ source_id: descriptor.source.id, entity_ref: descriptor.entity_ref }),
   });
-  return { ...descriptor, entity: payload.entity };
+  const scoped=displayDocument({entities:[payload.entity]},
+    descriptor.source.ruleset_context);
+  if(!scoped.entities.length)
+    throw new Error('#LOGIC cannot be edited outside CW Ruleset context');
+  return { ...descriptor, entity: scoped.entities[0] };
 }
 async function createProperty(descriptor, property, reason) {
   const payload = await fetchJson('/api/cw/property/create', {
@@ -151,8 +162,12 @@ async function openCreateProperty() {
     const rule = rules.find(item => item.id === ruleset.value);
     if (!rule) throw new Error('Selected Ruleset does not resolve in package authoring catalog');
     const propertyId = id.value.trim(); if (!propertyId) throw new Error('Property ID is required');
+    const authoredValue=parseJsonObject(value,'Property value');
+    if(!isRulesetContext(descriptor.source.ruleset_context)
+      &&mentionsLogic(authoredValue))
+      throw new Error('#LOGIC Property references require CW Ruleset context');
     await createProperty(descriptor, {
-      id: propertyId, property_type_ref: rule.property_type_ref, ruleset_ref: rule.id, status: 'unlocked', value: parseJsonObject(value, 'Property value'),
+      id: propertyId, property_type_ref: rule.property_type_ref, ruleset_ref: rule.id, status: 'unlocked', value: authoredValue,
     }, `cw_property_created:${descriptor.entity_ref}:${propertyId}`);
     status(`CW Property created: ${descriptor.entity_ref} / ${propertyId}`);
   });
@@ -196,6 +211,9 @@ async function openCreateLink() {
     if (!rule?.link_type_ref) throw new Error('Selected Link Ruleset has no link_type_ref');
     const propertyId = id.value.trim(); if (!propertyId) throw new Error('Link Property ID is required');
     const additional = parseJsonObject(extra, 'Additional Link value fields');
+    if(!isRulesetContext(descriptor.source.ruleset_context)
+      &&mentionsLogic(additional))
+      throw new Error('#LOGIC Link references require CW Ruleset context');
     CWLinkGesture.begin({
       source_id: descriptor.source.id,
       owner_entity_ref: descriptor.entity_ref,
