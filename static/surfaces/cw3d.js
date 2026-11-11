@@ -4,12 +4,25 @@ let frame=null;
 let loaded=null;
 let currentSource=null;
 let pending=null;
+let snapshotPending=null;
 let sequence=0;
 const RESULT='structure:cw3d:mount-result';
+const SNAPSHOT_RESULT='structure:cw3d:projection-snapshot-result';
 
 function report(event){
-  if(event.source!==frame?.contentWindow||event.origin!==location.origin
-    ||event.data?.type!==RESULT)return;
+  if(event.source!==frame?.contentWindow||event.origin!==location.origin)return;
+  if(event.data?.type===SNAPSHOT_RESULT){
+    if(!snapshotPending
+      ||snapshotPending.request_id!==event.data.request_id)return;
+    clearTimeout(snapshotPending.timer);
+    const current=snapshotPending;snapshotPending=null;
+    current.resolve({
+      source_id:event.data.source_id,
+      projection:event.data.projection??null,
+    });
+    return;
+  }
+  if(event.data?.type!==RESULT)return;
   const result={ok:event.data.ok===true,
     message:String(event.data.message??''),source_id:event.data.source_id};
   window.dispatchEvent(new CustomEvent('structure:cw3d:status',{
@@ -74,6 +87,27 @@ async function activate(context=null){
     },location.origin);
   });
 }
+async function capture(){
+  if(!frame||!loaded||frame.hidden)return null;
+  await loaded;
+  if(snapshotPending){
+    clearTimeout(snapshotPending.timer);
+    snapshotPending.reject(Error('Previous CW projection snapshot superseded'));
+    snapshotPending=null;
+  }
+  const request_id='snapshot-'+(++sequence);
+  return await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{
+      if(snapshotPending?.request_id!==request_id)return;
+      snapshotPending=null;
+      reject(Error('3D projection snapshot did not acknowledge'));
+    },5000);
+    snapshotPending={request_id,timer,resolve,reject};
+    frame.contentWindow.postMessage({
+      type:'structure:cw3d:projection-snapshot',request_id,
+    },location.origin);
+  });
+}
 async function deactivate(){if(frame)frame.hidden=true;}
 async function unmount(){
   if(pending){
@@ -81,10 +115,15 @@ async function unmount(){
     pending.reject(Error('CW 3D surface unmounted during projection mount'));
     pending=null;
   }
+  if(snapshotPending){
+    clearTimeout(snapshotPending.timer);
+    snapshotPending.reject(Error('CW3D unmounted during projection snapshot'));
+    snapshotPending=null;
+  }
   window.removeEventListener('message',report);
   frame?.remove();frame=null;loaded=null;currentSource=null;
 }
 export const Cw3dSurface=Object.freeze({
   id:'cw3d',label:'CW 3D',hidden:false,
-  mount,activate,deactivate,unmount,
+  mount,activate,deactivate,unmount,capture,
 });
