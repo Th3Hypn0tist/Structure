@@ -263,3 +263,8 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
 .cw2d-node-group-controls label{font-size:11px;color:#b9d2e7;overflow-wrap:anywhere;}
 .cw2d-node-group-controls select{margin-left:5px;}
 .cw2d-node-group-controls button{padding:4px 7px;}
+
+/* Derived readiness is independent of drawing validity and accessible by title. */
+.cw2d-composition-node .cw2d-flow-readiness{stroke:#273342;stroke-width:1;}
+.cw2d-composition-node .cw2d-flow-readiness.incomplete{fill:#858d99;}
+.cw2d-composition-node .cw2d-flow-readiness.ready{fill:#58ae77;}
