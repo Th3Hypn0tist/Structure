@@ -518,6 +518,15 @@ class CWEditorStore:
             "projection": projection,
         }
 
+    def export_current_files(self, *, source_id: str) -> list[dict[str, str]]:
+        """Export exact currently accepted package files without a CW write.
+
+        For viewers with no editable document snapshot (such as CW3D), the
+        mounted server source is authoritative. Exporting must not silently
+        mutate or re-validate a fabricated browser model.
+        """
+        return self.files(source_id=_source_key(source_id))
+
     def export_document_files(self, *, source_id: str, document: Any) -> list[dict[str, str]]:
         """Package the caller's current CW, never a stale mounted snapshot.
 
