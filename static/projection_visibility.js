@@ -93,6 +93,30 @@ function renderControls() {
   }
   ensureDisplay(instance);
   const controls = [];
+  // A Link topology is a view of exact CW Link Property records, not a
+  // synthetic MEMBERS hierarchy. The same selector works with 2D/3D modes.
+  const topology=SDOM.h('select',{
+    attrs:{'aria-label':'Canonical CW topology'},
+  });
+  const topologyOptions=[
+    {id:'structure_tree',label:'StructureTree'},
+    ...existingLinkTypes().map(id=>({id:'link:'+id,label:'Link: '+id})),
+  ];
+  for(const item of topologyOptions){
+    const option=SDOM.h('option',{attrs:{value:item.id},text:item.label});
+    if((instance.topology_ref??'structure_tree')===item.id)
+      option.selected=true;
+    topology.append(option);
+  }
+  topology.onchange=()=>{
+    try{
+      workspaceSources()?.setProjectionTopology(instance.id,topology.value);
+      renderControls();
+    }catch(error){status('CW topology rejected: '+error.message);}
+  };
+  controls.push(SDOM.h('label',{className:'projection-toggle'},[
+    SDOM.h('span',{text:'Topology'}),topology,
+  ]));
   const hierarchyToggle=SDOM.input({
     type:'checkbox',checked:instance.display.structure_tree_visible!==false,
   });
