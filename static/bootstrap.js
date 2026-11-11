@@ -39,9 +39,21 @@ function createSurfaceSwitch(){
       throw Error('Open a canonical CW package in 2D first');
     if(editor.isCommitting)
       throw Error('Finish the current canonical CW transaction before switching surfaces');
+    const active=editor.projections.active(editor.source.id);
     await SurfaceHost.activate('cw3d',{
       source_id:editor.source.id,source_name:editor.source.name,
       ruleset_context:editor.rulesetContext,
+      // Presentation-only state. 3D independently projects the same source;
+      // no second canonical CW object crosses this boundary.
+      projection:{
+        focus_ref:editor.focus,
+        topology_ref:editor.workingTopology,
+        generation_depth:editor.focusView().generations??null,
+        hidden_link_types:{...(active?.hiddenLinkTypes??{})},
+        events_visible:editor.eventsVisible!==false,
+        structure_tree_visible:editor.structureTreeVisible!==false,
+        vertical_sort:editor.verticalSort??'structure_tree',
+      },
     });
   });
   container.append(two,three);
