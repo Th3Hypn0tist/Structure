@@ -845,6 +845,7 @@ export class StructureCwEditor {
             {parentRef,side});
         },
         selectedCrossRef:this.crossProjectionLinkStart?.ref??null,
+        selectedRefs:new Set(this.selected),
         viewBox:this.overviewInteraction.viewBox(),
         drawing:this.svg,
       }));
