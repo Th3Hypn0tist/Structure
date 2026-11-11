@@ -32,11 +32,13 @@ function createSurfaceSwitch(){
     });
     return item;
   };
-  const two=button('2D',()=>SurfaceHost.activate('cw2d'));
+  const two=button('2D',()=>SurfaceHost.activate('cw2d',{refresh:true}));
   const three=button('3D',async()=>{
     const editor=Cw2dSurface.editor();
     if(!editor?.source?.id)
       throw Error('Open a canonical CW package in 2D first');
+    if(editor.isCommitting)
+      throw Error('Finish the current canonical CW transaction before switching surfaces');
     await SurfaceHost.activate('cw3d',{
       source_id:editor.source.id,source_name:editor.source.name,
     });
