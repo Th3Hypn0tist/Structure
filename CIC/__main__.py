@@ -16,6 +16,7 @@ from .report import format_cw_report
 from .solver import SolverPolicy
 from .correspondence import compare_implementation_correspondence
 from .roundtrip import roundtrip_generated_code
+from .structuretree_comparison import compare_structuretrees
 
 
 def _selftest(cw_root=None, spec_set=None) -> dict:
@@ -158,6 +159,12 @@ def main(argv=None) -> int:
     imp.add_argument("--solver-mode",choices=("off","manual"),default="off")
     imp.add_argument("--solver-token-budget",type=int,default=0)
 
+    compare_tree = sub.add_parser("compare-tree")
+    compare_tree.add_argument("expected_tree_json")
+    compare_tree.add_argument("observed_tree_json")
+    compare_tree.add_argument("context_json")
+    compare_tree.add_argument("bindings_json")
+
     roundtrip = sub.add_parser("roundtrip")
     roundtrip.add_argument("cw_input")
     roundtrip.add_argument("generated_files_json")
@@ -218,6 +225,17 @@ def main(argv=None) -> int:
             "version_stamped": True,
         }, ensure_ascii=False, indent=2))
         return 0
+    if args.command == "compare-tree":
+        def load_json(path):
+            return json.loads(Path(path).read_text(encoding="utf-8"))
+        report=compare_structuretrees(
+            load_json(args.expected_tree_json),
+            load_json(args.observed_tree_json),
+            context=load_json(args.context_json),
+            bindings=load_json(args.bindings_json),
+        )
+        print(json.dumps(report,ensure_ascii=False,indent=2))
+        return 0 if report["verdict"]=="EQUIVALENT" else 2
     if args.command == "roundtrip":
         expected=ingest_cw(Path(args.cw_input))
         generated=json.loads(Path(args.generated_files_json).read_text(encoding="utf-8"))
