@@ -22,11 +22,14 @@ function createSurfaceSwitch(){
     Object.assign(item.style,{color:'#e4effb',background:'#23405c',
       border:'1px solid #496786',borderRadius:'4px',
       padding:'5px 12px',cursor:'pointer'});
-    item.addEventListener('click',()=>void onClick().catch(error=>{
-      window.dispatchEvent(new CustomEvent('structure:error',{
-        detail:{context:'cw_surface_switch',message:error.message??String(error)},
-      }));
-    }));
+    item.addEventListener('click',()=>{
+      void Promise.resolve().then(onClick).then(()=>sync()).catch(error=>{
+        window.dispatchEvent(new CustomEvent('structure:error',{
+          detail:{context:'cw_surface_switch',
+            message:error.message??String(error)},
+        }));
+      });
+    });
     return item;
   };
   const two=button('2D',()=>SurfaceHost.activate('cw2d'));
@@ -45,9 +48,6 @@ function createSurfaceSwitch(){
     two.setAttribute('aria-pressed',String(active==='cw2d'));
     three.setAttribute('aria-pressed',String(active==='cw3d'));
   };
-  const originalTwo=two.onclick,originalThree=three.onclick;
-  void originalTwo;void originalThree;
-  container.addEventListener('click',()=>setTimeout(sync,0));
   window.addEventListener('structure:cw3d:status',event=>{
     if(event.detail?.ok!==true){
       window.dispatchEvent(new CustomEvent('structure:error',{
