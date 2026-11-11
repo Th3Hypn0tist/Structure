@@ -87,6 +87,8 @@ export class ProjectionOverviewInteraction {
     const instance=this.editor.projections.list(source).find(item=>item.id===instanceId);
     const scene=this.editor.overviewScenes?.find(item=>item.id===instanceId);
     const ref=node?.dataset.canonicalRef;
+    const handleParent=handle?.dataset.layoutParent??null;
+    const handleSide=handle?.dataset.layoutSide??null;
     const geometry=scene?.geometry.nodes.get(ref);
     if(kind==='node'&&(!geometry||!scene?.viewKey))return;
     // Inactive Projection instances may never have been opened in the main
@@ -99,6 +101,8 @@ export class ProjectionOverviewInteraction {
       });
     }
     const view=scene?.viewKey?this.editor.views.get(scene.viewKey):null;
+    const childGroupPosition=handleParent&&handleSide
+      ?view?.childGroupPositions?.[handleParent]?.[handleSide]??[0,0]:null;
     this.drag={
       kind,pointerId:event.pointerId,source,instanceId,ref,
       initial:point(event,matrix.inverse()),matrix:matrix.inverse(),
@@ -108,6 +112,8 @@ export class ProjectionOverviewInteraction {
       oldPosition:view?.positions?.[ref]?[...view.positions[ref]]:null,
       oldMode:view?.nodeModes?.[ref],
       layoutOffset:[...(view?.offset??[0,0])],
+      handleParent,handleSide,
+      childGroupPosition:childGroupPosition?[...childGroupPosition]:null,
       moved:false,
     };
     if(kind!=='pan')event.preventDefault();
@@ -136,7 +142,13 @@ export class ProjectionOverviewInteraction {
     }else if(g.kind==='handle'){
       const settings=this.editor.views.get(g.key);
       if(!settings)return;
-      settings.offset=[g.layoutOffset[0]+dx,g.layoutOffset[1]+dy];
+      if(g.handleParent&&g.handleSide){
+        settings.childGroupPositions??={};
+        settings.childGroupPositions[g.handleParent]??={};
+        const base=g.childGroupPosition??[0,0];
+        settings.childGroupPositions[g.handleParent][g.handleSide]=[
+          base[0]+dx,base[1]+dy];
+      }else settings.offset=[g.layoutOffset[0]+dx,g.layoutOffset[1]+dy];
     }else if(g.kind==='node'){
       const settings=this.editor.views.get(g.key);
       if(!settings)return;
@@ -157,7 +169,14 @@ export class ProjectionOverviewInteraction {
         if(raw)raw.canvasOffset=g.offset;
       }else if(g.kind==='handle'){
         const settings=this.editor.views.get(g.key);
-        if(settings)settings.offset=g.layoutOffset;
+        if(settings){
+          if(g.handleParent&&g.handleSide){
+            settings.childGroupPositions??={};
+            settings.childGroupPositions[g.handleParent]??={};
+            settings.childGroupPositions[g.handleParent][g.handleSide]=
+              g.childGroupPosition??[0,0];
+          }else settings.offset=g.layoutOffset;
+        }
       }else if(g.kind==='node'){
         const settings=this.editor.views.get(g.key);
         if(settings){
