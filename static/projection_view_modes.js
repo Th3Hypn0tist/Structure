@@ -88,10 +88,10 @@ function relativeDepths(nodes) {
 function topologyLink(scene, link) {
   if(!link)return false;
   if(scene.layout_topology_kind==='canonical_link'){
-    // Vertical Sort is an independent, explicit canonical Link topology,
-    // not a new MEMBERS hierarchy or a visible-overlay requirement.
+    // Vertical Sort may select one exact Link type or the explicit Events
+    // group. Neither selection changes visible overlay state.
     return link.canonical_relation===true
-      &&link.link_kind===scene.layout_link_type;
+      &&scene.layout_link_types?.includes(link.link_kind)===true;
   }
   if(scene.topology_kind==='canonical_link'&&scene.layout_topology_kind!=='structure_tree'){
     // Selected graph supplies the fallback topology when no independent
