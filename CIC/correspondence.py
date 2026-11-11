@@ -43,6 +43,17 @@ def compare_implementation_correspondence(
         if not isinstance(path,str) or path not in observed_by_path:continue
         declarations_by_file.setdefault(path,[]).append(marker)
 
+    # A single canonical marker may appear repeatedly within one file,
+    # but declarations in distinct files are an identity-cloning conflict.
+    marker_owners: dict[str,set[str]]={}
+    for path,items in declarations_by_file.items():
+        for item in items:
+            if item.get("marker_type")=="FILE":
+                ref=item.get("marker_ref")
+                if isinstance(ref,str):
+                    marker_owners.setdefault(ref,set()).add(path)
+    cloned={ref:paths for ref,paths in marker_owners.items() if len(paths)>1}
+
     findings=[]
     claimed_expected=set()
     for path,file in sorted(observed_by_path.items()):
@@ -54,6 +65,10 @@ def compare_implementation_correspondence(
             state="SEMANTIC_CONFLICT"
             note="One observed file declares multiple distinct #FILE bindings"
             identity_ref=None
+        elif refs.intersection(cloned):
+            state="SEMANTIC_CONFLICT"
+            note="Exact #FILE marker is declared by multiple observed source files"
+            identity_ref=next(iter(refs))
         elif len(refs)==0:
             state="UNRESOLVED"
             note="No exact #FILE declaration; observed path is not canonical authority"
@@ -87,6 +102,7 @@ def compare_implementation_correspondence(
             },
             "identity_binding_proven":(
                 len(refs)==1 and identity_ref in expected_by_id
+                and identity_ref not in cloned
             ),
             "semantic_equivalence_proven":False,
             "reason":note,
