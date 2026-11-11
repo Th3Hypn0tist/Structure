@@ -288,3 +288,12 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
 .cw2d-ruleset-context select{background:#152437;color:#e2ebf6;
   border:1px solid #3a526c;border-radius:4px;padding:5px 8px;}
 .cw2d-ruleset-context select:disabled{opacity:.5;}
+
+/* Actual mounted composition controls, never the detached legacy SVG. */
+.cw2d-composition-node.selected > rect,
+.cw2d-composition-node.selected > path {
+  stroke:#79d1d8;stroke-width:3.5;
+}
+.cw2d-composition-node.selected .cw2d-composition-anchor {opacity:1;}
+.cw2d-composition-node > path {fill:#1a304b;stroke:#7098b8;stroke-width:2;}
+.cw2d-composition-node.selected > path {stroke:#79d1d8;stroke-width:3.5;}
