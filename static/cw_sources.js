@@ -8,6 +8,7 @@ import { RepositoryProjectionScene } from './repository_projection_scene.js';
 import { RepositoryProjectionRenderer } from './repository_projection_renderer.js';
 import { ProjectionViewModes } from './projection_view_modes.js';
 import { ProjectionVisibility } from './projection_visibility.js';
+import {linkTopologyScene,defaultLinkRoot,requireLinkTopology} from './cw/link_topology_3d.js';
 import { project, viewProjection } from './scene_view.js';
 
 const projections = new Map();
@@ -107,6 +108,8 @@ function createProjectionInstance(sourceId, { rootRef = null, depth = null, deta
     },
     hierarchy_states: { [hierarchyRef]: stateForHierarchy },
     display: defaultDisplayState(),
+    topology_ref: 'structure_tree',
+    topology_states: {},
     visible: true,
     order,
   };
@@ -118,10 +121,25 @@ function ensurePrimaryProjection(sourceId) {
   return existing || createProjectionInstance(sourceId);
 }
 function baseLocalScene(instance) {
+  if(typeof instance.topology_ref==='string'
+    &&instance.topology_ref.startsWith('link:')){
+    const model=projections.get(instance.source_id);
+    if(!model)throw Error('CW projection unavailable');
+    const type=requireLinkTopology(model,instance.topology_ref);
+    const key=instance.topology_ref;
+    const topology=instance.topology_states?.[key]??{};
+    return linkTopologyScene(model,{
+      topology_ref:key,
+      root_ref:topology.root_ref??defaultLinkRoot(model,type),
+      depth:topology.depth??null,
+    });
+  }
   return RepositoryProjectionScene.buildScene(projectionViewModel(instance), 0);
 }
 function applyHierarchyLocalPositions(scene, instance) {
-  const positions = hierarchyState(instance).node_positions;
+  const positions=instance.topology_ref?.startsWith('link:')
+    ?(instance.topology_states?.[instance.topology_ref]?.node_positions??{})
+    :hierarchyState(instance).node_positions;
   return {
     ...scene,
     nodes: scene.nodes.map(node => {
@@ -217,6 +235,7 @@ function localScenePositionMap(instance) {
 function hierarchySubtreeDragState(instanceId, sourceProjectionId) {
   const instance = projectionInstance(instanceId);
   if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
+  if(instance.topology_ref?.startsWith('link:'))return [];
   const index = RepositoryProjectionScene.hierarchyIndex(projectionViewModel(instance));
   const startRef = index?.refByProjectionId.get(sourceProjectionId);
   if (!index || !startRef || !index.memberRefs.has(startRef)) return [];
@@ -237,7 +256,9 @@ function hierarchySubtreeDragState(instanceId, sourceProjectionId) {
 function setHierarchyNodePositions(instanceId, updates) {
   const instance = projectionInstance(instanceId);
   if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
-  const store = hierarchyState(instance).node_positions;
+  const store=instance.topology_ref?.startsWith('link:')
+    ?(instance.topology_states[instance.topology_ref].node_positions??={})
+    :hierarchyState(instance).node_positions;
   for (const update of updates || []) {
     if (!update?.source_projection_id) continue;
     store[update.source_projection_id] = vector3(update.position, 'Projection node local position');
@@ -268,6 +289,29 @@ function setProjectionHierarchy(instanceId, hierarchyRef) {
   instance.hierarchy_ref = hierarchyRef;
   StructureRenderBatch.invalidate(`projection_hierarchy:${instanceId}:${hierarchyRef}`); return instance;
 }
+// Select Link-topology independently of the hierarchy selector. All
+// identities and edges still come from the same validated CW source.
+function setProjectionTopology(instanceId,topologyRef,{rootRef=null,depth=null}={}){
+  const instance=projectionInstance(instanceId);
+  if(!instance)throw Error('Projection not found: '+instanceId);
+  if(typeof topologyRef!=='string'||!topologyRef)
+    throw Error('Explicit topology id required');
+  const model=projections.get(instance.source_id);
+  if(topologyRef!=='structure_tree'){
+    const type=requireLinkTopology(model,topologyRef);
+    instance.topology_states??={};
+    const previous=instance.topology_states[topologyRef]??{};
+    instance.topology_states[topologyRef]={
+      root_ref:rootRef??previous.root_ref??defaultLinkRoot(model,type),
+      depth:depth??previous.depth??null,
+      node_positions:previous.node_positions??{},
+    };
+  }
+  instance.topology_ref=topologyRef;
+  StructureRenderBatch.invalidate('projection_topology:'+instanceId+':'+topologyRef);
+  return instance;
+}
+
 function setProjectionDimensionality(instanceId, dimensionality) {
   const instance = projectionInstance(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
   instance.dimensionality = ProjectionViewModes.requireDimensionality(dimensionality);
@@ -290,6 +334,7 @@ function setProjectionRotation(instanceId, rotationDeg, snapToRightAngles = fals
 }
 function navigateProjectionRoot(instanceId, direction, preview = false) {
   const instance = projectionInstance(instanceId); if (!instance) return null;
+  if(instance.topology_ref?.startsWith('link:'))return null;
   const current = hierarchyState(instance);
   const target = RepositoryProjectionScene.hierarchyNavigationTarget(projectionViewModel(instance), current.root_ref, direction);
   if (!preview && target) {
@@ -399,7 +444,7 @@ const WorkspaceSources = Object.freeze({
   pickNodeAt, nodesInScreenBox, sourceNodeScreenBounds, stats: sourceStats, projections, sourceScenes,
   viewModes: ProjectionViewModes.modes, dimensionalities: ProjectionViewModes.dimensionalities, exactEntityIdentity, validateProjectionIdentityUniqueness,
   activeProjectionContext, projectionContextForRenderId, detachProjectionFromNode, setProjectionDepth, setProjectionHierarchy, setProjectionDimensionality,
-  setProjectionViewMode, setProjectionTranslation, setProjectionRotation, snapProjectionRotation90, navigateProjectionRoot, hierarchySubtreeDragState, setHierarchyNodePositions,
+  setProjectionTopology, setProjectionViewMode, setProjectionTranslation, setProjectionRotation, snapProjectionRotation90, navigateProjectionRoot, hierarchySubtreeDragState, setHierarchyNodePositions,
   localToWorld, projectionInstance, hierarchyState,
 });
 
