@@ -165,7 +165,7 @@ async function commitProvider(providerRef) {
       ||gesture.dependent_entity_refs.some(isLogicEntityRef)))
     throw Error('#LOGIC dependency authoring requires CW Ruleset context');
   const operations = operationsForProvider(providerRef);
-  const payload = await fetchJson('/api/cw/property/create-batch', {
+  const payload = await fetchJson('/api/cw/property/batch-create', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ source_id: sourceId, operations }),
   });
