@@ -247,7 +247,7 @@ export function composeProjectionOverview(scenes,canonicalLinks){
 export function renderProjectionComposition(scenes,links,{
   activeId=null,onActivate=()=>{},onNodeSelect=()=>{},onCanonicalLink=()=>{},
   onLayoutSettings=()=>{},onAnchorStart=()=>{},onAnchorEnd=()=>{},
-  selectedCrossRef=null,viewBox=null,drawing=null,
+  onPropertySelect=()=>{},selectedCrossRef=null,viewBox=null,drawing=null,
 }={}){
   const composed=composeProjectionOverview(scenes,links);
   const root=document.createElement('div');root.className='cw2d-composition';
@@ -353,11 +353,31 @@ export function renderProjectionComposition(scenes,links,{
     text.textContent=label.length>24?label.slice(0,23)+'…':label;
     group.append(text);
     for(const [index,property] of (visual?.properties??[]).entries()){
-      const row=svg('text',{x:-node.width/2+10,
-        y:-node.height/2+56+index*17,
+      const rowY=-node.height/2+56+index*17;
+      const row=svg('text',{x:-node.width/2+10,y:rowY,
         class:'cw2d-composition-property'});
       row.textContent=property.id+' · '+property.property_type_ref;
       group.append(row);
+      if(node.canonical_ref){
+        const hit=svg('rect',{
+          x:-node.width/2+7,y:rowY-14,width:node.width-14,height:17,
+          class:'cw2d-composition-schema-row-hit',
+        });
+        hit.dataset.canonicalRef=node.canonical_ref;
+        hit.dataset.propertyRef=property.id;
+        hit.dataset.targetKind='schema_property';
+        const propertyTip=svg('title');
+        propertyTip.textContent=node.canonical_ref+'/'+property.id+
+          ' · exact canonical Property';
+        hit.append(propertyTip);
+        hit.addEventListener('pointerdown',event=>event.stopPropagation());
+        hit.addEventListener('click',event=>{
+          event.preventDefault();event.stopPropagation();
+          const instance=node.instances.includes(activeId)?activeId:node.instances[0];
+          onPropertySelect(node.canonical_ref,property.id,instance,event);
+        });
+        group.append(hit);
+      }
     }
     if(node.layout==='timeline'){
       const time=svg('text',{x:0,y:-node.height/2-11,
