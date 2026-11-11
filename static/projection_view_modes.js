@@ -87,9 +87,15 @@ function relativeDepths(nodes) {
 }
 function topologyLink(scene, link) {
   if(!link)return false;
-  if(scene.topology_kind==='canonical_link'){
-    // The selected canonical Link type supplies the presentation graph.
-    // No canonical dependency is converted into MEMBERS or hierarchy.
+  if(scene.layout_topology_kind==='canonical_link'){
+    // Vertical Sort is an independent, explicit canonical Link topology,
+    // not a new MEMBERS hierarchy or a visible-overlay requirement.
+    return link.canonical_relation===true
+      &&link.link_kind===scene.layout_link_type;
+  }
+  if(scene.topology_kind==='canonical_link'&&scene.layout_topology_kind!=='structure_tree'){
+    // Selected graph supplies the fallback topology when no independent
+    // layout relation can resolve in the visible node set.
     return link.canonical_relation===true
       &&link.link_kind===scene.topology_link_type;
   }
@@ -104,7 +110,8 @@ function hierarchyTopology(scene) {
   let edgeCount = 0;
   // Layout topology is canonical and independent of visibility. An
   // individually hidden Link type must still be usable for Vertical Sort.
-  for (const link of scene.topology_links || scene.links || []) {
+  for (const link of scene.layout_topology_links
+    || scene.topology_links || scene.links || []) {
     if (!topologyLink(scene, link)) continue;
     const source = link.source_projection_id;
     const target = link.target_projection_id;
