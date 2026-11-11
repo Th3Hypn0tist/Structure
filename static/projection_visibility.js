@@ -135,6 +135,43 @@ function renderControls() {
   controls.push(SDOM.h('label',{className:'projection-toggle'},[
     SDOM.h('span',{text:'Display'}),dimensionality,
   ]));
+  if(instance.topology_ref?.startsWith('link:')){
+    const active=activeProjectionContext();
+    const selected=active?.node?.canonical_ref;
+    const root=SDOM.button('Root = selected',{
+      type:'button',title:'Use selected canonical Entity as Link topology root',
+    });
+    root.disabled=!(typeof selected==='string'&&selected);
+    root.onclick=()=>{
+      try{
+        workspaceSources()?.setProjectionTopology(
+          instance.id,instance.topology_ref,{rootRef:selected});
+        renderControls();
+      }catch(error){status('Link topology root rejected: '+error.message);}
+    };
+    controls.push(root);
+    const depth=SDOM.h('select',{
+      attrs:{'aria-label':'Link topology depth'},
+    });
+    const configured=instance.topology_states?.[instance.topology_ref]?.depth??null;
+    for(const n of [null,0,1,2,3,4,5,6,8,12,16,24,32]){
+      const option=SDOM.h('option',{attrs:{value:n===null?'all':String(n)},
+        text:n===null?'All generations':String(n)+' generations'});
+      if(configured===n)option.selected=true;
+      depth.append(option);
+    }
+    depth.onchange=()=>{
+      const next=depth.value==='all'?null:Number(depth.value);
+      try{
+        workspaceSources()?.setProjectionTopology(
+          instance.id,instance.topology_ref,{depth:next});
+        renderControls();
+      }catch(error){status('Link topology depth rejected: '+error.message);}
+    };
+    controls.push(SDOM.h('label',{className:'projection-toggle'},[
+      SDOM.h('span',{text:'Depth'}),depth,
+    ]));
+  }
   const hierarchyToggle=SDOM.input({
     type:'checkbox',checked:instance.display.structure_tree_visible!==false,
   });
