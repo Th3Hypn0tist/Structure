@@ -1,6 +1,7 @@
 // Noncanonical, read-only simultaneous Projection overview.
 // Canonical semantics, hierarchy traversal and layout remain owned by existing modules.
 import { projectWebSvgLayout } from '../websvg/layout/projections.js';
+import { applySideGroupLayout } from '../websvg/layout/side_groups.js';
 import { modelClosureView } from './model_projection.js';
 import { structureTreeView, canonicalLinkHierarchyView } from './hierarchy_projection.js';
 import { visibleCanonicalLinks } from './link_projection.js';
@@ -59,7 +60,7 @@ export function projectionOverviewScene({
   // still provide ordering without making the canonical Link visible.
   const members=verticalSortMembers(view.refs,view.ref,
     instance.verticalSort??'structure_tree',projectionModel,links);
-  const geometry=projectWebSvgLayout({
+  const baselineGeometry=projectWebSvgLayout({
     projection:layout,root:view.ref,members,
     positions:settings.positions??{},nodeModes:settings.nodeModes??{},
     offset:settings.offset??[0,0],side:settings.side??'right',
@@ -73,6 +74,15 @@ export function projectionOverviewScene({
       navigation.byRef.get(ref)??view.virtual?.get(ref)])),
     timeBindings:settings.timeBindings??{},
   });
+  const geometry=(layout==='hierarchy'||layout==='mindmap')
+    &&topology!=='model'&&view.membership_edges?.length
+    ?applySideGroupLayout(baselineGeometry,{
+      root:view.ref,membershipEdges:view.membership_edges,
+      positions:settings.positions??{},nodeModes:settings.nodeModes??{},
+      childGroupPositions:settings.childGroupPositions??{},
+      outputAnchors:settings.outputAnchors??{},side:settings.side??'right',
+    })
+    :baselineGeometry;
   const visuals=new Map(view.refs.map(ref=>{
     const entity=navigation.byRef.get(ref)??view.virtual?.get(ref);
     const profile=layout==='flowchart'?flowVisualProfile(entity):null;
