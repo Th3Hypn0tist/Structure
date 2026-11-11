@@ -263,7 +263,8 @@ export function composeProjectionOverview(scenes,canonicalLinks){
 }
 
 export function renderProjectionComposition(scenes,links,{
-  activeId=null,onActivate=()=>{},onNodeSelect=()=>{},onCanonicalLink=()=>{},
+  activeId=null,onActivate=()=>{},onNodeSelect=()=>{},
+  onNodeOpen=()=>{},onNodeContext=()=>{},onCanonicalLink=()=>{},
   onLayoutSettings=()=>{},onAnchorStart=()=>{},onAnchorEnd=()=>{},
   onPropertySelect=()=>{},onValueSelect=()=>{},
   onDecisionPortSettings=()=>{},canonicalDocument=null,
@@ -553,6 +554,20 @@ export function renderProjectionComposition(scenes,links,{
       event.preventDefault();event.stopPropagation();
       const instance=node.instances.includes(activeId)?activeId:node.instances[0];
       if(node.canonical_ref)onNodeSelect(node.canonical_ref,instance,event);
+      else onActivate(instance);
+    });
+    // The original node-open and context operations were still bound to an
+    // unmounted SVG. Route them through this one visible composition canvas.
+    group.addEventListener('dblclick',event=>{
+      event.preventDefault();event.stopPropagation();
+      const instance=node.instances.includes(activeId)?activeId:node.instances[0];
+      if(node.canonical_ref)onNodeOpen(node.canonical_ref,instance,event);
+      else onActivate(instance);
+    });
+    group.addEventListener('contextmenu',event=>{
+      event.preventDefault();event.stopPropagation();
+      const instance=node.instances.includes(activeId)?activeId:node.instances[0];
+      if(node.canonical_ref)onNodeContext(node.canonical_ref,instance,event);
       else onActivate(instance);
     });
     drawing.append(group);
