@@ -85,6 +85,7 @@ export class StructureCwEditor {
     this.linkTypeFilter = '*';
     this.hiddenLinkTypes = {};
     this.structureTreeVisible = true;
+    this.eventsVisible = true;
     this.verticalSort = 'structure_tree';
     this.navSearch = '';
     this.navigationCursor = null;
@@ -291,7 +292,16 @@ export class StructureCwEditor {
       layoutSides.append(button);
     }
     this.layoutButton=control('Layout settings',()=>this.openLayoutSettings());
-    this.viewControls.append(hierarchyLabel,sortLabel,viewLabel,this.generationLabel,
+    // Four-way navigation follows the selected hierarchy, not visual proximity.
+    const navigationButtons=document.createElement('span');
+    navigationButtons.className='cw2d-hierarchy-navigation';
+    for(const [direction,symbol] of [
+      ['left','←'],['up','↑'],['down','↓'],['right','→']]){
+      const button=control(symbol,()=>this.navigateDirectional(direction),
+        'Navigate '+direction+' in the active hierarchy');
+      navigationButtons.append(button);
+    }
+    this.viewControls.append(hierarchyLabel,sortLabel,navigationButtons,viewLabel,this.generationLabel,
       layoutSides,this.layoutButton,this.presetsButton,this.linksButton,this.alignButton);
     const cameraControls=document.createElement('span');
     cameraControls.className='cw2d-camera-controls';
@@ -501,7 +511,8 @@ export class StructureCwEditor {
       topology:this.workingTopology,layout:this.projectionType,
       camera:this.view,showLinks:this.showLinkLines,linkFilter:this.linkTypeFilter,
       hiddenLinkTypes:this.hiddenLinkTypes,
-      structureTreeVisible:this.structureTreeVisible,verticalSort:this.verticalSort,
+      structureTreeVisible:this.structureTreeVisible,
+      eventsVisible:this.eventsVisible,verticalSort:this.verticalSort,
     });
     // Import and reload restore the source's persisted active instance.
     // A validated canonical commit preserves the already active instance.
@@ -531,8 +542,8 @@ export class StructureCwEditor {
         topology:this.workingTopology,layout:this.projectionType,
         camera:this.view,showLinks:this.showLinkLines,linkFilter:this.linkTypeFilter,
         hiddenLinkTypes:this.hiddenLinkTypes,
-        structureTreeVisible:this.structureTreeVisible,verticalSort:this.verticalSort,
-        hierarchyStates,
+        structureTreeVisible:this.structureTreeVisible,eventsVisible:this.eventsVisible,
+        verticalSort:this.verticalSort,hierarchyStates,
       });
       localStorage.setItem(ACTIVE_KEY,JSON.stringify({
         source:this.source,focus:this.focus,page:this.page,
@@ -566,6 +577,7 @@ export class StructureCwEditor {
     this.linkTypeFilter=instance.linkFilter??'*';
     this.hiddenLinkTypes=clone(instance.hiddenLinkTypes??{});
     this.structureTreeVisible=instance.structureTreeVisible!==false;
+    this.eventsVisible=instance.eventsVisible!==false;
     this.verticalSort=instance.verticalSort??'structure_tree';
     this.linksButton.textContent=this.showLinkLines?'Links: ON':'Links: OFF';
     if(this.workingTopology==='structure_tree'&&!this.virtualNodes.has(this.focus)
@@ -1803,7 +1815,6 @@ export class StructureCwEditor {
     const title=document.createElement('h4');
     title.textContent=`Canonical Links (${links.length})`;
     this.details.append(title);
-    if(!links.length)return;
     const select=document.createElement('select');
     select.className='cw2d-filter';
     const types=['*',...new Set(links.map(link=>link.link_type_ref).filter(Boolean))].sort();
@@ -1824,16 +1835,19 @@ export class StructureCwEditor {
     const heading=document.createElement('h4');
     heading.textContent='Visible topologies';
     visibility.append(heading);
-    const choices=[['structure_tree','StructureTree'],
-      ...types.filter(type=>type!=='*').map(type=>['link:'+type,type])];
+    const choices=[['structure_tree','StructureTree'],['events','Events'],
+      ...types.filter(type=>type!=='*'&&!type.startsWith('event_'))
+        .map(type=>['link:'+type,type])];
     for(const [type,label] of choices){
       const row=document.createElement('label');
       const toggle=document.createElement('input');
       toggle.type='checkbox';
       toggle.checked=type==='structure_tree'?this.structureTreeVisible
+        :type==='events'?this.eventsVisible
         :this.hiddenLinkTypes[type.slice(5)]!==true;
       toggle.addEventListener('change',()=>{
         if(type==='structure_tree')this.structureTreeVisible=toggle.checked;
+        else if(type==='events')this.eventsVisible=toggle.checked;
         else{
           const key=type.slice(5);
           if(toggle.checked)delete this.hiddenLinkTypes[key];
