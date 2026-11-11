@@ -245,6 +245,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = CW_EDITOR.delete_entity(
                     source_id=payload.get("source_id"),
                     entity_ref=payload.get("entity_ref"),
+                    expected_revision=payload.get("expected_revision"),
                 )
                 return self._json({"ok": True, **result})
             if path == "/api/cw/property/create":
