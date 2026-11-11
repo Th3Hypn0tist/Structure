@@ -1,0 +1,156 @@
+// CW-native, deliberately bounded, side-effect-free Flow simulation.
+// Canonical Link Properties are read-only inputs. Execution cannot invoke
+// production functions, external services or unregistered target adapters.
+import {flowVisualProfile} from './flow_projection.js';
+
+const address=link=>JSON.stringify([link.owner_entity_ref,link.property_ref]);
+const clone=value=>structuredClone(value);
+const rawLink=(document,link)=>document.entities
+  .find(e=>e.id===link.owner_entity_ref)?.properties
+  ?.find(p=>p.id===link.property_ref);
+
+export function createFlowSimulation(document,links,entryRef){
+  if(!document?.entities?.some(e=>e.id===entryRef))
+    throw Error('Simulation start must resolve to canonical Entity');
+  if(flowVisualProfile(document.entities.find(e=>e.id===entryRef))?.role!=='start')
+    throw Error('Simulation starts from explicitly declared Start node');
+  const eligible=(links??[]).filter(link=>link.status==='resolved'
+    &&link.link_type_ref==='flow');
+  return {
+    document,links:eligible,
+    queue:[{entity_ref:entryRef,inbound:null,token:'token-1'}],
+    trace:[],step_count:0,next_token:2,waiting:null,
+    status:'running',limit:512,
+  };
+}
+
+export function simulationChoices(session){
+  const wait=session?.waiting;
+  if(!wait||wait.kind!=='decision')return [];
+  return wait.links.map(link=>{
+    const value=rawLink(session.document,link)?.value?.properties??{};
+    return {id:address(link),label:String(value.branch_name??'Unnamed branch'),
+      owner_entity_ref:link.owner_entity_ref,property_ref:link.property_ref};
+  });
+}
+
+function nextFrom(session,links,token){
+  for(const link of links){
+    session.queue.push({entity_ref:link.to.entity_ref,
+      inbound:address(link),token});
+  }
+}
+function mark(session,item,status,extra={}){
+  session.step_count++;
+  const record={index:session.step_count,node_ref:item.entity_ref,
+    token:item.token,status,...extra};
+  session.trace.push(record);
+  if(session.step_count>=session.limit&&session.status==='running'){
+    session.status='limit_reached';
+  }
+  return record;
+}
+
+export function stepFlowSimulation(session,{
+  selected_link_ref=null,resume_delay=false,
+}={}){
+  if(!session||!['running','waiting'].includes(session.status))
+    throw Error('Simulation has no runnable token');
+  if(session.step_count>=session.limit){
+    session.status='limit_reached';return null;
+  }
+  let item;
+  if(session.waiting){
+    const wait=session.waiting;
+    if(wait.kind==='decision'){
+      const chosen=wait.links.find(link=>address(link)===selected_link_ref);
+      if(!chosen)return {status:'waiting_decision',choices:simulationChoices(session)};
+      item=wait.item;session.waiting=null;
+      nextFrom(session,[chosen],item.token);
+      session.status='running';
+      return mark(session,item,'decision_selected',
+        {link_ref:address(chosen),next_ref:chosen.to.entity_ref});
+    }
+    if(wait.kind==='delay'){
+      if(!resume_delay)return {status:'waiting_delay',duration:wait.duration};
+      item=wait.item;session.waiting=null;
+      nextFrom(session,wait.links,item.token);
+      session.status='running';
+      return mark(session,item,'delay_resumed',{duration:wait.duration});
+    }
+    throw Error('Unknown simulation waiting state');
+  }
+  item=session.queue.shift();
+  if(!item){session.status='finished';return null;}
+  const entity=session.document.entities.find(e=>e.id===item.entity_ref);
+  const role=flowVisualProfile(entity)?.role??'general';
+  const outgoing=session.links.filter(link=>link.from.entity_ref===item.entity_ref);
+  const incoming=session.links.filter(link=>link.to.entity_ref===item.entity_ref);
+  if(role==='end'||role==='terminal'){
+    const result=mark(session,item,'completed');
+    if(!session.queue.length)session.status='finished';
+    return result;
+  }
+  if(role==='start'||role==='merge'){
+    if(outgoing.length!==1){
+      session.status='blocked';
+      return mark(session,item,'not_ready',{reason:'expected_one_output'});
+    }
+    nextFrom(session,outgoing,item.token);
+    return mark(session,item,'advanced',{next_ref:outgoing[0].to.entity_ref});
+  }
+  if(role==='fork'){
+    if(outgoing.length<2){
+      session.status='blocked';
+      return mark(session,item,'not_ready',{reason:'fork_requires_multiple_outputs'});
+    }
+    // Each branch is an explicit token. Join synchronization is never guessed.
+    for(const link of outgoing)nextFrom(session,[link],'token-'+session.next_token++);
+    return mark(session,item,'forked',{count:outgoing.length});
+  }
+  if(role==='decision'){
+    if(!outgoing.length){
+      session.status='blocked';
+      return mark(session,item,'not_ready',{reason:'decision_has_no_branches'});
+    }
+    session.waiting={kind:'decision',item,links:outgoing};
+    session.status='waiting';
+    return {status:'waiting_decision',choices:simulationChoices(session)};
+  }
+  if(role==='delay'){
+    if(outgoing.length!==1||incoming.length!==1){
+      session.status='blocked';
+      return mark(session,item,'not_ready',{reason:'delay_flow_cardinality'});
+    }
+    // Duration is not inferred or evaluated. Explicit resume avoids a
+    // non-specified clock or hidden background execution.
+    const value=entity?.metadata?.structure?.delay;
+    session.waiting={kind:'delay',item,links:outgoing,
+      duration:value?.duration??null};
+    session.status='waiting';
+    return {status:'waiting_delay',duration:session.waiting.duration};
+  }
+  if(role==='join'){
+    session.status='blocked';
+    return mark(session,item,'not_ready',
+      {reason:'join_requires_explicit_token_synchronization'});
+  }
+  if(['process','input','output','subprocess'].includes(role)){
+    session.status='blocked';
+    return mark(session,item,'not_ready',
+      {reason:'no_registered_simulation_safe_adapter',role});
+  }
+  session.status='blocked';
+  return mark(session,item,'not_ready',{reason:'unsupported_role',role});
+}
+
+export function simulationSnapshot(session){
+  return {
+    status:session.status,step_count:session.step_count,
+    active_tokens:session.queue.map(item=>({
+      entity_ref:item.entity_ref,token:item.token,
+    })),
+    waiting:session.waiting?.kind??null,
+    trace:clone(session.trace),
+  };
+}
