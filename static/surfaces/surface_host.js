@@ -60,10 +60,27 @@ async function activateSurface(surfaceId, context = null) {
     if (previous.deactivate) await previous.deactivate(runtime.get(previousId).context);
   }
 
-  await ensureMounted(surfaceId, context);
-  activeSurfaceId = surfaceId;
-  if (next.activate) await next.activate(context);
-  document.documentElement.dataset.structureSurface = surfaceId;
+  try {
+    await ensureMounted(surfaceId, context);
+    if (next.activate) await next.activate(context);
+  } catch (error) {
+    // Activation failure must not strand the user on a hidden CW surface.
+    try { if (next.deactivate) await next.deactivate(context); } catch {}
+    if (previousId) {
+      const previous = descriptor(previousId);
+      try { if (previous.activate) await previous.activate(
+        runtime.get(previousId).context ?? null); }
+      catch (restoreError) {
+        activeSurfaceId=null;
+        delete document.documentElement.dataset.structureSurface;
+        throw new AggregateError([error,restoreError],
+          'Surface activation and recovery both failed');
+      }
+    }
+    throw error;
+  }
+  activeSurfaceId=surfaceId;
+  document.documentElement.dataset.structureSurface=surfaceId;
   return next;
 }
 
