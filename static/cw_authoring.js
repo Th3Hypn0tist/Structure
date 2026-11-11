@@ -131,7 +131,9 @@ async function fetchActiveEntity() {
   const descriptor = activeCanonicalEntity();
   const payload = await fetchJson('/api/cw/entity', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ source_id: descriptor.source.id, entity_ref: descriptor.entity_ref }),
+    body: JSON.stringify({ source_id: descriptor.source.id,
+        expected_revision:WorkspaceSources.acceptedSourceRevision(descriptor.source.id),
+        entity_ref: descriptor.entity_ref }),
   });
   const scoped=displayDocument({entities:[payload.entity]},
     descriptor.source.ruleset_context);
