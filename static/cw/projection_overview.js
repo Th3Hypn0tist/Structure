@@ -6,7 +6,7 @@ import { structureTreeView, canonicalLinkHierarchyView } from './hierarchy_proje
 import { visibleCanonicalLinks } from './link_projection.js';
 import { ProjectionComposition } from '../projection_composition.js';
 import { flowVisualProfile } from './flow_projection.js';
-import { verticalSortMembers } from './vertical_sort.js';
+import { verticalSortMembers, EVENT_CAUSAL_LINK_TYPES } from './vertical_sort.js';
 
 const NS='http://www.w3.org/2000/svg';
 const svg=(tag,attrs={})=>{
@@ -89,6 +89,8 @@ export function projectionOverviewScene({
   const overlays=instance.showLinks===false?[]:
     visibleCanonicalLinks(links,view.refs,null)
     .filter(link=>instance.hiddenLinkTypes?.[link.link_type_ref]!==true)
+    .filter(link=>instance.eventsVisible!==false
+      ||!EVENT_CAUSAL_LINK_TYPES.has(link.link_type_ref))
     .map(link=>({source_ref:link.from.entity_ref,
       target_ref:link.to.entity_ref,link_type_ref:link.link_type_ref}))
     .filter(edge=>geometry.nodes.has(edge.source_ref)&&geometry.nodes.has(edge.target_ref));
@@ -101,6 +103,7 @@ export function projectionOverviewScene({
     showLinks:instance.showLinks!==false,
     hiddenLinkTypes:instance.hiddenLinkTypes??{},
     structureTreeVisible:instance.structureTreeVisible!==false,
+    eventsVisible:instance.eventsVisible!==false,
     verticalSort:instance.verticalSort??'structure_tree',
     canvasOffset:Array.isArray(instance.canvasOffset)&&instance.canvasOffset.length===2
       ?instance.canvasOffset:[ordinal*800,0],
@@ -212,7 +215,9 @@ export function composeProjectionOverview(scenes,canonicalLinks){
       const first=inputs.find(scene=>scene.id===a.instance);
       const second=inputs.find(scene=>scene.id===b.instance);
       const allowed=scene=>Boolean(scene?.showLinks)
-        &&scene.hiddenLinkTypes?.[link.link_type_ref]!==true;
+        &&scene.hiddenLinkTypes?.[link.link_type_ref]!==true
+        &&(scene.eventsVisible!==false
+          ||!EVENT_CAUSAL_LINK_TYPES.has(link.link_type_ref));
       if(!allowed(first)||!allowed(second))continue;
       const isLocal=a.instance===b.instance;
       rawEdges.push({
