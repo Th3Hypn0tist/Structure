@@ -11,6 +11,7 @@ from typing import Any
 
 from CIC.cw_version import same_entity_payload, stamp_entity_version, verify_entity_version
 from server.cw_package_reader import read_cw_input
+from server.cw_authoring_catalog import build_authoring_catalog
 from server.cw_projection import build_cw_projection
 from server.cw_surface_projection import apply_canonical_property_surfaces
 
@@ -180,8 +181,16 @@ def _serialize_entity_version(entity: dict[str, Any]) -> dict[str, Any]:
 
 
 def _project(files: list[dict[str, str]], source_id: str) -> dict[str, Any]:
+    """Produce one accepted projection with its matching package Ruleset catalog.
+
+    The server derives both from the same committed package file snapshot.
+    UI consumers must never retain a stale catalog after a canonical mutation.
+    The catalog is a derived authoring view, not independent CW authority.
+    """
     model = build_cw_projection(files, source_id=source_id)
-    return apply_canonical_property_surfaces(model, files)
+    model = apply_canonical_property_surfaces(model, files)
+    model["authoring_catalog"] = build_authoring_catalog(files)
+    return model
 
 
 def _manifest_context(files: list[dict[str, str]]) -> tuple[dict[str, Any], int, dict[str, Any]]:
