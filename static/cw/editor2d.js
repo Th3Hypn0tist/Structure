@@ -1168,7 +1168,7 @@ export class StructureCwEditor {
       // Up follows an explicit child relation; left/right retain the exact
       // parent context. Down preserves that context for sibling navigation.
       const context=direction==='up'?cursor:
-        direction==='down'?ref:result.parent;
+        direction==='down'?null:result.parent;
       choose(ref,context);
     });
   }
