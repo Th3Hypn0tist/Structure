@@ -795,6 +795,21 @@ export class StructureCwEditor {
     if(!this.navigation?.byRef.has(endpoint.entity_ref))return false;
     if(this.pendingRewire){
       const rewire=this.pendingRewire;
+      const current=this.links().find(link=>
+        link.owner_entity_ref===rewire.owner_entity_ref
+        &&link.property_ref===rewire.property_ref);
+      // Schema row and VALUE represent the same Property identity but are
+      // NOT interchangeable semantic target kinds.
+      if(endpoint.target_kind==='state_value'
+        &&(rewire.endpoint!=='target'||current?.link_type_ref!=='state_bind')){
+        this.showStatus('VALUE is an explicit StateBind target only');
+        return false;
+      }
+      if(endpoint.target_kind==='schema_property'
+        &&rewire.endpoint==='target'&&current?.link_type_ref==='state_bind'){
+        this.showStatus('StateBind requires the VALUE target, not Schema row');
+        return false;
+      }
       this.pendingRewire=null;
       this.pendingAnchorLink=null;
       try{
