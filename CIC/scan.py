@@ -7,6 +7,7 @@ from typing import Any
 from CIC.api import DEFAULT_EXCLUDED_DIRS, _normalize_relative, _read_text, _walk_source_files, import_files
 from CIC.cw import CWValidationError, validate_cw
 from CIC.diagnostics import summarize_diagnostics
+from CIC.solver import SolverPolicy
 
 
 def _function_properties(cw: dict[str, Any]) -> list[dict[str, Any]]:
@@ -68,6 +69,7 @@ def scan_folder(
     code_folder: str | Path,
     *,
     excluded_dirs: frozenset[str] = DEFAULT_EXCLUDED_DIRS,
+    solver_policy: SolverPolicy | None = None,
 ) -> dict[str, Any]:
     """Scan a real corpus through the same CIC importer without writing artifacts."""
     root = Path(code_folder).expanduser().resolve()
@@ -85,7 +87,7 @@ def scan_folder(
             continue
         text_files.append({"path": relative, "content": source})
 
-    bundle = import_files(text_files)
+    bundle = import_files(text_files, solver_policy=solver_policy)
     languages: Counter[str] = Counter()
     parser_status: Counter[str] = Counter()
     imports = 0
