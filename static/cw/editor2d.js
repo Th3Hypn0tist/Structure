@@ -1349,10 +1349,15 @@ export class StructureCwEditor {
   }
   async save() {
     try {
-      if (!this.source) throw Error('Open a canonical CW package first');
-      const response = await fetch('/api/cw/export',{
+      if(!this.source)throw Error('Open a canonical CW package first');
+      if(this.isCommitting)
+        throw Error('Complete the canonical transaction before exporting');
+      // Export is read-only. The package is already committed by each
+      // accepted edit; never resend a possibly stale browser document
+      // through Model Replace merely to download a package.
+      const response=await fetch('/api/cw/export',{
         method:'POST',headers:{'content-type':'application/json'},
-        body:JSON.stringify({source_id:this.source.id,document:this.cw,
+        body:JSON.stringify({source_id:this.source.id,
           filename:`${this.source.name||'CW'}.cwpkg`}),
       });
       if(!response.ok) {
