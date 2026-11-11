@@ -1,6 +1,6 @@
 // Canonical Flow Link identities drive presentation-only Decision ports.
 // This module NEVER writes canonical CW or derives branch semantics from angles.
-const keyOf=(owner,property)=>JSON.stringify([owner,property]);
+const keyOf=(owner,property,from,to)=>JSON.stringify([owner,property,from,to]);
 const normalize=angle=>((angle%360)+360)%360;
 const radians=degrees=>degrees*Math.PI/180;
 const centerOf=(source,targets)=>{
@@ -34,7 +34,7 @@ export function decisionPortLayout(composition,canonical){
   for(const edge of composition.edges){
     if(edge.kind!=='canonical'||edge.type!=='flow')continue;
     for(const link of edge.backingLinks){
-      const id=keyOf(link.owner_entity_ref,link.property_ref);
+      const id=keyOf(link.owner_entity_ref,link.property_ref,edge.from,edge.to);
       const owner=entities.get(link.owner_entity_ref);
       const canonicalLink=owner?.properties?.find(p=>p.id===link.property_ref);
       const declaredName=canonicalLink?.value?.properties?.branch_name;
