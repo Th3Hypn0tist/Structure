@@ -281,3 +281,10 @@ html,body {margin:0; min-height:100%; background:#0b1019; color:#d9e4f1; font-fa
 .cw2d-flow-simulation h4,.cw2d-flow-simulation p,
 .cw2d-flow-simulation details{flex-basis:100%;margin:3px 0;}
 .cw2d-flow-simulation button{padding:5px 8px;}
+
+/* Explicit CW Ruleset presentation scope; dimensionality is independent. */
+.cw2d-ruleset-context{display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;color:#b9cde0;white-space:nowrap;}
+.cw2d-ruleset-context select{background:#152437;color:#e2ebf6;
+  border:1px solid #3a526c;border-radius:4px;padding:5px 8px;}
+.cw2d-ruleset-context select:disabled{opacity:.5;}
