@@ -79,6 +79,7 @@ function defaultDisplayState() {
   return {
     hidden_link_types: {},
     events_visible: true,
+    structure_tree_visible: true,
     vertical_sort: 'structure_tree',
     collapse_equal: false,
   };
