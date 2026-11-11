@@ -117,7 +117,9 @@ function openCreateEntity() {
       throw new Error('#LOGIC creation requires CW Ruleset context');
     const payload = await fetchJson('/api/cw/entity/create', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ source_id: current.source.id, artifact_ref: artifact.value.trim() || null, entity: {
+      body: JSON.stringify({ source_id: current.source.id,
+        expected_revision:WorkspaceSources.acceptedSourceRevision(current.source.id),
+        artifact_ref: artifact.value.trim() || null, entity: {
         id: entityId, name: entityName, entity_type_ref: entityTypeRef, status: 'unlocked', properties: [],
       } }),
     });
@@ -140,7 +142,9 @@ async function fetchActiveEntity() {
 async function createProperty(descriptor, property, reason) {
   const payload = await fetchJson('/api/cw/property/create', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ source_id: descriptor.source.id, owner_entity_ref: descriptor.entity_ref, property }),
+    body: JSON.stringify({ source_id: descriptor.source.id,
+      expected_revision:WorkspaceSources.acceptedSourceRevision(descriptor.source.id),
+      owner_entity_ref: descriptor.entity_ref, property }),
   });
   replaceProjection(descriptor.source.id, payload, reason);
   return payload;
@@ -243,6 +247,7 @@ async function openDeleteProperty() {
       body: JSON.stringify({
         source_id: descriptor.source.id,
         owner_entity_ref: descriptor.entity_ref,
+        expected_revision:WorkspaceSources.acceptedSourceRevision(descriptor.source.id),
         property_id: propertyId,
       }),
     });
