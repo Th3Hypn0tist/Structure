@@ -13,6 +13,7 @@ import {GENERAL_CONTEXT,CW_RULESET_CONTEXT,rulesetContextAvailable,
   displayDocument,displayLinks,displayProjectionModel,assertRulesetMutation
 } from '../cw/ruleset_scope.js';
 import { RuntimeValueStore } from '../cw/runtime_value_store.js';
+import { CwTargetExportRegistry } from '../cw/target_export.js';
 import { createFlowSimulation,stepFlowSimulation,simulationChoices,
   simulationSnapshot,applySimulatedStateSource } from '../cw/flow_simulator.js';
 import { verticalSortSources } from '../cw/vertical_sort.js';
@@ -104,6 +105,7 @@ export class StructureCwEditor {
     this.projectionType = 'hierarchy';
     this.projections=new CwProjectionInstances();
     this.runtimeValues=new RuntimeValueStore();
+    this.targetExports=new CwTargetExportRegistry();
     this.flowSimulation=null;
     this.projectionModel=null;
     this.virtualNodes=new Map();
@@ -133,6 +135,8 @@ export class StructureCwEditor {
     this.title = document.createElement('structure-brand');
     this.openButton = control('Open', () => this.picker.click(), 'Open .cwpkg');
     this.saveButton = control('Save', () => void this.save(), 'Export canonical .cwpkg');
+    this.targetExportButton=control('Target Export',()=>this.openTargetExport(),
+      'Generate derived artifacts through a registered target adapter; no execution');
     this.newButton = control('+ General', () => this.openCreate());
     this.flowNodeButton = control('+ FlowNode',()=>this.openFlowNodeCreate(),
       'Create a canonical FlowNode from an existing declared profile');
@@ -223,7 +227,7 @@ export class StructureCwEditor {
     // Global toolbar owns only document-level actions. Creation and
     // selection-dependent operations belong to Navigation / Inspector.
     this.toolbar.append(this.title,this.openButton,this.saveButton,
-      this.undoButton,this.redoButton,this.rulesetContextLabel,this.settingsButton,this.picker);
+      this.targetExportButton,this.undoButton,this.redoButton,this.rulesetContextLabel,this.settingsButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
     this.toolbar.append(this.status);
 
@@ -1096,6 +1100,57 @@ export class StructureCwEditor {
       document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
       this.showStatus('Canonical CW package exported');
     } catch(error) { this.report(error,'cw_save'); }
+  }
+  openTargetExport(){
+    if(!this.source||!this.cw)
+      return this.showStatus('Open a canonical CW package first');
+    const targets=this.targetExports.list();
+    if(!targets.length){
+      this.showStatus('No target adapters registered · no backend or implicit execution');
+      return;
+    }
+    this.menu.open({
+      kind:'choices',title:'Target Export · rebuildable artifacts only',
+      choices:targets.map(target=>({
+        id:target.id,label:target.id+' @ '+target.version,
+        detail:target.capabilities.length+' declared capabilities',
+      })),
+      onChoose:choice=>{
+        const readiness=this.targetExports.readiness(this.cw,choice.id,{
+          runtimeValues:this.runtimeValues,sourceId:this.source.id,
+        });
+        if(!readiness.target_ready){
+          this.menu.open({
+            kind:'choices',title:'Target not ready · no export',
+            choices:[{id:'diagnostics',
+              label:readiness.diagnostics.length+' explicit diagnostics',
+              detail:readiness.diagnostics.map(d=>d.code).join(', ').slice(0,200)},
+            ],
+            onChoose:()=>{
+              this.showStatus(JSON.stringify(readiness.diagnostics).slice(0,700));
+              return true;
+            },
+          });
+          return true;
+        }
+        try{
+          const output=this.targetExports.materialize(this.cw,choice.id,{
+            runtimeValues:this.runtimeValues,sourceId:this.source.id,
+          });
+          const blob=new Blob([JSON.stringify(output,null,2)],
+            {type:'application/json'});
+          const url=URL.createObjectURL(blob);
+          const anchor=document.createElement('a');
+          anchor.href=url;
+          anchor.download='structure-target-'+
+            choice.id.replace(/[^a-zA-Z0-9_.-]/g,'_')+'.json';
+          document.body.append(anchor);anchor.click();anchor.remove();
+          URL.revokeObjectURL(url);
+          this.showStatus('Exported derived target artifacts · no target executed');
+          return true;
+        }catch(error){this.report(error,'cw_target_export');return false;}
+      },
+    });
   }
   currentView() {
     if (!this.focus || !this.navigation) return null;
