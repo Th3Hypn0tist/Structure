@@ -41,6 +41,7 @@ function createSurfaceSwitch(){
       throw Error('Finish the current canonical CW transaction before switching surfaces');
     await SurfaceHost.activate('cw3d',{
       source_id:editor.source.id,source_name:editor.source.name,
+      ruleset_context:editor.rulesetContext,
     });
   });
   container.append(two,three);
