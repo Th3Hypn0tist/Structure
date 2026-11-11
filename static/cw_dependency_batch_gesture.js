@@ -167,7 +167,9 @@ async function commitProvider(providerRef) {
   const operations = operationsForProvider(providerRef);
   const payload = await fetchJson('/api/cw/property/batch-create', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ source_id: sourceId, operations }),
+    body: JSON.stringify({ source_id: sourceId,
+      expected_revision:WorkspaceSources.acceptedSourceRevision(sourceId),
+      operations }),
   });
   if (!payload?.projection) throw new Error('CW dependency batch response is missing projection');
   WorkspaceSources.replaceProjectionModel(sourceId, payload.projection);
