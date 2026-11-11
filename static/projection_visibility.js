@@ -20,12 +20,14 @@ function ensureDisplay(instance) {
     instance.display = {
       hidden_link_types: {},
       events_visible: true,
+      structure_tree_visible: true,
       vertical_sort: 'structure_tree',
       collapse_equal: false,
     };
   }
   if (!instance.display.hidden_link_types || typeof instance.display.hidden_link_types !== 'object') instance.display.hidden_link_types = {};
   if (typeof instance.display.events_visible !== 'boolean') instance.display.events_visible = true;
+  if (typeof instance.display.structure_tree_visible !== 'boolean') instance.display.structure_tree_visible = true;
   if (typeof instance.display.vertical_sort !== 'string' || !instance.display.vertical_sort) instance.display.vertical_sort = 'structure_tree';
   if (typeof instance.display.collapse_equal !== 'boolean') instance.display.collapse_equal = false;
   return instance.display;
@@ -53,19 +55,23 @@ function setEventVisible(visible, instance = null) {
 }
 function isProjectedLinkVisible(linkType, rulesetRef = null, instance = null) {
   void rulesetRef;
-  if (linkType === 'structure_tree' || linkType === 'hierarchy') return true;
-  if (EVENT_LINK_TYPES.has(linkType)) return isEventVisible(instance);
-  return isLinkTypeVisible(linkType, instance);
+  const current=resolvedInstance(instance);
+  if (linkType==='structure_tree' || linkType==='hierarchy')
+    return current ? ensureDisplay(current).structure_tree_visible!==false : true;
+  // The Events group is an additional gate, not a replacement for an
+  // independently controllable canonical Link type.
+  if (EVENT_LINK_TYPES.has(linkType) && !isEventVisible(instance)) return false;
+  return isLinkTypeVisible(linkType,instance);
 }
 function activeModel() { return activeProjectionContext()?.model || null; }
 function existingLinkTypes() {
   const types = new Set();
   const model = activeModel();
   for (const record of model?.canonical_relation_records || []) {
-    if (typeof record?.link_type_ref === 'string' && record.link_type_ref && !EVENT_LINK_TYPES.has(record.link_type_ref)) types.add(record.link_type_ref);
+    if (typeof record?.link_type_ref === 'string' && record.link_type_ref) types.add(record.link_type_ref);
   }
   for (const link of model?.links || []) {
-    if (typeof link?.link_kind === 'string' && link.link_kind && !['structure_tree', 'hierarchy'].includes(link.link_kind) && !EVENT_LINK_TYPES.has(link.link_kind)) types.add(link.link_kind);
+    if (typeof link?.link_kind === 'string' && link.link_kind && !['structure_tree', 'hierarchy'].includes(link.link_kind)) types.add(link.link_kind);
   }
   return [...types].sort((a, b) => a.localeCompare(b));
 }
@@ -87,6 +93,17 @@ function renderControls() {
   }
   ensureDisplay(instance);
   const controls = [];
+  const hierarchyToggle=SDOM.input({
+    type:'checkbox',checked:instance.display.structure_tree_visible!==false,
+  });
+  hierarchyToggle.onchange=()=>{
+    instance.display.structure_tree_visible=hierarchyToggle.checked;
+    StructureRenderBatch.invalidate('projection_structure_tree:'+instance.id);
+    renderControls();
+  };
+  controls.push(SDOM.h('label',{className:'projection-toggle'},[
+    hierarchyToggle,SDOM.h('span',{text:'StructureTree'}),
+  ]));
   if (hasEvents()) {
     const input = SDOM.input({ type: 'checkbox', checked: isEventVisible(instance) });
     input.onchange = () => { setEventVisible(input.checked, instance); renderControls(); };
