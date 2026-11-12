@@ -94,6 +94,7 @@ export class StructureCwEditor {
     this.page = 0;
     this.selected = new Set();
     this.lastPublishedSelection=null;
+    this.lastPublishedView=null;
     this.selectedProperty = null;
     this.selectedLink = null;
     this.crossProjectionLinkStart=null;
@@ -667,6 +668,7 @@ export class StructureCwEditor {
         workingTopology:this.workingTopology,projectionType:this.projectionType,
         rulesetContext:this.rulesetContext,
       }));
+      this.publishView();
     }catch(error){this.report(error,'workspace_persist');}
   }
   applyProjectionInstance(instance){
@@ -1050,6 +1052,23 @@ export class StructureCwEditor {
       this.saveActiveSource();this.render();
       this.overviewInteraction.fit();
     }catch(error){this.report(error,'projection_remove');}
+  }
+  publishView(){
+    if(!this.source?.id)return;
+    const projection={
+      focus_ref:this.focus,topology_ref:this.workingTopology,
+      generation_depth:this.focusView().generations??null,
+      hidden_link_types:{...this.hiddenLinkTypes},
+      events_visible:this.eventsVisible!==false,
+      structure_tree_visible:this.structureTreeVisible!==false,
+      vertical_sort:this.verticalSort??'structure_tree',
+    };
+    const signature=JSON.stringify([this.source.id,projection]);
+    if(signature===this.lastPublishedView)return;
+    this.lastPublishedView=signature;
+    window.dispatchEvent(new CustomEvent('structure:cw2d:view',{
+      detail:{source_id:this.source.id,projection},
+    }));
   }
   publishSelection(){
     const source=this.source?.id;

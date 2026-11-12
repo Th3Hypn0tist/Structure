@@ -13,7 +13,7 @@ const SPLIT_KEY='structure.composition.split.v1';
 let mode='split',mounted=false,active=false;
 let requestedKey=null,loadedKey=null,loadedRevision=null;
 let serial=Promise.resolve();
-let lastSelectionSignature=null;
+let lastSelectionSignature=null,lastViewSignature=null;
 let syncEpoch=0;
 const MODE_KEY='structure.composition.mode.v1';
 const report=(error,context='structure_composition')=>{
@@ -59,6 +59,7 @@ async function sync3d(info,{force=false}={}){
       const result=await Cw3dSurface.activate(info);
       loadedKey=key;
       loadedRevision=result?.source_revision??info.source_revision;
+      lastViewSignature=JSON.stringify([info.source_id,info.projection]);
     }else{
       const result=await Cw3dSurface.refreshSource();
       loadedRevision=result?.source_revision??info.source_revision;
@@ -71,6 +72,15 @@ function sourceUpdated(event){
   // The source id is the only semantic identity crossing the view boundary.
   // Any revision change reloads the S3D projection from the accepted server.
   void sync3d(editorSource());
+}
+function twoDView(event){
+  const detail=event.detail;
+  if(!active||!detail?.source_id||!detail.projection
+    ||detail.source_id!==Cw3dSurface.source()?.source_id)return;
+  const signature=JSON.stringify([detail.source_id,detail.projection]);
+  if(signature===lastViewSignature)return;
+  lastViewSignature=signature;
+  Cw3dSurface.updateView(detail.source_id,detail.projection);
 }
 function twoDSelection(event){
   const detail=event.detail;
@@ -279,13 +289,17 @@ async function mount(){
   createOverlayHandles();
   stage.append(createDivider(stage));
   editor.toolbar.append(createControls());
-  const resizeTop=()=>stage.style.setProperty('--structure-view-top',
-    editor.viewControls.getBoundingClientRect().height+'px');
+  const resizeTop=()=>{
+    stage.style.setProperty('--structure-view-top',
+      editor.viewControls.getBoundingClientRect().height+'px');
+    applyOverlay();
+  };
   viewportObserver=new ResizeObserver(resizeTop);
   viewportObserver.observe(editor.viewControls);
   resizeTop();
   await Cw3dSurface.mount({container:panel});
   window.addEventListener('structure:cw2d:source',sourceUpdated);
+  window.addEventListener('structure:cw2d:view',twoDView);
   window.addEventListener('structure:cw2d:selection',twoDSelection);
   window.addEventListener('structure:cw3d:selection',threeDSelection);
   window.addEventListener('structure:cw3d:revision',threeDUpdated);
@@ -323,6 +337,7 @@ async function unmount(){
   if(!mounted)return;
   await deactivate();
   window.removeEventListener('structure:cw2d:source',sourceUpdated);
+  window.removeEventListener('structure:cw2d:view',twoDView);
   window.removeEventListener('structure:cw2d:selection',twoDSelection);
   window.removeEventListener('structure:cw3d:selection',threeDSelection);
   window.removeEventListener('structure:cw3d:revision',threeDUpdated);
@@ -334,7 +349,7 @@ async function unmount(){
   controls=null;divider=null;overlayGrip=null;sizeGrip=null;
   drag=null;panel=null;style=null;mounted=false;
   requestedKey=null;loadedKey=null;loadedRevision=null;
-  lastSelectionSignature=null;
+  lastSelectionSignature=null;lastViewSignature=null;
 }
 export const CwCompositionSurface=Object.freeze({
   id:'cw-composition',label:'CW composition',

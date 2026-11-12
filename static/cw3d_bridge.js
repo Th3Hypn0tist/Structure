@@ -13,6 +13,7 @@ const TYPE='structure:cw3d:mount-source';
 const REFRESH_TYPE='structure:cw3d:refresh-source';
 const SELECTION='structure:cw3d:selection';
 const SELECT='structure:cw3d:select';
+const UPDATE_VIEW='structure:cw3d:update-view';
 let lastSelectedSignature=null;
 const RESULT='structure:cw3d:mount-result';
 const SNAPSHOT_REQUEST='structure:cw3d:projection-snapshot';
@@ -121,6 +122,15 @@ StructureRenderPipeline.addBeforeFrame('cw-composition-selection',()=>{
 window.addEventListener('message',async event=>{
   if(event.source!==window.parent||event.origin!==location.origin)return;
   const data=event.data;
+  if(data?.type===UPDATE_VIEW){
+    if(!sourceIdValid(data.source_id)
+      ||!state.workspace?.sources?.some(item=>item.id===data.source_id))return;
+    const model=WorkspaceSources.projections.get(data.source_id);
+    if(!model)return;
+    applyProjectionHandoff(data.source_id,model,data.projection);
+    StructureRenderBatch.invalidate('cw_composition_view_updated');
+    return;
+  }
   if(data?.type===SELECT){
     const sourceId=data.source_id;
     if(!sourceIdValid(sourceId)||!Array.isArray(data.entity_refs)

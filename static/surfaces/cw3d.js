@@ -9,6 +9,7 @@ let sequence=0;
 const RESULT='structure:cw3d:mount-result';
 const REVISION='structure:cw3d:revision';
 const REFRESH='structure:cw3d:refresh-source';
+const UPDATE_VIEW='structure:cw3d:update-view';
 const SELECTION='structure:cw3d:selection';
 const SNAPSHOT_RESULT='structure:cw3d:projection-snapshot-result';
 
@@ -125,6 +126,12 @@ async function refreshSource(){
 function source(){
   return currentSource?{...currentSource}:null;
 }
+function updateView(sourceId,projection){
+  if(!frame?.contentWindow||currentSource?.source_id!==sourceId)return;
+  frame.contentWindow.postMessage({
+    type:UPDATE_VIEW,source_id:sourceId,projection,
+  },location.origin);
+}
 function selectEntities(sourceId,entityRefs){
   if(!frame?.contentWindow||!currentSource
     ||sourceId!==currentSource.source_id)return;
@@ -173,5 +180,5 @@ async function unmount(){
 export const Cw3dSurface=Object.freeze({
   id:'cw3d',label:'CW 3D',hidden:false,
   mount,activate,deactivate,unmount,capture,refreshSource,source,
-  selectEntities,frame:()=>frame,
+  selectEntities,updateView,frame:()=>frame,
 });
