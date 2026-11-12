@@ -4,7 +4,9 @@
 import {Cw2dSurface} from './cw2d.js';
 import {Cw3dSurface} from './cw3d.js';
 
-let panel=null,style=null,controls=null;
+let panel=null,style=null,controls=null,divider=null;
+let drag=null,splitPercent=50;
+const SPLIT_KEY='structure.composition.split.v1';
 let mode='split',mounted=false,active=false;
 let requestedKey=null,loadedKey=null,loadedRevision=null;
 let serial=Promise.resolve();
@@ -89,12 +91,63 @@ function setMode(next,{persist=true}={}){
   const overview=Cw2dSurface.editor()?.overview;
   if(overview)overview.hidden=(mode==='3d');
   panel.hidden=(mode==='2d');
+  if(divider)divider.hidden=(mode!=='split');
   stage.classList.toggle('structure-composition-split',mode==='split');
   stage.classList.toggle('structure-composition-three',mode==='3d');
+  stage.style.setProperty('--structure-2d-width',splitPercent+'%');
   for(const button of controls?.querySelectorAll('button[data-view-mode]')??[])
     button.setAttribute('aria-pressed',String(button.dataset.viewMode===mode));
   if(persist)try{localStorage.setItem(MODE_KEY,mode)}catch{}
   if(mode!=='2d')void sync3d(editorSource());
+}
+function resizeSplit(next,{persist=true}={}){
+  if(!Number.isFinite(next))return;
+  splitPercent=Math.max(20,Math.min(80,next));
+  const stage=Cw2dSurface.editor()?.stage;
+  stage?.style.setProperty('--structure-2d-width',splitPercent+'%');
+  divider?.setAttribute('aria-valuenow',String(Math.round(splitPercent)));
+  if(persist)try{localStorage.setItem(SPLIT_KEY,String(splitPercent))}catch{}
+}
+function createDivider(stage){
+  divider=document.createElement('div');
+  divider.className='structure-composition-divider';
+  divider.tabIndex=0;
+  divider.setAttribute('role','separator');
+  divider.setAttribute('aria-label','Resize 2D and 3D projection views');
+  divider.setAttribute('aria-orientation','vertical');
+  divider.setAttribute('aria-valuemin','20');
+  divider.setAttribute('aria-valuemax','80');
+  divider.setAttribute('aria-valuenow',String(splitPercent));
+  const move=event=>{
+    if(!drag||drag.pointerId!==event.pointerId)return;
+    const bounds=stage.getBoundingClientRect();
+    if(!bounds.width)return;
+    resizeSplit(100*(event.clientX-bounds.left)/bounds.width,{persist:false});
+  };
+  const finish=event=>{
+    if(!drag||drag.pointerId!==event.pointerId)return;
+    drag=null;
+    if(divider.hasPointerCapture(event.pointerId))
+      divider.releasePointerCapture(event.pointerId);
+    resizeSplit(splitPercent);
+  };
+  divider.addEventListener('pointerdown',event=>{
+    if(mode!=='split'||event.button!==0)return;
+    event.preventDefault();
+    drag={pointerId:event.pointerId};
+    divider.setPointerCapture(event.pointerId);
+  });
+  divider.addEventListener('pointermove',move);
+  divider.addEventListener('pointerup',finish);
+  divider.addEventListener('pointercancel',finish);
+  divider.addEventListener('keydown',event=>{
+    if(mode!=='split')return;
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+      event.preventDefault();
+      resizeSplit(splitPercent+(event.key==='ArrowRight'?2:-2));
+    }
+  });
+  return divider;
 }
 function createControls(){
   controls=document.createElement('nav');
@@ -122,6 +175,7 @@ async function mount(){
   panel.setAttribute('aria-label','Structure S3D spatial projection');
   panel.hidden=true;
   stage.append(panel);
+  stage.append(createDivider(stage));
   editor.toolbar.append(createControls());
   await Cw3dSurface.mount({container:panel});
   window.addEventListener('structure:cw2d:source',sourceUpdated);
@@ -129,7 +183,11 @@ async function mount(){
   try{
     const saved=localStorage.getItem(MODE_KEY);
     if(validMode(saved))mode=saved;
+    const storedSplit=Number(localStorage.getItem(SPLIT_KEY));
+    if(Number.isFinite(storedSplit)&&storedSplit>=20&&storedSplit<=80)
+      splitPercent=storedSplit;
   }catch{}
+  resizeSplit(splitPercent,{persist:false});
   mounted=true;
 }
 async function activate(context=null){
@@ -153,8 +211,8 @@ async function unmount(){
   window.removeEventListener('structure:cw3d:revision',threeDUpdated);
   await Cw3dSurface.unmount();
   await Cw2dSurface.unmount();
-  controls?.remove();panel?.remove();style?.remove();
-  controls=null;panel=null;style=null;mounted=false;
+  controls?.remove();divider?.remove();panel?.remove();style?.remove();
+  controls=null;divider=null;drag=null;panel=null;style=null;mounted=false;
   requestedKey=null;loadedKey=null;loadedRevision=null;
 }
 export const CwCompositionSurface=Object.freeze({

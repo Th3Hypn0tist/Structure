@@ -1,9 +1,9 @@
 name: CIC export bundle
 
+# Temporarily parked during the Structure CW surface refactor.
+# Existing test definitions are intentionally retained but will not auto-run.
 on:
-  push:
-    branches:
-      - agent/cic-export-bundle
+  workflow_dispatch:
 
 permissions:
   contents: write

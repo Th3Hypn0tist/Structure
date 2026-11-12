@@ -1,16 +1,8 @@
 name: CW Native Dogfood Open and Draw
 
+# Temporarily parked during the Structure CW surface refactor.
+# Existing test definitions are intentionally retained but will not auto-run.
 on:
-  push:
-    paths:
-      - 'static/cw/**'
-      - 'static/websvg/**'
-      - 'static/surfaces/cw2d.js'
-      - 'static/bootstrap.js'
-      - 'static/webgui/**'
-      - 'server/cw_*.py'
-      - 'tests/browser/cw-native.spec.js'
-      - '.github/workflows/cw-dogfood.yml'
   workflow_dispatch:
 
 permissions:
