@@ -21,9 +21,8 @@ async function mount() {
   };
   await editor.restoreLastSource();
 }
-async function activate(context=null){
-  if(root)root.hidden=false;
-  if(context?.refresh!==true||!editor?.source?.id)return;
+async function refreshAccepted(context=null){
+  if(!editor?.source?.id || editor.isCommitting)return;
   const sourceId=editor.source.id;
   const query=encodeURIComponent(sourceId);
   const response=await fetch('/api/cw/source-snapshot?source_id='+query,
@@ -33,6 +32,8 @@ async function activate(context=null){
     ||!snapshot.document||!snapshot.projection?.authoring_catalog)
     throw Error(snapshot.error??'Validated CW source snapshot unavailable');
   if(editor.source?.id!==sourceId)return;
+  if(snapshot.projection.source_revision===editor.sourceRevision
+    &&!context?.projection)return;
   if(JSON.stringify(snapshot.document)!==JSON.stringify(editor.cw)){
     // Another surface may have authored the canonical CW. Never retain
     // undo snapshots that could overwrite those external accepted changes.
@@ -74,7 +75,11 @@ async function activate(context=null){
       editor.verticalSort=view.vertical_sort;
     editor.saveActiveSource();editor.render();
   }
+}async function activate(context=null){
+  if(root)root.hidden=false;
+  if(context?.refresh===true)await refreshAccepted(context);
 }
+
 async function deactivate(){if(root)root.hidden=true;}
 async function unmount(){
   // Remounting must not retain orphan keyboard/pointer handlers with stale
@@ -85,5 +90,5 @@ async function unmount(){
 }
 export const Cw2dSurface=Object.freeze({
   id:'cw2d',label:'CW 2D',hidden:false,
-  mount,activate,deactivate,unmount,editor:()=>editor,
+  mount,activate,deactivate,unmount,refreshAccepted,editor:()=>editor,
 });

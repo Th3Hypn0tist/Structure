@@ -7,6 +7,8 @@ let pending=null;
 let snapshotPending=null;
 let sequence=0;
 const RESULT='structure:cw3d:mount-result';
+const REVISION='structure:cw3d:revision';
+const REFRESH='structure:cw3d:refresh-source';
 const SNAPSHOT_RESULT='structure:cw3d:projection-snapshot-result';
 
 function report(event){
@@ -22,9 +24,17 @@ function report(event){
     });
     return;
   }
+  if(event.data?.type===REVISION){
+    window.dispatchEvent(new CustomEvent(REVISION,{detail:{
+      source_id:event.data.source_id,
+      source_revision:event.data.source_revision,
+    }}));
+    return;
+  }
   if(event.data?.type!==RESULT)return;
   const result={ok:event.data.ok===true,
-    message:String(event.data.message??''),source_id:event.data.source_id};
+    message:String(event.data.message??''),source_id:event.data.source_id,
+    source_revision:event.data.source_revision??null};
   window.dispatchEvent(new CustomEvent('structure:cw3d:status',{
     detail:result,
   }));
@@ -37,13 +47,16 @@ function report(event){
   }
 }
 
-async function mount(){
+async function mount(context=null){
+  if(frame)return;
+  const container=context?.container??document.body;
   frame=document.createElement('iframe');
   frame.id='surface-cw3d';
   frame.title='Structure 3D';
   frame.hidden=true;
   Object.assign(frame.style,{
-    position:'fixed',inset:'0',width:'100%',height:'100%',
+    position:context?.container?'absolute':'fixed',
+    inset:'0',width:'100%',height:'100%',
     border:'0',background:'#090b10',
   });
   loaded=new Promise((resolve,reject)=>{
@@ -52,7 +65,7 @@ async function mount(){
       {once:true});
   });
   window.addEventListener('message',report);
-  document.body.append(frame);
+  container.append(frame);
   frame.src='/3d';
 }
 
@@ -73,20 +86,35 @@ async function activate(context=null){
     pending.reject(Error('CW 3D source mount was superseded'));
     pending=null;
   }
+  return sendSourceRequest('structure:cw3d:mount-source');
+}
+async function sendSourceRequest(type){
+  await loaded;
+  if(!frame?.contentWindow||!currentSource)
+    throw Error('CW 3D source is unavailable');
+  if(pending){
+    clearTimeout(pending.timer);
+    pending.reject(Error('CW 3D source request was superseded'));
+    pending=null;
+  }
   const request_id='mount-'+(++sequence);
-  return await new Promise((resolve,reject)=>{
+  return new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>{
       if(pending?.request_id!==request_id)return;
       pending=null;
-      reject(Error('CW 3D projection mount did not acknowledge'));
+      reject(Error('CW 3D source request did not acknowledge'));
     },12000);
-    pending={request_id,source_id:currentSource.source_id,
-      timer,resolve,reject};
+    pending={request_id,source_id:currentSource.source_id,timer,resolve,reject};
     frame.contentWindow.postMessage({
-      type:'structure:cw3d:mount-source',request_id,...currentSource,
+      type,request_id,...currentSource,
     },location.origin);
   });
 }
+async function refreshSource(){
+  if(!currentSource)return null;
+  return sendSourceRequest(REFRESH);
+}
+
 async function capture(){
   if(!frame||!loaded||frame.hidden)return null;
   await loaded;
@@ -125,5 +153,5 @@ async function unmount(){
 }
 export const Cw3dSurface=Object.freeze({
   id:'cw3d',label:'CW 3D',hidden:false,
-  mount,activate,deactivate,unmount,capture,
+  mount,activate,deactivate,unmount,capture,refreshSource,frame:()=>frame,
 });

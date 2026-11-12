@@ -8,6 +8,7 @@ import {displayProjectionModel,displayAuthoringCatalog,
   CW_RULESET_CONTEXT,GENERAL_CONTEXT} from './cw/ruleset_scope.js';
 
 const TYPE='structure:cw3d:mount-source';
+const REFRESH_TYPE='structure:cw3d:refresh-source';
 const RESULT='structure:cw3d:mount-result';
 const SNAPSHOT_REQUEST='structure:cw3d:projection-snapshot';
 const SNAPSHOT_RESULT='structure:cw3d:projection-snapshot-result';
@@ -116,12 +117,13 @@ window.addEventListener('message',async event=>{
     },location.origin);
     return;
   }
-  if(data?.type!==TYPE)return;
+  if(data?.type!==TYPE&&data?.type!==REFRESH_TYPE)return;
+  const refresh=data.type===REFRESH_TYPE;
   const sourceId=data.source_id;
   if(!sourceIdValid(sourceId))return;
-  const reply=(ok,message)=>window.parent.postMessage({
+  const reply=(ok,message,sourceRevision=null)=>window.parent.postMessage({
     type:RESULT,source_id:sourceId,request_id:data.request_id??null,
-    ok,message,
+    ok,message,source_revision:sourceRevision,
   },location.origin);
   try{
     await waitWorkspace();
@@ -166,12 +168,13 @@ window.addEventListener('message',async event=>{
     }else WorkspaceSources.mountProjectionSource(descriptor,visibleProjection);
     const applied=applyProjectionHandoff(
       sourceId,visibleProjection,data.projection);
-    WorkspaceSources.fitSourcesToView();
+    if(!refresh)WorkspaceSources.fitSourcesToView();
     ProjectionVisibility.renderControls();
     reply(true,applied.unmapped_topology
       ?'CW mounted; 2D topology '+applied.unmapped_topology+
         ' has no matching 3D hierarchy. Canonical relations remain overlays.'
-      :'CW source and projection context mounted in 3D');
+      :'CW source and projection context mounted in 3D',
+      visibleProjection.source_revision??null);
   }catch(error){
     reply(false,String(error.message??error));
   }

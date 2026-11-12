@@ -602,6 +602,12 @@ export class StructureCwEditor {
     this.linkStart=null;
     this.saveActiveSource();
     this.render();
+    window.dispatchEvent(new CustomEvent('structure:cw2d:source',{
+      detail:{source_id:this.source.id,
+        source_name:this.source.name,
+        source_revision:this.sourceRevision,
+        ruleset_context:this.rulesetContext},
+    }));
   }
   selectRulesetContext(context){
     if(!this.source)return;

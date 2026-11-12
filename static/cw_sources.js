@@ -471,6 +471,13 @@ function replaceProjectionModel(sourceId, projection) {
   // Every accepted edit reuses the same source and projection identities,
   // with the verified local scope reapplied before a frame is rendered.
   projections.set(sourceId,scoped);
+  // Notify the Structure host of an accepted revision, not a model copy.
+  // The host can reload its own canonical source snapshot if it is stale.
+  if(window.parent!==window&&typeof scoped.source_revision==='string')
+    window.parent.postMessage({
+      type:'structure:cw3d:revision',
+      source_id:sourceId,source_revision:scoped.source_revision,
+    },location.origin);
   ensurePrimaryProjection(sourceId);
   const visibleTypes=new Set((scoped.canonical_relation_records??[])
     .map(record=>record.link_type_ref).filter(Boolean));
