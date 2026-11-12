@@ -4,8 +4,11 @@
 import {Cw2dSurface} from './cw2d.js';
 import {Cw3dSurface} from './cw3d.js';
 
-let panel=null,style=null,controls=null,divider=null;
+let panel=null,style=null,controls=null,divider=null,overlayGrip=null;
+let sizeGrip=null,viewportObserver=null;
 let drag=null,splitPercent=50;
+let overlay={right:18,bottom:18,width:44,height:65};
+const OVERLAY_KEY='structure.composition.overlay.v1';
 const SPLIT_KEY='structure.composition.split.v1';
 let mode='split',mounted=false,active=false;
 let requestedKey=null,loadedKey=null,loadedRevision=null;
@@ -18,7 +21,7 @@ const report=(error,context='structure_composition')=>{
     detail:{context,message:error?.message??String(error)},
   }));
 };
-const validMode=value=>['2d','3d','split'].includes(value);
+const validMode=value=>['2d','3d','split','overlay'].includes(value);
 function editorSource(){
   const editor=Cw2dSurface.editor();
   return editor?.source?.id&&editor.sourceRevision
@@ -117,7 +120,9 @@ function setMode(next,{persist=true}={}){
   if(divider)divider.hidden=(mode!=='split');
   stage.classList.toggle('structure-composition-split',mode==='split');
   stage.classList.toggle('structure-composition-three',mode==='3d');
+  stage.classList.toggle('structure-composition-overlay',mode==='overlay');
   stage.style.setProperty('--structure-2d-width',splitPercent+'%');
+  applyOverlay();
   for(const button of controls?.querySelectorAll('button[data-view-mode]')??[])
     button.setAttribute('aria-pressed',String(button.dataset.viewMode===mode));
   if(persist)try{localStorage.setItem(MODE_KEY,mode)}catch{}
@@ -172,11 +177,84 @@ function createDivider(stage){
   });
   return divider;
 }
+function overlayViewport(){
+  const stage=Cw2dSurface.editor()?.stage;
+  const box=stage?.getBoundingClientRect();
+  return {width:Math.max(1,box?.width??1),
+    height:Math.max(1,(box?.height??1)-
+      (Cw2dSurface.editor()?.viewControls?.getBoundingClientRect().height??0))};
+}
+function applyOverlay(){
+  if(!panel)return;
+  const view=overlayViewport();
+  overlay.width=Math.max(25,Math.min(85,overlay.width));
+  overlay.height=Math.max(25,Math.min(90,overlay.height));
+  const w=view.width*overlay.width/100;
+  const h=view.height*overlay.height/100;
+  overlay.right=Math.max(0,Math.min(view.width-w,overlay.right));
+  overlay.bottom=Math.max(0,Math.min(view.height-h,overlay.bottom));
+  panel.style.setProperty('--structure-overlay-right',overlay.right+'px');
+  panel.style.setProperty('--structure-overlay-bottom',overlay.bottom+'px');
+  panel.style.setProperty('--structure-overlay-width',overlay.width+'%');
+  panel.style.setProperty('--structure-overlay-height',overlay.height+'%');
+}
+function persistOverlay(){
+  try{localStorage.setItem(OVERLAY_KEY,JSON.stringify(overlay))}catch{}
+}
+function startOverlayHandle(node,kind){
+  let origin=null;
+  node.addEventListener('pointerdown',event=>{
+    if(mode!=='overlay'||event.button!==0)return;
+    event.preventDefault();
+    event.stopPropagation();
+    origin={id:event.pointerId,x:event.clientX,y:event.clientY,
+      values:{...overlay},view:overlayViewport()};
+    node.setPointerCapture(event.pointerId);
+  });
+  node.addEventListener('pointermove',event=>{
+    if(!origin||origin.id!==event.pointerId)return;
+    const dx=event.clientX-origin.x;
+    const dy=event.clientY-origin.y;
+    const start=origin.values;
+    if(kind==='move'){
+      overlay.right=start.right-dx;
+      overlay.bottom=start.bottom-dy;
+    }else{
+      // Bottom-left resize; the panel remains anchored by right/bottom.
+      overlay.width=start.width-100*dx/origin.view.width;
+      overlay.height=start.height-100*dy/origin.view.height;
+    }
+    applyOverlay();
+  });
+  for(const type of ['pointerup','pointercancel'])
+    node.addEventListener(type,event=>{
+      if(!origin||origin.id!==event.pointerId)return;
+      origin=null;
+      if(node.hasPointerCapture(event.pointerId))
+        node.releasePointerCapture(event.pointerId);
+      applyOverlay();
+      persistOverlay();
+    });
+}
+function createOverlayHandles(){
+  overlayGrip=document.createElement('div');
+  overlayGrip.className='structure-composition-grip';
+  overlayGrip.textContent='S3D · move';
+  overlayGrip.title='Drag to move the spatial viewport';
+  overlayGrip.setAttribute('aria-label','Move 3D viewport');
+  startOverlayHandle(overlayGrip,'move');
+  sizeGrip=document.createElement('div');
+  sizeGrip.className='structure-composition-size-grip';
+  sizeGrip.title='Drag to resize the spatial viewport';
+  sizeGrip.setAttribute('aria-label','Resize 3D viewport');
+  startOverlayHandle(sizeGrip,'resize');
+  panel.append(overlayGrip,sizeGrip);
+}
 function createControls(){
   controls=document.createElement('nav');
   controls.className='structure-composition-controls';
   controls.setAttribute('aria-label','Structure composition');
-  for(const [id,label] of [['2d','2D'],['split','2D + 3D'],['3d','3D']]){
+  for(const [id,label] of [['2d','2D'],['split','2D + 3D'],['overlay','Overlay'],['3d','3D']]){
     const button=document.createElement('button');
     button.type='button';button.textContent=label;button.dataset.viewMode=id;
     button.addEventListener('click',()=>setMode(id));
@@ -198,8 +276,14 @@ async function mount(){
   panel.setAttribute('aria-label','Structure S3D spatial projection');
   panel.hidden=true;
   stage.append(panel);
+  createOverlayHandles();
   stage.append(createDivider(stage));
   editor.toolbar.append(createControls());
+  const resizeTop=()=>stage.style.setProperty('--structure-view-top',
+    editor.viewControls.getBoundingClientRect().height+'px');
+  viewportObserver=new ResizeObserver(resizeTop);
+  viewportObserver.observe(editor.viewControls);
+  resizeTop();
   await Cw3dSurface.mount({container:panel});
   window.addEventListener('structure:cw2d:source',sourceUpdated);
   window.addEventListener('structure:cw2d:selection',twoDSelection);
@@ -211,8 +295,14 @@ async function mount(){
     const storedSplit=Number(localStorage.getItem(SPLIT_KEY));
     if(Number.isFinite(storedSplit)&&storedSplit>=20&&storedSplit<=80)
       splitPercent=storedSplit;
+    const savedOverlay=JSON.parse(localStorage.getItem(OVERLAY_KEY)||'null');
+    if(savedOverlay&&typeof savedOverlay==='object'
+      &&['right','bottom','width','height'].every(key=>
+        Number.isFinite(savedOverlay[key])))
+      overlay={...savedOverlay};
   }catch{}
   resizeSplit(splitPercent,{persist:false});
+  applyOverlay();
   mounted=true;
 }
 async function activate(context=null){
@@ -238,8 +328,11 @@ async function unmount(){
   window.removeEventListener('structure:cw3d:revision',threeDUpdated);
   await Cw3dSurface.unmount();
   await Cw2dSurface.unmount();
-  controls?.remove();divider?.remove();panel?.remove();style?.remove();
-  controls=null;divider=null;drag=null;panel=null;style=null;mounted=false;
+  viewportObserver?.disconnect();viewportObserver=null;
+  controls?.remove();divider?.remove();overlayGrip?.remove();
+  sizeGrip?.remove();panel?.remove();style?.remove();
+  controls=null;divider=null;overlayGrip=null;sizeGrip=null;
+  drag=null;panel=null;style=null;mounted=false;
   requestedKey=null;loadedKey=null;loadedRevision=null;
   lastSelectionSignature=null;
 }
