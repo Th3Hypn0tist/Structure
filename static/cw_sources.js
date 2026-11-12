@@ -11,9 +11,12 @@ import { ProjectionVisibility } from './projection_visibility.js';
 import {linkTopologyScene,defaultLinkRoot,requireLinkTopology} from './cw/link_topology_3d.js';
 import {displayProjectionModel,displayAuthoringCatalog} from './cw/ruleset_scope.js';
 import { project, viewProjection } from './scene_view.js';
+import {
+  projectionInstances,projectionInstance as findProjectionInstance,
+  nextProjectionInstanceId,insertProjectionInstance,projectionInstanceDescriptor,
+} from './cw/projection_registry.js';
 
 const projections = new Map();
-let projectionSerial = 1;
 let observedWorkspace = null;
 
 function vector3(value, label) {
@@ -38,10 +41,19 @@ function rotateVector(point, rotationDeg) {
   return [x, y, z];
 }
 function sourceDescriptor(sourceId) { return assertWorkspace().sources.find(source => source.id === sourceId) || null; }
-function projectionInstance(instanceId) { return assertWorkspace().projections.find(item => item.id === instanceId) || null; }
+function projectionInstance(instanceId) {
+  return findProjectionInstance(assertWorkspace().projections,instanceId);
+}
 function instancesForSource(sourceId) {
-  return assertWorkspace().projections.filter(instance => instance.source_id === sourceId && instance.visible)
-    .sort((a, b) => Number(a.order) - Number(b.order) || a.id.localeCompare(b.id));
+  return projectionInstances(assertWorkspace().projections,{visibleOnly:true})
+    .filter(instance=>instance.source_id===sourceId)
+    .sort((a,b)=>Number(a.order)-Number(b.order)||a.id.localeCompare(b.id));
+}
+function projectionDescriptors(sourceId){
+  return projectionInstances(assertWorkspace().projections)
+    .filter(instance=>instance.source_id===sourceId)
+    .map(instance=>projectionInstanceDescriptor(
+      instance,{sourceId,rendererId:'s3d'}));
 }
 function hierarchyRefFor(model) {
   const defs = RepositoryProjectionScene.hierarchyDefinitions(model);
@@ -95,7 +107,11 @@ function createProjectionInstance(sourceId, { rootRef = null, depth = null, deta
   const stateForHierarchy = defaultHierarchyState(model, hierarchyRef);
   if (rootRef) stateForHierarchy.root_ref = rootRef;
   if (depth !== null) stateForHierarchy.depth = depth;
-  const id = detached ? `projection:${sourceId}:detached:${projectionSerial++}` : `projection:${sourceId}:primary`;
+  // Allocate against persisted workspace ids, not a process-local serial.
+  const id=detached
+    ?nextProjectionInstanceId(assertWorkspace().projections,{
+      prefix:`projection:${sourceId}:detached:`,start:1})
+    :`projection:${sourceId}:primary`;
   const instance = {
     id,
     source_id: sourceId,
@@ -114,12 +130,14 @@ function createProjectionInstance(sourceId, { rootRef = null, depth = null, deta
     visible: true,
     order,
   };
-  assertWorkspace().projections.push(instance);
-  return instance;
+  assertWorkspace().projections=insertProjectionInstance(
+    assertWorkspace().projections,instance);
+  return projectionInstance(id);
 }
 function ensurePrimaryProjection(sourceId) {
-  const existing = assertWorkspace().projections.find(instance => instance.source_id === sourceId);
-  return existing || createProjectionInstance(sourceId);
+  const existing=projectionInstances(assertWorkspace().projections)
+    .find(instance=>instance.source_id===sourceId);
+  return existing||createProjectionInstance(sourceId);
 }
 function baseLocalScene(instance) {
   if(typeof instance.topology_ref==='string'
@@ -531,7 +549,7 @@ const WorkspaceSources = Object.freeze({
   viewModes: ProjectionViewModes.modes, dimensionalities: ProjectionViewModes.dimensionalities, exactEntityIdentity, validateProjectionIdentityUniqueness,
   activeProjectionContext, projectionContextForRenderId, detachProjectionFromNode, setProjectionDepth, setProjectionHierarchy, setProjectionDimensionality,
   setProjectionTopology, setProjectionViewMode, setProjectionTranslation, setProjectionRotation, snapProjectionRotation90, navigateProjectionRoot, hierarchySubtreeDragState, setHierarchyNodePositions,
-  localToWorld, projectionInstance, hierarchyState,
+  localToWorld, projectionInstance, projectionDescriptors, hierarchyState,
 });
 
 registerService('workspaceSources', WorkspaceSources);

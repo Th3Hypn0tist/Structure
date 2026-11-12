@@ -56,3 +56,37 @@ test('renderer descriptors preserve independent view details and canonical sourc
   assert.equal(s3d.presentation.transform.position[2],0);
   assert.equal('document' in websvg,false);
 });
+
+import {CwProjectionInstances} from '../../static/cw/projection_instances.js';
+const memoryStorage=()=>{
+  const content=new Map();
+  return {getItem:key=>content.get(key)??null,
+    setItem:(key,value)=>content.set(key,value)};
+};
+test('2D legacy localStorage is retained while shared lifecycle is used',()=>{
+  const storage=memoryStorage();
+  const initial=new CwProjectionInstances(storage);
+  initial.ensure('SOURCE',{focus:'ENTITY',topology:'model',layout:'hierarchy'});
+  initial.update('SOURCE',{focus:'OTHER'});
+  const next=initial.create('SOURCE',{name:'Second',focus:'ENTITY',
+    topology:'model',layout:'mindmap'});
+  assert.equal(next.id,'p2');
+  assert.equal(initial.descriptors('SOURCE')[0].renderer_id,'websvg');
+  const restored=new CwProjectionInstances(storage);
+  assert.equal(restored.active('SOURCE').id,'p2');
+  assert.equal(restored.list('SOURCE')[0].focus,'OTHER');
+  restored.remove('SOURCE','p2');
+  assert.equal(restored.active('SOURCE').id,'p1');
+});
+test('stale persisted 2D serial avoids colliding with existing ids',()=>{
+  const storage=memoryStorage();
+  storage.setItem('structure.cw2d.projection_instances.v1',JSON.stringify({
+    SOURCE:{serial:1,active:'p1',instances:[
+      {id:'p1',visible:true},{id:'p2',visible:true},
+    ]},
+  }));
+  const manager=new CwProjectionInstances(storage);
+  const created=manager.create('SOURCE',{focus:'E',topology:'model',
+    layout:'hierarchy'});
+  assert.equal(created.id,'p3');
+});

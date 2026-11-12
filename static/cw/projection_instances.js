@@ -1,4 +1,9 @@
 // Structure projection-instance state. Noncanonical: never authors CW semantics.
+import {
+  projectionInstances,projectionInstance,nextProjectionInstanceId,
+  insertProjectionInstance,replaceProjectionInstance,removeProjectionInstance,
+  projectionInstanceDescriptor,
+} from './projection_registry.js';
 // A source may have multiple independent Presentation instances of the same Entities.
 const STORAGE_KEY='structure.cw2d.projection_instances.v1';
 const clone=value=>structuredClone(value);
@@ -31,11 +36,16 @@ export class CwProjectionInstances {
     return this.sources[sourceId];
   }
   list(sourceId){
-    return this.sources[sourceId]?.instances.map(clone)??[];
+    return projectionInstances(this.sources[sourceId]?.instances??[]).map(clone);
+  }
+  descriptors(sourceId){
+    return this.list(sourceId).map(instance=>projectionInstanceDescriptor(
+      instance,{sourceId,rendererId:'websvg'}));
   }
   active(sourceId){
     const source=this.sources[sourceId];
-    return source?.instances.find(item=>item.id===source.active)??source?.instances[0]??null;
+    return projectionInstance(source?.instances??[],source?.active??'p1')
+      ??source?.instances[0]??null;
   }
   updateInstance(sourceId,id,values){
     const source=this.sources[sourceId];
@@ -66,9 +76,11 @@ export class CwProjectionInstances {
       if(Object.hasOwn(values,key)&&typeof values[key]!=='boolean')
         throw Error(key+' must be boolean');
     }
-    for(const key of fields)if(Object.hasOwn(values,key))instance[key]=clone(values[key]);
+    const changes={};
+    for(const key of fields)if(Object.hasOwn(values,key))changes[key]=clone(values[key]);
+    source.instances=replaceProjectionInstance(source.instances,id,changes);
     this.persist();
-    return clone(instance);
+    return clone(projectionInstance(source.instances,id));
   }
   update(sourceId,values){
     const active=this.active(sourceId);
@@ -77,15 +89,18 @@ export class CwProjectionInstances {
   }
   select(sourceId,id){
     const source=this.sources[sourceId];
-    if(!source?.instances.some(item=>item.id===id))throw Error('Projection instance missing: '+id);
+    if(!projectionInstance(source?.instances??[],id))throw Error('Projection instance missing: '+id);
     source.active=id;this.persist();
     return clone(this.active(sourceId));
   }
   create(sourceId,values){
     const source=this.sources[sourceId];
     if(!source)throw Error('CW source has no Projection instances');
-    const id='p'+String(++source.serial);
-    const name=String(values.name??'').trim()||'Projection '+source.serial;
+    const id=nextProjectionInstanceId(source.instances,{
+      prefix:'p',start:Math.max(2,Number(source.serial)||1)+0,
+    });
+    const serial=Number(id.slice(1));
+    const name=String(values.name??'').trim()||'Projection '+serial;
     const instance={id,name,focus:values.focus,page:0,
       topology:values.topology,layout:values.layout,
       camera:{x:0,y:0,zoom:1},showLinks:true,linkFilter:'*',
@@ -93,16 +108,16 @@ export class CwProjectionInstances {
       verticalSort:'structure_tree',collapseEqual:false,visible:true,
       canvasOffset:[(source.instances.length)*800,0],
       hierarchyStates:{[values.topology]:{root:values.focus,page:0}}};
-    source.instances.push(instance);
+    source.instances=insertProjectionInstance(source.instances,instance);
+    source.serial=Math.max(Number(source.serial)||1,serial);
     source.active=id;
     this.persist();
     return clone(instance);
   }
   remove(sourceId,id){
     const source=this.sources[sourceId];
-    if(!source||source.instances.length<2)throw Error('Cannot remove the last Projection');
-    if(!source.instances.some(item=>item.id===id))throw Error('Projection instance missing');
-    source.instances=source.instances.filter(item=>item.id!==id);
+    if(!source)throw Error('CW source has no Projection instances');
+    source.instances=removeProjectionInstance(source.instances,id);
     if(source.active===id)source.active=source.instances[0].id;
     this.persist();
     return clone(this.active(sourceId));
