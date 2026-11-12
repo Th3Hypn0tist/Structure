@@ -114,6 +114,9 @@ async function refreshSource(){
   if(!currentSource)return null;
   return sendSourceRequest(REFRESH);
 }
+function source(){
+  return currentSource?{...currentSource}:null;
+}
 
 async function capture(){
   if(!frame||!loaded||frame.hidden)return null;
@@ -153,5 +156,5 @@ async function unmount(){
 }
 export const Cw3dSurface=Object.freeze({
   id:'cw3d',label:'CW 3D',hidden:false,
-  mount,activate,deactivate,unmount,capture,refreshSource,frame:()=>frame,
+  mount,activate,deactivate,unmount,capture,refreshSource,source,frame:()=>frame,
 });

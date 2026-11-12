@@ -166,8 +166,9 @@ window.addEventListener('message',async event=>{
       WorkspaceSources.replaceProjectionModel(sourceId,visibleProjection);
       WorkspaceSources.setSourceVisible(sourceId,true);
     }else WorkspaceSources.mountProjectionSource(descriptor,visibleProjection);
-    const applied=applyProjectionHandoff(
-      sourceId,visibleProjection,data.projection);
+    const applied=refresh
+      ?{unmapped_topology:null}
+      :applyProjectionHandoff(sourceId,visibleProjection,data.projection);
     if(!refresh)WorkspaceSources.fitSourcesToView();
     ProjectionVisibility.renderControls();
     reply(true,applied.unmapped_topology

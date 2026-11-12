@@ -1,0 +1,32 @@
+/* One Structure composition surface; independent WebSVG and S3D renderers.
+   These rules affect presentation only, not canonical CW interpretation. */
+.structure-cw2d .structure-composition-controls {
+  display:inline-flex;align-items:center;gap:4px;padding:2px 4px;
+  border:1px solid #415879;border-radius:6px;background:#102037;
+}
+.structure-cw2d .structure-composition-controls button {
+  font:12px system-ui,sans-serif;padding:6px 10px;white-space:nowrap;
+}
+.structure-cw2d .structure-composition-controls button[aria-pressed="true"] {
+  background:#346080;border-color:#83bdcf;color:#f0f9ff;
+}
+.structure-cw2d .structure-composition-three-panel {
+  position:absolute;inset:48px 0 0 auto;width:50%;height:auto;
+  z-index:2;overflow:hidden;background:#090b10;border-left:2px solid #3b5876;
+}
+.structure-cw2d .structure-composition-three-panel[hidden] {display:none;}
+.structure-cw2d .cw2d-stage.structure-composition-split .cw2d-overview {
+  width:50%;flex:none;min-width:0;
+}
+.structure-cw2d .cw2d-stage.structure-composition-three .cw2d-overview {
+  display:none;
+}
+.structure-cw2d .cw2d-stage.structure-composition-three .structure-composition-three-panel {
+  inset:48px 0 0 0;width:100%;border-left:0;
+}
+.structure-cw2d .cw2d-stage:not(.structure-composition-split):not(.structure-composition-three)
+  .cw2d-overview {width:100%;}
+@media(max-width:1050px) {
+  .structure-cw2d .cw2d-stage.structure-composition-split .cw2d-overview{width:45%;}
+  .structure-cw2d .cw2d-stage.structure-composition-split .structure-composition-three-panel{width:55%;}
+}
