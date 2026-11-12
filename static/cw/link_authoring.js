@@ -3,6 +3,8 @@
 // Other route types require their own explicit endpoint/bind-point contracts.
 
 import { prepareDependencyLink } from './dependency_link.js';
+import { resolveCanonicalLinkOwner,encodeCanonicalLinkEndpoint }
+  from './link_owner.js';
 
 const clone = value => structuredClone(value);
 function entity(model, ref) {
@@ -131,11 +133,6 @@ export function batchDependencyOnProvider(model,catalog,{
 import { availableCanonicalLinkCandidates } from './link_candidates.js';
 import { inspectCanonicalLinks } from './link_projection.js';
 
-function encodedEndpoint(endpoint, declaringEntityRef) {
-  if (endpoint.type === 'main') return endpoint.entity_ref;
-  if (endpoint.entity_ref === declaringEntityRef) return endpoint.property_ref;
-  return { entity_ref: endpoint.entity_ref, property_ref: endpoint.property_ref };
-}
 
 const equalCanonicalValue=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
@@ -150,22 +147,19 @@ export function createCanonicalLink(model,catalog,candidate) {
     &&rule.link_type_ref===candidate.link_type_ref);
   if(!selection)throw new Error('Selected Link Ruleset is not compatible with endpoints');
   const from=selection.source,to=selection.target;
-  // event_condition is declared by its Event owner, even when the Data
-  // source belongs to a different Entity. Property ids remain owner-local.
-  const declaringRef=selection.link_type_ref==='event_condition'
-    ?to.entity_ref:from.entity_ref;
-  const owner=entity(model,declaringRef);
-  if(owner.status==='locked')throw new Error('Locked declaring Entity cannot be mutated');
-  if(!Array.isArray(owner.properties))
-    throw new Error('Declaring Entity requires properties[]');
-
   if(selection.link_type_ref==='dependency'){
     return createDependencyLink(model,catalog,{
       source_entity_ref:from.entity_ref,target_entity_ref:to.entity_ref,
     });
   }
-  const parent_ref=encodedEndpoint(from,owner.id);
-  const child_ref=encodedEndpoint(to,owner.id);
+  const declaringRef=resolveCanonicalLinkOwner(selection,from,to);
+  const owner=entity(model,declaringRef);
+  if(owner.status==='locked')throw new Error('Locked declaring Entity cannot be mutated');
+  if(!Array.isArray(owner.properties))
+    throw new Error('Declaring Entity requires properties[]');
+
+  const parent_ref=encodeCanonicalLinkEndpoint(from,owner.id);
+  const child_ref=encodeCanonicalLinkEndpoint(to,owner.id);
   const properties={};
   if(selection.link_type_ref==='state_bind'){
     const point=String(candidate.bind_point_ref??'').trim();
@@ -282,12 +276,11 @@ export function rewireCanonicalLink(model,catalog,{
     candidate.id===original.ruleset_ref
     &&candidate.link_type_ref===original.value?.link_type_ref);
   if(!compatible)throw Error('The pinned Link Ruleset forbids these endpoints');
-  const requiredOwner=compatible.link_type_ref==='event_condition'
-    ?target.entity_ref:source.entity_ref;
+  const requiredOwner=resolveCanonicalLinkOwner(compatible,source,target);
   if(requiredOwner!==owner_entity_ref)
     throw Error('Rewire would change canonical Link ownership; identity preserved, no mutation');
-  const from=encodedEndpoint(source,owner_entity_ref);
-  const to=encodedEndpoint(target,owner_entity_ref);
+  const from=encodeCanonicalLinkEndpoint(source,owner_entity_ref);
+  const to=encodeCanonicalLinkEndpoint(target,owner_entity_ref);
   const next=clone(model);
   const owner=entity(next,owner_entity_ref);
   const property=owner.properties.find(item=>item.id===property_ref);

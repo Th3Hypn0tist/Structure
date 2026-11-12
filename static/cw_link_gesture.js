@@ -11,6 +11,8 @@ import { reportStructureError } from './ui_shell.js';
 import {isLogicEntityRef,mentionsLogic,isRulesetContext} from './cw/ruleset_scope.js';
 import { prepareDependencyLink } from './cw/dependency_link.js';
 import { commitCwOperation } from './cw/operations.js';
+import { resolveCanonicalLinkOwner,encodeCanonicalLinkEndpoint }
+  from './cw/link_owner.js';
 
 const gesture = {
   active: false,
@@ -172,6 +174,17 @@ function canonicalEndpoint(target) {
   if (target.owner_entity_ref === gesture.owner_entity_ref) return target.property_id;
   return { entity_ref: target.owner_entity_ref, property_ref: target.property_id };
 }
+function resolvedTargetIdentity(target) {
+  if(target?.kind==='entity'&&typeof target.entity_ref==='string'
+    &&target.entity_ref)
+    return {type:'main',entity_ref:target.entity_ref};
+  if(target?.kind==='property'&&typeof target.owner_entity_ref==='string'
+    &&target.owner_entity_ref&&typeof target.property_id==='string'
+    &&target.property_id)
+    return {type:'prop',entity_ref:target.owner_entity_ref,
+      property_ref:target.property_id};
+  throw Error('CW Link requires an exact Entity or owner-scoped Property target');
+}
 function endpointLabel(target) {
   if (target?.kind === 'entity') return target.entity_ref;
   if (target?.kind === 'property') return `${target.owner_entity_ref}/${target.property_id}`;
@@ -225,11 +238,22 @@ async function commitLink() {
     ownerRef=draft.owner_entity_ref;
     property=draft.property;
   }else{
+    // Resolve ownership before encoding owner-local Property refs.
+    // The selected UI Entity is not an authority for other Link types.
+    const parent=resolvedTargetIdentity(gesture.visual_source_endpoint);
+    const child=resolvedTargetIdentity(gesture.visual_target_endpoint);
+    ownerRef=resolveCanonicalLinkOwner(gesture.rule,parent,child);
+    if(!isRulesetContext(currentScope)&&isLogicEntityRef(ownerRef))
+      throw Error('#LOGIC Link authoring requires CW Ruleset context');
+    const canonical={
+      parent_ref:encodeCanonicalLinkEndpoint(parent,ownerRef),
+      child_ref:encodeCanonicalLinkEndpoint(child,ownerRef),
+    };
     property={
       id:propertyId,property_type_ref:'link',
       ruleset_ref:gesture.rule.id,status:'unlocked',
       value:{link_type_ref:gesture.rule.link_type_ref,
-        ...endpoints,...gesture.additional,properties:{}},
+        ...canonical,...gesture.additional,properties:{}},
     };
   }
   const payload=await commitCwOperation('create_property',{

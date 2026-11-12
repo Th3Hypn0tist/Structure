@@ -101,6 +101,8 @@ export function availableCanonicalLinkCandidates(model,catalog,source,target) {
     .map(rule=>({
       id:rule.id,link_type_ref:rule.link_type_ref,
       parent_role:rule.parent_role??null,child_role:rule.child_role??null,
+      property_owner:rule.property_owner??null,
+      semantic_roles:rule.semantic_roles?structuredClone(rule.semantic_roles):null,
       ...(rule.link_type_ref==='event_condition'?{
         condition_modes:Array.isArray(rule.supported_condition_modes)
           ?[...rule.supported_condition_modes]:[],

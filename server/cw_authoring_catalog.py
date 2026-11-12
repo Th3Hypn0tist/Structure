@@ -26,6 +26,11 @@ def _rules(records: Any) -> list[dict[str, Any]]:
             "parent_role": item.get("parent_role") if isinstance(item.get("parent_role"), str) else None,
             "child_role": item.get("child_role") if isinstance(item.get("child_role"), str) else None,
             "direction": item.get("direction") if isinstance(item.get("direction"), str) else None,
+            # Preserve immutable mounted DR role semantics for all renderers.
+            # A missing property_owner is deliberately not guessed from direction.
+            "property_owner": item.get("property_owner") if isinstance(item.get("property_owner"), str) else None,
+            "semantic_roles": copy.deepcopy(item.get("semantic_roles"))
+            if isinstance(item.get("semantic_roles"), dict) else None,
             "required_fields": list(item.get("required_fields", [])) if isinstance(item.get("required_fields"), list) else [],
             "optional_fields": list(item.get("optional_fields", [])) if isinstance(item.get("optional_fields"), list) else [],
             "constraints": copy.deepcopy(item.get("constraints", [])) if isinstance(item.get("constraints"), list) else [],
