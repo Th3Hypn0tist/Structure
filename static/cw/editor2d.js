@@ -93,6 +93,7 @@ export class StructureCwEditor {
     this.focus = null;
     this.page = 0;
     this.selected = new Set();
+    this.lastPublishedSelection=null;
     this.selectedProperty = null;
     this.selectedLink = null;
     this.crossProjectionLinkStart=null;
@@ -1050,7 +1051,20 @@ export class StructureCwEditor {
       this.overviewInteraction.fit();
     }catch(error){this.report(error,'projection_remove');}
   }
+  publishSelection(){
+    const source=this.source?.id;
+    if(!source)return;
+    const refs=[...this.selected].filter(ref=>this.navigation?.byRef.has(ref))
+      .sort();
+    const signature=JSON.stringify([source,refs]);
+    if(this.lastPublishedSelection===signature)return;
+    this.lastPublishedSelection=signature;
+    window.dispatchEvent(new CustomEvent('structure:cw2d:selection',{
+      detail:{source_id:source,entity_refs:refs},
+    }));
+  }
   renderProjectionOverview(){
+    this.publishSelection();
     if(!this.overview)return;
     const instances=this.source?this.projections.list(this.source.id):[];
     this.overview.replaceChildren();
@@ -2984,6 +2998,7 @@ export class StructureCwEditor {
     this.hierarchySelect.disabled=!this.source;
   }
   render({updateOverview=true}={}){
+    this.publishSelection();
     if(this.viewLayoutLabel)this.viewLayoutLabel.textContent=
       'View: '+(WEB_SVG_PROJECTIONS.find(p=>p.id===this.projectionType)
         ?.label??this.projectionType);

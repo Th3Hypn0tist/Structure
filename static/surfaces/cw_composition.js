@@ -10,6 +10,7 @@ const SPLIT_KEY='structure.composition.split.v1';
 let mode='split',mounted=false,active=false;
 let requestedKey=null,loadedKey=null,loadedRevision=null;
 let serial=Promise.resolve();
+let lastSelectionSignature=null;
 let syncEpoch=0;
 const MODE_KEY='structure.composition.mode.v1';
 const report=(error,context='structure_composition')=>{
@@ -67,6 +68,28 @@ function sourceUpdated(event){
   // The source id is the only semantic identity crossing the view boundary.
   // Any revision change reloads the S3D projection from the accepted server.
   void sync3d(editorSource());
+}
+function twoDSelection(event){
+  const detail=event.detail;
+  if(!active||!detail?.source_id||!Array.isArray(detail.entity_refs))return;
+  const signature=JSON.stringify([detail.source_id,[...detail.entity_refs].sort()]);
+  if(signature===lastSelectionSignature)return;
+  lastSelectionSignature=signature;
+  Cw3dSurface.selectEntities(detail.source_id,detail.entity_refs);
+}
+function threeDSelection(event){
+  const detail=event.detail;
+  const editor=Cw2dSurface.editor();
+  if(!active||!detail?.source_id||editor?.source?.id!==detail.source_id
+    ||!Array.isArray(detail.entity_refs))return;
+  const refs=new Set(detail.entity_refs.filter(ref=>editor.navigation?.byRef.has(ref)));
+  const signature=JSON.stringify([detail.source_id,[...refs].sort()]);
+  if(signature===lastSelectionSignature)return;
+  lastSelectionSignature=signature;
+  editor.selected=refs;
+  editor.selectedProperty=null;
+  editor.selectedLink=null;
+  editor.render();
 }
 function threeDUpdated(event){
   const info=event.detail;
@@ -179,6 +202,8 @@ async function mount(){
   editor.toolbar.append(createControls());
   await Cw3dSurface.mount({container:panel});
   window.addEventListener('structure:cw2d:source',sourceUpdated);
+  window.addEventListener('structure:cw2d:selection',twoDSelection);
+  window.addEventListener('structure:cw3d:selection',threeDSelection);
   window.addEventListener('structure:cw3d:revision',threeDUpdated);
   try{
     const saved=localStorage.getItem(MODE_KEY);
@@ -208,12 +233,15 @@ async function unmount(){
   if(!mounted)return;
   await deactivate();
   window.removeEventListener('structure:cw2d:source',sourceUpdated);
+  window.removeEventListener('structure:cw2d:selection',twoDSelection);
+  window.removeEventListener('structure:cw3d:selection',threeDSelection);
   window.removeEventListener('structure:cw3d:revision',threeDUpdated);
   await Cw3dSurface.unmount();
   await Cw2dSurface.unmount();
   controls?.remove();divider?.remove();panel?.remove();style?.remove();
   controls=null;divider=null;drag=null;panel=null;style=null;mounted=false;
   requestedKey=null;loadedKey=null;loadedRevision=null;
+  lastSelectionSignature=null;
 }
 export const CwCompositionSurface=Object.freeze({
   id:'cw-composition',label:'CW composition',

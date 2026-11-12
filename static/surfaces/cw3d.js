@@ -9,6 +9,7 @@ let sequence=0;
 const RESULT='structure:cw3d:mount-result';
 const REVISION='structure:cw3d:revision';
 const REFRESH='structure:cw3d:refresh-source';
+const SELECTION='structure:cw3d:selection';
 const SNAPSHOT_RESULT='structure:cw3d:projection-snapshot-result';
 
 function report(event){
@@ -22,6 +23,13 @@ function report(event){
       source_id:event.data.source_id,
       projection:event.data.projection??null,
     });
+    return;
+  }
+  if(event.data?.type===SELECTION){
+    window.dispatchEvent(new CustomEvent(SELECTION,{detail:{
+      source_id:event.data.source_id,
+      entity_refs:event.data.entity_refs,
+    }}));
     return;
   }
   if(event.data?.type===REVISION){
@@ -117,6 +125,14 @@ async function refreshSource(){
 function source(){
   return currentSource?{...currentSource}:null;
 }
+function selectEntities(sourceId,entityRefs){
+  if(!frame?.contentWindow||!currentSource
+    ||sourceId!==currentSource.source_id)return;
+  frame.contentWindow.postMessage({
+    type:'structure:cw3d:select',
+    source_id:sourceId,entity_refs:[...entityRefs],
+  },location.origin);
+}
 
 async function capture(){
   if(!frame||!loaded||frame.hidden)return null;
@@ -156,5 +172,6 @@ async function unmount(){
 }
 export const Cw3dSurface=Object.freeze({
   id:'cw3d',label:'CW 3D',hidden:false,
-  mount,activate,deactivate,unmount,capture,refreshSource,source,frame:()=>frame,
+  mount,activate,deactivate,unmount,capture,refreshSource,source,
+  selectEntities,frame:()=>frame,
 });

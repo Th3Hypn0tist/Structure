@@ -4,11 +4,16 @@
 import {WorkspaceSources} from './cw_sources.js';
 import {ProjectionVisibility} from './projection_visibility.js';
 import {state} from './structure_runtime.js';
+import {StructureRenderPipeline} from './render_pipeline.js';
+import {StructureRenderBatch} from './structure_render_batch.js';
 import {displayProjectionModel,displayAuthoringCatalog,
   CW_RULESET_CONTEXT,GENERAL_CONTEXT} from './cw/ruleset_scope.js';
 
 const TYPE='structure:cw3d:mount-source';
 const REFRESH_TYPE='structure:cw3d:refresh-source';
+const SELECTION='structure:cw3d:selection';
+const SELECT='structure:cw3d:select';
+let lastSelectedSignature=null;
 const RESULT='structure:cw3d:mount-result';
 const SNAPSHOT_REQUEST='structure:cw3d:projection-snapshot';
 const SNAPSHOT_RESULT='structure:cw3d:projection-snapshot-result';
@@ -88,9 +93,59 @@ function applyProjectionHandoff(sourceId,model,handoff){
     unmapped_topology:topology&&!applied&&!linkTopology?topology:null};
 }
 
+function selectedEntities(){
+  const selected=new Set(state.selectedProjectionIds??[]);
+  const refs=new Set();
+  let sourceId=null;
+  for(const scene of WorkspaceSources.sourceScenes()){
+    for(const node of scene.nodes??[]){
+      if(!selected.has(node.projection_id)||!node.canonical_ref)continue;
+      if(sourceId&&sourceId!==scene.source_id)continue;
+      sourceId=scene.source_id;
+      refs.add(node.canonical_ref);
+    }
+  }
+  return {source_id:sourceId,entity_refs:[...refs].sort()};
+}
+StructureRenderPipeline.addBeforeFrame('cw-composition-selection',()=>{
+  if(window.parent===window||!state.workspace)return;
+  const selection=selectedEntities();
+  if(!selection.source_id)return;
+  const signature=JSON.stringify(selection);
+  if(signature===lastSelectedSignature)return;
+  lastSelectedSignature=signature;
+  window.parent.postMessage({
+    type:SELECTION,...selection,
+  },location.origin);
+},300);
 window.addEventListener('message',async event=>{
   if(event.source!==window.parent||event.origin!==location.origin)return;
   const data=event.data;
+  if(data?.type===SELECT){
+    const sourceId=data.source_id;
+    if(!sourceIdValid(sourceId)||!Array.isArray(data.entity_refs)
+      ||data.entity_refs.some(ref=>typeof ref!=='string'))return;
+    const refs=new Set(data.entity_refs);
+    if(refs.size!==data.entity_refs.length)return;
+    const matches=[];
+    for(const scene of WorkspaceSources.sourceScenes()){
+      if(scene.source_id!==sourceId)continue;
+      for(const node of scene.nodes??[])
+        if(refs.has(node.canonical_ref))matches.push(node);
+    }
+    // Preserve selections outside the current closure as requested canonical
+    // refs, but never invent a projected node for them.
+    state.selectedProjectionIds.clear();
+    for(const node of matches)state.selectedProjectionIds.add(node.projection_id);
+    const first=matches[0]??null;
+    state.activeProjectionId=first?.projection_id??null;
+    state.activeProjectionInstanceId=first?.projection_instance_id??null;
+    lastSelectedSignature=JSON.stringify({
+      source_id:sourceId,entity_refs:[...refs].sort(),
+    });
+    StructureRenderBatch.invalidate('cw_composition_selection');
+    return;
+  }
   if(data?.type===SNAPSHOT_REQUEST){
     const active=WorkspaceSources.activeProjectionContext();
     const instance=active?.instance;
