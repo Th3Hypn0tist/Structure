@@ -276,7 +276,11 @@ export function rewireCanonicalLink(model,catalog,{
     candidate.id===original.ruleset_ref
     &&candidate.link_type_ref===original.value?.link_type_ref);
   if(!compatible)throw Error('The pinned Link Ruleset forbids these endpoints');
-  const requiredOwner=resolveCanonicalLinkOwner(compatible,source,target);
+  // The dependency's dependent endpoint owns its Link Property even when
+  // the mounted legacy DR omits semantic_roles/property_owner metadata.
+  const requiredOwner=compatible.link_type_ref==='dependency'
+    ?target.entity_ref
+    :resolveCanonicalLinkOwner(compatible,source,target);
   if(requiredOwner!==owner_entity_ref)
     throw Error('Rewire would change canonical Link ownership; identity preserved, no mutation');
   const from=encodeCanonicalLinkEndpoint(source,owner_entity_ref);

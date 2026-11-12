@@ -90,3 +90,29 @@ test('rewire checks Ruleset owner role, not source visual endpoint',()=>{
     endpoint:'target',replacement:prop('B','OTHER'),
   }),/forbids|change canonical Link ownership/);
 });
+
+test('dependency rewire preserves dependent ownership on legacy DR',()=>{
+  const dep={id:'RULESET_LINK_DEPENDENCY',
+    property_type_ref:'link',link_type_ref:'dependency',required_fields:[]};
+  const catalog={link_rulesets:[dep],forbidden_link_types:[]};
+  const source={
+    entities:[
+      entity('A',[]),entity('B',[]),entity('C',[]),
+    ],
+  };
+  const chosen=availableCanonicalLinkCandidates(source,catalog,
+    main('A'),main('B'))[0];
+  assert.ok(chosen);
+  const created=createCanonicalLink(source,catalog,chosen);
+  assert.equal(created.owner_entity_ref,'B');
+  const rewired=rewireCanonicalLink(created.model,catalog,{
+    owner_entity_ref:'B',property_ref:created.property_ref,
+    endpoint:'source',replacement:main('C'),
+  });
+  assert.equal(rewired.model.entities[1].properties.at(-1).value.parent_ref,'C');
+  assert.equal(rewired.model.entities[1].properties.at(-1).value.child_ref,'B');
+  assert.throws(()=>rewireCanonicalLink(created.model,catalog,{
+    owner_entity_ref:'B',property_ref:created.property_ref,
+    endpoint:'target',replacement:main('C'),
+  }),/change canonical Link ownership/);
+});
