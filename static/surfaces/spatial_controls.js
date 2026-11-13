@@ -56,7 +56,10 @@ export function createSpatialControls({read,execute,onError}){
   // server-accepted mutation pipeline, never by the S3D presentation layer.
   const actions=button(first,'canonicalActions','CW Actions',null);
   actions.addEventListener('click',()=>{
-    root.dispatchEvent(new CustomEvent('structure:canonical-actions'));
+    const rect=actions.getBoundingClientRect();
+    root.dispatchEvent(new CustomEvent('structure:canonical-actions',{
+      detail:{position:{x:rect.left,y:rect.bottom}},
+    }));
   });
   const projection=select(first,'instance','Projection','select',
     value=>({instance_id:value}));
