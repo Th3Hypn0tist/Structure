@@ -92,6 +92,9 @@ export function createSpatialControls({read,execute,onError}){
     ()=>({instance_id:current()?.id,
       visible:current()?.display?.structure_tree_visible===false}));
   button(second,'fit','Fit','fit');
+  button(second,'center','Center','center');
+  button(second,'layoutSettings','Layout settings',null);
+  button(second,'resetLayout','Reset Layout',null);
   const presets=new Map();
   const STORAGE='structure.spatial.presets.v1';
   try{
@@ -114,6 +117,40 @@ export function createSpatialControls({read,execute,onError}){
     try{localStorage.setItem(STORAGE,JSON.stringify([...presets]
       .map(([name,settings])=>({name,settings}))))}catch{}
   }
+  // Layout placement is view state only; never a second canonical writer.
+  elements.get('layoutSettings').onclick=()=>{
+    const selected=current();if(!selected)return;
+    const original=selected.transform;
+    const parse=(label,values,positive=false)=>{
+      const raw=window.prompt(label,values.join(', '));
+      if(raw==null)return null;
+      const parts=raw.split(',').map(x=>Number(x.trim()));
+      if(parts.length!==3||parts.some(x=>!Number.isFinite(x))
+        ||(positive&&parts.some(x=>x<=0)))
+        throw Error(label+' requires three finite '+(positive?'positive ':'')+'numbers');
+      return parts;
+    };
+    void (async()=>{
+      const position=parse('Projection position [x, y, z]',original.position);
+      if(!position)return;
+      const rotation=parse('Projection rotation [x, y, z] degrees',
+        original.rotation_deg);
+      if(!rotation)return;
+      const scale=parse('Projection scale [x, y, z]',original.scale,true);
+      if(!scale)return;
+      const id=selected.id;
+      await execute('transform',{instance_id:id,position});
+      await execute('rotation',{instance_id:id,rotation_deg:rotation});
+      await execute('scale',{instance_id:id,scale});
+      await refresh();
+    })().catch(error=>{onError(error,'spatial_layout_settings');void refresh();});
+  };
+  elements.get('resetLayout').onclick=()=>{
+    const selected=current();if(!selected)return;
+    if(!window.confirm('Reset authored positions of this Projection? '+
+      'Canonical CW data will not change.'))return;
+    void invoke('reset_layout',{instance_id:selected.id});
+  };
   // These buttons deliberately do not invoke another canonical writer.
   save.onclick=()=>{
     const selected=current();if(!selected)return;
@@ -123,6 +160,7 @@ export function createSpatialControls({read,execute,onError}){
       dimensionality:selected.dimensionality,view_mode:selected.view_mode,
       hierarchy_ref:selected.hierarchy_ref,topology_ref:selected.topology_ref,
       depth:selected.depth,sort:selected.display?.vertical_sort??'structure_tree',
+      transform:structuredClone(selected.transform),
     });
     persistPresets();repopulate();presetSelect.value=name.trim();
   };
@@ -140,6 +178,12 @@ export function createSpatialControls({read,execute,onError}){
         ...(preset.topology_ref==='all_entities'?[]
           :[['depth',{depth:preset.depth??'all'}]]),
         ['sort',{sort:preset.sort}],
+        ...(preset.transform?.position
+          ?[['transform',{position:preset.transform.position}]]:[]),
+        ...(preset.transform?.rotation_deg
+          ?[['rotation',{rotation_deg:preset.transform.rotation_deg}]]:[]),
+        ...(preset.transform?.scale
+          ?[['scale',{scale:preset.transform.scale}]]:[]),
       ])await execute(command,{instance_id:id,...args});
       await refresh();
     }catch(error){onError(error,'spatial_preset');await refresh();}

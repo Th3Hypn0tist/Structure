@@ -398,6 +398,45 @@ function setProjectionTranslation(instanceId, position) {
   const instance = projectionInstance(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
   instance.transform.position = vector3(position, 'Projection position'); StructureRenderBatch.invalidate(`projection_position:${instanceId}`); return instance;
 }
+function setProjectionScale(instanceId,scale){
+  const instance=projectionInstance(instanceId);
+  if(!instance)throw Error('Projection not found: '+instanceId);
+  const values=vector3(scale,'Projection scale');
+  if(values.some(v=>v<=0||v>1000))
+    throw Error('Projection scale axes must be positive and at most 1000');
+  instance.transform.scale=values;
+  StructureRenderBatch.invalidate('projection_scale:'+instanceId);
+  return instance;
+}
+function resetProjectionLayout(instanceId){
+  const instance=projectionInstance(instanceId);
+  if(!instance)throw Error('Projection not found: '+instanceId);
+  if(instance.topology_ref?.startsWith('link:')){
+    const state=instance.topology_states?.[instance.topology_ref];
+    if(state)state.node_positions={};
+  }else{
+    hierarchyState(instance).node_positions={};
+  }
+  StructureRenderBatch.invalidate('projection_layout_reset:'+instanceId);
+  return instance;
+}
+function centerSources(){
+  const nodes=sourceScenes().flatMap(scene=>scene.nodes);
+  if(!nodes.length)return null;
+  const minimum=[Infinity,Infinity,Infinity],
+    maximum=[-Infinity,-Infinity,-Infinity];
+  for(const node of nodes)for(let axis=0;axis<3;axis++){
+    minimum[axis]=Math.min(minimum[axis],node.position[axis]);
+    maximum[axis]=Math.max(maximum[axis],node.position[axis]);
+  }
+  const target=minimum.map((v,i)=>(v+maximum[i])/2);
+  const camera=assertWorkspace().camera;
+  const delta=target.map((v,i)=>v-camera.reference[i]);
+  camera.position=camera.position.map((v,i)=>v+delta[i]);
+  camera.reference=target;
+  StructureRenderBatch.invalidate('projection_center');
+  return target;
+}
 function setProjectionRotation(instanceId, rotationDeg, snapToRightAngles = false) {
   const instance = projectionInstance(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
   const rotation = vector3(rotationDeg, 'Projection rotation');
@@ -556,14 +595,17 @@ function acceptedSourceRevision(sourceId){
 }
 const WorkspaceSources = Object.freeze({
   acceptedSourceRevision, mountProjectionSource, replaceProjectionModel, removeSource,
-  setSourceVisible, applySharedProjectionVisibility, fitSourcesToView,
+  setSourceVisible, applySharedProjectionVisibility, fitSourcesToView,centerSources,
   renderSourcesPanel, resetTransientSourcesForWorkspace,
   // Spatial presentation creates additional Projection instances, never CW data.
   createProjectionInstance,
   pickNodeAt, nodesInScreenBox, sourceNodeScreenBounds, stats: sourceStats, projections, sourceScenes,
   viewModes: ProjectionViewModes.modes, dimensionalities: ProjectionViewModes.dimensionalities, exactEntityIdentity, validateProjectionIdentityUniqueness,
   activeProjectionContext, projectionContextForRenderId, detachProjectionFromNode, setProjectionDepth, setProjectionHierarchy, setProjectionDimensionality,
-  setProjectionTopology, setProjectionViewMode, setProjectionTranslation, setProjectionRotation, snapProjectionRotation90, navigateProjectionRoot, hierarchySubtreeDragState, setHierarchyNodePositions,
+  setProjectionTopology, setProjectionViewMode,
+  setProjectionTranslation,setProjectionRotation,setProjectionScale,
+  resetProjectionLayout,snapProjectionRotation90,
+  navigateProjectionRoot,hierarchySubtreeDragState,setHierarchyNodePositions,
   localToWorld, projectionInstance, projectionDescriptors, hierarchyState,
 });
 

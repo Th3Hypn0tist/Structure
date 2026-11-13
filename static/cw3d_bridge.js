@@ -213,6 +213,19 @@ function spatialCommand(data){
         throw Error('Projection translation requires [x,y,z]');
       WorkspaceSources.setProjectionTranslation(instanceId,arg.position);
       break;
+    case 'rotation':
+      WorkspaceSources.setProjectionRotation(instanceId,arg.rotation_deg,
+        arg.snap===true);
+      break;
+    case 'scale':
+      WorkspaceSources.setProjectionScale(instanceId,arg.scale);
+      break;
+    case 'reset_layout':
+      WorkspaceSources.resetProjectionLayout(instanceId);
+      break;
+    case 'center':
+      WorkspaceSources.centerSources();
+      break;
     case 'fit':
       WorkspaceSources.fitSourcesToView();
       break;
