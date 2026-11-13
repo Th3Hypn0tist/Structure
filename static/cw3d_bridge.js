@@ -6,6 +6,7 @@ import {ProjectionVisibility} from './projection_visibility.js';
 import {state} from './structure_runtime.js';
 import {StructureRenderPipeline} from './render_pipeline.js';
 import {StructureRenderBatch} from './structure_render_batch.js';
+import {canvas as s3dCanvas,project} from './scene_view.js';
 import {displayProjectionModel,displayAuthoringCatalog,
   CW_RULESET_CONTEXT,GENERAL_CONTEXT} from './cw/ruleset_scope.js';
 
@@ -13,8 +14,11 @@ const TYPE='structure:cw3d:mount-source';
 const REFRESH_TYPE='structure:cw3d:refresh-source';
 const SELECTION='structure:cw3d:selection';
 const SELECT='structure:cw3d:select';
+const SPATIAL_ANCHORS='structure:cw3d:spatial-anchors';
 const UPDATE_VIEW='structure:cw3d:update-view';
 let lastSelectedSignature=null;
+let lastAnchorSignature=null;
+let mountedCompositionSource=null;
 const RESULT='structure:cw3d:mount-result';
 const SNAPSHOT_REQUEST='structure:cw3d:projection-snapshot';
 const SNAPSHOT_RESULT='structure:cw3d:projection-snapshot-result';
@@ -97,7 +101,7 @@ function applyProjectionHandoff(sourceId,model,handoff){
 function selectedEntities(){
   const selected=new Set(state.selectedProjectionIds??[]);
   const refs=new Set();
-  let sourceId=null;
+  let sourceId=mountedCompositionSource;
   for(const scene of WorkspaceSources.sourceScenes()){
     for(const node of scene.nodes??[]){
       if(!selected.has(node.projection_id)||!node.canonical_ref)continue;
@@ -119,6 +123,42 @@ StructureRenderPipeline.addBeforeFrame('cw-composition-selection',()=>{
     type:SELECTION,...selection,
   },location.origin);
 },300);
+// Publish only projected screen coordinates of explicitly selected canonical
+// Entity identities. No CW documents, visual edges or inferred Links cross.
+StructureRenderPipeline.addAfterFrame('cw-composition-spatial-anchors',()=>{
+  if(window.parent===window||!state.workspace||!mountedCompositionSource)return;
+  const selected=new Set(state.selectedProjectionIds??[]);
+  const anchors=[];
+  if(selected.size&&s3dCanvas.width>0&&s3dCanvas.height>0){
+    for(const scene of WorkspaceSources.sourceScenes()){
+      if(scene.source_id!==mountedCompositionSource)continue;
+      for(const node of scene.nodes??[]){
+        if(!selected.has(node.projection_id)
+          ||typeof node.canonical_ref!=='string'
+          ||!node.canonical_ref)continue;
+        const screen=project(node.position);
+        if(!screen||!screen.slice(0,2).every(Number.isFinite))continue;
+        const x=screen[0]/s3dCanvas.width;
+        const y=screen[1]/s3dCanvas.height;
+        if(x<0||x>1||y<0||y>1)continue;
+        anchors.push({
+          entity_ref:node.canonical_ref,
+          projection_instance_id:scene.projection_instance_id,
+          x:Math.round(x*10000)/10000,
+          y:Math.round(y*10000)/10000,
+        });
+      }
+    }
+  }
+  anchors.sort((a,b)=>a.entity_ref.localeCompare(b.entity_ref)
+    ||a.projection_instance_id.localeCompare(b.projection_instance_id));
+  const signature=JSON.stringify([mountedCompositionSource,anchors]);
+  if(signature===lastAnchorSignature)return;
+  lastAnchorSignature=signature;
+  window.parent.postMessage({
+    type:SPATIAL_ANCHORS,source_id:mountedCompositionSource,anchors,
+  },location.origin);
+},400);
 window.addEventListener('message',async event=>{
   if(event.source!==window.parent||event.origin!==location.origin)return;
   const data=event.data;
@@ -153,6 +193,7 @@ window.addEventListener('message',async event=>{
     lastSelectedSignature=JSON.stringify({
       source_id:sourceId,entity_refs:[...refs].sort(),
     });
+    lastAnchorSignature=null;
     StructureRenderBatch.invalidate('cw_composition_selection');
     return;
   }
@@ -192,6 +233,8 @@ window.addEventListener('message',async event=>{
   },location.origin);
   try{
     await waitWorkspace();
+    mountedCompositionSource=sourceId;
+    lastAnchorSignature=null;
     const response=await fetch('/api/cw/representation?source_id='+
       encodeURIComponent(sourceId),{cache:'no-store'});
     const body=await response.json();
