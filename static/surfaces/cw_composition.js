@@ -86,6 +86,9 @@ function onThreeSelection(event){
   // Selection is canonical-identity scoped; each renderer may show several
   // representations of the same Entity. Do not feed the remote selection
   // straight back to S3D or reset the active Projection instance.
+  // The active spatial instance may have changed even when the selected
+  // canonical Entity set did not (same Entity rendered by two Projections).
+  void controls?.refresh();
   if(selected.size===editor.selected.size
     &&[...selected].every(ref=>editor.selected.has(ref)))return;
   latestSelection={source_id:selection.source_id,
