@@ -16,6 +16,8 @@ const SELECTION='structure:cw3d:selection';
 const SELECT='structure:cw3d:select';
 const SPATIAL_ANCHORS='structure:cw3d:spatial-anchors';
 const UPDATE_VIEW='structure:cw3d:update-view';
+const SPATIAL_REQUEST='structure:cw3d:spatial-request';
+const SPATIAL_RESULT='structure:cw3d:spatial-result';
 let lastSelectedSignature=null;
 let lastAnchorSignature=null;
 let mountedCompositionSource=null;
@@ -60,6 +62,164 @@ function ensureSpatialProjections(sourceId){
   // Both views are projected together by the existing cw-sources render pass.
   StructureRenderBatch.invalidate('cw_spatial_2d_3d_scene');
   return {planar_instance_id:planar.id,spatial_instance_id:spatial3d.id};
+}
+// Presentation-only command surface. No canonical document is transferred;
+// every action addresses an exact mounted CW source and Projection instance.
+function spatialState(sourceId){
+  if(!sourceIdValid(sourceId)||sourceId!==mountedCompositionSource)
+    throw Error('Spatial workspace CW source is not active');
+  const model=WorkspaceSources.projections.get(sourceId);
+  if(!model)throw Error('Spatial CW source is not mounted');
+  const instances=(state.workspace?.projections??[])
+    .filter(item=>item.source_id===sourceId);
+  let selectedId=state.activeProjectionInstanceId;
+  if(!instances.some(item=>item.id===selectedId))
+    selectedId=instances.find(item=>item.visible!==false)?.id??instances[0]?.id;
+  const selected=instances.find(item=>item.id===selectedId);
+  const summaries=WorkspaceSources.sourceScenes()
+    .filter(scene=>scene.source_id===sourceId);
+  return {
+    source_id:sourceId,active_instance_id:selectedId,
+    source_revision:model.source_revision??null,
+    source_entity_count:model.nodes?.length??0,
+    hierarchy_options:(model.hierarchies??[]).map(item=>({
+      id:item.hierarchy_id,label:item.label??item.hierarchy_id,
+    })),
+    link_types:[...new Set((model.canonical_relation_records??[])
+      .map(item=>item.link_type_ref).filter(Boolean))].sort(),
+    view_modes:WorkspaceSources.viewModes,
+    instances:instances.map(item=>({
+      id:item.id,visible:item.visible!==false,
+      dimensionality:item.dimensionality,view_mode:item.view_mode,
+      hierarchy_ref:item.hierarchy_ref,topology_ref:item.topology_ref,
+      transform:structuredClone(item.transform),
+      depth:item.topology_ref?.startsWith('link:')
+        ?item.topology_states?.[item.topology_ref]?.depth??null
+        :item.hierarchy_states?.[item.hierarchy_ref]?.depth??null,
+      display:structuredClone(item.display??{}),
+      node_count:summaries.find(scene=>
+        scene.projection_instance_id===item.id)?.nodes?.length??0,
+    })),
+  };
+}
+function spatialCommand(data){
+  const sourceId=data.source_id;
+  if(sourceId!==mountedCompositionSource
+    ||!WorkspaceSources.projections.has(sourceId))
+    throw Error('Spatial source changed; command rejected');
+  const arg=data.args??{};
+  if(!arg||typeof arg!=='object'||Array.isArray(arg))
+    throw Error('Spatial command arguments must be an object');
+  const instances=state.workspace.projections.filter(item=>item.source_id===sourceId);
+  const current=instances.find(item=>
+    item.id===(arg.instance_id??state.activeProjectionInstanceId))
+    ??instances.find(item=>item.visible!==false);
+  if(!current)throw Error('No spatial Projection exists');
+  const sourceModel=WorkspaceSources.projections.get(sourceId);
+  const instanceId=current.id;
+  switch(data.command){
+    case 'select':
+      if(!instances.some(item=>item.id===arg.instance_id))
+        throw Error('Unknown Projection identity');
+      state.activeProjectionInstanceId=arg.instance_id;
+      state.activeProjectionId=null;
+      state.selectedProjectionIds.clear();
+      break;
+    case 'create':{
+      const created=WorkspaceSources.createProjectionInstance(sourceId,{detached:true});
+      WorkspaceSources.setProjectionTopology(created.id,'all_entities');
+      WorkspaceSources.setProjectionDimensionality(created.id,arg.dimensionality==='3d'?'3d':'2d');
+      WorkspaceSources.setProjectionViewMode(created.id,
+        arg.dimensionality==='3d'?'semantic_space':'structural_matrix');
+      state.activeProjectionInstanceId=created.id;
+      state.activeProjectionId=null;
+      state.selectedProjectionIds.clear();
+      break;
+    }
+    case 'remove':
+      if(instances.length<=1)throw Error('Cannot remove the last Projection');
+      if(instances.filter(item=>item.visible!==false).length===1
+        &&current.visible!==false)
+        throw Error('Cannot remove the last visible Projection');
+      state.workspace.projections=state.workspace.projections.filter(item=>item.id!==instanceId);
+      state.activeProjectionInstanceId=
+        state.workspace.projections.find(item=>
+          item.source_id===sourceId&&item.visible!==false)?.id??null;
+      state.activeProjectionId=null;state.selectedProjectionIds.clear();
+      break;
+    case 'visible':
+      if(current.visible!==false
+        &&instances.filter(item=>item.visible!==false).length<=1)
+        throw Error('At least one Projection must remain visible');
+      current.visible=arg.visible===true;
+      break;
+    case 'topology':
+      WorkspaceSources.setProjectionTopology(instanceId,arg.topology_ref);
+      break;
+    case 'hierarchy':
+      WorkspaceSources.setProjectionHierarchy(instanceId,arg.hierarchy_ref);
+      if(current.topology_ref!=='structure_tree')
+        WorkspaceSources.setProjectionTopology(instanceId,'structure_tree');
+      break;
+    case 'dimension':
+      WorkspaceSources.setProjectionDimensionality(instanceId,arg.dimensionality);
+      break;
+    case 'layout':
+      WorkspaceSources.setProjectionViewMode(instanceId,arg.view_mode);
+      break;
+    case 'depth':
+      WorkspaceSources.setProjectionDepth(instanceId,
+        arg.depth==='all'?null:arg.depth);
+      break;
+    case 'sort':
+      if(typeof arg.sort!=='string'||!arg.sort)
+        throw Error('Vertical Sort requires exact topology');
+      current.display??={};
+      current.display.vertical_sort=arg.sort;
+      break;
+    case 'navigate':
+      WorkspaceSources.navigateProjectionRoot(instanceId,arg.direction);
+      break;
+    case 'links':
+      current.display??={};
+      current.display.hidden_link_types??={};
+      if(arg.visible===false){
+        for(const type of (sourceModel.canonical_relation_records??[])
+          .map(x=>x.link_type_ref).filter(Boolean))
+          current.display.hidden_link_types[type]=true;
+      }else current.display.hidden_link_types={};
+      break;
+    case 'events':
+      current.display??={};
+      current.display.events_visible=arg.visible===true;
+      break;
+    case 'structure_tree':
+      current.display??={};
+      current.display.structure_tree_visible=arg.visible===true;
+      break;
+    case 'collapse_equal':
+      current.display??={};
+      current.display.collapse_equal=arg.enabled===true;
+      break;
+    case 'collapse_all':
+      for(const item of instances.filter(item=>item.visible!==false)){
+        item.display??={};
+        item.display.collapse_equal=arg.enabled===true;
+      }
+      break;
+    case 'transform':
+      if(!Array.isArray(arg.position)||arg.position.length!==3
+        ||!arg.position.every(Number.isFinite))
+        throw Error('Projection translation requires [x,y,z]');
+      WorkspaceSources.setProjectionTranslation(instanceId,arg.position);
+      break;
+    case 'fit':
+      WorkspaceSources.fitSourcesToView();
+      break;
+    default:throw Error('Unknown spatial command: '+String(data.command));
+  }
+  StructureRenderBatch.invalidate('structure_spatial_control:'+data.command);
+  return spatialState(sourceId);
 }
 const waitWorkspace=async()=>{
   for(let i=0;i<120;i++){
@@ -201,6 +361,21 @@ StructureRenderPipeline.addAfterFrame('cw-composition-spatial-anchors',()=>{
 window.addEventListener('message',async event=>{
   if(event.source!==window.parent||event.origin!==location.origin)return;
   const data=event.data;
+  if(data?.type===SPATIAL_REQUEST){
+    const reply=(ok,payload)=>window.parent.postMessage({
+      type:SPATIAL_RESULT,request_id:data.request_id,
+      source_id:data.source_id,ok,
+      ...(ok?{spatial_state:payload}:{message:String(payload)}),
+    },location.origin);
+    try{
+      if(!sourceIdValid(data.source_id)
+        ||data.source_id!==mountedCompositionSource)
+        throw Error('Spatial source identity is not active');
+      reply(true,data.command==='state'
+        ?spatialState(data.source_id):spatialCommand(data));
+    }catch(error){reply(false,error.message??String(error));}
+    return;
+  }
   if(data?.type===UPDATE_VIEW){
     if(!sourceIdValid(data.source_id)
       ||!state.workspace?.sources?.some(item=>item.id===data.source_id))return;

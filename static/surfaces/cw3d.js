@@ -13,9 +13,21 @@ const REFRESH='structure:cw3d:refresh-source';
 const UPDATE_VIEW='structure:cw3d:update-view';
 const SELECTION='structure:cw3d:selection';
 const SNAPSHOT_RESULT='structure:cw3d:projection-snapshot-result';
+const SPATIAL_REQUEST='structure:cw3d:spatial-request';
+const SPATIAL_RESULT='structure:cw3d:spatial-result';
+const spatialPending=new Map();
 
 function report(event){
   if(event.source!==frame?.contentWindow||event.origin!==location.origin)return;
+  if(event.data?.type===SPATIAL_RESULT){
+    const request=spatialPending.get(event.data.request_id);
+    if(!request||event.data.source_id!==request.source_id)return;
+    clearTimeout(request.timer);
+    spatialPending.delete(event.data.request_id);
+    if(event.data.ok===true)request.resolve(event.data.spatial_state);
+    else request.reject(Error(event.data.message??'Spatial command rejected'));
+    return;
+  }
   if(event.data?.type===SNAPSHOT_RESULT){
     if(!snapshotPending
       ||snapshotPending.request_id!==event.data.request_id)return;
@@ -149,6 +161,24 @@ function selectEntities(sourceId,entityRefs){
   },location.origin);
 }
 
+async function spatialCommand(command,args={},sourceId=currentSource?.source_id){
+  if(!frame?.contentWindow||!sourceId
+    ||sourceId!==currentSource?.source_id)
+    throw Error('No matching active spatial CW source');
+  await loaded;
+  const request_id='spatial-'+(++sequence);
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{
+      spatialPending.delete(request_id);
+      reject(Error('Spatial operation timed out'));
+    },9000);
+    spatialPending.set(request_id,{source_id:sourceId,timer,resolve,reject});
+    frame.contentWindow.postMessage({
+      type:SPATIAL_REQUEST,request_id,
+      source_id:sourceId,command,args,
+    },location.origin);
+  });
+}
 async function capture(){
   if(!frame||!loaded||frame.hidden)return null;
   await loaded;
@@ -172,6 +202,11 @@ async function capture(){
 }
 async function deactivate(){if(frame)frame.hidden=true;}
 async function unmount(){
+  for(const item of spatialPending.values()){
+    clearTimeout(item.timer);
+    item.reject(Error('Spatial renderer unmounted'));
+  }
+  spatialPending.clear();
   if(pending){
     clearTimeout(pending.timer);
     pending.reject(Error('CW 3D surface unmounted during projection mount'));
@@ -188,5 +223,5 @@ async function unmount(){
 export const Cw3dSurface=Object.freeze({
   id:'cw3d',label:'CW 3D',hidden:false,
   mount,activate,deactivate,unmount,capture,refreshSource,source,
-  selectEntities,updateView,frame:()=>frame,
+  selectEntities,updateView,spatialCommand,frame:()=>frame,
 });
