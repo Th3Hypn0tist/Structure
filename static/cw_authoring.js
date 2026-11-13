@@ -9,6 +9,8 @@ import {availableCanonicalLinkBatchRules} from './cw/link_candidates.js';
 import {commitCwOperation} from './cw/operations.js';
 import {prepareCanonicalEntity,prepareCanonicalProperty}
   from './cw/entity_property.js';
+import {availableCanonicalPropertyBatchChoices,prepareCanonicalPropertyBatch}
+  from './cw/property_batch.js';
 import {
   canonicalLinkProperty,editableCanonicalLink,
   prepareCanonicalLinkMetadataEdit,prepareCanonicalLinkEndpointEdit,
@@ -430,6 +432,100 @@ async function openManageLink(){
     status('Canonical Link updated: '+descriptor.entity_ref+'/'+property.id);
   });
 }
+async function selectedCanonicalOwners(){
+  const refs=new Set();
+  let sourceId=null;
+  for(const projectionId of state.selectedProjectionIds){
+    const context=WorkspaceSources.projectionContextForRenderId(projectionId);
+    const ref=context?.node?.canonical_ref;
+    const nextSource=context?.instance?.source_id;
+    if(typeof ref!=='string'||!ref||typeof nextSource!=='string'
+      ||!nextSource)continue;
+    if(sourceId&&sourceId!==nextSource)
+      throw Error('Batch Property selection crosses canonical CW sources');
+    sourceId=nextSource;
+    refs.add(ref);
+  }
+  if(!sourceId||refs.size<2)
+    throw Error('Select at least two canonical Entity owners in one CW source');
+  const source=sourceDescriptor(sourceId);
+  if(!source||source.read_only)
+    throw Error('Selected CW source is unavailable for authoring');
+  if(!isRulesetContext(source.ruleset_context)
+    &&[...refs].some(isLogicEntityRef))
+    throw Error('#LOGIC batch authoring requires CW Ruleset context');
+  const revision=WorkspaceSources.acceptedSourceRevision(sourceId);
+  if(typeof revision!=='string'||!/^[a-f0-9]{64}$/.test(revision))
+    throw Error('Accepted CW revision unavailable for batch Property');
+  const entities=await Promise.all([...refs].sort().map(async entity_ref=>{
+    const payload=await fetchJson('/api/cw/entity',{
+      method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({source_id:sourceId,entity_ref}),
+    });
+    if(payload.source_revision!==revision
+      ||payload.entity?.id!==entity_ref)
+      throw Error('Canonical Entity snapshot changed during batch read');
+    const visible=displayDocument({entities:[payload.entity]},
+      source.ruleset_context).entities;
+    if(visible.length!==1)
+      throw Error('Selected Entity is outside current CW Ruleset context');
+    return visible[0];
+  }));
+  if(WorkspaceSources.acceptedSourceRevision(sourceId)!==revision)
+    throw Error('CW changed during batch Property selection; reload');
+  return {source,source_id:sourceId,revision,entities};
+}
+async function openBatchProperty(){
+  let selected;
+  try{selected=await selectedCanonicalOwners();}
+  catch(error){status('Batch Property: '+error.message);return;}
+  const choices=availableCanonicalPropertyBatchChoices(selected.entities);
+  if(!choices.length){
+    status('Selected Entities have no compatible editable owner-local Property');
+    return;
+  }
+  const property=selectInput(choices,item=>item.property_ref,
+    item=>item.property_ref+' · '+item.property_type_ref+
+      ' · '+item.ruleset_ref);
+  const value=document.createElement('textarea');
+  value.rows=10;
+  value.spellcheck=false;
+  value.placeholder='Explicit JSON value required; no implicit copy';
+  dialog('Batch canonical Property · '+selected.entities.length+' Entities',[
+    SDOM.h('div',{className:'muted',text:
+      'One exact Property id per Entity; one atomic revision-checked mutation.'}),
+    field('Common owner-local Property',property),
+    field('Replacement value JSON',value),
+  ],async()=>{
+    if(!value.value.trim())throw Error('Explicit replacement JSON required');
+    const replacement=JSON.parse(value.value);
+    if(!isRulesetContext(selected.source.ruleset_context)
+      &&mentionsLogic(replacement))
+      throw Error('#LOGIC batch values require CW Ruleset context');
+    // Re-read exact canonical entities so the property inventory cannot drift
+    // while the dialog is open. Revision also gates the atomic server write.
+    const fresh=await selectedCanonicalOwners();
+    if(fresh.source_id!==selected.source_id
+      ||fresh.revision!==selected.revision
+      ||JSON.stringify(fresh.entities.map(e=>e.id))
+        !==JSON.stringify(selected.entities.map(e=>e.id)))
+      throw Error('Batch selection or CW revision changed; reopen dialog');
+    const draft=prepareCanonicalPropertyBatch({
+      entities:fresh.entities,property_ref:property.value,
+      value:replacement,
+    });
+    if(draft.unchanged){
+      status('Every selected Property already has this value');return;
+    }
+    const payload=await commitCwOperation('mutate',{
+      source_id:fresh.source_id,expected_revision:fresh.revision,
+      mutations:draft.mutations,
+    });
+    replaceProjection(fresh.source_id,payload,'cw_property_batch');
+    status('Updated '+draft.mutations.length+
+      ' canonical Properties in one transaction');
+  });
+}
 async function openDeleteProperty() {
   let descriptor;
   try { descriptor = await fetchActiveEntity(); } catch (error) { status(error.message); return; }
@@ -537,17 +633,23 @@ function installUi() {
   const manageLink=SDOM.button('Manage Link',{
     id:'cwManageLink',title:'Edit, rewire or delete an exact canonical Link Property',
   });
+  const batchProperty=SDOM.button('Batch Property',{
+    id:'cwBatchProperty',
+    title:'Set one compatible owner-local Property on selected canonical Entities',
+  });
   const deleteProperty = SDOM.button('Delete Property', { id: 'cwDeleteProperty', title: 'Delete canonical CW Property from selected Entity' });
   const deleteEntity = SDOM.button('Delete Entity', { id: 'cwDeleteEntity', title: 'Delete selected canonical CW Entity' });
   const exportCw = SDOM.button('Export CW', { id: 'exportCw', title: 'Export accepted canonical CW package (.cwpkg)' });
   const reloadCw = SDOM.button('Reload CW', { id: 'reloadCw', title: 'Reload accepted CW source without modifying it' });
   toolbar.append(createEntity,createProperty,createEvent,createLink,
-    batchLink,manageLink,deleteProperty,deleteEntity,reloadCw,exportCw);
+    batchLink,batchProperty,manageLink,deleteProperty,
+    deleteEntity,reloadCw,exportCw);
   createEntity.onclick = openCreateEntity;
   createProperty.onclick = reportAction('cw_authoring', openCreateProperty);
   createEvent.onclick = reportAction('cw_authoring', openCreateEvent);
   createLink.onclick = reportAction('cw_authoring', openCreateLink);
   batchLink.onclick=reportAction('cw_link_batch',openBatchLink);
+  batchProperty.onclick=reportAction('cw_property_batch',openBatchProperty);
   manageLink.onclick=reportAction('cw_link_manage',openManageLink);
   deleteProperty.onclick = reportAction('cw_authoring', openDeleteProperty);
   deleteEntity.onclick = openDeleteEntity;
@@ -559,5 +661,6 @@ window.addEventListener('load', installUi, { once: true });
 export const CWAuthoring = Object.freeze({
   authoringContext, activeSource, activeCanonicalEntity,
   openCreateEntity, openCreateProperty, openCreateEvent, openCreateLink, openBatchLink,
-  openManageLink,openDeleteProperty, openDeleteEntity, reloadActiveSource, exportActiveSource,
+  openManageLink,openBatchProperty,openDeleteProperty, openDeleteEntity,
+  reloadActiveSource, exportActiveSource,
 });
