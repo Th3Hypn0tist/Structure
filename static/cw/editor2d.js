@@ -2053,12 +2053,48 @@ export class StructureCwEditor {
       kind:'choices',title:'Canonical Link · source → target',
       position:{x:event.clientX,y:event.clientY},
       choices:options.map(rule=>({
-        id:rule.id,label:rule.link_type_ref,
-        detail:`${rule.parent_role??'source'} → ${rule.child_role??'target'}`,
+        id:rule.id,label:rule.link_type_ref==='*'
+          ?'Generic Link · open relation':rule.link_type_ref,
+        detail:rule.link_type_ref==='*'
+          ?'Explicit relation label and declaring Entity'
+          :`${rule.parent_role??'source'} → ${rule.child_role??'target'}`,
       })),
       onChoose:choice=>{
         const selected=options.find(rule=>rule.id===choice.id);
         if(!selected)return false;
+        if(selected.link_type_ref==='*'){
+          this.menu.open({
+            kind:'form',title:'Generic Link · relation and declaring owner',
+            fields:[
+              {id:'relation_label',label:'Relation label / #topology ref',
+                type:'text',value:''},
+              {id:'owner_entity_ref',label:'Declaring Entity.id',
+                type:'text',value:''},
+            ],
+            submitLabel:'Create canonical Link',
+            onSubmit:values=>{
+              try{
+                const result=createCanonicalLink(this.cw,this.catalog,{
+                  ...selected,
+                  relation_label:String(values.relation_label??'').trim(),
+                  owner_entity_ref:String(values.owner_entity_ref??'').trim(),
+                });
+                if(result.existing){
+                  this.showStatus('This exact generic Link already exists');
+                  return true;
+                }
+                void this.commit(result.model,
+                  'Created '+result.owner_entity_ref+'/'+result.property_ref)
+                  .catch(error=>this.report(error,'cw_generic_link_commit'));
+                return true;
+              }catch(error){
+                this.report(error,'cw_generic_link_create');
+                return false;
+              }
+            },
+          });
+          return false;
+        }
         if(selected.link_type_ref==='state_bind'){
           this.menu.open({
             kind:'form',title:'StateBind · explicit target bind point',

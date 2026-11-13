@@ -9,15 +9,16 @@ import { StructureRenderBatch } from './structure_render_batch.js';
 import { ProjectionLanguage } from './projection_language.js';
 import { reportStructureError } from './ui_shell.js';
 import {isLogicEntityRef,mentionsLogic,isRulesetContext} from './cw/ruleset_scope.js';
-import {prepareCanonicalLink} from './cw/link_draft.js';
+import {prepareCanonicalLink,resolveCanonicalLinkDraftOwner}
+  from './cw/link_draft.js';
 import { commitCwOperation } from './cw/operations.js';
-import {resolveCanonicalLinkOwner} from './cw/link_owner.js';
 
 const gesture = {
   active: false,
   source_id: null,
   owner_entity_ref: null,
   property_id: null,
+  link_type_ref: null,
   rule: null,
   additional: null,
   stage: null,
@@ -34,6 +35,7 @@ function reset() {
   gesture.source_id = null;
   gesture.owner_entity_ref = null;
   gesture.property_id = null;
+  gesture.link_type_ref=null;
   gesture.rule = null;
   gesture.additional = null;
   gesture.stage = null;
@@ -50,10 +52,15 @@ function cancel(message = 'CW Link authoring cancelled') {
   reset();status(message);
 }
 function begin({ source_id, owner_entity_ref, property_id, rule,
-  additional = {}, expected_revision = null }) {
+  link_type_ref=null,additional = {}, expected_revision = null }) {
   if(gesture.committing)throw Error('CW Link commit is in progress');
   if (!source_id || !owner_entity_ref || !property_id) throw new Error('CW Link gesture requires source, owner and Property id');
-  if (!rule?.id || !rule?.link_type_ref) throw new Error('CW Link gesture requires a package-derived Link Ruleset');
+  if(!rule?.id||rule.property_type_ref!=='link'||!rule?.link_type_ref)
+    throw Error('CW Link gesture requires a package-derived Link Ruleset');
+  const relation=String(link_type_ref??rule.link_type_ref).trim();
+  if(!relation||relation==='*'
+    ||(rule.link_type_ref!=='*'&&rule.link_type_ref!==relation))
+    throw Error('Link relation must be explicitly compatible with its Ruleset');
   if (!additional || Array.isArray(additional) || typeof additional !== 'object') throw new Error('CW Link gesture additional fields must be an object');
   for (const reserved of ['link_type_ref', 'parent_ref', 'child_ref', 'properties']) {
     if (reserved in additional) throw new Error(`CW Link additional fields must not override ${reserved}`);
@@ -75,13 +82,14 @@ function begin({ source_id, owner_entity_ref, property_id, rule,
   gesture.property_id = property_id;
   gesture.ruleset_context=scope;
   gesture.rule = { ...rule };
+  gesture.link_type_ref=relation;
   gesture.additional = { ...additional };
   gesture.stage = 'source';
   gesture.visual_source_endpoint = null;
   gesture.visual_target_endpoint = null;
   gesture.hit_targets.length = 0;
   StructureRenderBatch.invalidate(`cw_link_gesture_begin:${rule.link_type_ref}`);
-  status(`CW Link ${rule.link_type_ref} · click visual source Entity/Property · Esc cancels`);
+  status(`CW Link ${relation} · select parent_ref Entity/Property · Esc cancels`);
 }
 function socketMetrics() {
   const master = nodeMasterSize();
@@ -195,7 +203,8 @@ function canonicalEndpoints() {
   if (!visualSource || !visualTarget) throw new Error('CW Link gesture endpoints are incomplete');
   const source = canonicalEndpoint(visualSource);
   const target = canonicalEndpoint(visualTarget);
-  if (gesture.rule.link_type_ref === 'dependency') return { parent_ref: target, child_ref: source };
+  // All gestures select canonical parent_ref then child_ref.
+  // Semantic roles are interpreted by the selected immutable Ruleset.
   return { parent_ref: source, child_ref: target };
 }
 async function commitLink() {
@@ -210,25 +219,18 @@ async function commitLink() {
       ||mentionsLogic(endpoints)||mentionsLogic(gesture.additional)))
     throw Error('#LOGIC Link authoring requires CW Ruleset context');
   const sourceId=gesture.source_id;
-  // The visual gesture may point from dependent to provider, but its
-  // canonical parent/child roles are determined before drafting.
-  const from=resolvedTargetIdentity(
-    gesture.rule.link_type_ref==='dependency'
-      ?gesture.visual_target_endpoint:gesture.visual_source_endpoint);
-  const to=resolvedTargetIdentity(
-    gesture.rule.link_type_ref==='dependency'
-      ?gesture.visual_source_endpoint:gesture.visual_target_endpoint);
+  const from=resolvedTargetIdentity(gesture.visual_source_endpoint);
+  const to=resolvedTargetIdentity(gesture.visual_target_endpoint);
   const rule=gesture.rule;
-  const declarer=rule.property_owner!=null
-    ?resolveCanonicalLinkOwner(rule,from,to)
-    :rule.link_type_ref==='*'?gesture.owner_entity_ref
-      :resolveCanonicalLinkOwner(rule,from,to);
+  const declarer=resolveCanonicalLinkDraftOwner(
+    rule,from,to,rule.link_type_ref==='*'?gesture.owner_entity_ref:null);
   if(!isRulesetContext(currentScope)&&isLogicEntityRef(declarer))
     throw Error('#LOGIC Link authoring requires CW Ruleset context');
   const records=WorkspaceSources.projections.get(sourceId)
     ?.canonical_property_records??[];
   const draft=prepareCanonicalLink({
-    rule,parent:from,child:to,owner_entity_ref:declarer,
+    rule,link_type_ref:gesture.link_type_ref,
+    parent:from,child:to,owner_entity_ref:declarer,
     property_id:gesture.property_id,
     existing_properties:records.filter(item=>
       item.owner_entity_ref===declarer).map(item=>({
@@ -252,7 +254,7 @@ async function commitLink() {
   if (!payload?.projection) throw new Error('CW Link authoring response is missing projection');
   WorkspaceSources.replaceProjectionModel(sourceId, payload.projection);
   reset();
-  status(`CW Link created: ${ownerRef} / ${propertyId}`);
+  status(`CW Link created: ${ownerRef} / ${draft.property_ref}`);
   } finally { gesture.committing=false; }
 }
 function handleSocketClick(event) {
@@ -268,7 +270,7 @@ function handleSocketClick(event) {
     gesture.visual_source_endpoint = target;
     gesture.stage = 'target';
     StructureRenderBatch.invalidate('cw_link_gesture_target_stage');
-    status(`CW Link ${gesture.rule.link_type_ref} · source ${endpointLabel(target)} · click visual target Entity/Property`);
+    status(`CW Link ${gesture.link_type_ref} · parent_ref ${endpointLabel(target)} · select child_ref Entity/Property`);
     return true;
   }
   gesture.visual_target_endpoint = target;

@@ -211,17 +211,30 @@ async function openCreateLink() {
   if (!rules.length) { status('Package Format exposes no Link Rulesets'); return; }
   const id = textInput('', 'LINK_NAME');
   const ruleset = selectInput(rules, rule => rule.id, rule => `${rule.link_type_ref || '?'} · ${rule.id}`);
-  const linkType = readonlyValue(rules[0].link_type_ref || '');
+  const linkType=textInput(rules[0].link_type_ref==='*'
+    ?'':rules[0].link_type_ref||'');
+  linkType.readOnly=rules[0].link_type_ref!=='*';
   const extra = jsonInput({});
-  ruleset.onchange = () => { linkType.value = rules.find(rule => rule.id === ruleset.value)?.link_type_ref || ''; };
+  ruleset.onchange=()=>{
+    const selected=rules.find(rule=>rule.id===ruleset.value);
+    linkType.readOnly=selected?.link_type_ref!=='*';
+    linkType.value=selected?.link_type_ref==='*'
+      ?'':selected?.link_type_ref??'';
+  };
   dialog('Create CW Link', [
     SDOM.h('div', { className: 'muted', text: `Selected Entity: ${descriptor.entity_ref} · Link owner is Ruleset-defined` }),
     field('Link Property ID', id), field('Link Ruleset', ruleset), field('link_type_ref', linkType),
     field('Additional value fields JSON', extra),
-    SDOM.h('small', { className: 'muted', text: 'Apply starts direct endpoint picking: TOP socket = visual source, BOTTOM socket = visual target. Dependency visual direction is mapped back to canonical parent/provider and child/dependent automatically. Esc cancels.' }),
+    SDOM.h('small', { className: 'muted', text: 'Select parent_ref then child_ref. The mounted Ruleset defines specialized meaning. Open RULESET_LINK requires an explicit relation label; the selected Entity declares the Link. Esc cancels.' }),
   ], async () => {
     const rule = rules.find(item => item.id === ruleset.value);
-    if (!rule?.link_type_ref) throw new Error('Selected Link Ruleset has no link_type_ref');
+    if(!rule?.link_type_ref)throw Error('Selected Link Ruleset has no link_type_ref');
+    const relation=linkType.value.trim();
+    if(!relation||relation==='*'
+      ||(rule.link_type_ref!=='*'&&relation!==rule.link_type_ref))
+      throw Error('A relation label compatible with the Ruleset is required');
+    if(descriptor.catalog.forbidden_link_types?.includes(relation))
+      throw Error('The mounted package forbids this Link relation');
     const propertyId = id.value.trim(); if (!propertyId) throw new Error('Link Property ID is required');
     const additional = parseJsonObject(extra, 'Additional Link value fields');
     if(!isRulesetContext(descriptor.source.ruleset_context)
@@ -231,7 +244,7 @@ async function openCreateLink() {
       source_id: descriptor.source.id, expected_revision:descriptor.source_revision,
       owner_entity_ref: descriptor.entity_ref,
       property_id: propertyId,
-      rule,
+      rule,link_type_ref:relation,
       additional,
     });
   });
