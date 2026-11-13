@@ -214,7 +214,7 @@ export function createSpatialControls({read,execute,onError}){
       options(dimension,[{id:'2d',label:'2D'},{id:'3d',label:'3D'}],
         selected?.dimensionality);
       options(layout,snapshot.view_modes??[],selected?.view_mode);
-      options(depth,[{id:'all',label:'All'},...Array.from({length:17},(_,n)=>({
+      options(depth,[{id:'all',label:'All'},...Array.from({length:32},(_,n)=>({
         id:String(n+1),label:String(n+1),
       }))],selected?.depth==null?'all':String(selected.depth));
       depth.disabled=selected?.topology_ref==='all_entities';
