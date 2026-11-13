@@ -401,7 +401,8 @@ export class StructureCwEditor {
       // edits CW2D while CW3D is active or a dialog has focus.
       if(this.root.hidden||this.root.closest('[hidden]')
         ||document.documentElement.dataset.structureSurface==='cw3d'
-         ||document.documentElement.dataset.structureViewMode==='3d')return;
+         ||document.documentElement.dataset.structureViewMode==='3d'
+         ||document.documentElement.dataset.structureViewMode==='spatial')return;
       if (event.defaultPrevented||event.altKey||event.metaKey)return;
       if (this.menu.hasAttribute('open'))return;
       if (event.target.closest?.('input,textarea,select,button,[contenteditable]'))return;

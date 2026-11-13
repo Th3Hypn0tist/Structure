@@ -80,8 +80,9 @@ function setMode(next,{persist=true}={}){
     button.setAttribute('aria-pressed',
       String(button.dataset.viewMode===mode));
   if(persist)try{localStorage.setItem(MODE_KEY,mode)}catch{}
+  // Hiding an already mounted renderer does not destroy its accepted source
+  // identity. Re-entering spatial mode must not leave the iframe hidden.
   if(mode==='spatial')void synchronize();
-  else void Cw3dSurface.deactivate();
 }
 function onSource(event){
   if(!event.detail?.source_id)return;
