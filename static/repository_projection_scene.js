@@ -360,8 +360,36 @@ function buildScene(model, groupOffset = 0) {
   };
 }
 
+// Explicit inventory projection: every Entity is represented, even without
+// StructureTree or MEMBERS connections. It creates NO synthetic membership,
+// dependency or other canonical edges. Positions are view-only grid slots.
+function buildAllEntitiesScene(model){
+  if(model?.kind!=='cw_projection')throw Error('CW projection required');
+  const items=model.nodes??[];
+  const columns=Math.max(1,Math.ceil(Math.sqrt(items.length)));
+  const half=ProjectionLanguage.nodeHalfScale();
+  const stepX=half[0]*2+1;
+  const stepY=half[1]*2+1;
+  const nodes=items.map((node,index)=>({
+    ...node,render_id:node.projection_id,
+    position:[((index%columns)-(columns-1)/2)*stepX,
+      -Math.floor(index/columns)*stepY,0],
+    half_size:[...half],
+  }));
+  return {
+    kind:'repository_renderer_scene',
+    source_id:model.source_id,
+    active_hierarchy_id:null,
+    hierarchy_kind:'all_entities_inventory',
+    topology_kind:'entity_inventory',
+    nodes,
+    links:canonicalRelationOverlayLinks(model,nodes),
+    summary:model.summary,
+  };
+}
 export const RepositoryProjectionScene = Object.freeze({
   buildScene,
+  buildAllEntitiesScene,
   slotPosition,
   projectionPosition,
   linkVisibleInActiveHierarchy,

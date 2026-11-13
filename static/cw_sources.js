@@ -140,6 +140,9 @@ function ensurePrimaryProjection(sourceId) {
   return existing||createProjectionInstance(sourceId);
 }
 function baseLocalScene(instance) {
+  if(instance.topology_ref==='all_entities')
+    return RepositoryProjectionScene.buildAllEntitiesScene(
+      projections.get(instance.source_id));
   if(typeof instance.topology_ref==='string'
     &&instance.topology_ref.startsWith('link:')){
     const model=projections.get(instance.source_id);
@@ -335,6 +338,7 @@ function detachProjectionFromNode(nodeOrRenderId) {
 }
 function setProjectionDepth(instanceId, depth) {
   const instance = projectionInstance(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
+  if(instance.topology_ref==='all_entities')throw Error('All Entities is an unfiltered inventory; choose a hierarchy to use Generations');
   hierarchyState(instance).depth = depth === null || depth === 'all' || Number(depth) === 0 ? null : Number(depth);
   StructureRenderBatch.invalidate(`projection_depth:${instanceId}`); return instance;
 }
@@ -356,7 +360,7 @@ function setProjectionTopology(instanceId,topologyRef,{
   if(typeof topologyRef!=='string'||!topologyRef)
     throw Error('Explicit topology id required');
   const model=projections.get(instance.source_id);
-  if(topologyRef!=='structure_tree'){
+  if(topologyRef!=='structure_tree'&&topologyRef!=='all_entities'){
     const type=requireLinkTopology(model,topologyRef);
     const previous=instance.topology_states?.[topologyRef]??{};
     const nextRoot=rootRef??previous.root_ref??defaultLinkRoot(model,type);

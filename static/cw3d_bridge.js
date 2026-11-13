@@ -43,11 +43,19 @@ function ensureSpatialProjections(sourceId){
   if(!planar){
     planar=WorkspaceSources.createProjectionInstance(sourceId,{detached:true});
     WorkspaceSources.setProjectionDimensionality(planar.id,'2d');
-    WorkspaceSources.setProjectionViewMode(planar.id,'structure');
-    // Placement is purely presentational and user-editable with existing
-    // S3D projection transform controls. The plane and volumetric projection
-    // share XYZ space rather than occupying separate UI rectangles.
-    WorkspaceSources.setProjectionTranslation(planar.id,[0,0,6]);
+    // Show every Entity, including those not linked into the selected
+    // hierarchy. This is a read-only derived inventory, not invented edges.
+    WorkspaceSources.setProjectionTopology(planar.id,'all_entities');
+    WorkspaceSources.setProjectionViewMode(planar.id,'structural_matrix');
+    // Deliberately separate projected geometry in the SAME world: avoid
+    // opaque model overlap, not another viewport or second scene.
+    const spatial=WorkspaceSources.sourceScenes().find(scene=>
+      scene.projection_instance_id===spatial3d.id);
+    const xs=(spatial?.nodes??[]).map(node=>node.position?.[0])
+      .filter(Number.isFinite);
+    const extent=xs.length?Math.max(...xs)-Math.min(...xs):0;
+    WorkspaceSources.setProjectionTranslation(planar.id,
+      [Math.max(16,extent+12),0,0]);
   }
   // Both views are projected together by the existing cw-sources render pass.
   StructureRenderBatch.invalidate('cw_spatial_2d_3d_scene');
@@ -80,8 +88,14 @@ function applyProjectionHandoff(sourceId,model,handoff){
     &&(model.canonical_relation_records??[])
       .some(record=>record.link_type_ref===topology.slice(5))
     ?topology:null;
-  for(const instance of instances){
-    if(linkTopology){
+  // A WebSVG view context is a focus hint for one spatial Projection,
+  // NOT an instruction to overwrite every 2D/3D instance with one topology.
+  const target=instances.find(item=>item.dimensionality==='3d')
+    ??instances[0];
+  for(const instance of target?[target]:[]){
+    if(topology==='model'){
+      WorkspaceSources.setProjectionTopology(instance.id,'all_entities');
+    }else if(linkTopology){
       WorkspaceSources.setProjectionTopology(instance.id,linkTopology,{
         rootRef:focusNode?.canonical_ref??null,
         depth:Number.isInteger(handoff.generation_depth)
@@ -116,12 +130,8 @@ function applyProjectionHandoff(sourceId,model,handoff){
       display.structure_tree_visible=handoff.structure_tree_visible;
     if(typeof handoff.vertical_sort==='string'&&handoff.vertical_sort)
       display.vertical_sort=handoff.vertical_sort;
-    if(typeof handoff.dimensionality==='string')
-      WorkspaceSources.setProjectionDimensionality(
-        instance.id,handoff.dimensionality);
-    if(typeof handoff.view_mode==='string')
-      WorkspaceSources.setProjectionViewMode(instance.id,handoff.view_mode);
-    // 2D/3D dimensionality is independent of #LOGIC and of the topology.
+    // Spatial 2D/3D dimensionality and layout remain Projection-instance
+    // presentation settings. A WebSVG handoff cannot overwrite them.
   }
   return {applied_hierarchy:applied,applied_link_topology:linkTopology,
     unmapped_topology:topology&&!applied&&!linkTopology?topology:null};
