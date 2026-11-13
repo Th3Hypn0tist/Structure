@@ -15,6 +15,7 @@ const REFRESH_TYPE='structure:cw3d:refresh-source';
 const SELECTION='structure:cw3d:selection';
 const SELECT='structure:cw3d:select';
 const SPATIAL_ANCHORS='structure:cw3d:spatial-anchors';
+const ENTITY_INTENT='structure:cw3d:entity-intent';
 const UPDATE_VIEW='structure:cw3d:update-view';
 const SPATIAL_REQUEST='structure:cw3d:spatial-request';
 const SPATIAL_RESULT='structure:cw3d:spatial-result';
@@ -325,6 +326,27 @@ function selectedEntities(){
   return {source_id:sourceId,entity_refs:[...refs].sort(),
     active_instance_id:state.activeProjectionInstanceId??null};
 }
+// Send only validated canonical identities and normalized viewport coordinates.
+window.addEventListener(ENTITY_INTENT,event=>{
+  if(window.parent===window||!mountedCompositionSource)return;
+  const intent=event.detail??{};
+  if(!['primary','context','background'].includes(intent.kind))return;
+  if(intent.kind!=='background'
+    &&(intent.source_id!==mountedCompositionSource
+      ||typeof intent.entity_ref!=='string'||!intent.entity_ref))return;
+  const rect=s3dCanvas.getBoundingClientRect();
+  if(!(rect.width>0&&rect.height>0))return;
+  const x=(intent.x-rect.left)/rect.width;
+  const y=(intent.y-rect.top)/rect.height;
+  if(!Number.isFinite(x)||!Number.isFinite(y)
+    ||x<0||x>1||y<0||y>1)return;
+  window.parent.postMessage({
+    type:ENTITY_INTENT,source_id:mountedCompositionSource,
+    kind:intent.kind,entity_ref:intent.entity_ref??null,
+    projection_instance_id:intent.projection_instance_id??null,
+    x,y,
+  },location.origin);
+});
 StructureRenderPipeline.addBeforeFrame('cw-composition-selection',()=>{
   if(window.parent===window||!state.workspace)return;
   const selection=selectedEntities();
