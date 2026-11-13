@@ -52,6 +52,12 @@ export function createSpatialControls({read,execute,onError}){
     }
     if(rows.some(row=>row.id===value))node.value=value;
   };
+  // Canonical authoring is handled by Structure's shared CW editor and
+  // server-accepted mutation pipeline, never by the S3D presentation layer.
+  const actions=button(first,'canonicalActions','CW Actions',null);
+  actions.addEventListener('click',()=>{
+    root.dispatchEvent(new CustomEvent('structure:canonical-actions'));
+  });
   const projection=select(first,'instance','Projection','select',
     value=>({instance_id:value}));
   button(first,'create','+ Projection','create',
