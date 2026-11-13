@@ -502,9 +502,9 @@ window.addEventListener('message',async event=>{
       WorkspaceSources.setSourceVisible(sourceId,true);
     }else WorkspaceSources.mountProjectionSource(descriptor,visibleProjection);
     ensureSpatialProjections(sourceId);
-    const applied=refresh
-      ?{unmapped_topology:null}
-      :applyProjectionHandoff(sourceId,visibleProjection,data.projection);
+    // A source reload restores existing spatial Projection settings rather
+    // than reapplying WebSVG layout choices over user-authored 2D/3D views.
+    const applied={unmapped_topology:null};
     if(!refresh)WorkspaceSources.fitSourcesToView();
     ProjectionVisibility.renderControls();
     reply(true,applied.unmapped_topology

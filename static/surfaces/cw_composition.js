@@ -7,7 +7,6 @@ import {Cw3dSurface} from './cw3d.js';
 import {createSpatialControls} from './spatial_controls.js';
 
 const SOURCE='structure:cw2d:source';
-const VIEW='structure:cw2d:view';
 const TWO_SELECTION='structure:cw2d:selection';
 const THREE_SELECTION='structure:cw3d:selection';
 const REVISION='structure:cw3d:revision';
@@ -69,12 +68,6 @@ function onSource(event){
   if(!event.detail?.source_id)return;
   void synchronize();
 }
-function onView(event){
-  if(!active||!event.detail?.source_id)return;
-  if(Cw3dSurface.source()?.source_id!==event.detail.source_id)return;
-  // View settings are presentation hints only. They never copy CW data.
-  Cw3dSurface.updateView(event.detail.source_id,event.detail.projection);
-}
 function onTwoSelection(event){
   const selection=event.detail;
   if(!selection?.source_id||!Array.isArray(selection.entity_refs))return;
@@ -129,7 +122,6 @@ async function mount(){
   });
   editor.stage.prepend(controls.root);
   window.addEventListener(SOURCE,onSource);
-  window.addEventListener(VIEW,onView);
   window.addEventListener(TWO_SELECTION,onTwoSelection);
   window.addEventListener(THREE_SELECTION,onThreeSelection);
   window.addEventListener(REVISION,onRevision);
@@ -146,8 +138,9 @@ async function activate(context=null){
   editor.viewControls.hidden=true;
   document.documentElement.dataset.structureViewMode='spatial';
   panel.hidden=false;
-  // S3D is the only active scene. The 2D editor supplies shared
-  // Navigation/Inspector and canonical transactions, not a second canvas.
+  // S3D owns the view settings; the 2D editor supplies only shared
+  // Navigation/Inspector and canonical transactions, not another canvas.
+  // Selection changes never overwrite user-authored spatial layout.
   await synchronize();
 }
 async function deactivate(){
@@ -160,7 +153,6 @@ async function unmount(){
   if(!mounted)return;
   await deactivate();
   window.removeEventListener(SOURCE,onSource);
-  window.removeEventListener(VIEW,onView);
   window.removeEventListener(TWO_SELECTION,onTwoSelection);
   window.removeEventListener(THREE_SELECTION,onThreeSelection);
   window.removeEventListener(REVISION,onRevision);
