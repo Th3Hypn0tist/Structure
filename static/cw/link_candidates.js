@@ -64,6 +64,9 @@ export function normalizeCanonicalEndpoint(model,endpoint) {
 
 function endpointsSupportLink(rule,a,b) {
   const type=rule.link_type_ref;
+  // The open generic RULESET_LINK supports canonical Entity and Property
+  // endpoints independently of any specialized relation signatures.
+  if(type==='*')return true;
   if(type==='dependency')return a.type==='main'&&b.type==='main';
   if(type==='flow')return a.type==='main'&&b.type==='main'
     &&typeof a.flow_type_ref==='string'&&typeof b.flow_type_ref==='string'

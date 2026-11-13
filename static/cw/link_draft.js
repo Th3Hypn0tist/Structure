@@ -28,17 +28,16 @@ function equalJson(a,b){
   }
   return JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 }
-function ownerFor(rule,parent,child,ownerEntityRef){
-  if(rule.property_owner!=null){
-    const required=resolveCanonicalLinkOwner(rule,parent,child);
-    if(ownerEntityRef!=null&&ownerEntityRef!==required)
-      throw Error('Explicit Link owner conflicts with mounted Ruleset');
-    return required;
+export function resolveCanonicalLinkDraftOwner(rule,parent,child,ownerEntityRef=null){
+  if(rule?.link_type_ref==='*'&&rule.property_owner==null){
+    // An open relation does not declare a semantic owner.
+    // Never guess its owner from the renderer or endpoint order.
+    return string(ownerEntityRef,'Generic Link declaring Entity');
   }
-  // Generic RULESET_LINK intentionally leaves ownership unconstrained.
-  // Require an explicit declarer for cross-Entity generic relations.
-  if(ownerEntityRef!=null)return string(ownerEntityRef,'Link owner Entity');
-  return resolveCanonicalLinkOwner(rule,parent,child);
+  const required=resolveCanonicalLinkOwner(rule,parent,child);
+  if(ownerEntityRef!=null&&ownerEntityRef!==required)
+    throw Error('Explicit Link owner conflicts with mounted Ruleset');
+  return required;
 }
 function propertyIdPrefix(relation){
   const token=relation.toUpperCase().replace(/[^A-Z0-9]+/g,'_')
@@ -78,7 +77,7 @@ export function prepareCanonicalLink({
   }
   const from=normalizedEndpoint(parent,'parent_ref');
   const to=normalizedEndpoint(child,'child_ref');
-  const owner=ownerFor(rule,from,to,owner_entity_ref);
+  const owner=resolveCanonicalLinkDraftOwner(rule,from,to,owner_entity_ref);
   const value={
     link_type_ref:relation,
     parent_ref:encodeCanonicalLinkEndpoint(from,owner),

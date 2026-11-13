@@ -1,8 +1,8 @@
 // Structure CW Link authoring. Link is the single canonical Property
 // structure; declared relation labels and Rulesets specialize its meaning.
-import {prepareCanonicalLink} from './link_draft.js';
-import { resolveCanonicalLinkOwner,encodeCanonicalLinkEndpoint }
-  from './link_owner.js';
+import {prepareCanonicalLink,resolveCanonicalLinkDraftOwner}
+  from './link_draft.js';
+import {encodeCanonicalLinkEndpoint} from './link_owner.js';
 
 const clone = value => structuredClone(value);
 function entity(model, ref) {
@@ -147,14 +147,23 @@ export function createCanonicalLink(model,catalog,candidate) {
     &&rule.link_type_ref===candidate.link_type_ref);
   if(!selection)throw new Error('Selected Link Ruleset is not compatible with endpoints');
   const from=selection.source,to=selection.target;
-  const declaringRef=resolveCanonicalLinkOwner(selection,from,to);
+  const mountedRule=(catalog?.link_rulesets??[]).find(rule=>
+    rule.id===selection.id&&rule.link_type_ref===selection.link_type_ref);
+  if(!mountedRule)throw Error('Selected Link Ruleset is no longer mounted');
+  const relation=selection.link_type_ref==='*'
+    ?String(candidate.relation_label??'').trim()
+    :selection.link_type_ref;
+  if(!relation||relation==='*')
+    throw Error('Generic Link requires an explicit relation label');
+  if(catalog?.forbidden_link_types?.includes(relation))
+    throw Error('Link relation label is forbidden by the mounted package');
+  const declaringRef=resolveCanonicalLinkDraftOwner(
+    mountedRule,from,to,candidate.owner_entity_ref??null);
   const owner=entity(model,declaringRef);
   if(owner.status==='locked')throw new Error('Locked declaring Entity cannot be mutated');
   if(!Array.isArray(owner.properties))
     throw new Error('Declaring Entity requires properties[]');
 
-  const parent_ref=encodeCanonicalLinkEndpoint(from,owner.id);
-  const child_ref=encodeCanonicalLinkEndpoint(to,owner.id);
   const properties={};
   if(selection.link_type_ref==='state_bind'){
     const point=String(candidate.bind_point_ref??'').trim();
@@ -221,11 +230,8 @@ export function createCanonicalLink(model,catalog,candidate) {
   }else if(candidate.input_refs!==undefined||candidate.output_refs!==undefined){
     throw Error('Function call fields are only valid for function_call');
   }
-  const mountedRule=(catalog?.link_rulesets??[]).find(rule=>
-    rule.id===selection.id&&rule.link_type_ref===selection.link_type_ref);
-  if(!mountedRule)throw Error('Selected Link Ruleset is no longer mounted');
   const draft=prepareCanonicalLink({
-    rule:mountedRule,
+    rule:mountedRule,link_type_ref:relation,
     parent:from,child:to,owner_entity_ref:owner.id,
     existing_properties:owner.properties,extra_value_fields:extra,properties,
   });
@@ -263,13 +269,16 @@ export function rewireCanonicalLink(model,catalog,{
   const candidates=availableCanonicalLinkCandidates(model,catalog,source,target);
   const compatible=candidates.find(candidate=>
     candidate.id===original.ruleset_ref
-    &&candidate.link_type_ref===original.value?.link_type_ref);
+    &&(candidate.link_type_ref==='*'
+      ?typeof original.value?.link_type_ref==='string'
+        &&original.value.link_type_ref.length>0
+      :candidate.link_type_ref===original.value?.link_type_ref));
   if(!compatible)throw Error('The pinned Link Ruleset forbids these endpoints');
-  // The dependency's dependent endpoint owns its Link Property even when
-  // the mounted legacy DR omits semantic_roles/property_owner metadata.
-  const requiredOwner=compatible.link_type_ref==='dependency'
-    ?target.entity_ref
-    :resolveCanonicalLinkOwner(compatible,source,target);
+  const rule=(catalog?.link_rulesets??[]).find(item=>
+    item.id===original.ruleset_ref&&item.link_type_ref===compatible.link_type_ref);
+  if(!rule)throw Error('The original Link Ruleset is no longer mounted');
+  const requiredOwner=resolveCanonicalLinkDraftOwner(
+    rule,source,target,owner_entity_ref);
   if(requiredOwner!==owner_entity_ref)
     throw Error('Rewire would change canonical Link ownership; identity preserved, no mutation');
   const from=encodeCanonicalLinkEndpoint(source,owner_entity_ref);
