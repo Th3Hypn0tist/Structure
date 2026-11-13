@@ -7,7 +7,10 @@ import { WebSvgAnchors } from '../websvg/anchors.js';
 import { fitViewToNodes, wheelZoomAtCursor } from '../websvg/viewport.js';
 import { DEFAULT_MOUSE_PREFERENCES, loadMousePreferences,
   saveMousePreferences } from '../cw/mouse_preferences.js';
-import { projectWebSvgLayout, WEB_SVG_PROJECTIONS, parseBoundTime } from '../websvg/layout/projections.js';
+import {
+  projectWebSvgLayout,WEB_SVG_PROJECTIONS,LEGACY_GENERAL_VIEW_ID,
+  isRestorableWebSvgProjection,parseBoundTime
+} from '../websvg/layout/projections.js';
 import { cwNavigation } from '../cw/navigation.js';
 import {GENERAL_CONTEXT,CW_RULESET_CONTEXT,rulesetContextAvailable,
   displayDocument,displayLinks,displayProjectionModel,assertRulesetMutation,
@@ -589,9 +592,9 @@ export class StructureCwEditor {
     // Focus the first *existing* canonical Entity; never materialize a fake ABS.
     this.focus=focus&&nav.byRef.has(focus)?focus:
       nav.roots[0]??nav.byRef.keys().next().value??null;
-    this.projectionType=WEB_SVG_PROJECTIONS.some(item=>item.id===projection)
-      ? projection:'hierarchy';
-    if(this.projectionSelect)this.projectionSelect.value=this.projectionType;
+    this.projectionType=isRestorableWebSvgProjection(projection)
+      ?projection:'hierarchy';
+    if(this.projectionSelect)this.syncProjectionPicker();
     this.workingTopology=(topology==='model'||topology==='members'
       ||topology==='structure_tree'
       ||(typeof topology==='string'&&(topology.startsWith('link:')
@@ -703,9 +706,9 @@ export class StructureCwEditor {
         ?instance.topology:'model';
     if((this.workingTopology==='members'||this.workingTopology.startsWith('members:'))
       &&!nav?.absRefs?.length)this.workingTopology='model';
-    this.projectionType=WEB_SVG_PROJECTIONS.some(p=>p.id===instance.layout)
+    this.projectionType=isRestorableWebSvgProjection(instance.layout)
       ?instance.layout:'hierarchy';
-    this.projectionSelect.value=this.projectionType;
+    this.syncProjectionPicker();
     this.view=instance.camera&&typeof instance.camera==='object'
       ?clone(instance.camera):{x:0,y:0,zoom:1};
     this.showLinkLines=instance.showLinks!==false;
@@ -1649,10 +1652,27 @@ export class StructureCwEditor {
         this.workingTopology.slice('link:'.length),this.page,depth);
     throw Error('Unsupported hierarchy selection: '+this.workingTopology);
   }
+  // Archived General visualization may still have the old id "mindmap".
+  // Keep it selectable only while restoring that exact saved instance.
+  // New Projection creation and active layout selection never offer it.
+  syncProjectionPicker(){
+    if(!this.projectionSelect)return;
+    let old=this.projectionSelect.querySelector(
+      'option[value="'+LEGACY_GENERAL_VIEW_ID+'"]');
+    if(this.projectionType===LEGACY_GENERAL_VIEW_ID){
+      if(!old){
+        old=document.createElement('option');
+        old.value=LEGACY_GENERAL_VIEW_ID;
+        old.textContent='Legacy General view (archived)';
+        this.projectionSelect.append(old);
+      }
+    }else old?.remove();
+    this.projectionSelect.value=this.projectionType;
+  }
   setProjection(id){
     if(!WEB_SVG_PROJECTIONS.some(record=>record.id===id))return;
     this.projectionType=id;
-    this.projectionSelect.value=id;
+    this.syncProjectionPicker();
     this.page=0;
     this.selected.clear();this.selectedProperty=null;this.selectedLink=null;
     this.saveActiveSource();
@@ -3315,7 +3335,7 @@ export class StructureCwEditor {
       this.generationLabel.hidden=!depthApplicable;
       this.generationLabel.title=depthApplicable
         ?'Number of actual CW MEMBERS generations below the focused Entity'
-        :'Generations apply to hierarchy/mindmap traversals';
+        :'Generations apply to hierarchical presentation traversals';
     }
     this.renderNav();this.renderDetails();
     const view=this.currentView();

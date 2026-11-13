@@ -4,9 +4,13 @@
 // competing editors/documents. Node identity is always the supplied Entity ref.
 import { treeLayout } from './tree.js';
 
+// "mindmap" is the obsolete General-node naming in the retired SSVG path,
+ // not a new layout category. Its old 2D geometry stays readable only for
+ // previously persisted Projection instances; it is no longer offered as
+ // an authorable layout.
+export const LEGACY_GENERAL_VIEW_ID = 'mindmap';
 export const WEB_SVG_PROJECTIONS = Object.freeze([
   { id: 'hierarchy', label: 'Hierarchy', sources: ['members', 'link'] },
-  { id: 'mindmap', label: 'Mindmap', sources: ['members', 'link'] },
   { id: 'flowchart', label: 'Flowchart', sources: ['link'] },
   { id: 'matrix', label: 'Matrix', sources: ['members', 'link'] },
   { id: 'relational_schema', label: 'Relational Schema', sources: ['members', 'link'] },
@@ -14,6 +18,8 @@ export const WEB_SVG_PROJECTIONS = Object.freeze([
 ]);
 export const WEB_SVG_PROJECTION_IDS = Object.freeze(
   WEB_SVG_PROJECTIONS.map(record => record.id));
+export const isRestorableWebSvgProjection = id =>
+  WEB_SVG_PROJECTION_IDS.includes(id)||id===LEGACY_GENERAL_VIEW_ID;
 
 const has = (obj,key) => Object.prototype.hasOwnProperty.call(obj??{},key);
 const SIDES = ['top','right','bottom','left'];
@@ -68,7 +74,7 @@ const standardResult=(nodes,{root,side='right',membershipEdges=true,notice=null,
     membershipEdges,notice,timeAxis,handles};
 };
 const validate=(input)=>{
-  if(!WEB_SVG_PROJECTION_IDS.includes(input.projection))
+  if(!isRestorableWebSvgProjection(input.projection))
     throw new Error('Unknown WebSVG projection: '+String(input.projection));
   if(typeof input.root!=='string'||!input.root)
     throw new Error('Projection requires canonical root ref');
@@ -80,7 +86,8 @@ const validate=(input)=>{
   finitePair(input.offset??[0,0],'layout offset');
 };
 
-function mindmap(input){
+// Historical General-node arrangement, retained only to load saved views.
+function legacyGeneralArrangement(input){
   const {root,members,positions={},nodeModes={},offset=[0,0]}=input;
   const rootCoords=positions[root]??[0,0];
   finitePair(rootCoords,'root');
@@ -329,7 +336,7 @@ export function projectWebSvgLayout(raw){
   if(input.projection==='mindmap'){
     if(input.membershipEdges?.some(e=>e.source_ref!==input.root))
       return membershipGenerations(input,true);
-    return mindmap(input);
+    return legacyGeneralArrangement(input);
   }
   if(input.projection==='flowchart')return flowchart(input);
   if(input.projection==='matrix')return grid(input,false);

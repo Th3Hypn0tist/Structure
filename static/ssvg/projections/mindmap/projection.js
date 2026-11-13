@@ -4,9 +4,11 @@ import { GraphNodeGroup } from './nodes/index.js';
 
 const nodes = NodeGroups.compose(GraphNodeGroup);
 
+// Compatibility only: "mindmap" was the old name for General nodes.
+ // Keep the persisted projection id, not the obsolete user-facing name.
 export const MindmapProjection = Object.freeze({
   id: 'mindmap',
-  label: 'Mindmap',
+  label: 'General (legacy)',
   authoring: {
     add_menu: false,
   },
@@ -26,7 +28,7 @@ export const MindmapProjection = Object.freeze({
       projection_ref: projection.id,
       parent_ref: projection.group_ref,
       item_type: 'node',
-      label: 'Mindmap',
+      label: 'General',
       anchors: ['top', 'right', 'bottom', 'left'],
       output_anchor: 'right',
       auto_align_enabled: true,

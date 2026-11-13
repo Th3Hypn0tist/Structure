@@ -7,7 +7,7 @@ const graphRules = Object.freeze(Object.fromEntries(
     link_type: 'parent',
     add: ['node'],
     drag_empty_create: ['node'],
-    drag_empty_title: 'Mindmap node',
+    drag_empty_title: 'General node',
     targeting: { minRadius: 3, maxRadius: 7, competitionScale: 0.25 },
   }]),
 ));

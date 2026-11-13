@@ -3139,7 +3139,7 @@ export class SsvgEditor {
       : null;
     const pair = linkPresentation?.pair ?? fallbackPair;
 
-    // Connector geometry is shared FloatType projection state. Both Mindmap and
+    // Connector geometry is shared FloatType projection state. Both the legacy General graph and
     // Flowchart default to curved; a child group may explicitly opt into angular.
     const groupSide = graphContext
       ? AutoAlignGraph.normalizeOutputAnchor(target.output_anchor)
