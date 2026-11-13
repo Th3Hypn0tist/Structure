@@ -16,6 +16,7 @@ const OVERLAY_KEY='structure.composition.overlay.v1';
 const SPLIT_KEY='structure.composition.split.v1';
 let mode='split',mounted=false,active=false;
 let requestedKey=null,loadedKey=null,loadedRevision=null;
+let initialSelectionPending=false;
 let serial=Promise.resolve();
 let lastSelectionSignature=null,lastViewSignature=null;
 let syncEpoch=0;
@@ -54,9 +55,17 @@ function sourceKey(info){
   return JSON.stringify([info.source_id,info.ruleset_context]);
 }
 async function sync3d(info,{force=false}={}){
-  if(!mounted||!active||!info)return;
+  if(!mounted||!active||!info||mode==='2d')return;
   const key=sourceKey(info);
-  if(!force&&key===loadedKey&&info.source_revision===loadedRevision)return;
+  if(!force&&key===loadedKey&&info.source_revision===loadedRevision){
+    if(initialSelectionPending){
+      initialSelectionPending=false;
+      const editor=Cw2dSurface.editor();
+      if(editor?.source?.id===info.source_id)
+        Cw3dSurface.selectEntities(info.source_id,[...editor.selected]);
+    }
+    return;
+  }
   const epoch=++syncEpoch;
   return queued(async()=>{
     if(epoch!==syncEpoch||!active)return;
@@ -66,10 +75,18 @@ async function sync3d(info,{force=false}={}){
       loadedKey=key;
       loadedRevision=result?.source_revision??info.source_revision;
       lastViewSignature=JSON.stringify([info.source_id,info.projection]);
+      initialSelectionPending=true;
     }else{
       const result=await Cw3dSurface.refreshSource();
       loadedRevision=result?.source_revision??info.source_revision;
     }
+    if(initialSelectionPending){
+      initialSelectionPending=false;
+      const editor=Cw2dSurface.editor();
+      if(editor?.source?.id===info.source_id)
+        Cw3dSurface.selectEntities(info.source_id,[...editor.selected]);
+    }
+    scheduleGuides();
   });
 }
 function sourceUpdated(event){
@@ -77,7 +94,7 @@ function sourceUpdated(event){
   if(!info?.source_id||!info.source_revision)return;
   // The source id is the only semantic identity crossing the view boundary.
   // Any revision change reloads the S3D projection from the accepted server.
-  void sync3d(editorSource());
+  if(mode!=='2d')void sync3d(editorSource());
 }
 function scheduleGuides(){
   if(guideFrame||!active||!guideLayer)return;
@@ -179,6 +196,11 @@ function twoDSelection(event){
   scheduleGuides();
   if(signature===lastSelectionSignature)return;
   lastSelectionSignature=signature;
+  const current=editorSource();
+  if(mode==='2d'||!current||loadedKey!==sourceKey(current)){
+    initialSelectionPending=true;
+    return;
+  }
   Cw3dSurface.selectEntities(detail.source_id,detail.entity_refs);
 }
 function threeDSelection(event){
@@ -230,6 +252,7 @@ function setMode(next,{persist=true}={}){
     button.setAttribute('aria-pressed',String(button.dataset.viewMode===mode));
   if(persist)try{localStorage.setItem(MODE_KEY,mode)}catch{}
   if(mode!=='2d')void sync3d(editorSource());
+  else s3dAnchors=[];
 }
 function resizeSplit(next,{persist=true}={}){
   if(!Number.isFinite(next))return;
@@ -474,6 +497,7 @@ async function unmount(){
   drag=null;panel=null;style=null;mounted=false;
   requestedKey=null;loadedKey=null;loadedRevision=null;
   lastSelectionSignature=null;lastViewSignature=null;
+  initialSelectionPending=false;
   s3dAnchors=[];
 }
 export const CwCompositionSurface=Object.freeze({
