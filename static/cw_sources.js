@@ -185,10 +185,19 @@ function selectVerticalLayoutTopology(scene,instance){
     layout_link_types:sort==='events'?[...EVENT_CAUSAL_TYPES]:[type],
     layout_topology_links:selected};
 }
+// Each Projection topology owns its authored node placement. All Entities is
+// an inventory, not the selected hierarchy, and must not share its positions.
+function projectionNodePositions(instance) {
+  const topology=instance.topology_ref;
+  if(topology==='structure_tree')return hierarchyState(instance).node_positions;
+  if(topology!=='all_entities'&&!topology?.startsWith('link:'))
+    throw Error('Unsupported Projection topology: '+topology);
+  instance.topology_states??={};
+  instance.topology_states[topology]??={};
+  return instance.topology_states[topology].node_positions??={};
+}
 function applyHierarchyLocalPositions(scene, instance) {
-  const positions=instance.topology_ref?.startsWith('link:')
-    ?(instance.topology_states?.[instance.topology_ref]?.node_positions??{})
-    :hierarchyState(instance).node_positions;
+  const positions=projectionNodePositions(instance);
   return {
     ...scene,
     nodes: scene.nodes.map(node => {
@@ -290,9 +299,10 @@ function localScenePositionMap(instance) {
 function hierarchySubtreeDragState(instanceId, sourceProjectionId) {
   const instance = projectionInstance(instanceId);
   if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
-  if(instance.topology_ref?.startsWith('link:')){
-    // Canonical Link topologies are not MEMBERS trees: drag the actual
-    // selected Entity, never an inferred subtree.
+  if(instance.topology_ref==='all_entities'
+    ||instance.topology_ref?.startsWith('link:')){
+    // Inventory and Link topologies are not MEMBERS trees: drag only the
+    // selected Entity, never a synthetic or unrelated hierarchy subtree.
     const position=localScenePositionMap(instance).get(sourceProjectionId);
     return position?[{source_projection_id:sourceProjectionId,position}]:[];
   }
@@ -316,9 +326,7 @@ function hierarchySubtreeDragState(instanceId, sourceProjectionId) {
 function setHierarchyNodePositions(instanceId, updates) {
   const instance = projectionInstance(instanceId);
   if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
-  const store=instance.topology_ref?.startsWith('link:')
-    ?(instance.topology_states[instance.topology_ref].node_positions??={})
-    :hierarchyState(instance).node_positions;
+  const store=projectionNodePositions(instance);
   for (const update of updates || []) {
     if (!update?.source_projection_id) continue;
     store[update.source_projection_id] = vector3(update.position, 'Projection node local position');
@@ -337,10 +345,23 @@ function detachProjectionFromNode(nodeOrRenderId) {
   return instance;
 }
 function setProjectionDepth(instanceId, depth) {
-  const instance = projectionInstance(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
-  if(instance.topology_ref==='all_entities')throw Error('All Entities is an unfiltered inventory; choose a hierarchy to use Generations');
-  hierarchyState(instance).depth = depth === null || depth === 'all' || Number(depth) === 0 ? null : Number(depth);
-  StructureRenderBatch.invalidate(`projection_depth:${instanceId}`); return instance;
+  const instance=projectionInstance(instanceId);
+  if(!instance)throw Error('Projection instance not found: '+instanceId);
+  const topology=instance.topology_ref;
+  if(topology==='all_entities')
+    throw Error('All Entities is unfiltered; choose a hierarchy or Link topology to use Generations');
+  const all=depth===null||depth==='all'||depth===0;
+  if(!all&&(!Number.isInteger(depth)||depth<1||depth>32))
+    throw Error('Generations must be 1..32 or all');
+  const value=all?null:depth;
+  if(topology?.startsWith('link:')){
+    const view=instance.topology_states?.[topology];
+    if(!view)throw Error('Link topology state is missing: '+topology);
+    view.depth=value;
+  }else if(topology==='structure_tree')hierarchyState(instance).depth=value;
+  else throw Error('Unsupported Projection topology: '+topology);
+  StructureRenderBatch.invalidate('projection_depth:'+instanceId);
+  return instance;
 }
 function setProjectionHierarchy(instanceId, hierarchyRef) {
   const instance = projectionInstance(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
@@ -411,12 +432,8 @@ function setProjectionScale(instanceId,scale){
 function resetProjectionLayout(instanceId){
   const instance=projectionInstance(instanceId);
   if(!instance)throw Error('Projection not found: '+instanceId);
-  if(instance.topology_ref?.startsWith('link:')){
-    const state=instance.topology_states?.[instance.topology_ref];
-    if(state)state.node_positions={};
-  }else{
-    hierarchyState(instance).node_positions={};
-  }
+  const positions=projectionNodePositions(instance);
+  for(const key of Object.keys(positions))delete positions[key];
   StructureRenderBatch.invalidate('projection_layout_reset:'+instanceId);
   return instance;
 }
