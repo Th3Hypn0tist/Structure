@@ -63,6 +63,13 @@ function propertyEditor(property) {
   const typeInput = SDOM.input({ type: 'text', value: property.property_type_ref || '' });
   const rulesetInput = SDOM.input({ type: 'text', value: property.ruleset_ref || '' });
   const valueInput = jsonTextarea(property.value ?? {});
+  // Link mutations must use the common exact Link management operation.
+  // Prevent a second ad-hoc Link rewriting path in the generic editor.
+  if(property.property_type_ref==='link'){
+    typeInput.readOnly=true;
+    rulesetInput.readOnly=true;
+    valueInput.readOnly=true;
+  }
   return {
     property,
     typeInput,

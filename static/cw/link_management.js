@@ -2,6 +2,7 @@
 // A canonical Link is one owner-scoped Property, not another CW node type.
 // Plans are pure and do not write data. CWEditorStore is the only authority.
 import {encodeCanonicalLinkEndpoint} from './link_owner.js';
+import {commitCwOperation} from './operations.js';
 
 const exact=(value,label)=>{
   if(typeof value!=='string'||!value.trim())throw Error(label+' is required');
@@ -89,4 +90,22 @@ export function canonicalLinkDeleteRequest({
   exact(expected_revision,'Accepted CW source revision');
   return {source_id,expected_revision,owner_entity_ref,
     property_id:property_ref};
+}
+
+/** Shared server-authoritative mutation transport. Caller must supply the
+ * current accepted revision; no synthetic model writer or local CW state.
+ */
+export async function commitCanonicalLinkValue({
+  source_id,expected_revision,owner_entity_ref,property_ref,value,
+}={}){
+  return commitCwOperation('mutate',{
+    source_id,expected_revision,
+    mutations:[canonicalLinkSetValueMutation({
+      owner_entity_ref,property_ref,value,
+    })],
+  });
+}
+export async function commitCanonicalLinkDelete(request={}){
+  return commitCwOperation('delete_property',
+    canonicalLinkDeleteRequest(request));
 }

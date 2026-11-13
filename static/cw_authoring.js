@@ -6,6 +6,11 @@ import { StructureRenderBatch } from './structure_render_batch.js';
 import { CWLinkGesture } from './cw_link_gesture.js';
 import {CWLinkBatchGesture} from './cw_link_batch_gesture.js';
 import {availableCanonicalLinkBatchRules} from './cw/link_candidates.js';
+import {
+  canonicalLinkProperty,editableCanonicalLink,
+  prepareCanonicalLinkMetadataEdit,prepareCanonicalLinkEndpointEdit,
+  commitCanonicalLinkValue,commitCanonicalLinkDelete,
+} from './cw/link_management.js';
 import { reportStructureError } from './ui_shell.js';
 import {isLogicEntityRef,mentionsLogic,isRulesetContext,
   displayDocument} from './cw/ruleset_scope.js';
@@ -288,6 +293,133 @@ function openBatchLink(){
     });
   });
 }
+// Direct Entity-scoped Link management. The same exact Property identity
+// and mutation plans are shared with 2D authoring; the server's accepted CW
+// snapshot is always the final semantic and transactional authority.
+async function resolveLinkEndpoint(descriptor,input){
+  let endpoint;
+  try{endpoint=JSON.parse(input.value);}
+  catch{throw Error('Replacement endpoint must be a JSON identity object');}
+  if(!endpoint||typeof endpoint!=='object'
+    ||!['main','prop'].includes(endpoint.type)
+    ||typeof endpoint.entity_ref!=='string'||!endpoint.entity_ref)
+    throw Error('Endpoint must specify type main/prop and entity_ref');
+  if(endpoint.type==='prop'&&(typeof endpoint.property_ref!=='string'
+    ||!endpoint.property_ref))
+    throw Error('Property endpoint requires owner-local property_ref');
+  const requested=await fetchJson('/api/cw/entity',{
+    method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({source_id:descriptor.source.id,
+      entity_ref:endpoint.entity_ref}),
+  });
+  if(requested.source_revision!==descriptor.source_revision
+    ||WorkspaceSources.acceptedSourceRevision(descriptor.source.id)
+      !==descriptor.source_revision)
+    throw Error('CW changed during endpoint resolution; reload before mutation');
+  if(endpoint.type==='prop'){
+    const properties=requested.entity?.properties??[];
+    if(properties.filter(item=>item?.id===endpoint.property_ref).length!==1)
+      throw Error('Canonical Property endpoint does not resolve uniquely');
+  }
+  return endpoint.type==='main'
+    ?{type:'main',entity_ref:endpoint.entity_ref}
+    :{type:'prop',entity_ref:endpoint.entity_ref,
+      property_ref:endpoint.property_ref};
+}
+async function openManageLink(){
+  let descriptor;
+  try{descriptor=await fetchActiveEntity();}
+  catch(error){status(error.message);return;}
+  const links=(descriptor.entity.properties??[])
+    .filter(p=>p?.property_type_ref==='link');
+  if(!links.length){
+    status('Selected Entity has no canonical Link Properties');return;
+  }
+  const selected=selectInput(links,
+    p=>p.id,p=>p.id+' · '+(p.value?.link_type_ref??'?'));
+  const actions=[
+    {id:'metadata',label:'Edit Link metadata'},
+    {id:'parent_ref',label:'Rewire parent_ref'},
+    {id:'child_ref',label:'Rewire child_ref'},
+    {id:'delete',label:'Delete Link'},
+  ];
+  const action=selectInput(actions,item=>item.id,item=>item.label);
+  const meta=jsonInput(links[0].value?.properties??{});
+  const endpoint=jsonInput({type:'main',entity_ref:''});
+  endpoint.rows=4;
+  const refresh=()=>{
+    const prop=links.find(item=>item.id===selected.value);
+    meta.value=JSON.stringify(prop?.value?.properties??{},null,2);
+    const slot=action.value;
+    meta.disabled=slot!=='metadata';
+    endpoint.disabled=!['parent_ref','child_ref'].includes(slot);
+  };
+  selected.onchange=refresh;
+  action.onchange=refresh;
+  refresh();
+  dialog('Manage canonical Link',[
+    SDOM.h('div',{className:'muted',text:
+      'Exact identity: '+descriptor.entity_ref+' / owner-local Link Property'}),
+    field('Link Property',selected),
+    field('Operation',action),
+    field('Link value.properties JSON',meta),
+    field('Replacement endpoint JSON (type, entity_ref, property_ref)',endpoint),
+    SDOM.h('small',{className:'muted',text:
+      'Rewire preserves the Link id, Ruleset and other value fields. '+
+      'Deletion and modification are revision-checked, atomic and rejected '+
+      'if the accepted CW contract is violated.'}),
+  ],async()=>{
+    const property=canonicalLinkProperty(descriptor.entity,selected.value);
+    if(descriptor.entity.status==='locked'||property.status==='locked')
+      throw Error('Locked Entity or Link cannot be modified');
+    const rule=(descriptor.catalog.link_rulesets??[]).find(item=>
+      item.id===property.ruleset_ref&&item.property_type_ref==='link');
+    editableCanonicalLink(property,rule);
+    if(WorkspaceSources.acceptedSourceRevision(descriptor.source.id)
+      !==descriptor.source_revision)
+      throw Error('Accepted CW source revision changed; reload before editing');
+    if(action.value==='delete'){
+      const payload=await commitCanonicalLinkDelete({
+        source_id:descriptor.source.id,
+        expected_revision:descriptor.source_revision,
+        owner_entity_ref:descriptor.entity_ref,property_ref:property.id,
+      });
+      replaceProjection(descriptor.source.id,payload,
+        'cw_link_deleted:'+descriptor.entity_ref+':'+property.id);
+      status('Canonical Link deleted: '+descriptor.entity_ref+'/'+property.id);
+      return;
+    }
+    let plan;
+    if(action.value==='metadata'){
+      const metadata=parseJsonObject(meta,'Link properties metadata');
+      if(!isRulesetContext(descriptor.source.ruleset_context)
+        &&mentionsLogic(metadata))
+        throw Error('#LOGIC Link metadata requires CW Ruleset context');
+      plan=prepareCanonicalLinkMetadataEdit({property,rule,properties:metadata});
+    }else if(['parent_ref','child_ref'].includes(action.value)){
+      const replacement=await resolveLinkEndpoint(descriptor,endpoint);
+      if(!isRulesetContext(descriptor.source.ruleset_context)
+        &&isLogicEntityRef(replacement.entity_ref))
+        throw Error('#LOGIC Link rewire requires CW Ruleset context');
+      plan=prepareCanonicalLinkEndpointEdit({
+        property,rule,owner_entity_ref:descriptor.entity_ref,
+        slot:action.value,endpoint:replacement,
+      });
+    }else throw Error('Unknown canonical Link management action');
+    if(plan.unchanged){
+      status('Canonical Link unchanged');return;
+    }
+    const payload=await commitCanonicalLinkValue({
+      source_id:descriptor.source.id,
+      expected_revision:descriptor.source_revision,
+      owner_entity_ref:descriptor.entity_ref,
+      property_ref:property.id,value:plan.value,
+    });
+    replaceProjection(descriptor.source.id,payload,
+      'cw_link_mutated:'+descriptor.entity_ref+':'+property.id);
+    status('Canonical Link updated: '+descriptor.entity_ref+'/'+property.id);
+  });
+}
 async function openDeleteProperty() {
   let descriptor;
   try { descriptor = await fetchActiveEntity(); } catch (error) { status(error.message); return; }
@@ -385,17 +517,21 @@ function installUi() {
   const batchLink=SDOM.button('Batch Link',{
     id:'cwBatchLink',title:'Create canonical Links for selected child Entities',
   });
+  const manageLink=SDOM.button('Manage Link',{
+    id:'cwManageLink',title:'Edit, rewire or delete an exact canonical Link Property',
+  });
   const deleteProperty = SDOM.button('Delete Property', { id: 'cwDeleteProperty', title: 'Delete canonical CW Property from selected Entity' });
   const deleteEntity = SDOM.button('Delete Entity', { id: 'cwDeleteEntity', title: 'Delete selected canonical CW Entity' });
   const exportCw = SDOM.button('Export CW', { id: 'exportCw', title: 'Export accepted canonical CW package (.cwpkg)' });
   const reloadCw = SDOM.button('Reload CW', { id: 'reloadCw', title: 'Reload accepted CW source without modifying it' });
   toolbar.append(createEntity,createProperty,createEvent,createLink,
-    batchLink,deleteProperty,deleteEntity,reloadCw,exportCw);
+    batchLink,manageLink,deleteProperty,deleteEntity,reloadCw,exportCw);
   createEntity.onclick = openCreateEntity;
   createProperty.onclick = reportAction('cw_authoring', openCreateProperty);
   createEvent.onclick = reportAction('cw_authoring', openCreateEvent);
   createLink.onclick = reportAction('cw_authoring', openCreateLink);
   batchLink.onclick=reportAction('cw_link_batch',openBatchLink);
+  manageLink.onclick=reportAction('cw_link_manage',openManageLink);
   deleteProperty.onclick = reportAction('cw_authoring', openDeleteProperty);
   deleteEntity.onclick = openDeleteEntity;
   reloadCw.onclick = reportAction('cw_reload', reloadActiveSource);
@@ -406,5 +542,5 @@ window.addEventListener('load', installUi, { once: true });
 export const CWAuthoring = Object.freeze({
   authoringContext, activeSource, activeCanonicalEntity,
   openCreateEntity, openCreateProperty, openCreateEvent, openCreateLink, openBatchLink,
-  openDeleteProperty, openDeleteEntity, reloadActiveSource, exportActiveSource,
+  openManageLink,openDeleteProperty, openDeleteEntity, reloadActiveSource, exportActiveSource,
 });
