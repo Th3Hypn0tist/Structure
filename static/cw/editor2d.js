@@ -33,6 +33,8 @@ import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider,
   from '../cw/link_authoring.js';
 import {availableCanonicalLinkCandidates,availableCanonicalLinkBatchRules}
   from '../cw/link_candidates.js';
+import {canonicalLinkProperty,editableCanonicalLink,
+  prepareCanonicalLinkMetadataEdit} from '../cw/link_management.js';
 import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
 import { availableFlowProfiles, createFlowNodeByType,
@@ -2288,6 +2290,57 @@ export class StructureCwEditor {
       },
     });
   }
+  openLinkMetadataEdit(){
+    const selected=this.selectedLink;
+    if(!selected)return this.showStatus('Select a canonical Link first');
+    const owner=this.navigation?.byRef.get(selected.entity_ref);
+    if(!owner)throw Error('Link declaring Entity does not resolve');
+    const original=canonicalLinkProperty(owner,selected.property_ref);
+    const rules=(this.catalog?.link_rulesets??[]).filter(item=>
+      item.id===original.ruleset_ref&&item.property_type_ref==='link');
+    if(rules.length!==1)throw Error('Mounted Link Ruleset is ambiguous');
+    const rule=rules[0];
+    editableCanonicalLink(original,rule);
+    if(owner.status==='locked')
+      throw Error('Locked declaring Entity cannot modify a Link');
+    this.menu.open({
+      kind:'form',title:'Edit canonical Link metadata',
+      fields:[{
+        id:'metadata',label:'value.properties (JSON)',
+        type:'text',value:JSON.stringify(original.value?.properties??{}),
+      }],
+      submitLabel:'Update Link metadata',
+      onSubmit:values=>{
+        try{
+          const current=canonicalLinkProperty(
+            this.navigation.byRef.get(selected.entity_ref),selected.property_ref);
+          if(current.status==='locked')
+            throw Error('Link became locked');
+          let metadata;
+          try{metadata=JSON.parse(values.metadata);}
+          catch{throw Error('Link metadata must be valid JSON');}
+          const plan=prepareCanonicalLinkMetadataEdit({
+            property:current,rule,properties:metadata,
+          });
+          if(plan.unchanged){
+            this.showStatus('Canonical Link metadata unchanged');
+            return true;
+          }
+          const next=clone(this.cw);
+          const entity=next.entities.find(item=>item.id===selected.entity_ref);
+          const target=canonicalLinkProperty(entity,selected.property_ref);
+          target.value=plan.value;
+          void this.commit(next,'Updated Link metadata '+
+            selected.entity_ref+'/'+selected.property_ref)
+            .catch(error=>this.report(error,'cw_link_metadata_commit'));
+          return true;
+        }catch(error){
+          this.report(error,'cw_link_metadata_edit');
+          return false;
+        }
+      },
+    });
+  }
   openLinkRewire(){
     const selected=this.selectedLink;
     if(!selected)return this.showStatus('Select a canonical Link first');
@@ -2877,6 +2930,8 @@ export class StructureCwEditor {
             if(property.value?.link_type_ref==='flow'&&role==='decision')
               this.details.append(control('Edit Decision branch',
                 ()=>this.openDecisionBranchEditor()));
+            this.details.append(control('Edit Link metadata',()=>
+              this.openLinkMetadataEdit()));
             this.details.append(control('Rewire endpoint',()=>this.openLinkRewire()));
             this.details.append(control('Delete this Link',()=>this.confirmLinkDelete()));
           }
