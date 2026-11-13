@@ -296,3 +296,63 @@ export function rewireCanonicalLink(model,catalog,{
   property.value=value;
   return {model:next,owner_entity_ref,property_ref,unchanged:false};
 }
+
+/**
+ * Batch authoring is one canonical candidate transaction, regardless of
+ * relation semantics. Each target is an exact Entity reference. Generic
+ * owner selection is explicit; specialized owners come from their Rulesets.
+ */
+export function batchCanonicalLinks(model,catalog,{
+  rule_id,source_entity_ref,target_entity_refs,
+  relation_label=null,generic_owner_slot=null,
+}={}){
+  if(!model||!Array.isArray(model.entities))
+    throw Error('Canonical Model required for Link batch');
+  if(!Array.isArray(target_entity_refs)||!target_entity_refs.length
+    ||target_entity_refs.some(ref=>typeof ref!=='string'||!ref)
+    ||new Set(target_entity_refs).size!==target_entity_refs.length)
+    throw Error('Batch Link requires distinct exact target Entity refs');
+  if(typeof source_entity_ref!=='string'||!source_entity_ref)
+    throw Error('Batch Link requires an exact source Entity ref');
+  if(typeof rule_id!=='string'||!rule_id)
+    throw Error('Batch Link requires an explicit mounted Ruleset id');
+  const selected=(catalog?.link_rulesets??[]).filter(rule=>
+    rule.id===rule_id&&rule.property_type_ref==='link');
+  if(selected.length!==1)throw Error('Batch Link Ruleset is missing or ambiguous');
+  const rule=selected[0];
+  if(rule.link_type_ref==='*'){
+    if(!['parent','child'].includes(generic_owner_slot))
+      throw Error('Generic batch requires explicitly selected declaring endpoint');
+    if(typeof relation_label!=='string'||!relation_label.trim()
+      ||relation_label.trim()==='*')
+      throw Error('Generic batch requires explicit relation label');
+  }
+  // All preparation stays in a private document copy. The host commits the
+  // resulting whole model once; no intermediate canonical write is possible.
+  let next=clone(model);
+  const created=[],existing=[];
+  for(const targetRef of target_entity_refs){
+    const source={type:'main',entity_ref:source_entity_ref};
+    const target={type:'main',entity_ref:targetRef};
+    const matches=availableCanonicalLinkCandidates(next,catalog,source,target)
+      .filter(item=>item.id===rule_id);
+    if(matches.length!==1)
+      throw Error('Batch Link Ruleset rejects endpoints: '+
+        source_entity_ref+' → '+targetRef);
+    const candidate=matches[0];
+    const owner=candidate.link_type_ref==='*'
+      ?(generic_owner_slot==='parent'?source_entity_ref:targetRef)
+      :undefined;
+    const result=createCanonicalLink(next,catalog,{
+      ...candidate,relation_label,
+      ...(owner?{owner_entity_ref:owner}:{}),
+    });
+    next=result.model;
+    (result.existing?existing:created).push({
+      owner_entity_ref:result.owner_entity_ref,
+      property_ref:result.property_ref,
+      source_entity_ref,target_entity_ref:targetRef,
+    });
+  }
+  return {model:next,created,existing};
+}

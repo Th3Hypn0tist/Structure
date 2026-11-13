@@ -29,7 +29,8 @@ import { inspectCanonicalLinks, visibleCanonicalLinks }
   from '../cw/link_projection.js';
 import { commitCwOperation } from './operations.js';
 import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider,
-  createCanonicalLink, rewireCanonicalLink } from '../cw/link_authoring.js';
+  batchCanonicalLinks,createCanonicalLink, rewireCanonicalLink }
+  from '../cw/link_authoring.js';
 import { availableCanonicalLinkCandidates } from '../cw/link_candidates.js';
 import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
@@ -1998,43 +1999,69 @@ export class StructureCwEditor {
     }catch(error){this.report(error,'cw_merge_preflight');}
   }
   openBatchLink(){
-    const consumers=[...this.selected].filter(ref=>this.navigation?.byRef.has(ref));
-    if(!consumers.length){
-      this.showStatus('Select one or more consumers with Ctrl/Shift+click');
+    const targets=[...this.selected].filter(ref=>this.navigation?.byRef.has(ref));
+    if(!targets.length){
+      this.showStatus('Select one or more target Entities with Ctrl/Shift+click');
       return;
     }
-    if(!this.availableMainLinks().length){
-      this.showStatus('No package-pinned dependency Link Ruleset is available');
+    const rules=this.availableMainLinks();
+    if(!rules.length){
+      this.showStatus('No mounted Link Ruleset supports batch authoring');
       return;
     }
     this.menu.open({
-      kind:'form',title:`Dependency: provider → ${consumers.length} selected consumer(s)`,
-      fields:[{id:'provider',label:'Provider Entity.id',type:'text',value:this.focus||''}],
-      submitLabel:'Create dependencies',
+      kind:'form',title:'Batch canonical Links · '+targets.length+' target(s)',
+      fields:[
+        {id:'source',label:'parent_ref Entity.id',
+          type:'text',value:this.focus||''},
+        {id:'rule_id',label:'Mounted Link Ruleset',
+          type:'select',options:rules.map(rule=>rule.id),value:rules[0].id},
+        {id:'relation_label',label:'Open relation label / #topology ref',
+          type:'text',value:'',
+          enabledWhen:values=>rules.find(rule=>rule.id===values.rule_id)
+            ?.link_type_ref==='*'},
+        {id:'generic_owner_slot',label:'Generic Link declaring endpoint',
+          type:'select',options:['parent','child'],value:'child',
+          enabledWhen:values=>rules.find(rule=>rule.id===values.rule_id)
+            ?.link_type_ref==='*'},
+      ],
+      submitLabel:'Create canonical Links',
       onSubmit:values=>{
         try{
-          const result=batchDependencyOnProvider(this.cw,this.catalog,{
-            provider_entity_ref:String(values.provider??'').trim(),
-            consumer_entity_refs:consumers,
+          const rule=rules.find(item=>item.id===values.rule_id);
+          if(!rule)throw Error('Batch Ruleset selection does not resolve');
+          const result=batchCanonicalLinks(this.cw,this.catalog,{
+            rule_id:rule.id,
+            source_entity_ref:String(values.source??'').trim(),
+            target_entity_refs:targets,
+            relation_label:rule.link_type_ref==='*'
+              ?String(values.relation_label??'').trim():null,
+            generic_owner_slot:rule.link_type_ref==='*'
+              ?values.generic_owner_slot:null,
           });
           if(!result.created.length){
-            this.showStatus('Every selected dependency already exists');
+            this.showStatus('Every selected canonical Link already exists');
             return true;
           }
           void this.commit(result.model,
-            `Added ${result.created.length} canonical dependency Links`)
-            .catch(error=>this.report(error,'cw_batch_link'));
+            'Created '+result.created.length+' canonical Links')
+            .catch(error=>this.report(error,'cw_batch_link_commit'));
           return true;
-        }catch(error){this.report(error,'cw_batch_link');return false;}
+        }catch(error){
+          this.report(error,'cw_batch_link');
+          return false;
+        }
       },
     });
   }
-  availableMainLinks() {
-    const rules=(this.catalog?.link_rulesets??[]).filter(rule=>
-      rule?.property_type_ref==='link' && rule?.link_type_ref==='dependency'
-      && Array.isArray(rule.required_fields) && !rule.required_fields.length);
-    return rules.length===1 && !this.catalog?.forbidden_link_types?.includes('dependency')
-      ? rules : [];
+  availableMainLinks(){
+    // This is a visible UI capability set, not a separate Link vocabulary.
+    return (this.catalog?.link_rulesets??[]).filter(rule=>
+      rule?.property_type_ref==='link'
+      &&typeof rule.id==='string'&&rule.id
+      &&typeof rule.link_type_ref==='string'
+      &&Array.isArray(rule.required_fields)&&rule.required_fields.length===0
+      &&!this.catalog?.forbidden_link_types?.includes(rule.link_type_ref));
   }
   openLinkMenu(source,target,event){
     let options;
