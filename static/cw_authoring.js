@@ -7,6 +7,8 @@ import { CWLinkGesture } from './cw_link_gesture.js';
 import {CWLinkBatchGesture} from './cw_link_batch_gesture.js';
 import {availableCanonicalLinkBatchRules} from './cw/link_candidates.js';
 import {commitCwOperation} from './cw/operations.js';
+import {prepareCanonicalEntity,prepareCanonicalProperty}
+  from './cw/entity_property.js';
 import {
   canonicalLinkProperty,editableCanonicalLink,
   prepareCanonicalLinkMetadataEdit,prepareCanonicalLinkEndpointEdit,
@@ -123,13 +125,13 @@ function openCreateEntity() {
     if (!entityId || !entityName || !entityTypeRef) throw new Error('ID, Name and NodeType are required');
     if (!isRulesetContext(current.source.ruleset_context)&&isLogicEntityRef(entityId))
       throw new Error('#LOGIC creation requires CW Ruleset context');
-    const payload = await fetchJson('/api/cw/entity/create', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ source_id: current.source.id,
-        expected_revision:current.source_revision,
-        artifact_ref: artifact.value.trim() || null, entity: {
-        id: entityId, name: entityName, entity_type_ref: entityTypeRef, status: 'unlocked', properties: [],
-      } }),
+    const entity=prepareCanonicalEntity({
+      id:entityId,name:entityName,entity_type_ref:entityTypeRef,
+    });
+    const payload=await commitCwOperation('create_entity',{
+      source_id:current.source.id,
+      expected_revision:current.source_revision,
+      artifact_ref:artifact.value.trim()||null,entity,
     });
     replaceProjection(current.source.id, payload, `cw_entity_created:${entityId}`);
     WorkspaceSources.fitSourcesToView(); status(`CW Entity created: ${entityId}`);
@@ -156,11 +158,10 @@ async function fetchActiveEntity() {
   return { ...descriptor, entity: scoped.entities[0] };
 }
 async function createProperty(descriptor, property, reason) {
-  const payload = await fetchJson('/api/cw/property/create', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ source_id: descriptor.source.id,
-      expected_revision:descriptor.source_revision,
-      owner_entity_ref: descriptor.entity_ref, property }),
+  const payload=await commitCwOperation('create_property',{
+    source_id:descriptor.source.id,
+    expected_revision:descriptor.source_revision,
+    owner_entity_ref:descriptor.entity_ref,property,
   });
   replaceProjection(descriptor.source.id, payload, reason);
   return payload;
@@ -168,7 +169,10 @@ async function createProperty(descriptor, property, reason) {
 async function openCreateProperty() {
   let descriptor;
   try { descriptor = await fetchActiveEntity(); } catch (error) { status(error.message); return; }
-  const rules = descriptor.catalog.property_rulesets || [];
+  // Link has one dedicated canonical authoring path. The generic Property
+  // editor must not create a second Link interpretation.
+  const rules=(descriptor.catalog.property_rulesets??[])
+    .filter(rule=>rule.property_type_ref!=='link');
   if (!rules.length) { status('Package Format exposes no Property Rulesets'); return; }
   const id = textInput('', 'PROPERTY_ID');
   const ruleset = selectInput(rules, rule => rule.id, rule => `${rule.id} · ${rule.property_type_ref}`);
@@ -186,9 +190,11 @@ async function openCreateProperty() {
     if(!isRulesetContext(descriptor.source.ruleset_context)
       &&mentionsLogic(authoredValue))
       throw new Error('#LOGIC Property references require CW Ruleset context');
-    await createProperty(descriptor, {
-      id: propertyId, property_type_ref: rule.property_type_ref, ruleset_ref: rule.id, status: 'unlocked', value: authoredValue,
-    }, `cw_property_created:${descriptor.entity_ref}:${propertyId}`);
+    const property=prepareCanonicalProperty({
+      id:propertyId,rule,value:authoredValue,
+    });
+    await createProperty(descriptor,property,
+      `cw_property_created:${descriptor.entity_ref}:${propertyId}`);
     status(`CW Property created: ${descriptor.entity_ref} / ${propertyId}`);
   });
 }
@@ -205,9 +211,12 @@ async function openCreateEvent() {
   ], async () => {
     const propertyId = id.value.trim(); const eventTypeRef = eventType.value.trim();
     if (!propertyId || !eventTypeRef) throw new Error('Event Property ID and event_type_ref are required');
-    await createProperty(descriptor, {
-      id: propertyId, property_type_ref: 'event', ruleset_ref: rule.id, status: 'unlocked', value: { event_type_ref: eventTypeRef, properties: {} },
-    }, `cw_event_created:${descriptor.entity_ref}:${propertyId}`);
+    const property=prepareCanonicalProperty({
+      id:propertyId,rule,
+      value:{event_type_ref:eventTypeRef,properties:{}},
+    });
+    await createProperty(descriptor,property,
+      `cw_event_created:${descriptor.entity_ref}:${propertyId}`);
     status(`CW Event created: ${descriptor.entity_ref} / ${propertyId}`);
   });
 }
@@ -460,11 +469,10 @@ function openDeleteEntity() {
     SDOM.h('strong', { text: descriptor.entity_ref }),
     SDOM.h('small', { className: 'muted', text: 'Deletion is transactional. If another canonical relation still references this Entity, the package is rejected and remains unchanged.' }),
   ], async () => {
-    const payload = await fetchJson('/api/cw/entity/delete', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ source_id: descriptor.source.id,
-        expected_revision:descriptor.source_revision,
-        entity_ref: descriptor.entity_ref }),
+    const payload=await commitCwOperation('delete_entity',{
+      source_id:descriptor.source.id,
+      expected_revision:descriptor.source_revision,
+      entity_ref:descriptor.entity_ref,
     });
     replaceProjection(descriptor.source.id, payload, `cw_entity_deleted:${descriptor.entity_ref}`);
     state.selectedProjectionIds.clear(); state.activeProjectionId = null; state.activeProjectionInstanceId = null;

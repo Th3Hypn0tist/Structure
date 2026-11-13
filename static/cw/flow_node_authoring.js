@@ -3,6 +3,7 @@
 // geometry persisted to CW, or implicit parent/owner assignment.
 import { availableCanonicalLinkCandidates } from './link_candidates.js';
 import { createCanonicalLink } from './link_authoring.js';
+import {prepareCanonicalEntity} from './entity_property.js';
 
 const clone=value=>structuredClone(value);
 const canonicalEntity=(model,ref)=>{
@@ -48,12 +49,10 @@ export function createFlowNode(model,catalog,{
   if(!entity_ref.startsWith('#'+prototype.entity_type_ref+':'))
     throw Error('Entity ref family does not match canonical prototype NodeType');
   const result=clone(model);
-  const fresh={
-    id:entity_ref,name:name.trim(),
-    entity_type_ref:prototype.entity_type_ref,status:'unlocked',
+  const fresh=prepareCanonicalEntity({
+    id:entity_ref,name,entity_type_ref:prototype.entity_type_ref,
     metadata:{structure:{node_flow_type_ref:declaration.node_flow_type_ref}},
-    properties:[],
-  };
+  });
   result.entities.push(fresh);
   return {model:result,entity_ref,role:declaration.node_flow_type_ref};
 }

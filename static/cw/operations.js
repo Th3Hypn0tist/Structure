@@ -3,6 +3,8 @@
 // only candidate validation, revision checking and atomic commit authority.
 const ENDPOINTS=Object.freeze({
   replace_document:'/api/cw/model/replace',
+  create_entity:'/api/cw/entity/create',
+  delete_entity:'/api/cw/entity/delete',
   create_property:'/api/cw/property/create',
   batch_create_properties:'/api/cw/property/batch-create',
   mutate:'/api/cw/mutate',

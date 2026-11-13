@@ -1,6 +1,8 @@
 // CW-first authoring for the #ABS MEMBERS view.
 // Deliberately narrow: unsupported edits fail without touching canonical input.
 // This module has no DOM, geometry, or SSVG dependencies.
+import {prepareCanonicalEntity,canonicalEntityName}
+  from './entity_property.js';
 
 function clone(value) { return structuredClone(value); }
 
@@ -43,8 +45,7 @@ function newAbsRef(model, parentRef, name) {
 
 export function createGeneral(model, parentRef, rawName) {
   requireModel(model);
-  const name = String(rawName ?? '').trim();
-  if (!name) throw new Error('General node name cannot be empty');
+  const name=canonicalEntityName(rawName);
   const result = clone(model);
   const parent = absEntity(result, parentRef);
   const membership = membershipOf(parent);
@@ -52,27 +53,23 @@ export function createGeneral(model, parentRef, rawName) {
     throw new Error('Locked parent MEMBERS cannot be changed in-place');
   }
   const ref = newAbsRef(result, parentRef, name);
-  result.entities.push({
-    id: ref,
-    name,
-    entity_type_ref: 'ABS',
-    status: 'unlocked',
-    properties: [{
-      id: 'MEMBERS',
-      property_type_ref: 'members',
-      ruleset_ref: 'RULESET_MEMBERS',
-      status: 'unlocked',
-      value: { member_refs: [], properties: {} },
+  result.entities.push(prepareCanonicalEntity({
+    id:ref,name,entity_type_ref:'ABS',
+    // The #ABS MEMBERS Property is specified by this existing projection
+    // authoring contract, never inferred from drawing or Link geometry.
+    properties:[{
+      id:'MEMBERS',property_type_ref:'members',
+      ruleset_ref:'RULESET_MEMBERS',status:'unlocked',
+      value:{member_refs:[],properties:{}},
     }],
-  });
+  }));
   membership.value.member_refs.push(ref);
   return { model: result, entity_ref: ref };
 }
 
 export function renameGeneral(model, ref, rawName) {
   requireModel(model);
-  const name = String(rawName ?? '').trim();
-  if (!name) throw new Error('Entity name cannot be empty');
+  const name=canonicalEntityName(rawName);
   const result = clone(model);
   const entity = absEntity(result, ref);
   if (entity.status === 'locked') {
