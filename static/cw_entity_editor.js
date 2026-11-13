@@ -8,6 +8,8 @@ import { WorkspaceSources } from './cw_sources.js';
 import { reportStructureError } from './ui_shell.js';
 import {isRulesetContext,mentionsLogic,displayDocument,
   isLogicEntityRef} from './cw/ruleset_scope.js';
+import {prepareCanonicalEntityMutations} from './cw/entity_property.js';
+import {commitCwOperation} from './cw/operations.js';
 
 let observedSelectionKey = null;
 let loadSerial = 0;
@@ -86,40 +88,22 @@ function propertyEditor(property) {
     ]),
   };
 }
-function setEntityMutation(entityRef, path, value) {
-  return { entity_ref: entityRef, op: 'set', path, value };
-}
-function setPropertyMutation(entityRef, propertyId, path, value) {
-  return { entity_ref: entityRef, property_id: propertyId, op: 'set', path, value };
-}
-function collectMutations(entity, controls) {
-  const mutations = [];
-  const name = controls.name.value.trim();
-  if (!name) throw new Error('CW Entity name is required');
-  if (name !== entity.name) mutations.push(setEntityMutation(entity.id, ['name'], name));
-
-  const type = controls.entityType.value.trim() || null;
-  if (type !== (entity.entity_type_ref ?? null)) mutations.push(setEntityMutation(entity.id, ['entity_type_ref'], type));
-
-  for (const row of controls.properties) {
-    const propertyType = row.typeInput.value.trim();
-    const rulesetRef = row.rulesetInput.value.trim();
-    if (!propertyType) throw new Error(`${row.property.id}: Property type is required`);
-    if (!rulesetRef) throw new Error(`${row.property.id}: Ruleset is required`);
-    if (propertyType !== row.property.property_type_ref) {
-      mutations.push(setPropertyMutation(entity.id, row.property.id, ['property_type_ref'], propertyType));
-    }
-    if (rulesetRef !== row.property.ruleset_ref) {
-      mutations.push(setPropertyMutation(entity.id, row.property.id, ['ruleset_ref'], rulesetRef));
-    }
+function collectMutations(entity,controls){
+  const properties=controls.properties.map(row=>{
     let value;
-    try { value = JSON.parse(row.valueInput.value); }
-    catch (error) { throw new Error(`${row.property.id}: invalid JSON (${error.message})`); }
-    if (JSON.stringify(value) !== JSON.stringify(row.property.value)) {
-      mutations.push(setPropertyMutation(entity.id, row.property.id, ['value'], value));
+    try{value=JSON.parse(row.valueInput.value);}
+    catch(error){
+      throw Error(row.property.id+': invalid Property JSON ('+error.message+')');
     }
-  }
-  return mutations;
+    return {id:row.property.id,
+      property_type_ref:row.typeInput.value.trim(),
+      ruleset_ref:row.rulesetInput.value.trim(),value};
+  });
+  return prepareCanonicalEntityMutations({
+    entity,name:controls.name.value,
+    entity_type_ref:controls.entityType.value.trim()||null,
+    properties,
+  });
 }
 async function fetchEntity(descriptor) {
   return fetchJson('/api/cw/entity', {
@@ -142,11 +126,10 @@ async function applyChanges(entity, descriptor, controls, button, expectedRevisi
 
   button.disabled = true;
   try {
-    const payload = await fetchJson('/api/cw/mutate', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ source_id: descriptor.source_id,
-        expected_revision:expectedRevision,
-        mutations }),
+    const payload=await commitCwOperation('mutate',{
+      source_id:descriptor.source_id,
+      expected_revision:expectedRevision,
+      mutations,
     });
     WorkspaceSources.replaceProjectionModel(
       descriptor.source_id,payload.projection);
