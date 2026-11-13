@@ -83,12 +83,20 @@ function onThreeSelection(event){
     ||!Array.isArray(selection.entity_refs))return;
   const selected=new Set(selection.entity_refs.filter(ref=>
     editor.navigation.byRef.has(ref)));
+  // Selection is canonical-identity scoped; each renderer may show several
+  // representations of the same Entity. Do not feed the remote selection
+  // straight back to S3D or reset the active Projection instance.
   if(selected.size===editor.selected.size
     &&[...selected].every(ref=>editor.selected.has(ref)))return;
+  latestSelection={source_id:selection.source_id,
+    entity_refs:[...selected].sort()};
   editor.selected=selected;
   editor.selectedProperty=null;
   editor.selectedLink=null;
-  editor.render();
+  editor.lastPublishedSelection=JSON.stringify([
+    selection.source_id,[...selected].sort(),
+  ]);
+  editor.renderDetails();
 }
 function onRevision(event){
   const source=event.detail;
@@ -121,6 +129,10 @@ async function mount(){
     onError:error,
   });
   editor.stage.prepend(controls.root);
+  controls.root.addEventListener('structure:canonical-actions',()=>{
+    const editor=Cw2dSurface.editor();
+    if(editor?.source?.id)editor.openCanonicalActions();
+  });
   window.addEventListener(SOURCE,onSource);
   window.addEventListener(TWO_SELECTION,onTwoSelection);
   window.addEventListener(THREE_SELECTION,onThreeSelection);
