@@ -1,8 +1,6 @@
-// Canonical Link authoring: dependency is the only currently supported
-// main→main route. Its Ruleset must exist in the mounted package catalog.
-// Other route types require their own explicit endpoint/bind-point contracts.
-
-import { prepareDependencyLink } from './dependency_link.js';
+// Structure CW Link authoring. Link is the single canonical Property
+// structure; declared relation labels and Rulesets specialize its meaning.
+import {prepareCanonicalLink} from './link_draft.js';
 import { resolveCanonicalLinkOwner,encodeCanonicalLinkEndpoint }
   from './link_owner.js';
 
@@ -45,10 +43,12 @@ export function createDependencyLink(model,catalog,{
   if(!Array.isArray(dependent.properties))
     throw Error('Dependent Entity needs properties[]');
 
-  const draft=prepareDependencyLink({
-    provider_entity_ref:source_entity_ref,
-    dependent_entity_ref:target_entity_ref,
-    rule,existing_properties:dependent.properties,
+  const draft=prepareCanonicalLink({
+    rule,
+    parent:{type:'main',entity_ref:source_entity_ref},
+    child:{type:'main',entity_ref:target_entity_ref},
+    owner_entity_ref:dependent.id,
+    existing_properties:dependent.properties,
   });
   const next=clone(model);
   if(!draft.existing)
@@ -147,11 +147,6 @@ export function createCanonicalLink(model,catalog,candidate) {
     &&rule.link_type_ref===candidate.link_type_ref);
   if(!selection)throw new Error('Selected Link Ruleset is not compatible with endpoints');
   const from=selection.source,to=selection.target;
-  if(selection.link_type_ref==='dependency'){
-    return createDependencyLink(model,catalog,{
-      source_entity_ref:from.entity_ref,target_entity_ref:to.entity_ref,
-    });
-  }
   const declaringRef=resolveCanonicalLinkOwner(selection,from,to);
   const owner=entity(model,declaringRef);
   if(owner.status==='locked')throw new Error('Locked declaring Entity cannot be mutated');
@@ -226,25 +221,19 @@ export function createCanonicalLink(model,catalog,candidate) {
   }else if(candidate.input_refs!==undefined||candidate.output_refs!==undefined){
     throw Error('Function call fields are only valid for function_call');
   }
-  const value={link_type_ref:selection.link_type_ref,
-    parent_ref,child_ref,...extra,properties};
-  const previous=owner.properties.find(property=>
-    property.property_type_ref==='link'
-    &&property.ruleset_ref===selection.id
-    &&equalCanonicalValue(property.value,value));
-  if(previous)return {model:clone(model),owner_entity_ref:owner.id,
-    property_ref:previous.id,existing:true};
-  const next=clone(model);
-  const declaring=entity(next,owner.id);
-  const ids=new Set(declaring.properties.map(property=>property.id));
-  const stem='LINK_'+selection.link_type_ref.toUpperCase();
-  let number=1,id;
-  do{id=stem+'_'+String(number++).padStart(4,'0');}while(ids.has(id));
-  declaring.properties.push({
-    id,property_type_ref:'link',ruleset_ref:selection.id,status:'unlocked',
-    value,
+  const mountedRule=(catalog?.link_rulesets??[]).find(rule=>
+    rule.id===selection.id&&rule.link_type_ref===selection.link_type_ref);
+  if(!mountedRule)throw Error('Selected Link Ruleset is no longer mounted');
+  const draft=prepareCanonicalLink({
+    rule:mountedRule,
+    parent:from,child:to,owner_entity_ref:owner.id,
+    existing_properties:owner.properties,extra_value_fields:extra,properties,
   });
-  return {model:next,owner_entity_ref:owner.id,property_ref:id,existing:false};
+  const next=clone(model);
+  if(!draft.existing)
+    entity(next,draft.owner_entity_ref).properties.push(draft.property);
+  return {model:next,owner_entity_ref:draft.owner_entity_ref,
+    property_ref:draft.property_ref,existing:draft.existing};
 }
 
 

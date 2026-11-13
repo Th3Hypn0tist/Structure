@@ -1,7 +1,7 @@
 // Direct Link authoring gesture over projected CW Entity and Property surfaces.
 // Authoring sockets are transient view geometry only. The accepted result is always a canonical Link Property.
 import { Drawing } from './drawing.js';
-import { linkSettings, nodeMasterSize, status, fetchJson, state } from './structure_runtime.js';
+import {linkSettings,nodeMasterSize,status,state} from './structure_runtime.js';
 import { canvas, project } from './scene_view.js';
 import { WorkspaceSources } from './cw_sources.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
@@ -9,10 +9,9 @@ import { StructureRenderBatch } from './structure_render_batch.js';
 import { ProjectionLanguage } from './projection_language.js';
 import { reportStructureError } from './ui_shell.js';
 import {isLogicEntityRef,mentionsLogic,isRulesetContext} from './cw/ruleset_scope.js';
-import { prepareDependencyLink } from './cw/dependency_link.js';
+import {prepareCanonicalLink} from './cw/link_draft.js';
 import { commitCwOperation } from './cw/operations.js';
-import { resolveCanonicalLinkOwner,encodeCanonicalLinkEndpoint }
-  from './cw/link_owner.js';
+import {resolveCanonicalLinkOwner} from './cw/link_owner.js';
 
 const gesture = {
   active: false,
@@ -203,7 +202,7 @@ async function commitLink() {
   if(gesture.committing)return;
   gesture.committing=true;
   try {
-  const endpoints = canonicalEndpoints();
+  const endpoints=canonicalEndpoints();
   const currentScope=state.workspace?.sources
     ?.find(source=>source.id===gesture.source_id)?.ruleset_context??'general';
   if(!isRulesetContext(currentScope)
@@ -211,51 +210,41 @@ async function commitLink() {
       ||mentionsLogic(endpoints)||mentionsLogic(gesture.additional)))
     throw Error('#LOGIC Link authoring requires CW Ruleset context');
   const sourceId=gesture.source_id;
-  const propertyId=gesture.property_id;
-  let ownerRef=gesture.owner_entity_ref;
-  let property;
-  if(gesture.rule.link_type_ref==='dependency'){
-    // Visual source/target orientation is not canonical Link ownership.
-    const records=WorkspaceSources.projections.get(sourceId)
-      ?.canonical_property_records??[];
-    const draft=prepareDependencyLink({
-      provider_entity_ref:endpoints.parent_ref,
-      dependent_entity_ref:endpoints.child_ref,
-      rule:gesture.rule,property_id:propertyId,
-      existing_properties:records.filter(item=>
-        item.owner_entity_ref===endpoints.child_ref)
-        .map(item=>({id:item.property_id,
-          property_type_ref:item.property_type_ref,
-          ruleset_ref:item.ruleset_ref,value:item.value})),
-      extra_value_fields:gesture.additional,
-    });
-    if(draft.existing){
-      reset();
-      status('Canonical dependency already exists: '+
-        draft.owner_entity_ref+'/'+draft.property_ref);
-      return;
-    }
-    ownerRef=draft.owner_entity_ref;
-    property=draft.property;
-  }else{
-    // Resolve ownership before encoding owner-local Property refs.
-    // The selected UI Entity is not an authority for other Link types.
-    const parent=resolvedTargetIdentity(gesture.visual_source_endpoint);
-    const child=resolvedTargetIdentity(gesture.visual_target_endpoint);
-    ownerRef=resolveCanonicalLinkOwner(gesture.rule,parent,child);
-    if(!isRulesetContext(currentScope)&&isLogicEntityRef(ownerRef))
-      throw Error('#LOGIC Link authoring requires CW Ruleset context');
-    const canonical={
-      parent_ref:encodeCanonicalLinkEndpoint(parent,ownerRef),
-      child_ref:encodeCanonicalLinkEndpoint(child,ownerRef),
-    };
-    property={
-      id:propertyId,property_type_ref:'link',
-      ruleset_ref:gesture.rule.id,status:'unlocked',
-      value:{link_type_ref:gesture.rule.link_type_ref,
-        ...canonical,...gesture.additional,properties:{}},
-    };
+  // The visual gesture may point from dependent to provider, but its
+  // canonical parent/child roles are determined before drafting.
+  const from=resolvedTargetIdentity(
+    gesture.rule.link_type_ref==='dependency'
+      ?gesture.visual_target_endpoint:gesture.visual_source_endpoint);
+  const to=resolvedTargetIdentity(
+    gesture.rule.link_type_ref==='dependency'
+      ?gesture.visual_source_endpoint:gesture.visual_target_endpoint);
+  const rule=gesture.rule;
+  const declarer=rule.property_owner!=null
+    ?resolveCanonicalLinkOwner(rule,from,to)
+    :rule.link_type_ref==='*'?gesture.owner_entity_ref
+      :resolveCanonicalLinkOwner(rule,from,to);
+  if(!isRulesetContext(currentScope)&&isLogicEntityRef(declarer))
+    throw Error('#LOGIC Link authoring requires CW Ruleset context');
+  const records=WorkspaceSources.projections.get(sourceId)
+    ?.canonical_property_records??[];
+  const draft=prepareCanonicalLink({
+    rule,parent:from,child:to,owner_entity_ref:declarer,
+    property_id:gesture.property_id,
+    existing_properties:records.filter(item=>
+      item.owner_entity_ref===declarer).map(item=>({
+      id:item.property_id,property_type_ref:item.property_type_ref,
+      ruleset_ref:item.ruleset_ref,value:item.value,
+    })),
+    extra_value_fields:gesture.additional,
+  });
+  if(draft.existing){
+    reset();
+    status('Canonical Link already exists: '+
+      draft.owner_entity_ref+'/'+draft.property_ref);
+    return;
   }
+  const ownerRef=draft.owner_entity_ref;
+  const property=draft.property;
   const payload=await commitCwOperation('create_property',{
     source_id:sourceId,expected_revision:gesture.expected_revision,
     owner_entity_ref:ownerRef,property,

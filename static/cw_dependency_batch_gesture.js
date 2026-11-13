@@ -2,12 +2,12 @@
 // Each dependent owns its own owner-local Link Property. Provider/members topology
 // never determines Link ownership. Gesture state is transient presentation only.
 import { Drawing } from './drawing.js';
-import { linkSettings, nodeMasterSize, state, status, fetchJson } from './structure_runtime.js';
+import {linkSettings,nodeMasterSize,state,status} from './structure_runtime.js';
 import { canvas, project } from './scene_view.js';
 import { WorkspaceSources } from './cw_sources.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
-import { prepareDependencyLink } from './cw/dependency_link.js';
+import {prepareCanonicalLink} from './cw/link_draft.js';
 import { commitCwOperation } from './cw/operations.js';
 import { reportStructureError } from './ui_shell.js';
 import {isLogicEntityRef,isRulesetContext} from './cw/ruleset_scope.js';
@@ -134,7 +134,10 @@ function requiredDependencyRef(model, dependentRef) {
     && record?.value?.self_endpoint === 'child_ref'
   );
   if (matches.length > 1) throw new Error(`Dependent ${dependentRef} has multiple dependency Required Link contracts`);
-  return matches[0]?.property_id || null;
+  // The canonical value is owner-scoped, never a bare Property id.
+  return matches[0]
+    ?{entity_ref:dependentRef,required_link_id:matches[0].property_id}
+    :null;
 }
 function operationsForProvider(providerRef) {
   const model=WorkspaceSources.projections.get(gesture.source_id);
@@ -145,9 +148,11 @@ function operationsForProvider(providerRef) {
     // Keep package-local Required Link binding policy intact until the
     // pinned-vs-mounted schema migration is explicitly specified.
     const requiredLinkRef=requiredDependencyRef(model,dependentRef);
-    const draft=prepareDependencyLink({
-      provider_entity_ref:providerRef,dependent_entity_ref:dependentRef,
+    const draft=prepareCanonicalLink({
       rule:gesture.rule,
+      parent:{type:'main',entity_ref:providerRef},
+      child:{type:'main',entity_ref:dependentRef},
+      owner_entity_ref:dependentRef,
       existing_properties:records.filter(item=>
         item.owner_entity_ref===dependentRef)
         .map(item=>({id:item.property_id,
@@ -223,7 +228,6 @@ export const CWDependencyBatchGesture = Object.freeze({
   reset,
   selectedDependents,
   dependencyRule,
-  providerToken,
   requiredDependencyRef,
   operationsForProvider,
   pickProvider,
