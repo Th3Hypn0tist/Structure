@@ -8,8 +8,7 @@ import {canvas,project} from './scene_view.js';
 import {WorkspaceSources} from './cw_sources.js';
 import {StructureRenderPipeline} from './render_pipeline.js';
 import {StructureRenderBatch} from './structure_render_batch.js';
-import {prepareCanonicalLink,resolveCanonicalLinkDraftOwner}
-  from './cw/link_draft.js';
+import {prepareCanonicalLinkBatch} from './cw/link_batch.js';
 import {availableCanonicalLinkBatchRules} from './cw/link_candidates.js';
 import {commitCwOperation} from './cw/operations.js';
 import {reportStructureError} from './ui_shell.js';
@@ -133,64 +132,19 @@ function pickParent(clientX,clientY){
   }
   return chosen;
 }
-function matchingRequirement(model,childRef){
-  const requirements=(model.canonical_property_records??[]).filter(record=>
-    record?.owner_entity_ref===childRef
-    &&record.property_type_ref==='required_link'
-    &&record.value?.link_type_ref==='dependency'
-    &&record.value?.self_endpoint==='child_ref');
-  if(requirements.length>1)
-    throw Error('Ambiguous Required Link declarations: '+childRef);
-  return requirements.length?{
-    entity_ref:childRef,required_link_id:requirements[0].property_id,
-  }:null;
-}
 function operationsForParent(parentRef){
   const model=WorkspaceSources.projections.get(gesture.source_id);
   if(!model)throw Error('Canonical CW source is no longer mounted');
-  const entities=new Map((model.authoring_catalog?.entities??[])
-    .map(item=>[item.ref,item]));
-  if(!entities.has(parentRef))throw Error('Selected parent Entity does not resolve');
-  const current=new Map();
-  for(const record of model.canonical_property_records??[]){
-    const owner=record?.owner_entity_ref;
-    if(typeof owner!=='string'||!record.property_id)continue;
-    if(!current.has(owner))current.set(owner,[]);
-    current.get(owner).push({
-      id:record.property_id,property_type_ref:record.property_type_ref,
-      ruleset_ref:record.ruleset_ref,value:record.value,
-    });
-  }
-  const prepared=[];
-  for(const childRef of gesture.target_entity_refs){
-    if(!entities.has(childRef))
-      throw Error('Selected child Entity does not resolve: '+childRef);
-    // The Ruleset, not rendered direction, determines owner placement.
-    const parent={type:'main',entity_ref:parentRef};
-    const child={type:'main',entity_ref:childRef};
-    const owner=gesture.rule.link_type_ref==='*'
-      ?(gesture.generic_owner_slot==='parent'?parentRef:childRef)
-      :resolveCanonicalLinkDraftOwner(gesture.rule,parent,child);
-    if(!entities.has(owner))throw Error('Declared Link owner does not resolve');
-    const existing=current.get(owner)??[];
-    // Explicit requirement binding only for the fixed dependency Ruleset.
-    const required=gesture.rule.link_type_ref==='dependency'
-      ?matchingRequirement(model,childRef):null;
-    const draft=prepareCanonicalLink({
-      rule:gesture.rule,link_type_ref:gesture.relation_label,
-      parent,child,owner_entity_ref:owner,existing_properties:existing,
-      extra_value_fields:required?{required_link_ref:required}:{},
-    });
-    if(draft.existing)continue;
-    prepared.push({owner_entity_ref:draft.owner_entity_ref,
-      property:draft.property});
-    // Stage records in the private candidate. One owner may declare many
-    // Links; ids must never collide inside a single atomic batch.
-    existing.push(draft.property);
-    current.set(owner,existing);
-  }
-  return prepared;
+  return prepareCanonicalLinkBatch({
+    catalog:model.authoring_catalog,
+    entities:model.authoring_catalog?.entities,
+    records:model.canonical_property_records,
+    rule_id:gesture.rule.id,relation_label:gesture.relation_label,
+    parent_entity_ref:parentRef,child_entity_refs:gesture.target_entity_refs,
+    generic_owner_slot:gesture.generic_owner_slot,
+  }).operations;
 }
+
 async function commitParent(parentRef){
   if(gesture.committing)return;
   gesture.committing=true;

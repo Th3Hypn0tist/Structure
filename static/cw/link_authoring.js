@@ -3,6 +3,7 @@
 import {prepareCanonicalLink,resolveCanonicalLinkDraftOwner}
   from './link_draft.js';
 import {encodeCanonicalLinkEndpoint} from './link_owner.js';
+import {prepareCanonicalLinkBatch} from './link_batch.js';
 
 const clone = value => structuredClone(value);
 function entity(model, ref) {
@@ -308,51 +309,20 @@ export function batchCanonicalLinks(model,catalog,{
 }={}){
   if(!model||!Array.isArray(model.entities))
     throw Error('Canonical Model required for Link batch');
-  if(!Array.isArray(target_entity_refs)||!target_entity_refs.length
-    ||target_entity_refs.some(ref=>typeof ref!=='string'||!ref)
-    ||new Set(target_entity_refs).size!==target_entity_refs.length)
-    throw Error('Batch Link requires distinct exact target Entity refs');
-  if(typeof source_entity_ref!=='string'||!source_entity_ref)
-    throw Error('Batch Link requires an exact source Entity ref');
-  if(typeof rule_id!=='string'||!rule_id)
-    throw Error('Batch Link requires an explicit mounted Ruleset id');
-  const selected=(catalog?.link_rulesets??[]).filter(rule=>
-    rule.id===rule_id&&rule.property_type_ref==='link');
-  if(selected.length!==1)throw Error('Batch Link Ruleset is missing or ambiguous');
-  const rule=selected[0];
-  if(rule.link_type_ref==='*'){
-    if(!['parent','child'].includes(generic_owner_slot))
-      throw Error('Generic batch requires explicitly selected declaring endpoint');
-    if(typeof relation_label!=='string'||!relation_label.trim()
-      ||relation_label.trim()==='*')
-      throw Error('Generic batch requires explicit relation label');
-  }
-  // All preparation stays in a private document copy. The host commits the
-  // resulting whole model once; no intermediate canonical write is possible.
-  let next=clone(model);
-  const created=[],existing=[];
-  for(const targetRef of target_entity_refs){
-    const source={type:'main',entity_ref:source_entity_ref};
-    const target={type:'main',entity_ref:targetRef};
-    const matches=availableCanonicalLinkCandidates(next,catalog,source,target)
-      .filter(item=>item.id===rule_id);
-    if(matches.length!==1)
-      throw Error('Batch Link Ruleset rejects endpoints: '+
-        source_entity_ref+' → '+targetRef);
-    const candidate=matches[0];
-    const owner=candidate.link_type_ref==='*'
-      ?(generic_owner_slot==='parent'?source_entity_ref:targetRef)
-      :undefined;
-    const result=createCanonicalLink(next,catalog,{
-      ...candidate,relation_label,
-      ...(owner?{owner_entity_ref:owner}:{}),
-    });
-    next=result.model;
-    (result.existing?existing:created).push({
-      owner_entity_ref:result.owner_entity_ref,
-      property_ref:result.property_ref,
-      source_entity_ref,target_entity_ref:targetRef,
-    });
-  }
-  return {model:next,created,existing};
+  const records=model.entities.flatMap(owner=>
+    (owner.properties??[]).map(property=>({
+      owner_entity_ref:owner.id,
+      property_id:property.id,
+      property_type_ref:property.property_type_ref,
+      ruleset_ref:property.ruleset_ref,value:property.value,
+    })));
+  const prepared=prepareCanonicalLinkBatch({
+    catalog,entities:model.entities,records,rule_id,relation_label,
+    parent_entity_ref:source_entity_ref,
+    child_entity_refs:target_entity_refs,generic_owner_slot,
+  });
+  const next=clone(model);
+  for(const {owner_entity_ref,property} of prepared.operations)
+    entity(next,owner_entity_ref).properties.push(property);
+  return {model:next,created:prepared.created,existing:prepared.existing};
 }

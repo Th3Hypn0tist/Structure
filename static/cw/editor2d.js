@@ -31,7 +31,8 @@ import { commitCwOperation } from './operations.js';
 import { createDependencyLink, deleteCanonicalLink, batchDependencyOnProvider,
   batchCanonicalLinks,createCanonicalLink, rewireCanonicalLink }
   from '../cw/link_authoring.js';
-import { availableCanonicalLinkCandidates } from '../cw/link_candidates.js';
+import {availableCanonicalLinkCandidates,availableCanonicalLinkBatchRules}
+  from '../cw/link_candidates.js';
 import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
 import { availableFlowProfiles, createFlowNodeByType,
@@ -2055,14 +2056,9 @@ export class StructureCwEditor {
     });
   }
   availableMainLinks(){
-    // This is a visible UI capability set, not a separate Link vocabulary.
-    return (this.catalog?.link_rulesets??[]).filter(rule=>
-      rule?.property_type_ref==='link'
-      &&typeof rule.id==='string'&&rule.id
-      &&typeof rule.link_type_ref==='string'
-      &&Array.isArray(rule.required_fields)&&rule.required_fields.length===0
-      &&!this.catalog?.forbidden_link_types?.includes(rule.link_type_ref));
+    return availableCanonicalLinkBatchRules(this.catalog);
   }
+
   openLinkMenu(source,target,event){
     let options;
     try{
