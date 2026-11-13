@@ -11,6 +11,18 @@ import {
 } from './scene_view.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 
+// Renderer gestures communicate exact source/entity identities; the parent CW
+// authoring surface decides whether an intent may create canonical data.
+const SPATIAL_INTENT='structure:cw3d:entity-intent';
+function spatialIntent(kind,node,event){
+  window.dispatchEvent(new CustomEvent(SPATIAL_INTENT,{detail:{
+    kind,source_id:node?.source_id??null,
+    entity_ref:node?.canonical_ref??null,
+    projection_instance_id:node?.projection_instance_id??null,
+    x:event.clientX,y:event.clientY,
+  }}));
+}
+let rightPointer=null;
 function selectionBoxElement() { return $('#selectionBox'); }
 function updateSelectionBoxOverlay(box) {
   const element = selectionBoxElement();
@@ -168,7 +180,10 @@ canvas.addEventListener('wheel', event => {
 }, { passive: false });
 canvas.addEventListener('mousedown', event => {
   if (!state.workspace) return;
-  if (event.button === 2) { beginOrbit(event.clientX, event.clientY); return; }
+  if (event.button === 2) {
+    rightPointer={x:event.clientX,y:event.clientY,moved:false};
+    beginOrbit(event.clientX,event.clientY);return;
+  }
   if (event.button !== 0) return;
   if (!event.ctrlKey && !event.shiftKey) {
     const eventTarget = maybeService('causal', 'pickEventAt', event.clientX, event.clientY);
@@ -182,7 +197,11 @@ canvas.addEventListener('mousedown', event => {
   if (sourceNode && (event.ctrlKey || event.shiftKey)) { selectProjectionNode(sourceNode, true); return; }
   const axis = gizmoAxisHit(event.clientX, event.clientY);
   if (axis && state.selectedProjectionIds.size) { beginAxisDrag(axis, event.clientX, event.clientY); return; }
-  if (sourceNode) { selectProjectionNode(sourceNode, false); return; }
+  if (sourceNode) {
+    selectProjectionNode(sourceNode,false);
+    if(sourceNode.canonical_ref)spatialIntent('primary',sourceNode,event);
+    return;
+  }
   if (event.ctrlKey) {
     event.preventDefault();
     state.boxSelection = { startX: event.clientX, startY: event.clientY, currentX: event.clientX, currentY: event.clientY };
@@ -193,6 +212,18 @@ canvas.addEventListener('mousedown', event => {
   state.lastPointer = [event.clientX, event.clientY];
 });
 window.addEventListener('mouseup', event => {
+  if(event.button===2&&rightPointer){
+    const pointer=rightPointer;rightPointer=null;
+    const distance=Math.hypot(event.clientX-pointer.x,event.clientY-pointer.y);
+    if(!pointer.moved&&distance<=5&&state.workspace){
+      const node=maybeService('workspaceSources','pickNodeAt',
+        event.clientX,event.clientY);
+      if(node?.canonical_ref){
+        selectProjectionNode(node,false);
+        spatialIntent('context',node,event);
+      }else spatialIntent('background',null,event);
+    }
+  }
   state.orbit = null;
   state.dragAxis = null;
   if (state.boxSelection) {
@@ -211,7 +242,11 @@ window.addEventListener('mouseup', event => {
 });
 window.addEventListener('mousemove', event => {
   if (!state.workspace) return;
-  if (state.orbit) { updateOrbit(event.clientX, event.clientY); return; }
+  if (state.orbit) {
+    if(rightPointer&&Math.hypot(event.clientX-rightPointer.x,
+      event.clientY-rightPointer.y)>5)rightPointer.moved=true;
+    updateOrbit(event.clientX,event.clientY);return;
+  }
   if (state.boxSelection) {
     state.boxSelection.currentX = event.clientX; state.boxSelection.currentY = event.clientY; updateSelectionBoxOverlay(state.boxSelection); return;
   }
