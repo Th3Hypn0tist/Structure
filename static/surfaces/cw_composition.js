@@ -15,7 +15,7 @@ let mounted=false,active=false;
 let panel=null,style=null,controls=null;
 let lastKey=null,lastRevision=null,latestSelection=null;
 let pending=Promise.resolve(),serial=0;
- const error=(failure,context)=>{
+const error=(failure,context)=>{
   window.dispatchEvent(new CustomEvent('structure:error',{
     detail:{context,message:failure?.message??String(failure)},
   }));
@@ -139,11 +139,15 @@ async function activate(context=null){
   if(!mounted)await mount();
   active=true;
   await Cw2dSurface.activate(context);
+  const editor=Cw2dSurface.editor();
+  if(!editor?.stage)throw Error('Structure CW stage is not mounted');
   editor.stage.classList.add('structure-spatial-active');
   editor.overview.hidden=true;
   editor.viewControls.hidden=true;
   document.documentElement.dataset.structureViewMode='spatial';
   panel.hidden=false;
+  // S3D is the only active scene. The 2D editor supplies shared
+  // Navigation/Inspector and canonical transactions, not a second canvas.
   await synchronize();
 }
 async function deactivate(){
