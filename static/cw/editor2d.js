@@ -780,16 +780,23 @@ export class StructureCwEditor {
       'property.delete':()=>this.deleteCanonicalProperty(ownerRef,propertyRef),
       'property.batch':()=>this.openBatchPropertyEdit(),
       'link.create':()=>{
+        // Spatial workspace hides the legacy SVG overview. Position the
+        // existing canonical Link chooser inside the visible viewport.
         const box=this.overview.getBoundingClientRect();
+        const x=box.width>0?box.left+box.width/2:window.innerWidth/2;
+        const y=box.height>0?box.top+box.height/2:window.innerHeight/2;
         this.openLinkMenu({type:'main',entity_ref:selected[0]},
-          {type:'main',entity_ref:selected[1]},
-          {clientX:box.left+box.width/2,clientY:box.top+box.height/2});
+          {type:'main',entity_ref:selected[1]},{clientX:x,clientY:y});
       },
       'link.batch':()=>this.openBatchLink(),
       'link.manage':()=>this.openLinkMetadataEdit(),
       'merge.check':()=>this.openMergePreflight(),
       'merge.execute':()=>this.openMerge(),
-      'projection.create':()=>this.openProjectionCreate(),
+      'projection.create':()=>{
+        if(document.documentElement.dataset.structureViewMode==='spatial')
+          window.dispatchEvent(new CustomEvent('structure:spatial-projection-create'));
+        else this.openProjectionCreate();
+      },
       'source.reload':()=>this.reloadAcceptedSource(),
       'source.export':()=>this.save(),
     };
