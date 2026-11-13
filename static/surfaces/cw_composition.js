@@ -11,10 +11,12 @@ const TWO_SELECTION='structure:cw2d:selection';
 const THREE_SELECTION='structure:cw3d:selection';
 const REVISION='structure:cw3d:revision';
 const CREATE_PROJECTION='structure:spatial-projection-create';
+const ENTITY_INTENT='structure:cw3d:entity-intent';
 let mounted=false,active=false;
 let panel=null,style=null,controls=null;
 let lastKey=null,lastRevision=null,latestSelection=null;
 let pending=Promise.resolve(),serial=0;
+let spatialLinkStart=null;
 const error=(failure,context)=>{
   window.dispatchEvent(new CustomEvent('structure:error',{
     detail:{context,message:failure?.message??String(failure)},
@@ -51,6 +53,7 @@ async function synchronize(){
     if(token!==serial||!active)return;
     const changed=key!==lastKey;
     if(!changed&&lastRevision===source.source_revision)return;
+    if(changed)spatialLinkStart=null;
     const result=changed
       ?await Cw3dSurface.activate(source)
       :await Cw3dSurface.refreshSource();
@@ -114,6 +117,77 @@ async function onCreateProjection(){
     await controls?.refresh();
   }catch(e){error(e,'cw_spatial_projection_create');}
 }
+function onEntityIntent(event){
+  const intent=event.detail;
+  const editor=Cw2dSurface.editor();
+  if(!active||!editor?.source?.id
+    ||intent?.source_id!==editor.source.id)return;
+  const pos=intent.position;
+  if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;
+  const position={x:pos.x,y:pos.y};
+  if(intent.kind==='background'){
+    spatialLinkStart=null;
+    editor.menu.open({
+      kind:'choices',title:'Spatial CW actions',position,
+      choices:[
+        {id:'create',label:'Create canonical Entity'},
+        {id:'actions',label:'CW Actions'},
+        {id:'projection',label:'Add spatial Projection'},
+      ],
+      onChoose:choice=>{
+        if(choice.id==='create')editor.openCanonicalEntityCreate();
+        else if(choice.id==='actions')editor.openCanonicalActions(position);
+        else if(choice.id==='projection')void onCreateProjection();
+        return false;
+      },
+    });
+    return;
+  }
+  const ref=intent.entity_ref;
+  if(typeof ref!=='string'||!editor.navigation?.byRef.has(ref))return;
+  if(intent.kind==='primary'){
+    if(!spatialLinkStart)return;
+    const origin=spatialLinkStart;
+    spatialLinkStart=null;
+    if(origin.source_id!==intent.source_id)return;
+    if(origin.entity_ref===ref){
+      editor.showStatus('Canonical Link selection cancelled');
+      return;
+    }
+    editor.openLinkMenu({type:'main',entity_ref:origin.entity_ref},
+      {type:'main',entity_ref:ref},
+      {clientX:position.x,clientY:position.y});
+    return;
+  }
+  if(intent.kind!=='context')return;
+  spatialLinkStart=null;
+  // Context actions are bound to exact canonical Entity identity, not the
+  // render node id or the current visual geometry.
+  editor.selected=new Set([ref]);
+  editor.selectedProperty=null;
+  editor.selectedLink=null;
+  editor.lastPublishedSelection=JSON.stringify([intent.source_id,[ref]]);
+  latestSelection={source_id:intent.source_id,entity_refs:[ref]};
+  editor.renderDetails();
+  editor.menu.open({
+    kind:'choices',title:'Canonical Entity · '+ref,position,
+    choices:[
+      {id:'inspect',label:'Inspect Entity',detail:'Exact canonical identity'},
+      {id:'actions',label:'CW Actions',detail:'Shared authoring operations'},
+      {id:'link',label:'Link from Entity',detail:'Select destination in any spatial Projection'},
+    ],
+    onChoose:choice=>{
+      if(choice.id==='inspect')editor.renderDetails();
+      else if(choice.id==='actions')editor.openCanonicalActions(position);
+      else if(choice.id==='link'){
+        spatialLinkStart={source_id:intent.source_id,entity_ref:ref};
+        editor.showStatus('Link source '+ref+
+          ' · click a destination Entity to select the canonical Link Ruleset');
+      }
+      return false;
+    },
+  });
+}
 function onRevision(event){
   const source=event.detail;
   if(!source?.source_revision||!source.source_id)return;
@@ -154,6 +228,7 @@ async function mount(){
   window.addEventListener(THREE_SELECTION,onThreeSelection);
   window.addEventListener(REVISION,onRevision);
   window.addEventListener(CREATE_PROJECTION,onCreateProjection);
+  window.addEventListener(ENTITY_INTENT,onEntityIntent);
   mounted=true;
 }
 async function activate(context=null){
@@ -173,7 +248,7 @@ async function activate(context=null){
   await synchronize();
 }
 async function deactivate(){
-  active=false;++serial;
+  active=false;++serial;spatialLinkStart=null;
   await Cw3dSurface.deactivate();
   await Cw2dSurface.deactivate();
   document.documentElement.dataset.structureViewMode='';
@@ -186,6 +261,7 @@ async function unmount(){
   window.removeEventListener(THREE_SELECTION,onThreeSelection);
   window.removeEventListener(REVISION,onRevision);
   window.removeEventListener(CREATE_PROJECTION,onCreateProjection);
+  window.removeEventListener(ENTITY_INTENT,onEntityIntent);
   await Cw3dSurface.unmount();
   await Cw2dSurface.unmount();
   panel?.remove();controls?.root.remove();style?.remove();
