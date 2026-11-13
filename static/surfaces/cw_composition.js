@@ -3,8 +3,12 @@
 // remains the only canonical writer. No DOM/canvas geometry is converted to CW.
 import {Cw2dSurface} from './cw2d.js';
 import {Cw3dSurface} from './cw3d.js';
+import {exactSpatialCorrespondence,stageLocalPoint,normalizedViewportPoint}
+  from '../cw/spatial_composition.js';
 
 let panel=null,style=null,controls=null,divider=null,overlayGrip=null;
+let guideLayer=null,guideObserver=null,guideFrame=0,guideToggle=null;
+let s3dAnchors=[],guideEnabled=true;
 let sizeGrip=null,viewportObserver=null;
 let drag=null,splitPercent=50;
 let overlay={right:18,bottom:18,width:44,height:65};
@@ -16,6 +20,8 @@ let serial=Promise.resolve();
 let lastSelectionSignature=null,lastViewSignature=null;
 let syncEpoch=0;
 const MODE_KEY='structure.composition.mode.v1';
+const GUIDES_KEY='structure.composition.guides.v1';
+const SVG_NS='http://www.w3.org/2000/svg';
 const report=(error,context='structure_composition')=>{
   window.dispatchEvent(new CustomEvent('structure:error',{
     detail:{context,message:error?.message??String(error)},
@@ -73,6 +79,90 @@ function sourceUpdated(event){
   // Any revision change reloads the S3D projection from the accepted server.
   void sync3d(editorSource());
 }
+function scheduleGuides(){
+  if(guideFrame||!active||!guideLayer)return;
+  guideFrame=requestAnimationFrame(()=>{
+    guideFrame=0;
+    drawGuides();
+  });
+}
+function websvgAnchors(sourceId){
+  const editor=Cw2dSurface.editor();
+  if(editor?.source?.id!==sourceId)return [];
+  const stageBounds=editor.stage.getBoundingClientRect();
+  const result=[];
+  const refs=editor.selected;
+  if(!refs?.size)return result;
+  for(const node of editor.overview.querySelectorAll(
+    '.cw2d-composition-node[data-canonical-ref]')){
+    const ref=node.dataset.canonicalRef;
+    if(!refs.has(ref))continue;
+    const box=node.getBoundingClientRect();
+    if(!box.width||!box.height)continue;
+    const point=stageLocalPoint(box.left+box.width/2,
+      box.top+box.height/2,stageBounds);
+    result.push({entity_ref:ref,
+      projection_instance_id:node.dataset.projectionInstances??null,
+      ...point});
+  }
+  return result;
+}
+function drawGuides(){
+  if(!guideLayer)return;
+  guideLayer.replaceChildren();
+  const editor=Cw2dSurface.editor();
+  const currentSource=editor?.source?.id;
+  if(!active||!guideEnabled||!currentSource||mode==='2d'||mode==='3d'
+    ||panel?.hidden||editor.overview?.hidden)return;
+  const frame=Cw3dSurface.frame();
+  if(!frame)return;
+  const stageBounds=editor.stage.getBoundingClientRect();
+  const stageWidth=editor.stage.clientWidth;
+  const stageHeight=editor.stage.clientHeight;
+  if(stageWidth<=0||stageHeight<=0)return;
+  guideLayer.setAttribute('viewBox',
+    '0 0 '+stageWidth+' '+stageHeight);
+  const viewport=frame.getBoundingClientRect();
+  if(!viewport.width||!viewport.height)return;
+  const three=[];
+  for(const point of s3dAnchors){
+    if(typeof point.entity_ref!=='string')continue;
+    const mapped=normalizedViewportPoint(point.x,point.y,
+      viewport,stageBounds);
+    if(!mapped)continue;
+    three.push({...mapped,entity_ref:point.entity_ref,
+      projection_instance_id:point.projection_instance_id});
+  }
+  const pairs=exactSpatialCorrespondence(
+    websvgAnchors(currentSource),three);
+  for(const pair of pairs){
+    const line=document.createElementNS(SVG_NS,'line');
+    line.setAttribute('x1',pair.websvg.x);
+    line.setAttribute('y1',pair.websvg.y);
+    line.setAttribute('x2',pair.s3d.x);
+    line.setAttribute('y2',pair.s3d.y);
+    line.setAttribute('class','structure-spatial-correspondence');
+    const tooltip=document.createElementNS(SVG_NS,'title');
+    tooltip.textContent=pair.entity_ref+' · WebSVG / S3D';
+    line.append(tooltip);
+    guideLayer.append(line);
+    for(const point of [pair.websvg,pair.s3d]){
+      const dot=document.createElementNS(SVG_NS,'circle');
+      dot.setAttribute('cx',point.x);
+      dot.setAttribute('cy',point.y);
+      dot.setAttribute('r','4');
+      dot.setAttribute('class','structure-spatial-correspondence-anchor');
+      guideLayer.append(dot);
+    }
+  }
+}
+function spatialAnchorsUpdated(event){
+  const source=event.detail?.source_id;
+  if(source!==Cw2dSurface.editor()?.source?.id)return;
+  const anchors=event.detail?.anchors;
+  s3dAnchors=Array.isArray(anchors)?anchors:[];
+  scheduleGuides();
+}
 function twoDView(event){
   const detail=event.detail;
   if(!active||!detail?.source_id||!detail.projection
@@ -86,6 +176,7 @@ function twoDSelection(event){
   const detail=event.detail;
   if(!active||!detail?.source_id||!Array.isArray(detail.entity_refs))return;
   const signature=JSON.stringify([detail.source_id,[...detail.entity_refs].sort()]);
+  scheduleGuides();
   if(signature===lastSelectionSignature)return;
   lastSelectionSignature=signature;
   Cw3dSurface.selectEntities(detail.source_id,detail.entity_refs);
@@ -103,6 +194,7 @@ function threeDSelection(event){
   editor.selectedProperty=null;
   editor.selectedLink=null;
   editor.render();
+  scheduleGuides();
 }
 function threeDUpdated(event){
   const info=event.detail;
@@ -133,6 +225,7 @@ function setMode(next,{persist=true}={}){
   stage.classList.toggle('structure-composition-overlay',mode==='overlay');
   stage.style.setProperty('--structure-2d-width',splitPercent+'%');
   applyOverlay();
+  scheduleGuides();
   for(const button of controls?.querySelectorAll('button[data-view-mode]')??[])
     button.setAttribute('aria-pressed',String(button.dataset.viewMode===mode));
   if(persist)try{localStorage.setItem(MODE_KEY,mode)}catch{}
@@ -145,6 +238,7 @@ function resizeSplit(next,{persist=true}={}){
   stage?.style.setProperty('--structure-2d-width',splitPercent+'%');
   divider?.setAttribute('aria-valuenow',String(Math.round(splitPercent)));
   if(persist)try{localStorage.setItem(SPLIT_KEY,String(splitPercent))}catch{}
+  scheduleGuides();
 }
 function createDivider(stage){
   divider=document.createElement('div');
@@ -207,6 +301,7 @@ function applyOverlay(){
   panel.style.setProperty('--structure-overlay-bottom',overlay.bottom+'px');
   panel.style.setProperty('--structure-overlay-width',overlay.width+'%');
   panel.style.setProperty('--structure-overlay-height',overlay.height+'%');
+  scheduleGuides();
 }
 function persistOverlay(){
   try{localStorage.setItem(OVERLAY_KEY,JSON.stringify(overlay))}catch{}
@@ -270,6 +365,18 @@ function createControls(){
     button.addEventListener('click',()=>setMode(id));
     controls.append(button);
   }
+  guideToggle=document.createElement('button');
+  guideToggle.type='button';
+  guideToggle.textContent='Guides';
+  guideToggle.title='Show exact canonical Entity correspondences between renderers';
+  guideToggle.setAttribute('aria-pressed',String(guideEnabled));
+  guideToggle.addEventListener('click',()=>{
+    guideEnabled=!guideEnabled;
+    guideToggle.setAttribute('aria-pressed',String(guideEnabled));
+    try{localStorage.setItem(GUIDES_KEY,String(guideEnabled))}catch{}
+    scheduleGuides();
+  });
+  controls.append(guideToggle);
   return controls;
 }
 async function mount(){
@@ -285,6 +392,10 @@ async function mount(){
   panel.className='structure-composition-three-panel';
   panel.setAttribute('aria-label','Structure S3D spatial projection');
   panel.hidden=true;
+  guideLayer=document.createElementNS(SVG_NS,'svg');
+  guideLayer.setAttribute('class','structure-spatial-guides');
+  guideLayer.setAttribute('aria-hidden','true');
+  stage.append(guideLayer);
   stage.append(panel);
   createOverlayHandles();
   stage.append(createDivider(stage));
@@ -296,6 +407,10 @@ async function mount(){
   };
   viewportObserver=new ResizeObserver(resizeTop);
   viewportObserver.observe(editor.viewControls);
+  viewportObserver.observe(stage);
+  guideObserver=new MutationObserver(scheduleGuides);
+  guideObserver.observe(editor.overview,{childList:true,subtree:true,
+    attributes:true,attributeFilter:['transform','viewBox']});
   resizeTop();
   await Cw3dSurface.mount({container:panel});
   window.addEventListener('structure:cw2d:source',sourceUpdated);
@@ -303,12 +418,16 @@ async function mount(){
   window.addEventListener('structure:cw2d:selection',twoDSelection);
   window.addEventListener('structure:cw3d:selection',threeDSelection);
   window.addEventListener('structure:cw3d:revision',threeDUpdated);
+  window.addEventListener('structure:cw3d:spatial-anchors',spatialAnchorsUpdated);
   try{
     const saved=localStorage.getItem(MODE_KEY);
     if(validMode(saved))mode=saved;
     const storedSplit=Number(localStorage.getItem(SPLIT_KEY));
     if(Number.isFinite(storedSplit)&&storedSplit>=20&&storedSplit<=80)
       splitPercent=storedSplit;
+    const savedGuides=localStorage.getItem(GUIDES_KEY);
+    if(savedGuides==='false')guideEnabled=false;
+    guideToggle.setAttribute('aria-pressed',String(guideEnabled));
     const savedOverlay=JSON.parse(localStorage.getItem(OVERLAY_KEY)||'null');
     if(savedOverlay&&typeof savedOverlay==='object'
       &&['right','bottom','width','height'].every(key=>
@@ -341,15 +460,21 @@ async function unmount(){
   window.removeEventListener('structure:cw2d:selection',twoDSelection);
   window.removeEventListener('structure:cw3d:selection',threeDSelection);
   window.removeEventListener('structure:cw3d:revision',threeDUpdated);
+  window.removeEventListener('structure:cw3d:spatial-anchors',spatialAnchorsUpdated);
   await Cw3dSurface.unmount();
   await Cw2dSurface.unmount();
   viewportObserver?.disconnect();viewportObserver=null;
+  guideObserver?.disconnect();guideObserver=null;
+  if(guideFrame)cancelAnimationFrame(guideFrame);
+  guideFrame=0;
+  guideLayer?.remove();guideLayer=null;
   controls?.remove();divider?.remove();overlayGrip?.remove();
   sizeGrip?.remove();panel?.remove();style?.remove();
   controls=null;divider=null;overlayGrip=null;sizeGrip=null;
   drag=null;panel=null;style=null;mounted=false;
   requestedKey=null;loadedKey=null;loadedRevision=null;
   lastSelectionSignature=null;lastViewSignature=null;
+  s3dAnchors=[];
 }
 export const CwCompositionSurface=Object.freeze({
   id:'cw-composition',label:'CW composition',

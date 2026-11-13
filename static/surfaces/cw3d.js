@@ -8,6 +8,7 @@ let snapshotPending=null;
 let sequence=0;
 const RESULT='structure:cw3d:mount-result';
 const REVISION='structure:cw3d:revision';
+const SPATIAL_ANCHORS='structure:cw3d:spatial-anchors';
 const REFRESH='structure:cw3d:refresh-source';
 const UPDATE_VIEW='structure:cw3d:update-view';
 const SELECTION='structure:cw3d:selection';
@@ -30,6 +31,13 @@ function report(event){
     window.dispatchEvent(new CustomEvent(SELECTION,{detail:{
       source_id:event.data.source_id,
       entity_refs:event.data.entity_refs,
+    }}));
+    return;
+  }
+  if(event.data?.type===SPATIAL_ANCHORS){
+    window.dispatchEvent(new CustomEvent(SPATIAL_ANCHORS,{detail:{
+      source_id:event.data.source_id,
+      anchors:Array.isArray(event.data.anchors)?event.data.anchors:[],
     }}));
     return;
   }
