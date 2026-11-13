@@ -9,6 +9,7 @@ let sequence=0;
 const RESULT='structure:cw3d:mount-result';
 const REVISION='structure:cw3d:revision';
 const SPATIAL_ANCHORS='structure:cw3d:spatial-anchors';
+const ENTITY_INTENT='structure:cw3d:entity-intent';
 const REFRESH='structure:cw3d:refresh-source';
 const UPDATE_VIEW='structure:cw3d:update-view';
 const SELECTION='structure:cw3d:selection';
@@ -43,6 +44,25 @@ function report(event){
     window.dispatchEvent(new CustomEvent(SELECTION,{detail:{
       source_id:event.data.source_id,
       entity_refs:event.data.entity_refs,
+    }}));
+    return;
+  }
+  if(event.data?.type===ENTITY_INTENT){
+    const intent=event.data;
+    if(!currentSource||intent.source_id!==currentSource.source_id
+      ||!['primary','context','background'].includes(intent.kind)
+      ||!Number.isFinite(intent.x)||!Number.isFinite(intent.y)
+      ||intent.x<0||intent.x>1||intent.y<0||intent.y>1)return;
+    if(intent.kind!=='background'
+      &&(typeof intent.entity_ref!=='string'||!intent.entity_ref))return;
+    const bounds=frame?.getBoundingClientRect();
+    if(!bounds||bounds.width<=0||bounds.height<=0)return;
+    window.dispatchEvent(new CustomEvent(ENTITY_INTENT,{detail:{
+      kind:intent.kind,source_id:intent.source_id,
+      entity_ref:intent.entity_ref??null,
+      projection_instance_id:intent.projection_instance_id??null,
+      position:{x:bounds.left+intent.x*bounds.width,
+        y:bounds.top+intent.y*bounds.height},
     }}));
     return;
   }
