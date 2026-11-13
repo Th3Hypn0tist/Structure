@@ -92,6 +92,17 @@ async function sync3d(info,{force=false}={}){
 function sourceUpdated(event){
   const info=event.detail;
   if(!info?.source_id||!info.source_revision)return;
+  // Screen anchors are presentation-local and must never leak across source
+  // identities, including when two packages reuse the same Entity ids.
+  const previousSource=Cw3dSurface.source()?.source_id;
+  if(previousSource!==info.source_id){
+    s3dAnchors=[];
+    lastSelectionSignature=null;
+    lastViewSignature=null;
+    loadedRevision=null;
+    initialSelectionPending=true;
+    scheduleGuides();
+  }
   // The source id is the only semantic identity crossing the view boundary.
   // Any revision change reloads the S3D projection from the accepted server.
   if(mode!=='2d')void sync3d(editorSource());
