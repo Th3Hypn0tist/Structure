@@ -35,6 +35,8 @@ import {availableCanonicalLinkCandidates,availableCanonicalLinkBatchRules}
   from '../cw/link_candidates.js';
 import {canonicalLinkProperty,editableCanonicalLink,
   prepareCanonicalLinkMetadataEdit} from '../cw/link_management.js';
+import {prepareCanonicalEntityMutations}
+  from '../cw/entity_property.js';
 import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
 import { availableFlowProfiles, createFlowNodeByType,
@@ -2290,6 +2292,61 @@ export class StructureCwEditor {
       },
     });
   }
+  openPropertyValueEdit(){
+    const selected=this.selectedProperty;
+    if(!selected)return this.showStatus('Select an exact Property first');
+    const entity=this.navigation?.byRef.get(selected.entity_ref);
+    const property=entity?.properties?.find(item=>
+      item.id===selected.property_ref);
+    if(!entity||!property)
+      return this.showStatus('Canonical Property identity does not resolve');
+    if(property.property_type_ref==='link')
+      return this.showStatus('Use canonical Link management for Link Properties');
+    if(entity.status==='locked'||property.status==='locked')
+      return this.showStatus('Locked canonical Property cannot be edited');
+    this.menu.open({
+      kind:'form',title:'Edit owner-local Property value',
+      fields:[{
+        id:'value',label:'Property value JSON',type:'text',
+        value:JSON.stringify(property.value),
+      }],
+      submitLabel:'Update canonical Property',
+      onSubmit:values=>{
+        try{
+          let value;
+          try{value=JSON.parse(values.value);}
+          catch(error){throw Error('Invalid Property JSON: '+error.message);}
+          const next=clone(this.cw);
+          const owner=next.entities.find(item=>item.id===selected.entity_ref);
+          if(!owner)throw Error('Canonical Property owner disappeared');
+          const original=owner.properties?.find(item=>
+            item.id===selected.property_ref);
+          if(!original)throw Error('Canonical Property no longer exists');
+          const proposed=owner.properties.map(item=>({
+            id:item.id,property_type_ref:item.property_type_ref,
+            ruleset_ref:item.ruleset_ref,
+            value:item.id===original.id?value:item.value,
+          }));
+          const changes=prepareCanonicalEntityMutations({
+            entity:owner,name:owner.name,
+            entity_type_ref:owner.entity_type_ref,
+            properties:proposed,
+          });
+          if(!changes.length){
+            this.showStatus('Canonical Property unchanged');return true;
+          }
+          if(changes.length!==1
+            ||changes[0].property_id!==original.id
+            ||changes[0].path?.[0]!=='value')
+            throw Error('Property edit generated unexpected mutations');
+          original.value=structuredClone(changes[0].value);
+          void this.commit(next,'Updated Property '+owner.id+'/'+original.id)
+            .catch(error=>this.report(error,'cw_property_commit'));
+          return true;
+        }catch(error){this.report(error,'cw_property_value_edit');return false;}
+      },
+    });
+  }
   openLinkMetadataEdit(){
     const selected=this.selectedLink;
     if(!selected)return this.showStatus('Select a canonical Link first');
@@ -2921,6 +2978,11 @@ export class StructureCwEditor {
         const value=document.createElement('pre');
         value.textContent=JSON.stringify(property.value,null,2);
         this.details.append(value);
+        if(property.property_type_ref!=='link'
+          &&this.selectedProperty){
+          this.details.append(control('Edit Property value',()=>
+            this.openPropertyValueEdit()));
+        }
         if(property.property_type_ref==='link'){
           if(this.selectedLink){
             const currentLink=this.links().find(l=>
