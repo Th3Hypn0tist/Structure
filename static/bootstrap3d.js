@@ -14,7 +14,7 @@ import './cw_causal_renderer.js';
 import './cw_ingress_ui.js';
 import './cw_entity_editor.js';
 import './cw_link_gesture.js';
-import './cw_dependency_batch_gesture.js';
+import './cw_link_batch_gesture.js';
 import './cw_authoring.js';
 import './hierarchy_selector.js';
 import './workspace_actions.js';

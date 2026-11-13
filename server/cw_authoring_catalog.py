@@ -34,6 +34,12 @@ def _rules(records: Any) -> list[dict[str, Any]]:
             "required_fields": list(item.get("required_fields", [])) if isinstance(item.get("required_fields"), list) else [],
             "optional_fields": list(item.get("optional_fields", [])) if isinstance(item.get("optional_fields"), list) else [],
             "constraints": copy.deepcopy(item.get("constraints", [])) if isinstance(item.get("constraints"), list) else [],
+            # Endpoint shape and mandatory value fields are pinned by the
+            # mounted Dependency Rules, never inferred from UI link labels.
+            "endpoint_constraints": copy.deepcopy(item.get("endpoint_constraints"))
+            if isinstance(item.get("endpoint_constraints"), dict) else None,
+            "value_schema": copy.deepcopy(item.get("value_schema"))
+            if isinstance(item.get("value_schema"), dict) else None,
             # Event-condition UI metadata comes exclusively from the mounted
             # package Ruleset. Never rebuild modes or value types in the browser.
             "supported_condition_modes": copy.deepcopy(item.get("supported_condition_modes", []))

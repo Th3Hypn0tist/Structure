@@ -119,3 +119,30 @@ export function availableCanonicalLinkCandidates(model,catalog,source,target) {
         ...(b.type==='prop'?{property_ref:b.property_ref}:{})},
     }));
 }
+
+const LINK_BASE_FIELDS=new Set(['link_type_ref','parent_ref','child_ref','properties']);
+/** Mounted Link Rulesets authorable using only exact Entity-to-Entity
+ * endpoints. This is a UI capability filter, not a relation type registry.
+ */
+export function availableCanonicalLinkBatchRules(catalog){
+  const rules=(catalog?.link_rulesets??[]).filter(rule=>{
+    if(rule?.property_type_ref!=='link'||typeof rule.id!=='string'
+      ||!rule.id||typeof rule.link_type_ref!=='string'||!rule.link_type_ref
+      ||catalog?.forbidden_link_types?.includes(rule.link_type_ref))return false;
+    const extra=(rule.value_schema?.required??[])
+      .filter(field=>!LINK_BASE_FIELDS.has(field));
+    if(extra.length)return false;
+    if(!Array.isArray(rule.required_fields)||rule.required_fields.length)
+      return false;
+    const constraints=rule.endpoint_constraints??{};
+    for(const slot of ['parent_ref','child_ref']){
+      const list=constraints[slot];
+      if(list===undefined)continue;
+      if(!Array.isArray(list)||!list.length)return false;
+      if(list.some(item=>typeof item!=='string'
+        ||!item.startsWith('entity_nodetype:')))return false;
+    }
+    return true;
+  });
+  return rules.filter(rule=>rules.filter(other=>other.id===rule.id).length===1);
+}

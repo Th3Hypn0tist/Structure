@@ -4,7 +4,8 @@ import { SDOM, $, state, status, fetchJson, assertWorkspace } from './structure_
 import { WorkspaceSources } from './cw_sources.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 import { CWLinkGesture } from './cw_link_gesture.js';
-import { CWDependencyBatchGesture } from './cw_dependency_batch_gesture.js';
+import {CWLinkBatchGesture} from './cw_link_batch_gesture.js';
+import {availableCanonicalLinkBatchRules} from './cw/link_candidates.js';
 import { reportStructureError } from './ui_shell.js';
 import {isLogicEntityRef,mentionsLogic,isRulesetContext,
   displayDocument} from './cw/ruleset_scope.js';
@@ -249,9 +250,43 @@ async function openCreateLink() {
     });
   });
 }
-function openBatchDependency() {
-  try { CWDependencyBatchGesture.begin(); }
-  catch (error) { reportStructureError(error, { type: 'cw_dependency_batch' }); status(`Batch dependency: ${error.message}`); }
+function openBatchLink(){
+  let context;
+  try{context=authoringContext();}
+  catch(error){status(error.message);return;}
+  const rules=availableCanonicalLinkBatchRules(context.catalog);
+  if(!rules.length){
+    status('No mounted Entity-to-Entity Link Ruleset is available');
+    return;
+  }
+  const ruleset=selectInput(rules,rule=>rule.id,
+    rule=>`${rule.link_type_ref} · ${rule.id}`);
+  const relation=textInput('');
+  const owner=selectInput(['parent','child']);
+  const sync=()=>{
+    const rule=rules.find(item=>item.id===ruleset.value);
+    relation.readOnly=rule?.link_type_ref!=='*';
+    relation.value=rule?.link_type_ref==='*'?'':rule?.link_type_ref??'';
+    owner.disabled=rule?.link_type_ref!=='*';
+  };
+  ruleset.onchange=sync;
+  sync();
+  dialog('Batch canonical Links',[
+    SDOM.h('div',{className:'muted',text:
+      'Select child Entities first. Then click the parent_ref Entity.'}),
+    field('Mounted Link Ruleset',ruleset),
+    field('Relation label / #topology ref',relation),
+    field('Generic declaring endpoint',owner),
+  ],async()=>{
+    const current=authoringContext();
+    if(current.source.id!==context.source.id)
+      throw Error('Active CW source changed before starting Batch Link');
+    CWLinkBatchGesture.begin({
+      rule_id:ruleset.value,
+      link_type_ref:relation.value.trim(),
+      generic_owner_slot:owner.value,
+    });
+  });
 }
 async function openDeleteProperty() {
   let descriptor;
@@ -347,17 +382,20 @@ function installUi() {
   const createProperty = SDOM.button('+ Property', { id: 'cwCreateProperty', title: 'Create canonical CW Property in selected Entity' });
   const createEvent = SDOM.button('+ Event', { id: 'cwCreateEvent', title: 'Create canonical CW Event Property in selected Entity' });
   const createLink = SDOM.button('+ Link', { id: 'cwCreateLink', title: 'Create canonical CW Link from direct projection sockets' });
-  const batchDependency = SDOM.button('Batch Dependency', { id: 'cwBatchDependency', title: 'Create one owner-local dependency Link on each selected dependent Entity' });
+  const batchLink=SDOM.button('Batch Link',{
+    id:'cwBatchLink',title:'Create canonical Links for selected child Entities',
+  });
   const deleteProperty = SDOM.button('Delete Property', { id: 'cwDeleteProperty', title: 'Delete canonical CW Property from selected Entity' });
   const deleteEntity = SDOM.button('Delete Entity', { id: 'cwDeleteEntity', title: 'Delete selected canonical CW Entity' });
   const exportCw = SDOM.button('Export CW', { id: 'exportCw', title: 'Export accepted canonical CW package (.cwpkg)' });
   const reloadCw = SDOM.button('Reload CW', { id: 'reloadCw', title: 'Reload accepted CW source without modifying it' });
-  toolbar.append(createEntity, createProperty, createEvent, createLink, batchDependency, deleteProperty, deleteEntity, reloadCw, exportCw);
+  toolbar.append(createEntity,createProperty,createEvent,createLink,
+    batchLink,deleteProperty,deleteEntity,reloadCw,exportCw);
   createEntity.onclick = openCreateEntity;
   createProperty.onclick = reportAction('cw_authoring', openCreateProperty);
   createEvent.onclick = reportAction('cw_authoring', openCreateEvent);
   createLink.onclick = reportAction('cw_authoring', openCreateLink);
-  batchDependency.onclick = openBatchDependency;
+  batchLink.onclick=reportAction('cw_link_batch',openBatchLink);
   deleteProperty.onclick = reportAction('cw_authoring', openDeleteProperty);
   deleteEntity.onclick = openDeleteEntity;
   reloadCw.onclick = reportAction('cw_reload', reloadActiveSource);
@@ -367,6 +405,6 @@ window.addEventListener('load', installUi, { once: true });
 
 export const CWAuthoring = Object.freeze({
   authoringContext, activeSource, activeCanonicalEntity,
-  openCreateEntity, openCreateProperty, openCreateEvent, openCreateLink, openBatchDependency,
+  openCreateEntity, openCreateProperty, openCreateEvent, openCreateLink, openBatchLink,
   openDeleteProperty, openDeleteEntity, reloadActiveSource, exportActiveSource,
 });
