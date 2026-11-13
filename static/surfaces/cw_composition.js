@@ -10,6 +10,7 @@ const SOURCE='structure:cw2d:source';
 const TWO_SELECTION='structure:cw2d:selection';
 const THREE_SELECTION='structure:cw3d:selection';
 const REVISION='structure:cw3d:revision';
+const CREATE_PROJECTION='structure:spatial-projection-create';
 let mounted=false,active=false;
 let panel=null,style=null,controls=null;
 let lastKey=null,lastRevision=null,latestSelection=null;
@@ -101,6 +102,18 @@ function onThreeSelection(event){
   ]);
   editor.renderDetails();
 }
+async function onCreateProjection(){
+  if(!active)return;
+  try{
+    const state=await Cw3dSurface.spatialCommand('state');
+    const selected=state.instances?.find(item=>
+      item.id===state.active_instance_id);
+    await Cw3dSurface.spatialCommand('create',{
+      dimensionality:selected?.dimensionality??'2d',
+    });
+    await controls?.refresh();
+  }catch(e){error(e,'cw_spatial_projection_create');}
+}
 function onRevision(event){
   const source=event.detail;
   if(!source?.source_revision||!source.source_id)return;
@@ -132,14 +145,15 @@ async function mount(){
     onError:error,
   });
   editor.stage.prepend(controls.root);
-  controls.root.addEventListener('structure:canonical-actions',()=>{
+  controls.root.addEventListener('structure:canonical-actions',event=>{
     const editor=Cw2dSurface.editor();
-    if(editor?.source?.id)editor.openCanonicalActions();
+    if(editor?.source?.id)editor.openCanonicalActions(event.detail?.position??null);
   });
   window.addEventListener(SOURCE,onSource);
   window.addEventListener(TWO_SELECTION,onTwoSelection);
   window.addEventListener(THREE_SELECTION,onThreeSelection);
   window.addEventListener(REVISION,onRevision);
+  window.addEventListener(CREATE_PROJECTION,onCreateProjection);
   mounted=true;
 }
 async function activate(context=null){
@@ -171,6 +185,7 @@ async function unmount(){
   window.removeEventListener(TWO_SELECTION,onTwoSelection);
   window.removeEventListener(THREE_SELECTION,onThreeSelection);
   window.removeEventListener(REVISION,onRevision);
+  window.removeEventListener(CREATE_PROJECTION,onCreateProjection);
   await Cw3dSurface.unmount();
   await Cw2dSurface.unmount();
   panel?.remove();controls?.root.remove();style?.remove();
