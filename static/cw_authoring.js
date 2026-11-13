@@ -9,6 +9,7 @@ import {availableCanonicalLinkBatchRules} from './cw/link_candidates.js';
 import {commitCwOperation} from './cw/operations.js';
 import {prepareCanonicalEntity,prepareCanonicalProperty}
   from './cw/entity_property.js';
+import {canonicalActions,dispatchCanonicalAction} from './cw/action_model.js';
 import {availableCanonicalPropertyBatchChoices,prepareCanonicalPropertyBatch}
   from './cw/property_batch.js';
 import {
@@ -621,8 +622,55 @@ async function exportActiveSource() {
 function reportAction(type, action) {
   return () => Promise.resolve(action()).catch(error => { reportStructureError(error, { type }); status(`${type}: ${error.message}`); });
 }
+function canonicalActionContext(){
+  const current=activeContext();
+  const sourceId=current?.instance?.source_id;
+  const source=sourceId?sourceDescriptor(sourceId):null;
+  const catalog=current?.model?.authoring_catalog??{};
+  const ids=new Set();
+  for(const projectionId of state.selectedProjectionIds){
+    const projected=WorkspaceSources.projectionContextForRenderId(projectionId);
+    if(projected?.instance?.source_id===sourceId
+      &&typeof projected.node?.canonical_ref==='string')
+      ids.add(projected.node.canonical_ref);
+  }
+  const handlers={
+    'entity.create':openCreateEntity,'entity.delete':openDeleteEntity,
+    'property.create':openCreateProperty,'property.batch':openBatchProperty,
+    'property.delete':openDeleteProperty,'link.create':openCreateLink,
+    'link.batch':openBatchLink,'link.manage':openManageLink,
+    'source.reload':reloadActiveSource,'source.export':exportActiveSource,
+  };
+  return {source_id:sourceId,read_only:source?.read_only===true,
+    accepted_revision:/^[a-f0-9]{64}$/.test(
+      WorkspaceSources.acceptedSourceRevision(sourceId)??''),
+    busy:CWLinkBatchGesture.state.committing===true,
+    selection_count:ids.size,handlers,capabilities:{
+      nodeTypes:!!catalog.node_types?.length,
+      entity:ids.size===1&&!!current?.node?.canonical_ref,
+      propertyOwner:ids.size===1&&!!current?.node?.canonical_ref
+        &&(catalog.property_rulesets??[]).some(r=>r.property_type_ref!=='link'),
+      links:ids.size===1&&!!catalog.link_rulesets?.length,
+      linkBatch:ids.size>0&&availableCanonicalLinkBatchRules(catalog).length>0,
+      linkOwner:ids.size===1&&!!current?.node?.canonical_ref,
+    }};
+}
+function refreshActions(select){
+  select.replaceChildren(new Option('Actions',''));
+  let previous=null,group=null;
+  for(const action of canonicalActions(canonicalActionContext())){
+    if(action.group!==previous){
+      group=document.createElement('optgroup');group.label=action.group;
+      select.append(group);previous=action.group;
+    }
+    group.append(new Option(action.label,action.id));
+  }
+  select.value='';
+}
 function installUi() {
   const toolbar = $('#toolbar'); if (!toolbar || document.querySelector('#cwCreateEntity')) return;
+  const actions=document.createElement('select');
+  actions.id='cwActions';actions.setAttribute('aria-label','Canonical CW actions');
   const createEntity = SDOM.button('+ Entity', { id: 'cwCreateEntity', title: 'Create canonical CW Entity in active source' });
   const createProperty = SDOM.button('+ Property', { id: 'cwCreateProperty', title: 'Create canonical CW Property in selected Entity' });
   const createEvent = SDOM.button('+ Event', { id: 'cwCreateEvent', title: 'Create canonical CW Event Property in selected Entity' });
@@ -641,9 +689,18 @@ function installUi() {
   const deleteEntity = SDOM.button('Delete Entity', { id: 'cwDeleteEntity', title: 'Delete selected canonical CW Entity' });
   const exportCw = SDOM.button('Export CW', { id: 'exportCw', title: 'Export accepted canonical CW package (.cwpkg)' });
   const reloadCw = SDOM.button('Reload CW', { id: 'reloadCw', title: 'Reload accepted CW source without modifying it' });
-  toolbar.append(createEntity,createProperty,createEvent,createLink,
+  toolbar.append(actions,createEntity,createProperty,createEvent,createLink,
     batchLink,batchProperty,manageLink,deleteProperty,
     deleteEntity,reloadCw,exportCw);
+  actions.addEventListener('pointerdown',()=>refreshActions(actions));
+  actions.addEventListener('focus',()=>refreshActions(actions));
+  actions.addEventListener('change',()=>{
+    const id=actions.value;actions.value='';
+    if(id)void dispatchCanonicalAction(id,canonicalActionContext())
+      .catch(error=>{reportStructureError(error,{type:'cw_action'});
+        status('CW action: '+error.message);});
+  });
+  refreshActions(actions);
   createEntity.onclick = openCreateEntity;
   createProperty.onclick = reportAction('cw_authoring', openCreateProperty);
   createEvent.onclick = reportAction('cw_authoring', openCreateEvent);

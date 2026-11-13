@@ -38,6 +38,7 @@ import {canonicalLinkProperty,editableCanonicalLink,
 import {prepareCanonicalEntityMutations,
   prepareCanonicalEntity,prepareCanonicalProperty}
   from '../cw/entity_property.js';
+import {canonicalActions,dispatchCanonicalAction} from '../cw/action_model.js';
 import {availableCanonicalPropertyBatchChoices,prepareCanonicalPropertyBatch}
   from '../cw/property_batch.js';
 import { linkTopologyView } from '../cw/topology.js';
@@ -157,6 +158,8 @@ export class StructureCwEditor {
       'Discard stale local history and read the currently accepted package');
     this.targetExportButton=control('Target Export',()=>this.openTargetExport(),
       'Generate derived artifacts through a registered target adapter; no execution');
+    this.actionsButton=control('Actions',()=>this.openCanonicalActions(),
+      'Context-aware canonical CW operations (WebSVG and S3D)');
     this.newButton = control('+ General', () => this.openCreate());
     this.flowNodeButton = control('+ FlowNode',()=>this.openFlowNodeCreate(),
       'Create a canonical FlowNode from an existing declared profile');
@@ -249,7 +252,7 @@ export class StructureCwEditor {
     });
     // Global toolbar owns only document-level actions. Creation and
     // selection-dependent operations belong to Navigation / Inspector.
-    this.toolbar.append(this.title,this.openButton,this.reloadButton,
+    this.toolbar.append(this.title,this.openButton,this.actionsButton,this.reloadButton,
       this.saveButton,this.targetExportButton,this.undoButton,this.redoButton,this.rulesetContextLabel,this.settingsButton,this.picker);
     this.status = document.createElement('span'); this.status.className = 'cw2d-status';
     this.toolbar.append(this.status);
@@ -754,6 +757,64 @@ export class StructureCwEditor {
           this.overviewInteraction.fit();
           return true;
         }catch(error){this.report(error,'projection_palette_create');return false;}
+      },
+    });
+  }
+  canonicalActionContext(){
+    const selected=[...this.selected].filter(ref=>this.navigation?.byRef.has(ref));
+    const sole=selected.length===1?this.navigation.byRef.get(selected[0]):null;
+    const ownerRef=this.selectedProperty?.entity_ref;
+    const propertyRef=this.selectedProperty?.property_ref;
+    const owner=ownerRef?this.navigation?.byRef.get(ownerRef):null;
+    const property=owner?.properties?.find(p=>p.id===propertyRef);
+    const focused=sole??this.navigation?.byRef.get(this.focus);
+    const handlers={
+      'entity.create':()=>this.openCanonicalEntityCreate(),
+      'entity.delete':()=>this.delete(),
+      'property.create':()=>this.openCanonicalPropertyCreate(focused.id),
+      'property.edit':()=>this.editCanonicalProperty(ownerRef,propertyRef),
+      'property.delete':()=>this.deleteCanonicalProperty(ownerRef,propertyRef),
+      'property.batch':()=>this.openBatchPropertyEdit(),
+      'link.create':()=>{
+        const box=this.overview.getBoundingClientRect();
+        this.openLinkMenu({type:'main',entity_ref:selected[0]},
+          {type:'main',entity_ref:selected[1]},
+          {clientX:box.left+box.width/2,clientY:box.top+box.height/2});
+      },
+      'link.batch':()=>this.openBatchLink(),
+      'link.manage':()=>this.openLinkMetadataEdit(),
+      'merge.check':()=>this.openMergePreflight(),
+      'merge.execute':()=>this.openMerge(),
+      'projection.create':()=>this.openProjectionCreate(),
+      'source.reload':()=>this.reloadAcceptedSource(),
+      'source.export':()=>this.save(),
+    };
+    return {source_id:this.source?.id,read_only:this.source?.read_only===true,
+      accepted_revision:/^[a-f0-9]{64}$/.test(this.sourceRevision??''),
+      busy:this.isCommitting,selection_count:selected.length,handlers,
+      capabilities:{
+        nodeTypes:!!this.catalog?.node_types?.length,
+        entity:sole?.entity_type_ref==='ABS'&&sole.status!=='locked',
+        propertyOwner:!!focused&&focused.status!=='locked'
+          &&(this.catalog?.property_rulesets??[]).some(r=>r.property_type_ref!=='link'),
+        property:!!property&&property.property_type_ref!=='link'
+          &&property.status!=='locked'&&owner.status!=='locked',
+        links:selected.length===2&&!!this.catalog?.link_rulesets?.length,
+        linkBatch:selected.length>0&&this.availableMainLinks().length>0,
+        linkOwner:!!this.selectedLink,
+      }};
+  }
+  openCanonicalActions(position=null){
+    const context=this.canonicalActionContext();
+    const actions=canonicalActions(context);
+    if(!actions.length)return this.showStatus('No available canonical action');
+    this.menu.open({
+      kind:'choices',title:'Canonical CW actions',position,
+      choices:actions.map(a=>({id:a.id,label:a.label,detail:a.group})),
+      onChoose:choice=>{
+        void dispatchCanonicalAction(choice.id,this.canonicalActionContext())
+          .catch(error=>this.report(error,'cw_action'));
+        return false;
       },
     });
   }
