@@ -322,7 +322,8 @@ function selectedEntities(){
       refs.add(node.canonical_ref);
     }
   }
-  return {source_id:sourceId,entity_refs:[...refs].sort()};
+  return {source_id:sourceId,entity_refs:[...refs].sort(),
+    active_instance_id:state.activeProjectionInstanceId??null};
 }
 StructureRenderPipeline.addBeforeFrame('cw-composition-selection',()=>{
   if(window.parent===window||!state.workspace)return;
@@ -414,11 +415,16 @@ window.addEventListener('message',async event=>{
     // refs, but never invent a projected node for them.
     state.selectedProjectionIds.clear();
     for(const node of matches)state.selectedProjectionIds.add(node.projection_id);
-    const first=matches[0]??null;
+    // Canonical Entity identity may appear in several Projection instances.
+    // Parent-driven selection must not steal the originating spatial instance.
+    const first=matches.find(node=>
+      node.projection_instance_id===state.activeProjectionInstanceId)
+      ??matches[0]??null;
     state.activeProjectionId=first?.projection_id??null;
-    state.activeProjectionInstanceId=first?.projection_instance_id??null;
+    if(first)state.activeProjectionInstanceId=first.projection_instance_id;
     lastSelectedSignature=JSON.stringify({
       source_id:sourceId,entity_refs:[...refs].sort(),
+      active_instance_id:state.activeProjectionInstanceId??null,
     });
     lastAnchorSignature=null;
     StructureRenderBatch.invalidate('cw_composition_selection');
