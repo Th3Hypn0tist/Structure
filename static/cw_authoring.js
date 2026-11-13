@@ -6,6 +6,7 @@ import { StructureRenderBatch } from './structure_render_batch.js';
 import { CWLinkGesture } from './cw_link_gesture.js';
 import {CWLinkBatchGesture} from './cw_link_batch_gesture.js';
 import {availableCanonicalLinkBatchRules} from './cw/link_candidates.js';
+import {commitCwOperation} from './cw/operations.js';
 import {
   canonicalLinkProperty,editableCanonicalLink,
   prepareCanonicalLinkMetadataEdit,prepareCanonicalLinkEndpointEdit,
@@ -431,15 +432,23 @@ async function openDeleteProperty() {
     SDOM.h('small', { className: 'muted', text: 'Deletion is accepted only if the complete CW package still validates. Dangling references are rejected transactionally.' }),
   ], async () => {
     const propertyId = select.value;
-    const payload = await fetchJson('/api/cw/property/delete', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        source_id: descriptor.source.id,
-        owner_entity_ref: descriptor.entity_ref,
-        expected_revision:descriptor.source_revision,
-        property_id: propertyId,
-      }),
-    });
+    const current=properties.find(item=>item.id===propertyId);
+    const request={
+      source_id:descriptor.source.id,
+      owner_entity_ref:descriptor.entity_ref,
+      expected_revision:descriptor.source_revision,
+      property_ref:propertyId,
+    };
+    // A Link is always deleted through the same exact Link operation,
+    // even when invoked from the generic Property menu.
+    const payload=current?.property_type_ref==='link'
+      ?await commitCanonicalLinkDelete(request)
+      :await commitCwOperation('delete_property',{
+        source_id:request.source_id,
+        owner_entity_ref:request.owner_entity_ref,
+        expected_revision:request.expected_revision,
+        property_id:request.property_ref,
+      });
     replaceProjection(descriptor.source.id, payload, `cw_property_deleted:${descriptor.entity_ref}:${propertyId}`);
     status(`CW Property deleted: ${descriptor.entity_ref} / ${propertyId}`);
   });
