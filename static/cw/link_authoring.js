@@ -3,6 +3,8 @@
 import {prepareCanonicalLink,resolveCanonicalLinkDraftOwner}
   from './link_draft.js';
 import {encodeCanonicalLinkEndpoint} from './link_owner.js';
+import {canonicalLinkProperty,prepareCanonicalLinkEndpointEdit}
+  from './link_management.js';
 import {prepareCanonicalLinkBatch} from './link_batch.js';
 
 const clone = value => structuredClone(value);
@@ -64,8 +66,7 @@ export function deleteCanonicalLink(model,{owner_entity_ref,property_ref}={}){
   if(!model||!Array.isArray(model.entities))throw new Error('Canonical Model required');
   const next=clone(model);
   const owner=entity(next,owner_entity_ref);
-  const property=owner.properties?.find(p=>p.id===property_ref);
-  if(property?.property_type_ref!=='link')throw new Error('Canonical Link Property not found');
+  const property=canonicalLinkProperty(owner,property_ref);
   if(owner.status==='locked'||property.status==='locked'){
     throw new Error('Locked Link or declaring Entity cannot be deleted');
   }
@@ -282,12 +283,15 @@ export function rewireCanonicalLink(model,catalog,{
     rule,source,target,owner_entity_ref);
   if(requiredOwner!==owner_entity_ref)
     throw Error('Rewire would change canonical Link ownership; identity preserved, no mutation');
-  const from=encodeCanonicalLinkEndpoint(source,owner_entity_ref);
-  const to=encodeCanonicalLinkEndpoint(target,owner_entity_ref);
   const next=clone(model);
   const owner=entity(next,owner_entity_ref);
-  const property=owner.properties.find(item=>item.id===property_ref);
-  const value={...property.value,parent_ref:from,child_ref:to};
+  const property=canonicalLinkProperty(owner,property_ref);
+  const edited=prepareCanonicalLinkEndpointEdit({
+    property,rule,owner_entity_ref,
+    slot:endpoint==='source'?'parent_ref':'child_ref',
+    endpoint:endpoint==='source'?source:target,
+  });
+  const value=edited.value;
   if(equalCanonicalValue(value,property.value))
     return {model:next,owner_entity_ref,property_ref,unchanged:true};
   if(owner.properties.some(item=>item!==property
