@@ -83,7 +83,7 @@ async function mount(context=null){
   });
   window.addEventListener('message',report);
   container.append(frame);
-  frame.src='/3d';
+  frame.src='/3d?embedded=1';
 }
 
 async function activate(context=null){

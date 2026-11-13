@@ -551,7 +551,11 @@ function acceptedSourceRevision(sourceId){
   return revision;
 }
 const WorkspaceSources = Object.freeze({
-  acceptedSourceRevision, mountProjectionSource, replaceProjectionModel, removeSource, setSourceVisible, applySharedProjectionVisibility, fitSourcesToView, renderSourcesPanel, resetTransientSourcesForWorkspace,
+  acceptedSourceRevision, mountProjectionSource, replaceProjectionModel, removeSource,
+  setSourceVisible, applySharedProjectionVisibility, fitSourcesToView,
+  renderSourcesPanel, resetTransientSourcesForWorkspace,
+  // Spatial presentation creates additional Projection instances, never CW data.
+  createProjectionInstance,
   pickNodeAt, nodesInScreenBox, sourceNodeScreenBounds, stats: sourceStats, projections, sourceScenes,
   viewModes: ProjectionViewModes.modes, dimensionalities: ProjectionViewModes.dimensionalities, exactEntityIdentity, validateProjectionIdentityUniqueness,
   activeProjectionContext, projectionContextForRenderId, detachProjectionFromNode, setProjectionDepth, setProjectionHierarchy, setProjectionDimensionality,

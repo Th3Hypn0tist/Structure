@@ -24,6 +24,35 @@ const SNAPSHOT_REQUEST='structure:cw3d:projection-snapshot';
 const SNAPSHOT_RESULT='structure:cw3d:projection-snapshot-result';
 const sourceIdValid=id=>typeof id==='string'&&id.length>0&&id.length<=160
   &&/^[A-Za-z0-9._:-]+$/.test(id);
+// A 2D planar projection and a 3D projection live in ONE S3D scene, under
+// one camera, one world coordinate system and one canonical CW source.
+// WebSVG remains the independent full 2D authoring surface; it is NOT a
+// second canvas inside this scene. Never duplicate canonical Entities.
+function ensureSpatialProjections(sourceId){
+  if(!state.workspace||!WorkspaceSources.projections.has(sourceId))
+    throw Error('Cannot compose unmounted CW source');
+  let instances=(state.workspace.projections??[])
+    .filter(item=>item.source_id===sourceId);
+  let spatial3d=instances.find(item=>item.dimensionality==='3d');
+  if(!spatial3d){
+    spatial3d=instances[0];
+    if(!spatial3d)throw Error('Spatial composition has no source Projection');
+    WorkspaceSources.setProjectionDimensionality(spatial3d.id,'3d');
+  }
+  let planar=instances.find(item=>item.dimensionality==='2d');
+  if(!planar){
+    planar=WorkspaceSources.createProjectionInstance(sourceId,{detached:true});
+    WorkspaceSources.setProjectionDimensionality(planar.id,'2d');
+    WorkspaceSources.setProjectionViewMode(planar.id,'structure');
+    // Placement is purely presentational and user-editable with existing
+    // S3D projection transform controls. The plane and volumetric projection
+    // share XYZ space rather than occupying separate UI rectangles.
+    WorkspaceSources.setProjectionTranslation(planar.id,[0,0,6]);
+  }
+  // Both views are projected together by the existing cw-sources render pass.
+  StructureRenderBatch.invalidate('cw_spatial_2d_3d_scene');
+  return {planar_instance_id:planar.id,spatial_instance_id:spatial3d.id};
+}
 const waitWorkspace=async()=>{
   for(let i=0;i<120;i++){
     if(state.workspace)return;
@@ -274,6 +303,7 @@ window.addEventListener('message',async event=>{
       WorkspaceSources.replaceProjectionModel(sourceId,visibleProjection);
       WorkspaceSources.setSourceVisible(sourceId,true);
     }else WorkspaceSources.mountProjectionSource(descriptor,visibleProjection);
+    ensureSpatialProjections(sourceId);
     const applied=refresh
       ?{unmapped_topology:null}
       :applyProjectionHandoff(sourceId,visibleProjection,data.projection);

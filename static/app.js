@@ -4,11 +4,16 @@ import { tick } from './scene_interaction.js';
 import { StructureRenderPipeline } from './render_pipeline.js';
 import { StartTemplates } from './start_templates.js';
 
+// The embedded S3D surface is a renderer of an already-mounted CW source.
+// It is not a second Structure application and must not ask for a workspace.
+const embedded=new URLSearchParams(location.search).get('embedded')==='1';
+if(embedded)document.body.classList.add('structure-embedded-scene');
+
 window.addEventListener('load', async () => {
   try {
     bindUi();
     await loadBlankWorkspace();
-    await StartTemplates.choose();
+    if(!embedded)await StartTemplates.choose();
     StructureRenderPipeline.start();
     requestAnimationFrame(tick);
   } catch (error) {

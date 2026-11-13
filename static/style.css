@@ -29,3 +29,15 @@ h3{margin:0 0 8px;font-size:13px;color:#aebed2}hr{border:0;border-top:1px solid 
 #projectionControls{position:static;right:auto;top:auto;z-index:auto;display:grid;gap:4px;min-width:0;padding:0;background:none;border:0;border-radius:0;backdrop-filter:none}.projection-controls-heading{display:none}.projection-toggle{display:grid;grid-template-columns:14px 10px 1fr;gap:6px;align-items:center;margin:0;color:#9babbf;font-size:10px;font-weight:800;letter-spacing:.04em;cursor:pointer}.projection-toggle input{margin:0;width:12px;height:12px}.projection-toggle-marker{width:8px;height:8px;border-radius:50%;box-shadow:0 0 4px currentColor}.projection-toggle:hover{color:#eef2f7}
 .gizmo-label{position:fixed;display:none;font:700 12px/1 system-ui,sans-serif;pointer-events:none;z-index:7;text-shadow:0 1px 3px #000}.gizmo-label.x{color:#ff6666}.gizmo-label.y{color:#71ff71}.gizmo-label.z{color:#79a7ff}
 @media(max-width:760px){#toolbar{left:6px;right:6px;top:6px}.divider{display:none}#rightControls{right:6px;width:min(292px,calc(50vw - 9px))}#entityEditor{left:6px;width:min(330px,calc(50vw - 18px))}#settings{left:6px;right:6px;width:auto}.node-size-control{grid-template-columns:1fr}.node-size-control output{text-align:left}}
+
+/* Embedded S3D is one renderer in the host Structure workspace.
+   It must not display a second toolbar, inspector or template picker. */
+body.structure-embedded-scene #toolbar,
+body.structure-embedded-scene #rightControls,
+body.structure-embedded-scene #entityEditor,
+body.structure-embedded-scene #settings,
+body.structure-embedded-scene #help,
+body.structure-embedded-scene #errorReportButton {
+  display:none!important;
+}
+body.structure-embedded-scene #scene{position:absolute;inset:0;width:100%;height:100%}
