@@ -35,7 +35,8 @@ import {availableCanonicalLinkCandidates,availableCanonicalLinkBatchRules}
   from '../cw/link_candidates.js';
 import {canonicalLinkProperty,editableCanonicalLink,
   prepareCanonicalLinkMetadataEdit} from '../cw/link_management.js';
-import {prepareCanonicalEntityMutations}
+import {prepareCanonicalEntityMutations,
+  prepareCanonicalEntity,prepareCanonicalProperty}
   from '../cw/entity_property.js';
 import {availableCanonicalPropertyBatchChoices,prepareCanonicalPropertyBatch}
   from '../cw/property_batch.js';
@@ -847,11 +848,12 @@ export class StructureCwEditor {
         void (async()=>{
           // Package-specific artifact ownership and validation belong to
           // the server. Do not synthesize a local Entity or Model shard.
-          await requestJson('/api/cw/entity/create',{
+          await commitCwOperation('create_entity',{
             source_id:sourceId,expected_revision:this.acceptedSourceRevision(),
             artifact_ref:String(values.artifact_ref??'').trim()||null,
-            entity:{id,name,entity_type_ref:nodeType,
-              status:'unlocked',properties:[]},
+            entity:prepareCanonicalEntity({
+              id,name,entity_type_ref:nodeType,
+            }),
           });
           await this.refreshCanonicalAfterExternalAuthoring(sourceId,{
             focus:id,topology:'model',
@@ -866,7 +868,8 @@ export class StructureCwEditor {
   }
   openCanonicalPropertyCreate(ownerRef){
     const entity=this.navigation?.byRef.get(ownerRef);
-    const rules=this.catalog?.property_rulesets??[];
+    const rules=(this.catalog?.property_rulesets??[])
+      .filter(rule=>rule.property_type_ref!=='link');
     if(!entity||!rules.length)return this.showStatus(
       'Exact Entity and package Property Rulesets are required');
     if(entity.id.startsWith('#LOGIC:')
@@ -909,11 +912,10 @@ export class StructureCwEditor {
         const sourceId=this.source.id;
         this.isCommitting=true;
         void (async()=>{
-          await requestJson('/api/cw/property/create',{
+          const draft=prepareCanonicalProperty({id,rule,value});
+          await commitCwOperation('create_property',{
             source_id:sourceId,expected_revision:this.acceptedSourceRevision(),
-            owner_entity_ref:ownerRef,
-            property:{id,property_type_ref:rule.property_type_ref,
-              ruleset_ref:rule.id,status:'unlocked',value},
+            owner_entity_ref:ownerRef,property:draft,
           });
           await this.refreshCanonicalAfterExternalAuthoring(sourceId);
           if(this.navigation?.byRef.has(ownerRef))
@@ -932,6 +934,8 @@ export class StructureCwEditor {
     if(!property)return this.showStatus('Exact owner-local Property not found');
     if(entity.status==='locked'||property.status==='locked')
       return this.showStatus('Locked canonical Property cannot be edited in place');
+    if(property.property_type_ref==='link')
+      return this.showStatus('Use canonical Link Management for Link Properties');
     if(this.rulesetContext!==CW_RULESET_CONTEXT
       &&(ownerRef.startsWith('#LOGIC:')||mentionsLogic(property.value)))
       return this.showStatus('#LOGIC Property editing requires CW Ruleset context');
@@ -962,10 +966,18 @@ export class StructureCwEditor {
         const revision=this.sourceRevision;
         this.isCommitting=true;
         void (async()=>{
-          await requestJson('/api/cw/mutate',{
-            source_id:sourceId,expected_revision:revision,
-            mutations:[{entity_ref:ownerRef,property_id:propertyRef,
-              op:'set',path:['value'],value}],
+          const proposed=entity.properties.map(item=>({
+            id:item.id,property_type_ref:item.property_type_ref,
+            ruleset_ref:item.ruleset_ref,
+            value:item.id===propertyRef?value:item.value,
+          }));
+          const mutations=prepareCanonicalEntityMutations({
+            entity,name:entity.name,entity_type_ref:entity.entity_type_ref,
+            properties:proposed,
+          });
+          if(!mutations.length)return;
+          await commitCwOperation('mutate',{
+            source_id:sourceId,expected_revision:revision,mutations,
           });
           await this.refreshCanonicalAfterExternalAuthoring(sourceId);
           if(this.source?.id===sourceId)this.chooseProperty(ownerRef,propertyRef);
@@ -991,7 +1003,7 @@ export class StructureCwEditor {
     const sourceId=this.source.id;
     this.isCommitting=true;
     void (async()=>{
-      await requestJson('/api/cw/property/delete',{
+      await commitCwOperation('delete_property',{
         source_id:sourceId,expected_revision:this.acceptedSourceRevision(),
         owner_entity_ref:ownerRef,property_id:propertyRef,
       });
@@ -2367,61 +2379,6 @@ export class StructureCwEditor {
       },
     });
   }
-  openPropertyValueEdit(){
-    const selected=this.selectedProperty;
-    if(!selected)return this.showStatus('Select an exact Property first');
-    const entity=this.navigation?.byRef.get(selected.entity_ref);
-    const property=entity?.properties?.find(item=>
-      item.id===selected.property_ref);
-    if(!entity||!property)
-      return this.showStatus('Canonical Property identity does not resolve');
-    if(property.property_type_ref==='link')
-      return this.showStatus('Use canonical Link management for Link Properties');
-    if(entity.status==='locked'||property.status==='locked')
-      return this.showStatus('Locked canonical Property cannot be edited');
-    this.menu.open({
-      kind:'form',title:'Edit owner-local Property value',
-      fields:[{
-        id:'value',label:'Property value JSON',type:'text',
-        value:JSON.stringify(property.value),
-      }],
-      submitLabel:'Update canonical Property',
-      onSubmit:values=>{
-        try{
-          let value;
-          try{value=JSON.parse(values.value);}
-          catch(error){throw Error('Invalid Property JSON: '+error.message);}
-          const next=clone(this.cw);
-          const owner=next.entities.find(item=>item.id===selected.entity_ref);
-          if(!owner)throw Error('Canonical Property owner disappeared');
-          const original=owner.properties?.find(item=>
-            item.id===selected.property_ref);
-          if(!original)throw Error('Canonical Property no longer exists');
-          const proposed=owner.properties.map(item=>({
-            id:item.id,property_type_ref:item.property_type_ref,
-            ruleset_ref:item.ruleset_ref,
-            value:item.id===original.id?value:item.value,
-          }));
-          const changes=prepareCanonicalEntityMutations({
-            entity:owner,name:owner.name,
-            entity_type_ref:owner.entity_type_ref,
-            properties:proposed,
-          });
-          if(!changes.length){
-            this.showStatus('Canonical Property unchanged');return true;
-          }
-          if(changes.length!==1
-            ||changes[0].property_id!==original.id
-            ||changes[0].path?.[0]!=='value')
-            throw Error('Property edit generated unexpected mutations');
-          original.value=structuredClone(changes[0].value);
-          void this.commit(next,'Updated Property '+owner.id+'/'+original.id)
-            .catch(error=>this.report(error,'cw_property_commit'));
-          return true;
-        }catch(error){this.report(error,'cw_property_value_edit');return false;}
-      },
-    });
-  }
   openLinkMetadataEdit(){
     const selected=this.selectedLink;
     if(!selected)return this.showStatus('Select a canonical Link first');
@@ -3058,7 +3015,8 @@ export class StructureCwEditor {
         if(property.property_type_ref!=='link'
           &&this.selectedProperty){
           this.details.append(control('Edit Property value',()=>
-            this.openPropertyValueEdit()));
+            this.editCanonicalProperty(inspected.entity_ref,
+              inspected.property_ref)));
         }
         if(property.property_type_ref==='link'){
           if(this.selectedLink){
@@ -3124,7 +3082,7 @@ export class StructureCwEditor {
       const value=document.createElement('pre');value.textContent=JSON.stringify(p.value,null,2);
       item.append(value);this.details.append(item);
       if(p.status==='unlocked'){
-        item.append(control('Edit Property value',
+        if(p.property_type_ref!=='link')item.append(control('Edit Property value',
           ()=>this.editCanonicalProperty(entity.id,p.id),
           'Exact owner-local Property; revision-conditional server transaction'));
         item.append(control('Delete Property',
