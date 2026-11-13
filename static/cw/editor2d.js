@@ -37,6 +37,8 @@ import {canonicalLinkProperty,editableCanonicalLink,
   prepareCanonicalLinkMetadataEdit} from '../cw/link_management.js';
 import {prepareCanonicalEntityMutations}
   from '../cw/entity_property.js';
+import {availableCanonicalPropertyBatchChoices,prepareCanonicalPropertyBatch}
+  from '../cw/property_batch.js';
 import { linkTopologyView } from '../cw/topology.js';
 import { modelClosureView } from '../cw/model_projection.js';
 import { availableFlowProfiles, createFlowNodeByType,
@@ -164,7 +166,10 @@ export class StructureCwEditor {
     this.duplicateButton = control('Duplicate', () => this.duplicate());
     this.deleteButton = control('Delete', () => this.delete());
     this.batchLinkButton=control('Multi Link',()=>this.openBatchLink(),
-      'Create canonical dependency links from one explicit provider to selected consumers');
+      'Create exact canonical Links for selected Entities');
+    this.batchPropertyButton=control('Batch Property',()=>
+      this.openBatchPropertyEdit(),
+      'Set one explicit owner-local Property value on multiple canonical Entities');
     this.mergeCheckButton=control('Merge Check',()=>this.openMergePreflight(),
       'Inspect canonical Entity conflicts and references, no mutation');
     this.mergeButton=control('Merge',()=>this.openMerge(),
@@ -2292,6 +2297,76 @@ export class StructureCwEditor {
       },
     });
   }
+  openBatchPropertyEdit(){
+    if(!this.source||!this.cw)
+      return this.showStatus('Open a canonical CW package first');
+    if(this.isCommitting)return this.showStatus('Canonical transaction in progress');
+    const refs=[...this.selected];
+    if(refs.length<2||refs.some(ref=>!this.navigation?.byRef.has(ref)))
+      return this.showStatus('Select at least two exact canonical Entities');
+    let owners,choices;
+    try{
+      owners=refs.map(ref=>this.navigation.byRef.get(ref));
+      choices=availableCanonicalPropertyBatchChoices(owners);
+    }catch(error){this.report(error,'cw_batch_property_inventory');return;}
+    if(!choices.length)
+      return this.showStatus('Selection has no common editable owner-local Properties');
+    this.menu.open({
+      kind:'form',
+      title:'Batch Property value · '+refs.length+' canonical Entities',
+      fields:[
+        {id:'property_ref',label:'Common owner-local Property id',
+          type:'select',options:choices.map(item=>({
+            value:item.property_ref,
+            label:item.property_ref+' · '+item.property_type_ref+
+              ' · '+item.ruleset_ref,
+          })),value:choices[0].property_ref},
+        {id:'value',label:'Explicit replacement value (JSON)',
+          type:'textarea',rows:12,value:''},
+      ],
+      submitLabel:'Apply one atomic CW mutation batch',
+      onSubmit:values=>{
+        try{
+          const raw=String(values.value??'').trim();
+          if(!raw)throw Error('Enter the explicit replacement JSON value');
+          const replacement=JSON.parse(raw);
+          if(this.rulesetContext!==CW_RULESET_CONTEXT&&mentionsLogic(replacement))
+            throw Error('#LOGIC Property updates require CW Ruleset context');
+          const current=refs.map(ref=>this.navigation?.byRef.get(ref));
+          const prepared=prepareCanonicalPropertyBatch({
+            entities:current,property_ref:String(values.property_ref??''),
+            value:replacement,
+          });
+          if(prepared.unchanged){
+            this.showStatus('Every selected Property already has this value');
+            return true;
+          }
+          const sourceId=this.source.id;
+          const revision=this.acceptedSourceRevision();
+          this.isCommitting=true;
+          void (async()=>{
+            await commitCwOperation('mutate',{
+              source_id:sourceId,expected_revision:revision,
+              mutations:prepared.mutations,
+            });
+            await this.refreshCanonicalAfterExternalAuthoring(sourceId);
+            if(this.source?.id===sourceId){
+              this.selected=new Set(refs.filter(ref=>
+                this.navigation?.byRef.has(ref)));
+              this.render();
+              this.showStatus('Updated '+prepared.mutations.length+
+                ' owner-local Properties in one canonical transaction');
+            }
+          })().catch(error=>this.report(error,'cw_batch_property_commit'))
+            .finally(()=>{this.isCommitting=false;});
+          return true;
+        }catch(error){
+          this.report(error,'cw_batch_property');
+          return false;
+        }
+      },
+    });
+  }
   openPropertyValueEdit(){
     const selected=this.selectedProperty;
     if(!selected)return this.showStatus('Select an exact Property first');
@@ -2960,6 +3035,8 @@ export class StructureCwEditor {
     }
     if(selectedCount>=1&&[...this.selected].every(ref=>this.navigation?.byRef.has(ref)))
       this.details.append(this.batchLinkButton);
+    if(selectedCount>=2&&[...this.selected].every(ref=>this.navigation?.byRef.has(ref)))
+      this.details.append(this.batchPropertyButton);
     if(selectedCount===2&&[...this.selected].every(ref=>this.navigation?.byRef.has(ref)))
       this.details.append(this.mergeCheckButton,this.mergeButton);
     const inspected=this.selectedLink??this.selectedProperty;
