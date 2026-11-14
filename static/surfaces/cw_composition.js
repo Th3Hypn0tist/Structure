@@ -160,7 +160,7 @@ function onEntityIntent(event){
   const ref=intent.entity_ref;
   const kind=intent.target_kind??'entity';
   const owner=typeof ref==='string'?editor.navigation?.byRef.get(ref):null;
-  if(!owner||!['entity','property','link'].includes(kind))return;
+  if(!owner||!['entity','property','link','state_value'].includes(kind))return;
   const propertyRef=intent.property_ref;
   const property=kind!=='entity'
     ?owner.properties?.find(p=>p.id===propertyRef):null;
@@ -168,7 +168,8 @@ function onEntityIntent(event){
     ||(kind==='link')!==(property.property_type_ref==='link')))return;
   const endpoint=kind==='entity'
     ?{type:'main',entity_ref:ref}
-    :{type:'prop',entity_ref:ref,property_ref:propertyRef};
+    :{type:'prop',entity_ref:ref,property_ref:propertyRef,
+      target_kind:kind==='state_value'?'state_value':'schema_property'};
   const address=ref+(kind==='entity'?'':'/'+propertyRef);
   if(kind==='link'&&Array.isArray(intent.link_candidates)){
     const backing=[...new Map(intent.link_candidates.filter(item=>
@@ -186,6 +187,17 @@ function onEntityIntent(event){
       return;
     }
   }
+  // VALUE is a simulation target, never an independent canonical Property.
+  if(kind==='state_value'&&!editor.pendingRewire&&!spatialLinkStart){
+    editor.selected.clear();
+    editor.selectedLink=null;
+    editor.selectedProperty={entity_ref:ref,property_ref:propertyRef};
+    editor.renderDetails();
+    if(intent.kind==='primary'){
+      editor.openRuntimeValueEditor(ref,propertyRef);
+      return;
+    }
+  }
   if(intent.kind==='primary'&&editor.pendingRewire){
     const rewire=editor.pendingRewire;
     const current=editor.links().find(link=>
@@ -193,7 +205,7 @@ function onEntityIntent(event){
       &&link.property_ref===rewire.property_ref);
     if(current?.link_type_ref==='state_bind'
       &&rewire.endpoint==='target'&&endpoint.target_kind!=='state_value'){
-      editor.showStatus('StateBind requires an explicit VALUE target; spatial row picking is not a VALUE target');
+      editor.showStatus('StateBind requires an explicit VALUE target, not a Schema Property row');
       return;
     }
     editor.beginAnchorLink(endpoint,intent.projection_instance_id??null,
@@ -217,7 +229,7 @@ function onEntityIntent(event){
   // Change the shared Inspector selection without repainting the hidden
   // WebSVG canvas or inventing a second Property/Link selection store.
   editor.selected=new Set(kind==='entity'?[ref]:[]);
-  editor.selectedProperty=kind==='property'
+  editor.selectedProperty=kind==='property'||kind==='state_value'
     ?{entity_ref:ref,property_ref:propertyRef}:null;
   editor.selectedLink=kind==='link'
     ?{entity_ref:ref,property_ref:propertyRef}:null;
@@ -229,11 +241,15 @@ function onEntityIntent(event){
   editor.renderDetails();
   if(intent.kind==='primary')return;
   const choices=[
-    {id:'inspect',label:'Inspect '+(kind==='entity'?'Entity'
-      :kind==='link'?'Link':'Property'),detail:'Exact canonical identity'},
+    {id:'inspect',label:'Inspect '+(kind==='state_value'?'simulation VALUE'
+      :kind==='entity'?'Entity':kind==='link'?'Link':'Property'),
+      detail:kind==='state_value'?'View-only runtime target':'Exact canonical identity'},
     {id:'actions',label:'CW Actions',detail:'Shared canonical authoring'},
-    ...(kind!=='link'?[{id:'link',label:'Link from '+(kind==='entity'
-      ?'Entity':'Property'),detail:'Choose an exact destination'}]:[]),
+    ...(!['link','state_value'].includes(kind)?[
+      {id:'link',label:'Link from '+(kind==='entity'?'Entity':'Property'),
+        detail:'Choose an exact destination'}]:[]),
+    ...(kind==='state_value'?[{id:'value',label:'Edit simulation VALUE',
+      detail:'Noncanonical runtime state only'}]:[]),
     ...(kind==='property'&&owner.status!=='locked'
       &&property.status!=='locked'?[
         {id:'edit',label:'Edit Property',detail:'Canonical owner-scoped mutation'},
@@ -256,7 +272,9 @@ function onEntityIntent(event){
         spatialLinkStart={source_id:intent.source_id,endpoint};
         editor.showStatus('Link source '+address+
           ' · click a destination Entity or Property to choose a pinned Link Ruleset');
-      }else if(choice.id==='edit')
+      }else if(choice.id==='value')
+        editor.openRuntimeValueEditor(ref,propertyRef);
+      else if(choice.id==='edit')
         editor.editCanonicalProperty(ref,propertyRef);
       else if(choice.id==='delete')
         editor.deleteCanonicalProperty(ref,propertyRef);
