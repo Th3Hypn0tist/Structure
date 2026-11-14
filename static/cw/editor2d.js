@@ -2172,11 +2172,9 @@ export class StructureCwEditor {
   openLinkMenu(source,target,event){
     let options;
     try{
+      // The shared Ruleset-driven candidate filter owns the explicit
+      // schema_property vs state_value distinction for every authoring view.
       options=availableCanonicalLinkCandidates(this.cw,this.catalog,source,target);
-      if(target.target_kind==='state_value')
-        options=options.filter(candidate=>candidate.link_type_ref==='state_bind');
-      else if(target.target_kind==='schema_property')
-        options=options.filter(candidate=>candidate.link_type_ref!=='state_bind');
     }catch(error){this.report(error,'cw_link_candidates');return;}
     if(!options.length){
       this.showStatus('No compatible pinned Link Ruleset for the selected endpoints');
