@@ -46,8 +46,24 @@ export function flowProjectionDiagnostics(entities,links){
       });
       continue;
     }
-    const a=profiles.get(link.from.entity_ref),b=profiles.get(link.to.entity_ref);
-    if(!a||!b){
+    const source=profiles.get(link.from.entity_ref);
+    if(link.link_type_ref==='state_bind'){
+      // A Schema variable is a Property of its declaring Entity, not a Flow
+      // node. Never demand a Flow profile on the Schema owner Entity.
+      if(!['button','constant','toggle','slider'].includes(source?.role))
+        diagnostics.push({
+          owner:link.owner_entity_ref,property:link.property_ref,
+          reason:'missing_explicit_state_source_profile',
+        });
+      if(link.to.type!=='prop')
+        diagnostics.push({
+          owner:link.owner_entity_ref,property:link.property_ref,
+          reason:'state_bind_requires_exact_property_target',
+        });
+      continue;
+    }
+    const target=profiles.get(link.to.entity_ref);
+    if(!source||!target){
       diagnostics.push({
         owner:link.owner_entity_ref,property:link.property_ref,
         reason:'missing_explicit_flow_profile',
