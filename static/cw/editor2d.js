@@ -43,6 +43,8 @@ import {prepareCanonicalEntityMutations,
   from '../cw/entity_property.js';
 import {canonicalActions,dispatchCanonicalAction} from '../cw/action_model.js';
 import {CanonicalLinkGesture,sameGestureEndpoint} from '../cw/link_gesture.js';
+import {normalizeCanonicalSelection,canonicalSelectionKey}
+  from '../cw/selection_identity.js';
 import {availableCanonicalPropertyBatchChoices,prepareCanonicalPropertyBatch}
   from '../cw/property_batch.js';
 import { linkTopologyView } from '../cw/topology.js';
@@ -1162,16 +1164,34 @@ export class StructureCwEditor {
       detail:{source_id:this.source.id,projection},
     }));
   }
+  canonicalSelection(){
+    return normalizeCanonicalSelection(this.navigation,{
+      entity_refs:[...this.selected],property:this.selectedProperty,
+      link:this.selectedLink,
+    });
+  }
+  selectCanonical(selection,{render=false,publish=true}={}){
+    // Validate before altering any selection state.
+    const exact=normalizeCanonicalSelection(this.navigation,selection);
+    this.selected=new Set(exact.entity_refs);
+    this.selectedProperty=exact.property;
+    this.selectedLink=exact.link;
+    if(render)this.render();
+    else{
+      this.renderDetails();
+      if(publish)this.publishSelection();
+    }
+    return exact;
+  }
   publishSelection(){
     const source=this.source?.id;
-    if(!source)return;
-    const refs=[...this.selected].filter(ref=>this.navigation?.byRef.has(ref))
-      .sort();
-    const signature=JSON.stringify([source,refs]);
+    if(!source||!this.navigation)return;
+    const exact=this.canonicalSelection();
+    const signature=canonicalSelectionKey(source,exact);
     if(this.lastPublishedSelection===signature)return;
     this.lastPublishedSelection=signature;
     window.dispatchEvent(new CustomEvent('structure:cw2d:selection',{
-      detail:{source_id:source,entity_refs:refs},
+      detail:{source_id:source,...exact},
     }));
   }
   renderProjectionOverview(){
@@ -1302,9 +1322,7 @@ export class StructureCwEditor {
       this.selected.clear();
       this.selected.add(ref);
     }
-    this.selectedProperty=null;
-    this.selectedLink=null;
-    this.renderDetails();
+    this.selectCanonical({entity_refs:[...this.selected]});
     this.showStatus(this.selected.size+' canonical Entit'+
       (this.selected.size===1?'y':'ies')+' selected · Ctrl/Shift-click to toggle; '+
       'right-click Entity or use anchors to create a Link');
@@ -1325,10 +1343,8 @@ export class StructureCwEditor {
     if(!this.navigation?.byRef.has(ref))return;
     if(this.projections.active(this.source.id)?.id!==instanceId)
       this.selectProjectionInstance(instanceId);
-    this.selected.clear();
-    this.selected.add(ref);
-    this.selectedLink=null;this.selectedProperty=null;
-    this.renderDetails();this.renderProjectionOverview();
+    this.selectCanonical({entity_refs:[ref]});
+    this.renderProjectionOverview();
     this.menu.open({
       kind:'choices',title:'Canonical Entity · '+ref,
       position:{x:event.clientX,y:event.clientY},
@@ -1844,23 +1860,18 @@ export class StructureCwEditor {
   }
   links() { return this.linkIndex; }
   chooseProperty(entityRef, propertyRef) {
-    const owner=this.navigation?.byRef.get(entityRef);
-    if(!owner?.properties?.some(p=>p.id===propertyRef)) {
-      return this.showStatus('Property does not resolve in its owner Entity');
-    }
-    this.selected.clear();
-    this.selectedProperty={entity_ref:entityRef,property_ref:propertyRef};
-    this.selectedLink=null;
-    this.render();
+    try{
+      this.selectCanonical({entity_refs:[],
+        property:{entity_ref:entityRef,property_ref:propertyRef}},
+        {render:true});
+    }catch(error){this.showStatus(error.message);}
   }
   chooseLink(link) {
-    if(!this.navigation?.byRef.get(link.owner_entity_ref)?.properties
-      ?.some(p=>p.id===link.property_ref&&p.property_type_ref==='link')) {
-      return this.showStatus('Canonical Link Property is not available');
-    }
-    this.selected.clear();this.selectedProperty=null;
-    this.selectedLink={entity_ref:link.owner_entity_ref,property_ref:link.property_ref};
-    this.render();
+    try{
+      this.selectCanonical({entity_refs:[],
+        link:{entity_ref:link.owner_entity_ref,property_ref:link.property_ref}},
+        {render:true});
+    }catch(error){this.showStatus(error.message);}
   }
   locateEntity(ref) {
     if(!this.navigation?.byRef.has(ref))return this.showStatus('Entity does not resolve');
