@@ -49,10 +49,10 @@ export function hitTestSpatialTargets({boxes=[],segments=[]},point,project,{
     ||typeof project!=='function')return null;
   const surfaces=[];
   for(const item of boxes){
-    if(!['property','entity'].includes(item.kind)
+    if(!['property','entity','state_value'].includes(item.kind)
       ||typeof item.entity_ref!=='string'||!item.entity_ref
       ||typeof item.source_id!=='string'
-      ||(item.kind==='property'
+      ||(['property','state_value'].includes(item.kind)
         &&(typeof item.property_ref!=='string'||!item.property_ref)))continue;
     const bounds=boxBounds(item.center,item.half,project);
     if(!bounds||point.x<bounds.left-tolerance
@@ -63,7 +63,8 @@ export function hitTestSpatialTargets({boxes=[],segments=[]},point,project,{
       area:(bounds.right-bounds.left)*(bounds.bottom-bounds.top)});
   }
   surfaces.sort((a,b)=>a.depth-b.depth
-    ||(a.item.kind==='property'?-1:1)-(b.item.kind==='property'?-1:1)
+    ||(['property','state_value'].includes(a.item.kind)?-1:1)
+      -(['property','state_value'].includes(b.item.kind)?-1:1)
     ||a.area-b.area);
   if(surfaces.length)return canonicalTarget(surfaces[0].item);
   const links=[];
