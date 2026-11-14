@@ -144,45 +144,63 @@ function onEntityIntent(event){
     return;
   }
   const ref=intent.entity_ref;
-  if(typeof ref!=='string'||!editor.navigation?.byRef.has(ref))return;
-  if(intent.kind==='primary'){
-    if(!spatialLinkStart)return;
+  const kind=intent.target_kind??'entity';
+  const owner=typeof ref==='string'?editor.navigation?.byRef.get(ref):null;
+  if(!owner||!['entity','property','link'].includes(kind))return;
+  const propertyRef=intent.property_ref;
+  const property=kind!=='entity'
+    ?owner.properties?.find(p=>p.id===propertyRef):null;
+  if(kind!=='entity'&&(!property
+    ||(kind==='link')!==(property.property_type_ref==='link')))return;
+  const endpoint=kind==='entity'
+    ?{type:'main',entity_ref:ref}
+    :{type:'prop',entity_ref:ref,property_ref:propertyRef};
+  const address=ref+(kind==='entity'?'':'/'+propertyRef);
+  if(intent.kind==='primary'&&spatialLinkStart){
     const origin=spatialLinkStart;
     spatialLinkStart=null;
     if(origin.source_id!==intent.source_id)return;
-    if(origin.entity_ref===ref){
+    if(editor.exactEndpointKey(origin.endpoint)===editor.exactEndpointKey(endpoint)){
       editor.showStatus('Canonical Link selection cancelled');
       return;
     }
-    editor.openLinkMenu({type:'main',entity_ref:origin.entity_ref},
-      {type:'main',entity_ref:ref},
+    editor.openLinkMenu(origin.endpoint,endpoint,
       {clientX:position.x,clientY:position.y});
     return;
   }
-  if(intent.kind!=='context')return;
-  spatialLinkStart=null;
-  // Context actions are bound to exact canonical Entity identity, not the
-  // render node id or the current visual geometry.
-  editor.selected=new Set([ref]);
-  editor.selectedProperty=null;
-  editor.selectedLink=null;
-  editor.lastPublishedSelection=JSON.stringify([intent.source_id,[ref]]);
-  latestSelection={source_id:intent.source_id,entity_refs:[ref]};
+  if(intent.kind!=='primary'&&intent.kind!=='context')return;
+  if(intent.kind==='context')spatialLinkStart=null;
+  // Change the shared Inspector selection without repainting the hidden
+  // WebSVG canvas or inventing a second Property/Link selection store.
+  editor.selected=new Set(kind==='entity'?[ref]:[]);
+  editor.selectedProperty=kind==='property'
+    ?{entity_ref:ref,property_ref:propertyRef}:null;
+  editor.selectedLink=kind==='link'
+    ?{entity_ref:ref,property_ref:propertyRef}:null;
+  editor.lastPublishedSelection=JSON.stringify([
+    intent.source_id,kind==='entity'?[ref]:[],
+  ]);
+  latestSelection={source_id:intent.source_id,
+    entity_refs:kind==='entity'?[ref]:[]};
   editor.renderDetails();
+  if(intent.kind==='primary')return;
+  const choices=[
+    {id:'inspect',label:'Inspect '+(kind==='entity'?'Entity'
+      :kind==='link'?'Link':'Property'),detail:'Exact canonical identity'},
+    {id:'actions',label:'CW Actions',detail:'Shared canonical authoring'},
+    ...(kind!=='link'?[{id:'link',label:'Link from '+(kind==='entity'
+      ?'Entity':'Property'),detail:'Choose an exact destination'}]:[]),
+  ];
   editor.menu.open({
-    kind:'choices',title:'Canonical Entity · '+ref,position,
-    choices:[
-      {id:'inspect',label:'Inspect Entity',detail:'Exact canonical identity'},
-      {id:'actions',label:'CW Actions',detail:'Shared authoring operations'},
-      {id:'link',label:'Link from Entity',detail:'Select destination in any spatial Projection'},
-    ],
+    kind:'choices',title:'Canonical '+kind+' · '+address,position,
+    choices,
     onChoose:choice=>{
       if(choice.id==='inspect')editor.renderDetails();
       else if(choice.id==='actions')editor.openCanonicalActions(position);
       else if(choice.id==='link'){
-        spatialLinkStart={source_id:intent.source_id,entity_ref:ref};
-        editor.showStatus('Link source '+ref+
-          ' · click a destination Entity to select the canonical Link Ruleset');
+        spatialLinkStart={source_id:intent.source_id,endpoint};
+        editor.showStatus('Link source '+address+
+          ' · click a destination Entity or Property to choose a pinned Link Ruleset');
       }
       return false;
     },
