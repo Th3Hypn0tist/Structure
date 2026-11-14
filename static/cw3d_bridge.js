@@ -349,6 +349,12 @@ window.addEventListener(ENTITY_INTENT,event=>{
     type:ENTITY_INTENT,source_id:mountedCompositionSource,
     kind:intent.kind,target_kind:intent.target_kind??'entity',
     entity_ref:intent.entity_ref??null,property_ref:intent.property_ref??null,
+    link_candidates:intent.target_kind==='link'
+      &&Array.isArray(intent.link_candidates)
+      ?intent.link_candidates.filter(item=>
+        typeof item?.owner_entity_ref==='string'&&item.owner_entity_ref
+        &&typeof item?.property_ref==='string'&&item.property_ref)
+      :null,
     projection_instance_id:intent.projection_instance_id??null,
     x,y,
   },location.origin);
