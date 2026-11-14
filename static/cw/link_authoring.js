@@ -157,6 +157,11 @@ export function createCanonicalLink(model,catalog,candidate) {
     :selection.link_type_ref;
   if(!relation||relation==='*')
     throw Error('Generic Link requires an explicit relation label');
+  // StateBind is a defined semantic class, not a label to apply to a
+  // generic Link. Its Property target and role restrictions must be checked
+  // through the pinned StateBind Ruleset.
+  if(selection.link_type_ref==='*'&&relation==='state_bind')
+    throw Error('StateBind requires the mounted StateBind Ruleset and exact VALUE target');
   if(catalog?.forbidden_link_types?.includes(relation))
     throw Error('Link relation label is forbidden by the mounted package');
   const declaringRef=resolveCanonicalLinkDraftOwner(
