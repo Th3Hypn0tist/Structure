@@ -59,10 +59,13 @@ export function hitTestSpatialTargets({boxes=[],segments=[]},point,project,{
       ||point.x>bounds.right+tolerance
       ||point.y<bounds.top-tolerance
       ||point.y>bounds.bottom+tolerance)continue;
-    surfaces.push({item,depth:bounds.depth,
+    const inside=point.x>=bounds.left&&point.x<=bounds.right
+      &&point.y>=bounds.top&&point.y<=bounds.bottom;
+    surfaces.push({item,inside,depth:bounds.depth,
       area:(bounds.right-bounds.left)*(bounds.bottom-bounds.top)});
   }
-  surfaces.sort((a,b)=>a.depth-b.depth
+  surfaces.sort((a,b)=>Number(b.inside)-Number(a.inside)
+    ||a.depth-b.depth
     ||(['property','state_value'].includes(a.item.kind)?-1:1)
       -(['property','state_value'].includes(b.item.kind)?-1:1)
     ||a.area-b.area);
