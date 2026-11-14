@@ -3214,7 +3214,9 @@ export class StructureCwEditor {
           'Requires explicit confirmation and a successful server CW validation'));
       }
       if(!inspected){
-        const inspect=control('Inspect',()=>this.chooseProperty(entity.id,p.id));
+        const inspect=control('Inspect',()=>p.property_type_ref==='link'
+          ?this.chooseLink({owner_entity_ref:entity.id,property_ref:p.id})
+          :this.chooseProperty(entity.id,p.id));
         item.append(inspect);
       }
     }
