@@ -1406,13 +1406,13 @@ export class StructureCwEditor {
         this.showStatus('StateBind requires the VALUE target, not Schema row');
         return false;
       }
-      this.pendingRewire=null;
-      this.pendingAnchorLink=null;
-      this.linkGesture.complete();
       try{
         const result=rewireCanonicalLink(this.cw,this.catalog,{
           ...rewire,replacement:endpoint,
         });
+        // Failed Ruleset/identity validation must leave the intent armed,
+        // allowing the operator to choose another exact target or Escape.
+        this.cancelLinkIntent();
         if(result.unchanged){
           this.showStatus('Canonical Link endpoint unchanged');
           return true;
