@@ -330,7 +330,7 @@ function selectedEntities(){
 window.addEventListener(ENTITY_INTENT,event=>{
   if(window.parent===window||!mountedCompositionSource)return;
   const intent=event.detail??{};
-  if(!['primary','context','background','clear'].includes(intent.kind))return;
+  if(!['primary','context','background','clear','cancel'].includes(intent.kind))return;
   if(intent.kind!=='background'&&intent.kind!=='clear'
     &&(intent.source_id!==mountedCompositionSource
       ||typeof intent.entity_ref!=='string'||!intent.entity_ref))return;
