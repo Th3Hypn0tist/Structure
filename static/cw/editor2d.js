@@ -724,17 +724,19 @@ export class StructureCwEditor {
     this.selectedLink=null;this.selectedProperty=null;this.linkStart=null;
     this.navigationCursor=null;this.navigationParentContext=null;
   }
-  selectProjectionInstance(id,{preserveSelection=false}={}){
+  selectProjectionInstance(id,{preserveSelection=true}={}){
     if(!this.source)return;
     if(this.projections.active(this.source.id)?.id===id)return;
-    // Multi-selection refers to exact canonical identities, not to instance
-    // render positions. Changing the active Projection must not discard
-    // explicitly accumulated cross-Projection Entity selection.
-    const retained=preserveSelection?new Set(this.selected):null;
+    // Focus and camera belong to the Projection instance. Exact canonical
+    // selection belongs to the CW source and survives representation changes.
+    const retained=preserveSelection?this.canonicalSelection():null;
     this.saveActiveSource();
     this.applyProjectionInstance(this.projections.select(this.source.id,id));
-    if(retained)this.selected=new Set([...retained].filter(ref=>
-      this.navigation?.byRef.has(ref)));
+    if(retained){
+      this.selected=new Set(retained.entity_refs);
+      this.selectedProperty=retained.property;
+      this.selectedLink=retained.link;
+    }
     this.saveActiveSource();
     this.render();
   }
