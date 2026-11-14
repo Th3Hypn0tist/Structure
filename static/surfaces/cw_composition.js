@@ -202,8 +202,8 @@ function onEntityIntent(event){
       return;
     }
   }
-  if(intent.kind==='primary'&&editor.pendingRewire){
-    const rewire=editor.pendingRewire;
+  if(intent.kind==='primary'&&editor.linkGesture.mode==='rewire'){
+    const rewire=editor.linkGesture.rewire;
     const current=editor.links().find(link=>
       link.owner_entity_ref===rewire.owner_entity_ref
       &&link.property_ref===rewire.property_ref);
