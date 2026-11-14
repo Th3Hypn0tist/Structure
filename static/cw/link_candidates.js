@@ -87,6 +87,11 @@ function endpointsSupportLink(rule,a,b) {
 }
 
 export function availableCanonicalLinkCandidates(model,catalog,source,target) {
+  const targetKind=target?.target_kind??null;
+  if(targetKind!==null&&!['schema_property','state_value'].includes(targetKind))
+    throw Error('Unsupported explicit Link target kind');
+  if(targetKind!==null&&target?.type!=='prop')
+    throw Error('Schema row/VALUE targeting requires an exact Property endpoint');
   const a=normalizeCanonicalEndpoint(model,source);
   const b=normalizeCanonicalEndpoint(model,target);
   const available=(catalog?.link_rulesets??[]).filter(rule=>
@@ -98,10 +103,8 @@ export function availableCanonicalLinkCandidates(model,catalog,source,target) {
     &&endpointsSupportLink(rule,a,b)
     // Schema Property and its noncanonical VALUE are separate explicit
     // gesture targets. Never infer StateBind from geometry or owner Entity.
-    &&(target?.target_kind!=='state_value'
-      ||rule.link_type_ref==='state_bind')
-    &&(target?.target_kind!=='schema_property'
-      ||rule.link_type_ref!=='state_bind'));
+    &&(targetKind!=='state_value'||rule.link_type_ref==='state_bind')
+    &&(targetKind!=='schema_property'||rule.link_type_ref!=='state_bind'));
   // Ambiguous duplicate Rulesets for one Link type cannot be author-selected
   // without another piece of explicit decision evidence. Fail closed.
   const frequencies=new Map();
