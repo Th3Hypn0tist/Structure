@@ -1406,6 +1406,7 @@ export class StructureCwEditor {
       }
       this.pendingRewire=null;
       this.pendingAnchorLink=null;
+      this.linkGesture.complete();
       try{
         const result=rewireCanonicalLink(this.cw,this.catalog,{
           ...rewire,replacement:endpoint,
