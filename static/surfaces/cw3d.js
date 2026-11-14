@@ -55,11 +55,17 @@ function report(event){
       ||intent.x<0||intent.x>1||intent.y<0||intent.y>1)return;
     if(intent.kind!=='background'
       &&(typeof intent.entity_ref!=='string'||!intent.entity_ref))return;
+    if(!['entity','property','link'].includes(intent.target_kind??'entity'))
+      return;
+    if((intent.target_kind==='property'||intent.target_kind==='link')
+      &&(typeof intent.property_ref!=='string'||!intent.property_ref))
+      return;
     const bounds=frame?.getBoundingClientRect();
     if(!bounds||bounds.width<=0||bounds.height<=0)return;
     window.dispatchEvent(new CustomEvent(ENTITY_INTENT,{detail:{
-      kind:intent.kind,source_id:intent.source_id,
-      entity_ref:intent.entity_ref??null,
+      kind:intent.kind,target_kind:intent.target_kind??'entity',
+      source_id:intent.source_id,entity_ref:intent.entity_ref??null,
+      property_ref:intent.property_ref??null,
       projection_instance_id:intent.projection_instance_id??null,
       position:{x:bounds.left+intent.x*bounds.width,
         y:bounds.top+intent.y*bounds.height},
