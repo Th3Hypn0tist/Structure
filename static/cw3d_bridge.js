@@ -334,6 +334,11 @@ window.addEventListener(ENTITY_INTENT,event=>{
   if(intent.kind!=='background'
     &&(intent.source_id!==mountedCompositionSource
       ||typeof intent.entity_ref!=='string'||!intent.entity_ref))return;
+  if(!['entity','property','link'].includes(intent.target_kind??'entity'))
+    return;
+  if((intent.target_kind==='property'||intent.target_kind==='link')
+    &&(typeof intent.property_ref!=='string'||!intent.property_ref))
+    return;
   const rect=s3dCanvas.getBoundingClientRect();
   if(!(rect.width>0&&rect.height>0))return;
   const x=(intent.x-rect.left)/rect.width;
@@ -342,7 +347,8 @@ window.addEventListener(ENTITY_INTENT,event=>{
     ||x<0||x>1||y<0||y>1)return;
   window.parent.postMessage({
     type:ENTITY_INTENT,source_id:mountedCompositionSource,
-    kind:intent.kind,entity_ref:intent.entity_ref??null,
+    kind:intent.kind,target_kind:intent.target_kind??'entity',
+    entity_ref:intent.entity_ref??null,property_ref:intent.property_ref??null,
     projection_instance_id:intent.projection_instance_id??null,
     x,y,
   },location.origin);
