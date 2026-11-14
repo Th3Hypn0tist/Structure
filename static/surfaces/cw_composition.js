@@ -100,13 +100,7 @@ function onThreeSelection(event){
     &&[...selected].every(ref=>editor.selected.has(ref)))return;
   latestSelection={source_id:selection.source_id,
     entity_refs:[...selected].sort()};
-  editor.selected=selected;
-  editor.selectedProperty=null;
-  editor.selectedLink=null;
-  editor.lastPublishedSelection=JSON.stringify([
-    selection.source_id,[...selected].sort(),
-  ]);
-  editor.renderDetails();
+  editor.selectCanonical({entity_refs:[...selected]},{publish:false});
 }
 async function onCreateProjection(){
   if(!active)return;
@@ -135,12 +129,8 @@ function onEntityIntent(event){
   }
   if(intent.kind==='clear'){
     editor.cancelLinkIntent();
-    editor.selected.clear();
-    editor.selectedProperty=null;
-    editor.selectedLink=null;
-    editor.lastPublishedSelection=JSON.stringify([intent.source_id,[]]);
     latestSelection={source_id:intent.source_id,entity_refs:[]};
-    editor.renderDetails();
+    editor.selectCanonical({entity_refs:[]},{publish:false});
     return;
   }
   if(intent.kind==='background'){
@@ -193,10 +183,9 @@ function onEntityIntent(event){
   }
   // VALUE is a simulation target, never an independent canonical Property.
   if(kind==='state_value'&&editor.linkGesture.mode==='idle'){
-    editor.selected.clear();
-    editor.selectedLink=null;
-    editor.selectedProperty={entity_ref:ref,property_ref:propertyRef};
-    editor.renderDetails();
+    editor.selectCanonical({
+      entity_refs:[],property:{entity_ref:ref,property_ref:propertyRef},
+    },{publish:false});
     if(intent.kind==='primary'){
       editor.openRuntimeValueEditor(ref,propertyRef);
       return;
@@ -232,17 +221,15 @@ function onEntityIntent(event){
   if(intent.kind==='context')editor.cancelLinkIntent();
   // Change the shared Inspector selection without repainting the hidden
   // WebSVG canvas or inventing a second Property/Link selection store.
-  editor.selected=new Set(kind==='entity'?[ref]:[]);
-  editor.selectedProperty=kind==='property'||kind==='state_value'
-    ?{entity_ref:ref,property_ref:propertyRef}:null;
-  editor.selectedLink=kind==='link'
-    ?{entity_ref:ref,property_ref:propertyRef}:null;
-  editor.lastPublishedSelection=JSON.stringify([
-    intent.source_id,kind==='entity'?[ref]:[],
-  ]);
+  const selection=editor.selectCanonical({
+    entity_refs:kind==='entity'?[ref]:[],
+    property:kind==='property'||kind==='state_value'
+      ?{entity_ref:ref,property_ref:propertyRef}:null,
+    link:kind==='link'
+      ?{entity_ref:ref,property_ref:propertyRef}:null,
+  },{publish:false});
   latestSelection={source_id:intent.source_id,
-    entity_refs:kind==='entity'?[ref]:[]};
-  editor.renderDetails();
+    entity_refs:selection.entity_refs};
   if(intent.kind==='primary')return;
   const choices=[
     {id:'inspect',label:'Inspect '+(kind==='state_value'?'simulation VALUE'
