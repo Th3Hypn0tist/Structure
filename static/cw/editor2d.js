@@ -1442,6 +1442,9 @@ export class StructureCwEditor {
   }
   endAnchorLink(endpoint,instanceId,event){
     if(this.linkGesture.mode!=='link')return false;
+    // Releasing on the source anchor after pointerdown is not cancellation.
+    // The user may still click/drag to a second anchor in either projection.
+    if(sameGestureEndpoint(this.linkGesture.source,endpoint))return false;
     const decision=this.linkGesture.offer(endpoint);
     if(decision.kind==='cancelled'){
       this.pendingAnchorLink=null;
