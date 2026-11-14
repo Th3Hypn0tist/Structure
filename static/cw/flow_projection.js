@@ -24,6 +24,11 @@ export function flowLinkVisual(link,property){
     type:link.link_type_ref,
     label:link.link_type_ref==='flow'?branch:bindPoint,
     source:link.from.entity_ref,target:link.to.entity_ref,
+    ...(link.link_type_ref==='state_bind'&&link.to.type==='prop'
+      ?{state_value_target:{
+          entity_ref:link.to.entity_ref,
+          property_ref:link.to.property_ref,
+        }}:{}),
     canonical_owner:link.owner_entity_ref,
     canonical_property:link.property_ref,
   };
