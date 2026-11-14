@@ -38,32 +38,34 @@ function canonicalTarget(item){
     projection_instance_id:item.projection_instance_id??null,
   };
 }
-// A property is always preferred over its owning Entity, whose box can
-// overlap in perspective. An Entity surface takes priority over a line.
-// Multiple visible instances are distinguished by depth, not guessed identity.
+// Pick the closest rendered surface. Prefer a Property over its owning Entity
+// only when the two surfaces have the same projected depth; never pick an
+// occluded Property merely because it has a more specific identity.
+// Rendered Entity/Property surfaces have precedence over line geometry.
 export function hitTestSpatialTargets({boxes=[],segments=[]},point,project,{
   tolerance=2,linkTolerance=8,
 }={}){
   if(!Number.isFinite(point?.x)||!Number.isFinite(point?.y)
     ||typeof project!=='function')return null;
-  for(const kind of ['property','entity']){
-    const candidates=[];
-    for(const item of boxes){
-      if(item.kind!==kind||typeof item.entity_ref!=='string'
-        ||!item.entity_ref||typeof item.source_id!=='string'
-        ||(kind==='property'&&(!item.property_ref
-          ||typeof item.property_ref!=='string')))continue;
-      const bounds=boxBounds(item.center,item.half,project);
-      if(!bounds||point.x<bounds.left-tolerance
-        ||point.x>bounds.right+tolerance
-        ||point.y<bounds.top-tolerance
-        ||point.y>bounds.bottom+tolerance)continue;
-      candidates.push({item,depth:bounds.depth,
-        area:(bounds.right-bounds.left)*(bounds.bottom-bounds.top)});
-    }
-    candidates.sort((a,b)=>a.depth-b.depth||a.area-b.area);
-    if(candidates.length)return canonicalTarget(candidates[0].item);
+  const surfaces=[];
+  for(const item of boxes){
+    if(!['property','entity'].includes(item.kind)
+      ||typeof item.entity_ref!=='string'||!item.entity_ref
+      ||typeof item.source_id!=='string'
+      ||(item.kind==='property'
+        &&(typeof item.property_ref!=='string'||!item.property_ref)))continue;
+    const bounds=boxBounds(item.center,item.half,project);
+    if(!bounds||point.x<bounds.left-tolerance
+      ||point.x>bounds.right+tolerance
+      ||point.y<bounds.top-tolerance
+      ||point.y>bounds.bottom+tolerance)continue;
+    surfaces.push({item,depth:bounds.depth,
+      area:(bounds.right-bounds.left)*(bounds.bottom-bounds.top)});
   }
+  surfaces.sort((a,b)=>a.depth-b.depth
+    ||(a.item.kind==='property'?-1:1)-(b.item.kind==='property'?-1:1)
+    ||a.area-b.area);
+  if(surfaces.length)return canonicalTarget(surfaces[0].item);
   const links=[];
   for(const item of segments){
     if(item.kind!=='link'||typeof item.entity_ref!=='string'
@@ -77,8 +79,28 @@ export function hitTestSpatialTargets({boxes=[],segments=[]},point,project,{
     if(distance<=linkTolerance)
       links.push({item,distance,depth:Math.min(start[2],end[2])});
   }
-  links.sort((a,b)=>a.distance-b.distance||a.depth-b.depth);
-  return links.length?canonicalTarget(links[0].item):null;
+  links.sort((a,b)=>a.distance-b.distance||a.depth-b.depth
+    ||a.item.entity_ref.localeCompare(b.item.entity_ref)
+    ||a.item.property_ref.localeCompare(b.item.property_ref));
+  if(!links.length)return null;
+  const nearest=links[0];
+  // Several real Link Properties can share one rendered line (including
+  // the same Link projected by several instances). Do not silently choose
+  // the first property. Return exact owner-scoped backing identities so
+  // the common Inspector can require disambiguation when necessary.
+  const close=links.filter(entry=>
+    entry.item.source_id===nearest.item.source_id
+    &&entry.distance<=nearest.distance+Math.max(.5,tolerance/2));
+  const identities=new Map();
+  for(const entry of close){
+    const item=entry.item;
+    const key=JSON.stringify([item.entity_ref,item.property_ref]);
+    if(!identities.has(key))
+      identities.set(key,{owner_entity_ref:item.entity_ref,
+        property_ref:item.property_ref});
+  }
+  return {...canonicalTarget(nearest.item),
+    link_candidates:[...identities.values()]};
 }
 export function canvasPoint(clientX,clientY,canvas){
   const rect=canvas?.getBoundingClientRect?.();
