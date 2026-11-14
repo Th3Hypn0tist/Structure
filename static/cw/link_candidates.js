@@ -72,11 +72,12 @@ function endpointsSupportLink(rule,a,b) {
     &&typeof a.flow_type_ref==='string'&&typeof b.flow_type_ref==='string'
     &&!FLOW_STATE_TYPES.has(a.flow_type_ref)&&!FLOW_STATE_TYPES.has(b.flow_type_ref)
     &&!FLOW_NONFLOW_TYPES.has(a.flow_type_ref)&&!FLOW_NONFLOW_TYPES.has(b.flow_type_ref);
-  if(type==='state_bind')return a.type==='main'&&b.type==='main'
+  // StateBind is not a Flow Entity-to-Entity edge. A declared state-source
+  // Entity binds the exact owner-scoped Schema Property whose VALUE slot
+  // becomes the runtime target. The mounted Ruleset remains final authority.
+  if(type==='state_bind')return a.type==='main'&&b.type==='prop'
     &&FLOW_STATE_TYPES.has(a.flow_type_ref)
-    &&typeof b.flow_type_ref==='string'
-    &&!FLOW_STATE_TYPES.has(b.flow_type_ref)
-    &&!FLOW_NONFLOW_TYPES.has(b.flow_type_ref);
+    &&b.property_type_ref!=='link';
   const sig=PROPERTY_SIGNATURES[type];
   if(!sig)return false; // required typed semantics not yet covered by authoring UI
   if(a.type!=='prop'||b.type!=='prop'
@@ -94,7 +95,13 @@ export function availableCanonicalLinkCandidates(model,catalog,source,target) {
     &&typeof rule.link_type_ref==='string'
     &&!catalog?.forbidden_link_types?.includes(rule.link_type_ref)
     &&!unsupportedRequired(rule)
-    &&endpointsSupportLink(rule,a,b));
+    &&endpointsSupportLink(rule,a,b)
+    // Schema Property and its noncanonical VALUE are separate explicit
+    // gesture targets. Never infer StateBind from geometry or owner Entity.
+    &&(target?.target_kind!=='state_value'
+      ||rule.link_type_ref==='state_bind')
+    &&(target?.target_kind!=='schema_property'
+      ||rule.link_type_ref!=='state_bind'));
   // Ambiguous duplicate Rulesets for one Link type cannot be author-selected
   // without another piece of explicit decision evidence. Fail closed.
   const frequencies=new Map();
@@ -117,6 +124,7 @@ export function availableCanonicalLinkCandidates(model,catalog,source,target) {
         ...(a.type==='prop'?{property_ref:a.property_ref}:{})},
       target:{type:b.type,entity_ref:b.entity_ref,
         ...(b.type==='prop'?{property_ref:b.property_ref}:{})},
+        ...(target?.target_kind?{target_kind:target.target_kind}:{})},
     }));
 }
 
@@ -126,6 +134,9 @@ const LINK_BASE_FIELDS=new Set(['link_type_ref','parent_ref','child_ref','proper
  */
 export function availableCanonicalLinkBatchRules(catalog){
   const rules=(catalog?.link_rulesets??[]).filter(rule=>{
+    // StateBind is Property-targeted; never offer it in a batch UI that
+    // produces only Entity-to-Entity endpoints.
+    if(rule?.link_type_ref==='state_bind')return false;
     if(rule?.property_type_ref!=='link'||typeof rule.id!=='string'
       ||!rule.id||typeof rule.link_type_ref!=='string'||!rule.link_type_ref
       ||catalog?.forbidden_link_types?.includes(rule.link_type_ref))return false;
