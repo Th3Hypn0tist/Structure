@@ -111,10 +111,7 @@ export class StructureCwEditor {
     this.lastPublishedView=null;
     this.selectedProperty = null;
     this.selectedLink = null;
-    this.crossProjectionLinkStart=null;
     this.lastCanvasClick=null;
-    this.pendingAnchorLink=null;
-    this.pendingRewire=null;
     this.linkGesture=new CanonicalLinkGesture();
     this.showLinkLines = true;
     this.linkTypeFilter = '*';
@@ -564,6 +561,9 @@ export class StructureCwEditor {
     projectionModel=this.fullProjectionModel??this.projectionModel,
     rulesetContext=this.rulesetContext }={}) {
     const changedSource=!!this.source&&this.source.id!==source.id;
+    // A newly accepted canonical snapshot invalidates all outstanding
+    // edit intents, even when the source identifier stays unchanged.
+    this.cancelLinkIntent();
     const requestedScope=changedSource?GENERAL_CONTEXT:rulesetContext;
     const scope=requestedScope===CW_RULESET_CONTEXT
       &&rulesetContextAvailable(catalog)?CW_RULESET_CONTEXT:GENERAL_CONTEXT;
@@ -572,7 +572,6 @@ export class StructureCwEditor {
     if(changedSource){
       this.flowSimulation=null;
       this.undoStack=[];this.redoStack=[];
-      this.cancelLinkIntent();
     }
     this.cw = clone(document);
     this.rulesetContext=scope;
@@ -1214,7 +1213,8 @@ export class StructureCwEditor {
             this.selectProjectionInstance(id);
           const endpoint={type:'prop',entity_ref:entityRef,property_ref:propertyRef,
             target_kind:'schema_property'};
-          if(this.pendingRewire)return this.beginAnchorLink(endpoint,id,event);
+          if(this.linkGesture.mode==='rewire')
+            return this.beginAnchorLink(endpoint,id,event);
           if(this.linkGesture.mode==='link')
             return this.endAnchorLink(endpoint,id,event);
           this.chooseProperty(entityRef,propertyRef);
@@ -1224,7 +1224,8 @@ export class StructureCwEditor {
             this.selectProjectionInstance(id);
           const endpoint={type:'prop',entity_ref:entityRef,property_ref:propertyRef,
             target_kind:'state_value'};
-          if(this.pendingRewire)return this.beginAnchorLink(endpoint,id,event);
+          if(this.linkGesture.mode==='rewire')
+            return this.beginAnchorLink(endpoint,id,event);
           if(this.linkGesture.mode==='link')
             return this.endAnchorLink(endpoint,id,event);
           this.openRuntimeValueEditor(entityRef,propertyRef);
@@ -1244,7 +1245,9 @@ export class StructureCwEditor {
           this.openLayoutSettings({x:event.clientX,y:event.clientY},
             {parentRef,side});
         },
-        selectedCrossRef:this.crossProjectionLinkStart?.ref??null,
+        selectedCrossRef:this.linkGesture.mode==='link'
+          &&this.linkGesture.source?.type==='main'
+          ?this.linkGesture.source.entity_ref:null,
         selectedRefs:new Set(this.selected),
         viewBox:this.overviewInteraction.viewBox(),
         drawing:this.svg,
@@ -1274,7 +1277,6 @@ export class StructureCwEditor {
       this.openCrossProjectionNode(ref,instanceId,event);
       return;
     }
-    const origin=this.crossProjectionLinkStart;
     if(this.linkGesture.mode==='link'&&!multiple){
       const decision=this.linkGesture.offer({type:'main',entity_ref:ref});
       this.cancelLinkIntent();
@@ -1342,7 +1344,6 @@ export class StructureCwEditor {
           // remains selection, never silently initiates a canonical Link.
           this.cancelLinkIntent();
           this.linkGesture.armSource({type:'main',entity_ref:ref},instanceId);
-          this.crossProjectionLinkStart={ref,instanceId};
           this.showStatus('Link source '+ref+
             ' · click another canonical Entity to select the exact Link Ruleset');
           this.renderProjectionOverview();
@@ -1377,20 +1378,13 @@ export class StructureCwEditor {
       },
     });
   }
-  exactEndpointKey(endpoint){
-    return JSON.stringify([endpoint.type,endpoint.entity_ref,
-      endpoint.property_ref??null,endpoint.target_kind??null]);
-  }
   cancelLinkIntent(){
     this.linkGesture.clear();
-    this.pendingAnchorLink=null;
-    this.pendingRewire=null;
-    this.crossProjectionLinkStart=null;
   }
   beginAnchorLink(endpoint,instanceId,event){
     if(!this.navigation?.byRef.has(endpoint.entity_ref))return false;
-    if(this.pendingRewire){
-      const rewire=this.pendingRewire;
+    if(this.linkGesture.mode==='rewire'){
+      const rewire=this.linkGesture.rewire;
       const current=this.links().find(link=>
         link.owner_entity_ref===rewire.owner_entity_ref
         &&link.property_ref===rewire.property_ref);
@@ -1425,18 +1419,17 @@ export class StructureCwEditor {
     }
     const decision=this.linkGesture.offer(endpoint);
     if(decision.kind==='cancelled'){
-      this.pendingAnchorLink=null;
+
       this.showStatus('Canonical Link selection cancelled');
       return true;
     }
     if(decision.kind==='link'){
-      this.pendingAnchorLink=null;
+
       this.linkGesture.complete();
       this.openLinkMenu(decision.source,decision.target,event);
       return true;
     }
     this.linkGesture.armSource(endpoint,instanceId);
-    this.pendingAnchorLink={endpoint:clone(endpoint),instanceId};
     this.showStatus('Link source · '+endpoint.entity_ref+
       (endpoint.property_ref?'/'+endpoint.property_ref:'')+
       ' · drag or click a second canonical endpoint');
@@ -1449,12 +1442,11 @@ export class StructureCwEditor {
     if(sameGestureEndpoint(this.linkGesture.source,endpoint))return false;
     const decision=this.linkGesture.offer(endpoint);
     if(decision.kind==='cancelled'){
-      this.pendingAnchorLink=null;
+
       this.showStatus('Canonical Link selection cancelled');
       return true;
     }
     if(decision.kind!=='link')return false;
-    this.pendingAnchorLink=null;
     this.linkGesture.complete();
     this.openLinkMenu(decision.source,decision.target,event);
     return true;
@@ -2561,12 +2553,11 @@ export class StructureCwEditor {
       ],
       onChoose:choice=>{
         this.cancelLinkIntent();
-        this.pendingRewire={
+        this.linkGesture.armRewire({
           owner_entity_ref:selected.entity_ref,
           property_ref:selected.property_ref,
           endpoint:choice.id,
-        };
-        this.linkGesture.armRewire(this.pendingRewire);
+        });
         this.showStatus('Rewire '+choice.id+
           ' · select an exact Entity or Property anchor on the canvas');
         return true;
