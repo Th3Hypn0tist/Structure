@@ -16,7 +16,6 @@ let mounted=false,active=false;
 let panel=null,style=null,controls=null;
 let lastKey=null,lastRevision=null,latestSelection=null;
 let pending=Promise.resolve(),serial=0;
-let spatialLinkStart=null;
 const error=(failure,context)=>{
   window.dispatchEvent(new CustomEvent('structure:error',{
     detail:{context,message:failure?.message??String(failure)},
@@ -53,7 +52,7 @@ async function synchronize(){
     if(token!==serial||!active)return;
     const changed=key!==lastKey;
     if(!changed&&lastRevision===source.source_revision)return;
-    if(changed)spatialLinkStart=null;
+    if(changed)Cw2dSurface.editor()?.cancelLinkIntent();
     const result=changed
       ?await Cw3dSurface.activate(source)
       :await Cw3dSurface.refreshSource();
@@ -130,7 +129,7 @@ function onEntityIntent(event){
   if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;
   const position={x:pos.x,y:pos.y};
   if(intent.kind==='clear'){
-    spatialLinkStart=null;
+    editor.cancelLinkIntent();
     editor.selected.clear();
     editor.selectedProperty=null;
     editor.selectedLink=null;
@@ -140,7 +139,7 @@ function onEntityIntent(event){
     return;
   }
   if(intent.kind==='background'){
-    spatialLinkStart=null;
+    editor.cancelLinkIntent();
     editor.menu.open({
       kind:'choices',title:'Spatial CW actions',position,
       choices:[
@@ -181,14 +180,14 @@ function onEntityIntent(event){
       .map(item=>[JSON.stringify([item.owner_entity_ref,item.property_ref]),item]))
       .values()];
     if(backing.length>1){
-      spatialLinkStart=null;
+      editor.cancelLinkIntent();
       editor.inspectCrossProjectionLink(backing,
         {clientX:position.x,clientY:position.y});
       return;
     }
   }
   // VALUE is a simulation target, never an independent canonical Property.
-  if(kind==='state_value'&&!editor.pendingRewire&&!spatialLinkStart){
+  if(kind==='state_value'&&editor.linkGesture.mode==='idle'){
     editor.selected.clear();
     editor.selectedLink=null;
     editor.selectedProperty={entity_ref:ref,property_ref:propertyRef};
@@ -212,20 +211,20 @@ function onEntityIntent(event){
       {clientX:position.x,clientY:position.y});
     return;
   }
-  if(intent.kind==='primary'&&spatialLinkStart){
-    const origin=spatialLinkStart;
-    spatialLinkStart=null;
-    if(origin.source_id!==intent.source_id)return;
-    if(editor.exactEndpointKey(origin.endpoint)===editor.exactEndpointKey(endpoint)){
+  if(intent.kind==='primary'&&editor.linkGesture.mode==='link'){
+    const decision=editor.linkGesture.offer(endpoint);
+    editor.cancelLinkIntent();
+    if(decision.kind==='cancelled'){
       editor.showStatus('Canonical Link selection cancelled');
       return;
     }
-    editor.openLinkMenu(origin.endpoint,endpoint,
-      {clientX:position.x,clientY:position.y});
+    if(decision.kind==='link')
+      editor.openLinkMenu(decision.source,decision.target,
+        {clientX:position.x,clientY:position.y});
     return;
   }
   if(intent.kind!=='primary'&&intent.kind!=='context')return;
-  if(intent.kind==='context')spatialLinkStart=null;
+  if(intent.kind==='context')editor.cancelLinkIntent();
   // Change the shared Inspector selection without repainting the hidden
   // WebSVG canvas or inventing a second Property/Link selection store.
   editor.selected=new Set(kind==='entity'?[ref]:[]);
@@ -271,7 +270,8 @@ function onEntityIntent(event){
       if(choice.id==='inspect')editor.renderDetails();
       else if(choice.id==='actions')editor.openCanonicalActions(position);
       else if(choice.id==='link'){
-        spatialLinkStart={source_id:intent.source_id,endpoint};
+        editor.cancelLinkIntent();
+        editor.linkGesture.armSource(endpoint,intent.projection_instance_id??null);
         editor.showStatus('Link source '+address+
           ' · click a destination Entity or Property to choose a pinned Link Ruleset');
       }else if(choice.id==='value')
@@ -350,7 +350,7 @@ async function activate(context=null){
   await synchronize();
 }
 async function deactivate(){
-  active=false;++serial;spatialLinkStart=null;
+  active=false;++serial;Cw2dSurface.editor()?.cancelLinkIntent();
   await Cw3dSurface.deactivate();
   await Cw2dSurface.deactivate();
   document.documentElement.dataset.structureViewMode='';
