@@ -93,6 +93,10 @@ function onThreeSelection(event){
   // The active spatial instance may have changed even when the selected
   // canonical Entity set did not (same Entity rendered by two Projections).
   void controls?.refresh();
+  // S3D selects render nodes, whereas an exact Property/Link has no
+  // standalone Entity selection. Its empty render selection must not
+  // erase the active owner-scoped Inspector target.
+  if(!selected.size&&(editor.selectedProperty||editor.selectedLink))return;
   if(selected.size===editor.selected.size
     &&[...selected].every(ref=>editor.selected.has(ref)))return;
   latestSelection={source_id:selection.source_id,
@@ -156,6 +160,22 @@ function onEntityIntent(event){
     ?{type:'main',entity_ref:ref}
     :{type:'prop',entity_ref:ref,property_ref:propertyRef};
   const address=ref+(kind==='entity'?'':'/'+propertyRef);
+  if(kind==='link'&&Array.isArray(intent.link_candidates)){
+    const backing=[...new Map(intent.link_candidates.filter(item=>
+      typeof item?.owner_entity_ref==='string'
+      &&typeof item?.property_ref==='string'
+      &&editor.navigation.byRef.get(item.owner_entity_ref)?.properties
+        ?.some(p=>p.id===item.property_ref
+          &&p.property_type_ref==='link'))
+      .map(item=>[JSON.stringify([item.owner_entity_ref,item.property_ref]),item]))
+      .values()];
+    if(backing.length>1){
+      spatialLinkStart=null;
+      editor.inspectCrossProjectionLink(backing,
+        {clientX:position.x,clientY:position.y});
+      return;
+    }
+  }
   if(intent.kind==='primary'&&spatialLinkStart){
     const origin=spatialLinkStart;
     spatialLinkStart=null;
