@@ -263,7 +263,9 @@ function onEntityIntent(event){
       ]:[]),
   ];
   editor.menu.open({
-    kind:'choices',title:'Canonical '+kind+' · '+address,position,
+    kind:'choices',
+    title:(kind==='state_value'?'Simulation VALUE':'Canonical '+kind)
+      +' · '+address,position,
     choices,
     onChoose:choice=>{
       if(choice.id==='inspect')editor.renderDetails();
