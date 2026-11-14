@@ -1390,25 +1390,27 @@ export class StructureCwEditor {
   beginAnchorLink(endpoint,instanceId,event){
     if(!this.navigation?.byRef.has(endpoint.entity_ref))return false;
     if(this.linkGesture.mode==='rewire'){
-      const rewire=this.linkGesture.rewire;
+      const offered=this.linkGesture.offer(endpoint);
+      const rewire=offered.rewire;
+      const replacement=offered.target;
       const current=this.links().find(link=>
         link.owner_entity_ref===rewire.owner_entity_ref
         &&link.property_ref===rewire.property_ref);
       // Schema row and VALUE represent the same Property identity but are
       // NOT interchangeable semantic target kinds.
-      if(endpoint.target_kind==='state_value'
+      if(replacement.target_kind==='state_value'
         &&(rewire.endpoint!=='target'||current?.link_type_ref!=='state_bind')){
         this.showStatus('VALUE is an explicit StateBind target only');
         return false;
       }
-      if(endpoint.target_kind==='schema_property'
+      if(replacement.target_kind==='schema_property'
         &&rewire.endpoint==='target'&&current?.link_type_ref==='state_bind'){
         this.showStatus('StateBind requires the VALUE target, not Schema row');
         return false;
       }
       try{
         const result=rewireCanonicalLink(this.cw,this.catalog,{
-          ...rewire,replacement:endpoint,
+          ...rewire,replacement,
         });
         // Failed Ruleset/identity validation must leave the intent armed,
         // allowing the operator to choose another exact target or Escape.
