@@ -6,6 +6,9 @@ import { StructureRenderPipeline } from './render_pipeline.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
 import { RepositoryProjectionScene } from './repository_projection_scene.js';
 import { RepositoryProjectionRenderer } from './repository_projection_renderer.js';
+import { ProjectionComposition } from './projection_composition.js';
+import { ProjectionLanguage } from './projection_language.js';
+import { canvasPoint, hitTestSpatialTargets } from './cw/spatial_hit_test.js';
 import { ProjectionViewModes } from './projection_view_modes.js';
 import { ProjectionVisibility } from './projection_visibility.js';
 import {linkTopologyScene,defaultLinkRoot,requireLinkTopology} from './cw/link_topology_3d.js';
@@ -482,6 +485,75 @@ function sourceNodeScreenBounds(node, vp = viewProjection()) {
   if (!points.length) return null;
   return { minX: Math.min(...points.map(p => p[0])), maxX: Math.max(...points.map(p => p[0])), minY: Math.min(...points.map(p => p[1])), maxY: Math.max(...points.map(p => p[1])), depth: Math.min(...points.map(p => p[2])) };
 }
+// Every hit target is backed by a rendered CW Entity or owner-scoped
+// Property. Layout geometry and relation paths are read-only projections.
+function pickCanonicalTargetAt(clientX,clientY){
+  const point=canvasPoint(clientX,clientY,canvasForSpatialPicking());
+  if(!point)return null;
+  const boxes=[],segments=[];
+  const composed=ProjectionComposition.composeExactIdentityScenes(sourceScenes());
+  for(const scene of composed){
+    const rendered=RepositoryProjectionRenderer.buildRenderState(scene);
+    for(const node of rendered.nodes){
+      if(node.render_endpoint_proxy||!node.canonical_ref)continue;
+      const base={
+        source_id:scene.source_id,entity_ref:node.canonical_ref,
+        projection_instance_id:scene.projection_instance_id,
+        projection_id:node.projection_id,
+      };
+      boxes.push({...base,kind:'entity',
+        center:node.position,half:node.half_size});
+      const addRows=(rows,propertyId)=>{
+        for(const row of rows){
+          const id=propertyId(row);
+          if(typeof id!=='string'||!id)continue;
+          boxes.push({...base,kind:'property',property_ref:id,
+            center:row.center,half:row.halfScale});
+        }
+      };
+      const events=ProjectionVisibility.isEventVisible(
+        scene.projection_abstraction)
+        ?node.event_surfaces??[]:[];
+      addRows(ProjectionLanguage.eventSideItemLayout(node,events),
+        row=>row.surface?.event_property_id);
+      addRows(ProjectionLanguage.propertySideItemLayout(node,
+        node.property_surfaces??[]),
+        row=>row.surface?.property_id??row.surface?.id);
+      addRows(rendered.functionFolds.get(node.projection_id)?.rows
+        ?.filter(row=>!row.variable)??[],
+        row=>row.surface?.function_property_id);
+    }
+    for(const link of rendered.links){
+      if(link.canonical_relation!==true
+        ||!link.relation_owner_entity_ref||!link.relation_property_id
+        ||!link.source||!link.target)continue;
+      segments.push({
+        kind:'link',source_id:scene.source_id,
+        entity_ref:link.relation_owner_entity_ref,
+        property_ref:link.relation_property_id,
+        projection_instance_id:scene.projection_instance_id,
+        start:link.start??link.source.position,
+        end:link.end??link.target.position,
+      });
+    }
+  }
+  const result=hitTestSpatialTargets({boxes,segments},point,project,{
+    tolerance:2*point.cssScale,linkTolerance:8*point.cssScale,
+  });
+  if(!result)return null;
+  if(result.kind==='entity'||result.kind==='property'){
+    const box=boxes.find(item=>item.kind===result.kind
+      &&item.source_id===result.source_id
+      &&item.entity_ref===result.entity_ref
+      &&item.property_ref===result.property_ref
+      &&item.projection_instance_id===result.projection_instance_id);
+    if(box)result.projection_id=box.projection_id;
+  }
+  return result;
+}
+function canvasForSpatialPicking(){
+  return document.getElementById('scene');
+}
 function pickNodeAt(clientX, clientY) {
   const density = devicePixelRatio || 1; const x = clientX * density; const y = clientY * density; const vp = viewProjection();
   let winner = null; let bestDepth = Infinity;
@@ -616,7 +688,8 @@ const WorkspaceSources = Object.freeze({
   renderSourcesPanel, resetTransientSourcesForWorkspace,
   // Spatial presentation creates additional Projection instances, never CW data.
   createProjectionInstance,
-  pickNodeAt, nodesInScreenBox, sourceNodeScreenBounds, stats: sourceStats, projections, sourceScenes,
+  pickNodeAt,pickCanonicalTargetAt,nodesInScreenBox,sourceNodeScreenBounds,
+  stats: sourceStats, projections, sourceScenes,
   viewModes: ProjectionViewModes.modes, dimensionalities: ProjectionViewModes.dimensionalities, exactEntityIdentity, validateProjectionIdentityUniqueness,
   activeProjectionContext, projectionContextForRenderId, detachProjectionFromNode, setProjectionDepth, setProjectionHierarchy, setProjectionDimensionality,
   setProjectionTopology, setProjectionViewMode,
