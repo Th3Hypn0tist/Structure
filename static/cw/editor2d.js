@@ -1215,7 +1215,8 @@ export class StructureCwEditor {
           const endpoint={type:'prop',entity_ref:entityRef,property_ref:propertyRef,
             target_kind:'schema_property'};
           if(this.pendingRewire)return this.beginAnchorLink(endpoint,id,event);
-          if(this.pendingAnchorLink)return this.endAnchorLink(endpoint,id,event);
+          if(this.linkGesture.mode==='link')
+            return this.endAnchorLink(endpoint,id,event);
           this.chooseProperty(entityRef,propertyRef);
         },
         onValueSelect:(entityRef,propertyRef,id,event)=>{
@@ -1224,7 +1225,8 @@ export class StructureCwEditor {
           const endpoint={type:'prop',entity_ref:entityRef,property_ref:propertyRef,
             target_kind:'state_value'};
           if(this.pendingRewire)return this.beginAnchorLink(endpoint,id,event);
-          if(this.pendingAnchorLink)return this.endAnchorLink(endpoint,id,event);
+          if(this.linkGesture.mode==='link')
+            return this.endAnchorLink(endpoint,id,event);
           this.openRuntimeValueEditor(entityRef,propertyRef);
         },
         onCanonicalLink:(backing,event)=>this.inspectCrossProjectionLink(backing,event),
@@ -1273,7 +1275,7 @@ export class StructureCwEditor {
       return;
     }
     const origin=this.crossProjectionLinkStart;
-    if(origin&&!multiple){
+    if(this.linkGesture.mode==='link'&&!multiple){
       const decision=this.linkGesture.offer({type:'main',entity_ref:ref});
       this.cancelLinkIntent();
       this.renderProjectionOverview();
