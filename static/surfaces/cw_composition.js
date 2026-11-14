@@ -128,6 +128,11 @@ function onEntityIntent(event){
   const pos=intent.position;
   if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;
   const position={x:pos.x,y:pos.y};
+  if(intent.kind==='cancel'){
+    editor.cancelLinkIntent();
+    editor.showStatus('Canonical Link gesture cancelled');
+    return;
+  }
   if(intent.kind==='clear'){
     editor.cancelLinkIntent();
     editor.selected.clear();
@@ -290,6 +295,16 @@ function onEntityIntent(event){
     },
   });
 }
+function onSpatialEscape(event){
+  if(!active||event.key!=='Escape'||event.defaultPrevented)return;
+  if(event.target?.closest?.('input,textarea,select,[contenteditable]'))
+    return;
+  const editor=Cw2dSurface.editor();
+  if(editor?.linkGesture.mode!=='idle'){
+    editor.cancelLinkIntent();
+    editor.showStatus('Canonical Link gesture cancelled');
+  }
+}
 function onRevision(event){
   const source=event.detail;
   if(!source?.source_revision||!source.source_id)return;
@@ -331,6 +346,7 @@ async function mount(){
   window.addEventListener(REVISION,onRevision);
   window.addEventListener(CREATE_PROJECTION,onCreateProjection);
   window.addEventListener(ENTITY_INTENT,onEntityIntent);
+  window.addEventListener('keydown',onSpatialEscape);
   mounted=true;
 }
 async function activate(context=null){
@@ -364,6 +380,7 @@ async function unmount(){
   window.removeEventListener(REVISION,onRevision);
   window.removeEventListener(CREATE_PROJECTION,onCreateProjection);
   window.removeEventListener(ENTITY_INTENT,onEntityIntent);
+  window.removeEventListener('keydown',onSpatialEscape);
   await Cw3dSurface.unmount();
   await Cw2dSurface.unmount();
   panel?.remove();controls?.root.remove();style?.remove();
