@@ -148,6 +148,11 @@ export function createCanonicalLink(model,catalog,candidate) {
   const selection=available.find(rule=>rule.id===candidate.id
     &&rule.link_type_ref===candidate.link_type_ref);
   if(!selection)throw new Error('Selected Link Ruleset is not compatible with endpoints');
+  // New StateBind authors must explicitly choose the VALUE hit target.
+  // Rewire uses its separate exact canonical Link identity-preserving path.
+  if(selection.link_type_ref==='state_bind'
+    &&candidate.target?.target_kind!=='state_value')
+    throw Error('StateBind creation requires explicit Schema VALUE target');
   const from=selection.source,to=selection.target;
   const mountedRule=(catalog?.link_rulesets??[]).find(rule=>
     rule.id===selection.id&&rule.link_type_ref===selection.link_type_ref);
