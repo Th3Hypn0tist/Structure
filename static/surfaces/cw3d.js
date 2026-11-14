@@ -50,7 +50,7 @@ function report(event){
   if(event.data?.type===ENTITY_INTENT){
     const intent=event.data;
     if(!currentSource||intent.source_id!==currentSource.source_id
-      ||!['primary','context','background','clear'].includes(intent.kind)
+      ||!['primary','context','background','clear','cancel'].includes(intent.kind)
       ||!Number.isFinite(intent.x)||!Number.isFinite(intent.y)
       ||intent.x<0||intent.x>1||intent.y<0||intent.y>1)return;
     if(intent.kind!=='background'&&intent.kind!=='clear'
