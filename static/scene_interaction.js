@@ -17,7 +17,9 @@ const SPATIAL_INTENT='structure:cw3d:entity-intent';
 function spatialIntent(kind,node,event){
   window.dispatchEvent(new CustomEvent(SPATIAL_INTENT,{detail:{
     kind,source_id:node?.source_id??null,
-    entity_ref:node?.canonical_ref??null,
+    target_kind:node?.kind??'entity',
+    entity_ref:node?.entity_ref??node?.canonical_ref??null,
+    property_ref:node?.property_ref??null,
     projection_instance_id:node?.projection_instance_id??null,
     x:event.clientX,y:event.clientY,
   }}));
@@ -185,7 +187,10 @@ canvas.addEventListener('mousedown', event => {
     beginOrbit(event.clientX,event.clientY);return;
   }
   if (event.button !== 0) return;
-  if (!event.ctrlKey && !event.shiftKey) {
+  const embedded=window.parent!==window;
+  // In the embedded authoring workspace an Event is an inspectable Property,
+  // not an implicit request to activate a runtime playback side effect.
+  if (!embedded&&!event.ctrlKey && !event.shiftKey) {
     const eventTarget = maybeService('causal', 'pickEventAt', event.clientX, event.clientY);
     if (eventTarget) {
       maybeService('causal', 'activateEvent', eventTarget);
@@ -193,10 +198,24 @@ canvas.addEventListener('mousedown', event => {
       return;
     }
   }
-  const sourceNode = maybeService('workspaceSources', 'pickNodeAt', event.clientX, event.clientY);
-  if (sourceNode && (event.ctrlKey || event.shiftKey)) { selectProjectionNode(sourceNode, true); return; }
+  const exact=embedded?maybeService('workspaceSources','pickCanonicalTargetAt',
+    event.clientX,event.clientY):null;
+  const sourceNode=exact?.kind==='entity'?{
+    projection_id:exact.projection_id,
+    projection_instance_id:exact.projection_instance_id,
+    canonical_ref:exact.entity_ref,source_id:exact.source_id,
+  }:maybeService('workspaceSources','pickNodeAt',event.clientX,event.clientY);
+  if (sourceNode && (event.ctrlKey || event.shiftKey)) {
+    selectProjectionNode(sourceNode,true);return;
+  }
   const axis = gizmoAxisHit(event.clientX, event.clientY);
   if (axis && state.selectedProjectionIds.size) { beginAxisDrag(axis, event.clientX, event.clientY); return; }
+  if(embedded&&exact&&(exact.kind==='property'||exact.kind==='link')){
+    clearProjectionSelection();
+    state.activeProjectionInstanceId=exact.projection_instance_id??null;
+    spatialIntent('primary',exact,event);
+    return;
+  }
   if (sourceNode) {
     selectProjectionNode(sourceNode,false);
     if(sourceNode.canonical_ref)spatialIntent('primary',sourceNode,event);
@@ -216,12 +235,25 @@ window.addEventListener('mouseup', event => {
     const pointer=rightPointer;rightPointer=null;
     const distance=Math.hypot(event.clientX-pointer.x,event.clientY-pointer.y);
     if(!pointer.moved&&distance<=5&&state.workspace){
-      const node=maybeService('workspaceSources','pickNodeAt',
-        event.clientX,event.clientY);
-      if(node?.canonical_ref){
-        selectProjectionNode(node,false);
-        spatialIntent('context',node,event);
-      }else spatialIntent('background',null,event);
+      const exact=window.parent!==window
+        ?maybeService('workspaceSources','pickCanonicalTargetAt',
+          event.clientX,event.clientY):null;
+      if(exact){
+        if(exact.kind==='entity'&&exact.projection_id)
+          selectProjectionNode({...exact,canonical_ref:exact.entity_ref},false);
+        else{
+          clearProjectionSelection();
+          state.activeProjectionInstanceId=exact.projection_instance_id??null;
+        }
+        spatialIntent('context',exact,event);
+      }else{
+        const node=maybeService('workspaceSources','pickNodeAt',
+          event.clientX,event.clientY);
+        if(node?.canonical_ref){
+          selectProjectionNode(node,false);
+          spatialIntent('context',node,event);
+        }else spatialIntent('background',null,event);
+      }
     }
   }
   state.orbit = null;
