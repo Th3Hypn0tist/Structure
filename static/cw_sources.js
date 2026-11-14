@@ -547,7 +547,17 @@ function pickCanonicalTargetAt(clientX,clientY){
       &&item.entity_ref===result.entity_ref
       &&item.property_ref===result.property_ref
       &&item.projection_instance_id===result.projection_instance_id);
-    if(box)result.projection_id=box.projection_id;
+    if(box){
+      // Exact-identity == collapse yields a merged render id that is not
+      // present in the underlying per-instance selection store. Resolve
+      // the actual canonical Entity representation in this instance.
+      const backing=sourceScenes().find(scene=>
+        scene.source_id===result.source_id
+        &&scene.projection_instance_id===result.projection_instance_id)
+        ?.nodes.find(node=>node.canonical_ref===result.entity_ref
+          &&node.render_endpoint_proxy!==true);
+      result.projection_id=backing?.projection_id??box.projection_id;
+    }
   }
   return result;
 }
