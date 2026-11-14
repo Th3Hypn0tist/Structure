@@ -66,6 +66,8 @@ function report(event){
       kind:intent.kind,target_kind:intent.target_kind??'entity',
       source_id:intent.source_id,entity_ref:intent.entity_ref??null,
       property_ref:intent.property_ref??null,
+      link_candidates:intent.target_kind==='link'
+        &&Array.isArray(intent.link_candidates)?intent.link_candidates:null,
       projection_instance_id:intent.projection_instance_id??null,
       position:{x:bounds.left+intent.x*bounds.width,
         y:bounds.top+intent.y*bounds.height},
