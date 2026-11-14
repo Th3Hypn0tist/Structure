@@ -323,7 +323,18 @@ window.addEventListener('mousemove', event => {
     return;
   }
 });
-window.addEventListener('keydown', event => state.keys.add(event.key.toLowerCase()));
+window.addEventListener('keydown',event=>{
+  state.keys.add(event.key.toLowerCase());
+  if(event.key==='Escape'&&window.parent!==window
+    &&!event.defaultPrevented
+    &&!event.target?.closest?.('input,textarea,select,[contenteditable]')){
+    // The spatial canvas lives in an iframe: Escape must reach the one
+    // host-owned authoring gesture, not mutate any CW state here.
+    const rect=canvas.getBoundingClientRect();
+    spatialIntent('cancel',null,{clientX:rect.left+rect.width/2,
+      clientY:rect.top+rect.height/2});
+  }
+});
 window.addEventListener('keyup', event => state.keys.delete(event.key.toLowerCase()));
 
 let previousFrame = performance.now();
