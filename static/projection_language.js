@@ -75,6 +75,21 @@ function propertySideItemLayout(node, surfaces, scale = 1) {
   const totalHeight = rows.length * metrics.propertyRowHeight + Math.max(0, rows.length - 1) * metrics.propertyRowGap; const top = node.position[1] + totalHeight / 2;
   return rows.map((surface, index) => ({ surface, center: [leftEdge + metrics.propertyWidth / 2, top - metrics.propertyRowHeight / 2 - index * (metrics.propertyRowHeight + metrics.propertyRowGap), node.position[2]], halfScale: [metrics.propertyWidth * .47, metrics.propertyRowHeight * .42, metrics.propertyDepth * 1.35], width: metrics.propertyWidth * .94, height: metrics.propertyRowHeight * .84 }));
 }
+// VALUE is a noncanonical simulation target, distinct from the Schema
+// Property. The tag is a view-only affordance, never an extra CW Property.
+function valueRowLayout(node, surfaces, scale = 1) {
+  const rows=propertySideItemLayout(node,surfaces,scale);
+  const master=nodeMasterSize()*scale;
+  const gap=.09*master;
+  const width=.49*master;
+  return rows.map(row=>({
+    surface:row.surface,
+    center:[row.center[0]+row.halfScale[0]+gap+width/2,
+      row.center[1],row.center[2]],
+    halfScale:[width/2,row.halfScale[1],row.halfScale[2]],
+    width,height:row.height,
+  }));
+}
 function propertyPanelLayout(node, surfaces, { scale = 1, collapsed = false } = {}) {
   const items = Array.isArray(surfaces) ? surfaces : [];
   if (!items.length) return null;
@@ -196,6 +211,7 @@ export const ProjectionLanguage = Object.freeze({
   propertyColor,
   eventSideItemLayout,
   propertySideItemLayout,
+  valueRowLayout,
   propertyPanelLayout,
   functionFoldLayout,
   eventSocketRowLayout,
