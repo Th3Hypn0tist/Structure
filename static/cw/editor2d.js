@@ -1403,9 +1403,9 @@ export class StructureCwEditor {
         this.showStatus('VALUE is an explicit StateBind target only');
         return false;
       }
-      if(replacement.target_kind==='schema_property'
-        &&rewire.endpoint==='target'&&current?.link_type_ref==='state_bind'){
-        this.showStatus('StateBind requires the VALUE target, not Schema row');
+      if(rewire.endpoint==='target'&&current?.link_type_ref==='state_bind'
+        &&replacement.target_kind!=='state_value'){
+        this.showStatus('StateBind requires an explicit Schema VALUE target');
         return false;
       }
       try{
