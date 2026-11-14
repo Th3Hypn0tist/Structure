@@ -53,7 +53,7 @@ function report(event){
       ||!['primary','context','background','clear','cancel'].includes(intent.kind)
       ||!Number.isFinite(intent.x)||!Number.isFinite(intent.y)
       ||intent.x<0||intent.x>1||intent.y<0||intent.y>1)return;
-    if(intent.kind!=='background'&&intent.kind!=='clear'
+    if(!['background','clear','cancel'].includes(intent.kind)
       &&(typeof intent.entity_ref!=='string'||!intent.entity_ref))return;
     if(!['entity','property','link','state_value'].includes(intent.target_kind??'entity'))
       return;
