@@ -1277,6 +1277,12 @@ export class StructureCwEditor {
       this.openCrossProjectionNode(ref,instanceId,event);
       return;
     }
+    if(this.linkGesture.mode==='rewire'&&!multiple){
+      // Entity targets use the same canonical rewire path as a Schema row
+      // or VALUE. A view-specific click must not silently switch to select.
+      this.beginAnchorLink({type:'main',entity_ref:ref},instanceId,event);
+      return;
+    }
     if(this.linkGesture.mode==='link'&&!multiple){
       const decision=this.linkGesture.offer({type:'main',entity_ref:ref});
       this.cancelLinkIntent();
