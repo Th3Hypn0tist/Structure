@@ -206,7 +206,8 @@ canvas.addEventListener('mousedown', event => {
     projection_id:exact.projection_id,
     projection_instance_id:exact.projection_instance_id,
     canonical_ref:exact.entity_ref,source_id:exact.source_id,
-  }:maybeService('workspaceSources','pickNodeAt',event.clientX,event.clientY);
+  }:(embedded?null:maybeService('workspaceSources','pickNodeAt',
+    event.clientX,event.clientY));
   if (sourceNode && (event.ctrlKey || event.shiftKey)) {
     selectProjectionNode(sourceNode,true);return;
   }
@@ -248,14 +249,14 @@ window.addEventListener('mouseup', event => {
           state.activeProjectionInstanceId=exact.projection_instance_id??null;
         }
         spatialIntent('context',exact,event);
-      }else{
+      }else if(window.parent===window){
         const node=maybeService('workspaceSources','pickNodeAt',
           event.clientX,event.clientY);
         if(node?.canonical_ref){
           selectProjectionNode(node,false);
           spatialIntent('context',node,event);
         }else spatialIntent('background',null,event);
-      }
+      }else spatialIntent('background',null,event);
     }
   }
   state.orbit = null;
