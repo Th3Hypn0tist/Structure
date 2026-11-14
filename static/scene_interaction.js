@@ -213,7 +213,7 @@ canvas.addEventListener('mousedown', event => {
   }
   const axis = gizmoAxisHit(event.clientX, event.clientY);
   if (axis && state.selectedProjectionIds.size) { beginAxisDrag(axis, event.clientX, event.clientY); return; }
-  if(embedded&&exact&&(exact.kind==='property'||exact.kind==='link')){
+  if(embedded&&exact&&['property','link','state_value'].includes(exact.kind)){
     clearProjectionSelection();
     state.activeProjectionInstanceId=exact.projection_instance_id??null;
     spatialIntent('primary',exact,event);
