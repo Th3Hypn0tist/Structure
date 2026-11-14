@@ -129,6 +129,16 @@ function onEntityIntent(event){
   const pos=intent.position;
   if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;
   const position={x:pos.x,y:pos.y};
+  if(intent.kind==='clear'){
+    spatialLinkStart=null;
+    editor.selected.clear();
+    editor.selectedProperty=null;
+    editor.selectedLink=null;
+    editor.lastPublishedSelection=JSON.stringify([intent.source_id,[]]);
+    latestSelection={source_id:intent.source_id,entity_refs:[]};
+    editor.renderDetails();
+    return;
+  }
   if(intent.kind==='background'){
     spatialLinkStart=null;
     editor.menu.open({
