@@ -272,7 +272,10 @@ window.addEventListener('mouseup', event => {
   }
   if (state.pan) {
     const click = !state.pan.moved; state.pan = null;
-    if (click && event.button === 0 && !event.ctrlKey && !event.shiftKey) clearProjectionSelection();
+    if(click&&event.button===0&&!event.ctrlKey&&!event.shiftKey){
+      clearProjectionSelection();
+      if(window.parent!==window)spatialIntent('clear',null,event);
+    }
   }
 });
 window.addEventListener('mousemove', event => {
