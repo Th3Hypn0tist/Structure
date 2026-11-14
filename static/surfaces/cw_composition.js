@@ -176,6 +176,20 @@ function onEntityIntent(event){
       return;
     }
   }
+  if(intent.kind==='primary'&&editor.pendingRewire){
+    const rewire=editor.pendingRewire;
+    const current=editor.links().find(link=>
+      link.owner_entity_ref===rewire.owner_entity_ref
+      &&link.property_ref===rewire.property_ref);
+    if(current?.link_type_ref==='state_bind'
+      &&rewire.endpoint==='target'&&endpoint.target_kind!=='state_value'){
+      editor.showStatus('StateBind requires an explicit VALUE target; spatial row picking is not a VALUE target');
+      return;
+    }
+    editor.beginAnchorLink(endpoint,intent.projection_instance_id??null,
+      {clientX:position.x,clientY:position.y});
+    return;
+  }
   if(intent.kind==='primary'&&spatialLinkStart){
     const origin=spatialLinkStart;
     spatialLinkStart=null;
@@ -210,6 +224,17 @@ function onEntityIntent(event){
     {id:'actions',label:'CW Actions',detail:'Shared canonical authoring'},
     ...(kind!=='link'?[{id:'link',label:'Link from '+(kind==='entity'
       ?'Entity':'Property'),detail:'Choose an exact destination'}]:[]),
+    ...(kind==='property'&&owner.status!=='locked'
+      &&property.status!=='locked'?[
+        {id:'edit',label:'Edit Property',detail:'Canonical owner-scoped mutation'},
+        {id:'delete',label:'Delete Property',detail:'Canonical mutation'},
+      ]:[]),
+    ...(kind==='link'&&owner.status!=='locked'
+      &&property.status!=='locked'?[
+        {id:'edit-link',label:'Edit Link metadata'},
+        {id:'rewire',label:'Rewire Link endpoint'},
+        {id:'delete-link',label:'Delete Link'},
+      ]:[]),
   ];
   editor.menu.open({
     kind:'choices',title:'Canonical '+kind+' · '+address,position,
@@ -221,7 +246,16 @@ function onEntityIntent(event){
         spatialLinkStart={source_id:intent.source_id,endpoint};
         editor.showStatus('Link source '+address+
           ' · click a destination Entity or Property to choose a pinned Link Ruleset');
-      }
+      }else if(choice.id==='edit')
+        editor.editCanonicalProperty(ref,propertyRef);
+      else if(choice.id==='delete')
+        editor.deleteCanonicalProperty(ref,propertyRef);
+      else if(choice.id==='edit-link')
+        editor.openLinkMetadataEdit();
+      else if(choice.id==='rewire')
+        editor.openLinkRewire();
+      else if(choice.id==='delete-link')
+        editor.confirmLinkDelete();
       return false;
     },
   });
