@@ -35,6 +35,21 @@ test('A near Entity occludes a distant Property',()=>{
   assert.equal(target.kind,'entity');
   assert.equal(target.entity_ref,'front');
 });
+test('VALUE is a separate simulation target, never a canonical Property',()=>{
+  const target=pick({boxes:[
+    box('property','A','temperature',[0,0,0]),
+    box('state_value','A','temperature',[2,0,0]),
+  ]},{x:2,y:0});
+  assert.equal(target.kind,'state_value');
+  assert.equal(target.entity_ref,'A');
+  assert.equal(target.property_ref,'temperature');
+});
+test('VALUE cannot be picked without a real owning Property ref',()=>{
+  const target=pick({boxes:[
+    box('state_value','A',null,[2,0,0]),
+  ]},{x:2,y:0});
+  assert.equal(target,null);
+});
 test('Link geometry resolves to its declaring Entity and exact Property',()=>{
   const target=pick({segments:[link('A','L')]},{x:5,y:0});
   assert.equal(target.kind,'link');
