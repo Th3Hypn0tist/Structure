@@ -20,7 +20,7 @@ const pick=(geometry,point,options={})=>
 test('Property target preserves exact owner-scoped identity',()=>{
   const target=pick({boxes:[
     box('entity','A',null,[0,0,0],[1,1,1]),
-    box('property','A','speed',[0,0,-.5]),
+    box('property','A','speed',[0,0,-2]),
   ]},{x:0,y:0});
   assert.equal(target.kind,'property');
   assert.equal(target.entity_ref,'A');
