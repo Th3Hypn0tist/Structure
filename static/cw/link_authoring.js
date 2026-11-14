@@ -323,6 +323,10 @@ export function batchCanonicalLinks(model,catalog,{
 }={}){
   if(!model||!Array.isArray(model.entities))
     throw Error('Canonical Model required for Link batch');
+  const batchRule=(catalog?.link_rulesets??[]).find(rule=>rule.id===rule_id);
+  if(batchRule?.link_type_ref==='*'
+    &&String(relation_label??'').trim()==='state_bind')
+    throw Error('StateBind cannot be authored through a generic Entity-only Link batch');
   const records=model.entities.flatMap(owner=>
     (owner.properties??[]).map(property=>({
       owner_entity_ref:owner.id,
