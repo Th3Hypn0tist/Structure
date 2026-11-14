@@ -519,6 +519,13 @@ function pickCanonicalTargetAt(clientX,clientY){
       addRows(ProjectionLanguage.propertySideItemLayout(node,
         node.property_surfaces??[]),
         row=>row.surface?.property_id??row.surface?.id);
+      for(const row of ProjectionLanguage.valueRowLayout(node,
+        node.property_surfaces??[])){
+        const propertyRef=row.surface?.property_id??row.surface?.id;
+        if(typeof propertyRef!=='string'||!propertyRef)continue;
+        boxes.push({...base,kind:'state_value',property_ref:propertyRef,
+          center:row.center,half:row.halfScale});
+      }
       addRows(rendered.functionFolds.get(node.projection_id)?.rows
         ?.filter(row=>!row.variable)??[],
         row=>row.surface?.function_property_id);
@@ -541,7 +548,7 @@ function pickCanonicalTargetAt(clientX,clientY){
     tolerance:2*point.cssScale,linkTolerance:8*point.cssScale,
   });
   if(!result)return null;
-  if(result.kind==='entity'||result.kind==='property'){
+  if(['entity','property','state_value'].includes(result.kind)){
     const box=boxes.find(item=>item.kind===result.kind
       &&item.source_id===result.source_id
       &&item.entity_ref===result.entity_ref
