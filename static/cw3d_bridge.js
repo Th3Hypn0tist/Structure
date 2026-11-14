@@ -334,9 +334,9 @@ window.addEventListener(ENTITY_INTENT,event=>{
   if(intent.kind!=='background'&&intent.kind!=='clear'
     &&(intent.source_id!==mountedCompositionSource
       ||typeof intent.entity_ref!=='string'||!intent.entity_ref))return;
-  if(!['entity','property','link'].includes(intent.target_kind??'entity'))
+  if(!['entity','property','link','state_value'].includes(intent.target_kind??'entity'))
     return;
-  if((intent.target_kind==='property'||intent.target_kind==='link')
+  if(['property','link','state_value'].includes(intent.target_kind)
     &&(typeof intent.property_ref!=='string'||!intent.property_ref))
     return;
   const rect=s3dCanvas.getBoundingClientRect();
