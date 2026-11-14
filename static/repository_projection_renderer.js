@@ -203,6 +203,16 @@ function drawNode(node, functionFold, isProjectionRoot = false, projectionAbstra
     const propertyType = row.surface.property_type_ref || row.surface.property_type || 'generic'; Drawing.box(row.center, row.halfScale, ProjectionLanguage.propertyColor(propertyType)); Drawing.box(row.center, row.halfScale.map(value => value + .008), ProjectionLanguage.colors.property.outline, true);
     Drawing.text(row.surface.label || String(propertyType).toUpperCase(), [row.center[0], row.center[1], row.center[2] + row.halfScale[2] + .012], row.width * .90, row.height * .68, ProjectionLanguage.colors.property.text);
   }
+  // Noncanonical VALUE affordances are deliberately separate from Schema
+  // Property surfaces. They are editable only through simulation controls.
+  for(const row of ProjectionLanguage.valueRowLayout(node,properties)){
+    Drawing.box(row.center,row.halfScale,ProjectionLanguage.colors.property.data);
+    Drawing.box(row.center,row.halfScale.map(v=>v+.008),
+      ProjectionLanguage.colors.property.outline,true);
+    Drawing.text('VALUE',[row.center[0],row.center[1],
+      row.center[2]+row.halfScale[2]+.012],row.width*.86,row.height*.74,
+      ProjectionLanguage.colors.property.text);
+  }
 }
 function drawStructureTreeLink(start, end) {
   const width = .018 * nodeMasterSize();
