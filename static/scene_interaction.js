@@ -20,6 +20,8 @@ function spatialIntent(kind,node,event){
     target_kind:node?.kind??'entity',
     entity_ref:node?.entity_ref??node?.canonical_ref??null,
     property_ref:node?.property_ref??null,
+    link_candidates:node?.kind==='link'&&Array.isArray(node.link_candidates)
+      ?node.link_candidates:null,
     projection_instance_id:node?.projection_instance_id??null,
     x:event.clientX,y:event.clientY,
   }}));
