@@ -622,6 +622,19 @@ export class StructureCwEditor {
       structureTreeVisible:this.structureTreeVisible,
       eventsVisible:this.eventsVisible,verticalSort:this.verticalSort,
     });
+    // Migrate old WebSVG Tree instances to ordinary 2D topologies.
+    // This changes presentation metadata only, never the canonical CW.
+    for(const instance of this.projections.list(source.id)){
+      if(instance.topology!=='structure_tree')continue;
+      this.projections.updateInstance(source.id,instance.id,{
+        topology:webSvgTopology(instance.topology,{
+          hasMembers:nav.absRefs.length>0,
+        }),
+        focus:nav.byRef.has(instance.focus)
+          ?instance.focus:this.focus,
+        page:0,
+      });
+    }
     // Import and reload restore the source's persisted active instance.
     // A validated canonical commit preserves the already active instance.
     if(changedSource||!this.activeProjectionSource){
