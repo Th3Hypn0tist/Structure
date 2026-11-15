@@ -38,10 +38,13 @@ function ensureSpatialProjections(sourceId){
     .filter(item=>item.source_id===sourceId);
   // Normalize older saved 2D Tree instances without changing their
   // canonical identities, topology roots, transforms or authored positions.
-  for(const instance of instances)
-    if(instance.topology_ref==='structure_tree'
-      &&instance.dimensionality!=='3d')
-      WorkspaceSources.setProjectionDimensionality(instance.id,'3d');
+  for(const instance of instances){
+    if(instance.topology_ref!=='structure_tree'
+      ||instance.dimensionality==='3d')continue;
+    WorkspaceSources.setProjectionDimensionality(instance.id,'3d');
+    if(instance.view_mode==='structural_matrix')
+      WorkspaceSources.setProjectionViewMode(instance.id,'semantic_space');
+  }
   // StructureTree is always spatial 3D. Do not automatically clone the
   // entire source into a 2D all_entities matrix: on large CW packages that
   // quadratic layout was enough to freeze the application at load time.
