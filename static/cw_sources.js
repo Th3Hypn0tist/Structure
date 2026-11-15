@@ -13,7 +13,8 @@ import { ProjectionViewModes } from './projection_view_modes.js';
 import { ProjectionVisibility } from './projection_visibility.js';
 import {linkTopologyScene,defaultLinkRoot,requireLinkTopology} from './cw/link_topology_3d.js';
 import {displayProjectionModel,displayAuthoringCatalog} from './cw/ruleset_scope.js';
-import { project, viewProjection } from './scene_view.js';
+import { project, viewProjection, canvas, syncCameraAnglesToActive } from './scene_view.js';
+import { fitCameraToNodes } from './scene_camera_navigation.js';
 import {
   projectionInstances,projectionInstance as findProjectionInstance,
   nextProjectionInstanceId,insertProjectionInstance,projectionInstanceDescriptor,
@@ -589,12 +590,28 @@ function nodesInScreenBox(box) {
   return result;
 }
 function fitSourcesToView() {
-  const nodes = sourceScenes().flatMap(scene => scene.nodes); if (!nodes.length) return null;
-  const min = [Infinity, Infinity, Infinity]; const max = [-Infinity, -Infinity, -Infinity];
-  for (const node of nodes) for (let axis = 0; axis < 3; axis++) { min[axis] = Math.min(min[axis], node.position[axis] - node.half_size[axis]); max[axis] = Math.max(max[axis], node.position[axis] + node.half_size[axis]); }
-  const center = [0, 1, 2].map(axis => (min[axis] + max[axis]) / 2); const span = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2], 4); const camera = assertWorkspace().camera;
-  camera.reference = center; camera.position = [center[0], center[1] + span * .3, center[2] + span * 1.7]; camera.yaw = 0;
-  StructureRenderBatch.invalidate('cw_sources_fit'); return { center, node_count: nodes.length };
+  // Only visible Projection geometry contributes to camera framing.
+  const nodes=sourceScenes().flatMap(scene=>scene.nodes??[]);
+  if(!nodes.length)return null;
+  const workspace=assertWorkspace();
+  const camera=workspace.camera;
+  const settings=workspace.settings.camera;
+  const fit=fitCameraToNodes(nodes,{
+    position:camera.position,reference:camera.reference,fov:camera.fov,
+    aspect:Math.max(1,canvas.clientWidth)/Math.max(1,canvas.clientHeight),
+    nearClip:settings.near_clip,farClip:settings.far_clip,
+  });
+  if(!fit)return null;
+  camera.position=fit.position;
+  camera.reference=fit.reference;
+  // Clip distances are presentation parameters and must span fitted nodes.
+  settings.near_clip=fit.nearClip;
+  settings.far_clip=fit.farClip;
+  syncCameraAnglesToActive();
+  StructureRenderBatch.invalidate('cw_sources_fit');
+  return {center:fit.reference,node_count:nodes.length,
+    camera_distance:fit.distance,near_clip:fit.nearClip,
+    far_clip:fit.farClip};
 }
 function mountProjectionSource(source, projection) {
   if (!source || typeof source.id !== 'string' || !source.id) throw new Error('CW source descriptor requires id');
