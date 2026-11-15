@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeCanonicalSelection,canonicalSelectionKey}
-  from '../../static/cw/selection_identity.js';
+import {normalizeCanonicalSelection,canonicalSelectionKey,
+  reconcileCanonicalSelection} from '../../static/cw/selection_identity.js';
 
 const navigation={byRef:new Map([
   ['A',{id:'A',properties:[
@@ -73,4 +73,34 @@ test('Selection keys distinguish source, Entity, Property and Link',()=>{
     canonicalSelectionKey('OTHER',entity),
   ];
   assert.equal(new Set(keys).size,4);
+});
+
+test('accepted same-source snapshot keeps a still-valid owner-local target',()=>{
+  const selected=normalizeCanonicalSelection(navigation,{
+    property:{entity_ref:'A',property_ref:'state'},
+  });
+  assert.deepEqual(reconcileCanonicalSelection(navigation,selected),selected);
+});
+test('deleted Property or hidden Ruleset target fails closed to empty',()=>{
+  const old=normalizeCanonicalSelection(navigation,{
+    property:{entity_ref:'A',property_ref:'state'},
+  });
+  const changed={byRef:new Map([['A',{id:'A',properties:[]}]] )};
+  assert.deepEqual(reconcileCanonicalSelection(changed,old),{
+    entity_refs:[],property:null,link:null,
+  });
+  assert.deepEqual(reconcileCanonicalSelection(navigation,null),{
+    entity_refs:[],property:null,link:null,
+  });
+});
+test('accepted snapshots cannot silently rebind a Link as an ordinary Property',()=>{
+  const old=normalizeCanonicalSelection(navigation,{
+    link:{entity_ref:'A',property_ref:'LINK'},
+  });
+  const changed={byRef:new Map([['A',{id:'A',properties:[
+    {id:'LINK',property_type_ref:'data'},
+  ]}]])};
+  assert.deepEqual(reconcileCanonicalSelection(changed,old),{
+    entity_refs:[],property:null,link:null,
+  });
 });
