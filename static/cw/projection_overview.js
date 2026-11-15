@@ -38,6 +38,8 @@ export function projectionOverviewScene({
 }){
   if(!instance || !canonical || !navigation)throw Error('Projection overview requires CW and instance');
   const topology=String(instance.topology??'model');
+  if(topology==='structure_tree')
+    throw Error('StructureTree is 3D-only; 2D overview is not supported');
   const layout=String(instance.layout??'hierarchy');
   const focus=validRef(navigation,projectionModel,topology,instance.focus)
     ?instance.focus:fallback(navigation,projectionModel,topology);
