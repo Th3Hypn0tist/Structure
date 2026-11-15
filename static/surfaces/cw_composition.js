@@ -14,7 +14,7 @@ const CREATE_PROJECTION='structure:spatial-projection-create';
 const ENTITY_INTENT='structure:cw3d:entity-intent';
 let mounted=false,active=false;
 let panel=null,style=null,controls=null;
-let lastKey=null,lastRevision=null,latestSelection=null;
+let lastKey=null,lastRevision=null;
 let pending=Promise.resolve(),serial=0;
 const error=(failure,context)=>{
   window.dispatchEvent(new CustomEvent('structure:error',{
@@ -53,16 +53,28 @@ async function synchronize(){
     const changed=key!==lastKey;
     if(!changed&&lastRevision===source.source_revision)return;
     if(changed)Cw2dSurface.editor()?.cancelLinkIntent();
-    const result=changed
+    // The source is revision-conditional at the canonical writer. A stale
+    // renderer acknowledgment must never be treated as the accepted CW.
+    // One bounded refresh handles a representation request racing a commit.
+    let result=changed
       ?await Cw3dSurface.activate(source)
       :await Cw3dSurface.refreshSource();
     if(token!==serial||!active)return;
+    if(result?.source_revision!==source.source_revision){
+      result=await Cw3dSurface.refreshSource();
+      if(token!==serial||!active)return;
+    }
+    if(result?.source_revision!==source.source_revision)
+      throw Error('Spatial CW revision mismatch: accepted '+
+        source.source_revision+', rendered '+String(result?.source_revision));
     lastKey=key;
-    lastRevision=result?.source_revision??source.source_revision;
-    Cw3dSurface.selectEntities(source.source_id,
-      latestSelection?.source_id===source.source_id
-        ?latestSelection.entity_refs
-        :[...Cw2dSurface.editor().selected]);
+    lastRevision=source.source_revision;
+    // Read the one canonical selection at the point the spatial renderer
+    // becomes ready; do not reapply a stale copied 2D/3D selection.
+    const editor=Cw2dSurface.editor();
+    if(editor?.source?.id===source.source_id)
+      Cw3dSurface.selectEntities(source.source_id,
+        editor.canonicalSelection().entity_refs);
     await controls?.refresh();
   }).catch(e=>error(e,'cw_spatial_source_sync'));
   return pending;
@@ -73,10 +85,10 @@ function onSource(event){
 }
 function onTwoSelection(event){
   const selection=event.detail;
-  if(!selection?.source_id||!Array.isArray(selection.entity_refs))return;
-  latestSelection=selection;
-  if(active)
-    Cw3dSurface.selectEntities(selection.source_id,selection.entity_refs);
+  const editor=Cw2dSurface.editor();
+  if(!active||selection?.source_id!==editor?.source?.id
+    ||!Array.isArray(selection.entity_refs))return;
+  Cw3dSurface.selectEntities(selection.source_id,selection.entity_refs);
 }
 function onThreeSelection(event){
   const selection=event.detail;
@@ -92,14 +104,11 @@ function onThreeSelection(event){
   // The active spatial instance may have changed even when the selected
   // canonical Entity set did not (same Entity rendered by two Projections).
   void controls?.refresh();
-  // S3D selects render nodes, whereas an exact Property/Link has no
-  // standalone Entity selection. Its empty render selection must not
-  // erase the active owner-scoped Inspector target.
-  if(!selected.size&&(editor.selectedProperty||editor.selectedLink))return;
+  // Exact Property/Link targets are only changed by a direct authored
+  // identity gesture, never by an asynchronous renderer-node echo.
+  if(editor.selectedProperty||editor.selectedLink)return;
   if(selected.size===editor.selected.size
     &&[...selected].every(ref=>editor.selected.has(ref)))return;
-  latestSelection={source_id:selection.source_id,
-    entity_refs:[...selected].sort()};
   editor.selectCanonical({entity_refs:[...selected]},{publish:false});
 }
 async function onCreateProjection(){
@@ -129,7 +138,6 @@ function onEntityIntent(event){
   }
   if(intent.kind==='clear'){
     editor.cancelLinkIntent();
-    latestSelection={source_id:intent.source_id,entity_refs:[]};
     editor.selectCanonical({entity_refs:[]},{publish:false});
     return;
   }
@@ -221,15 +229,13 @@ function onEntityIntent(event){
   if(intent.kind==='context')editor.cancelLinkIntent();
   // Change the shared Inspector selection without repainting the hidden
   // WebSVG canvas or inventing a second Property/Link selection store.
-  const selection=editor.selectCanonical({
+  editor.selectCanonical({
     entity_refs:kind==='entity'?[ref]:[],
     property:kind==='property'||kind==='state_value'
       ?{entity_ref:ref,property_ref:propertyRef}:null,
     link:kind==='link'
       ?{entity_ref:ref,property_ref:propertyRef}:null,
   },{publish:false});
-  latestSelection={source_id:intent.source_id,
-    entity_refs:selection.entity_refs};
   if(intent.kind==='primary')return;
   const choices=[
     {id:'inspect',label:'Inspect '+(kind==='state_value'?'simulation VALUE'
@@ -372,7 +378,7 @@ async function unmount(){
   await Cw2dSurface.unmount();
   panel?.remove();controls?.root.remove();style?.remove();
   panel=null;controls=null;style=null;
-  mounted=false;lastKey=null;lastRevision=null;latestSelection=null;
+  mounted=false;lastKey=null;lastRevision=null;
 }
 export const CwCompositionSurface=Object.freeze({
   id:'cw-composition',label:'CW spatial workspace',
