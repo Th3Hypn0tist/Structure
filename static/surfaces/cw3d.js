@@ -41,8 +41,12 @@ function report(event){
     return;
   }
   if(event.data?.type===SELECTION){
+    if(!currentSource||event.data.source_id!==currentSource.source_id
+      ||typeof event.data.source_revision!=='string'
+      ||!Array.isArray(event.data.entity_refs))return;
     window.dispatchEvent(new CustomEvent(SELECTION,{detail:{
       source_id:event.data.source_id,
+      source_revision:event.data.source_revision,
       entity_refs:event.data.entity_refs,
     }}));
     return;
@@ -50,6 +54,7 @@ function report(event){
   if(event.data?.type===ENTITY_INTENT){
     const intent=event.data;
     if(!currentSource||intent.source_id!==currentSource.source_id
+      ||typeof intent.source_revision!=='string'
       ||!['primary','context','background','clear','cancel'].includes(intent.kind)
       ||!Number.isFinite(intent.x)||!Number.isFinite(intent.y)
       ||intent.x<0||intent.x>1||intent.y<0||intent.y>1)return;
@@ -64,7 +69,8 @@ function report(event){
     if(!bounds||bounds.width<=0||bounds.height<=0)return;
     window.dispatchEvent(new CustomEvent(ENTITY_INTENT,{detail:{
       kind:intent.kind,target_kind:intent.target_kind??'entity',
-      source_id:intent.source_id,entity_ref:intent.entity_ref??null,
+      source_id:intent.source_id,source_revision:intent.source_revision,
+      entity_ref:intent.entity_ref??null,
       property_ref:intent.property_ref??null,
       link_candidates:intent.target_kind==='link'
         &&Array.isArray(intent.link_candidates)?intent.link_candidates:null,
@@ -180,12 +186,14 @@ function updateView(sourceId,projection){
     type:UPDATE_VIEW,source_id:sourceId,projection,
   },location.origin);
 }
-function selectEntities(sourceId,entityRefs){
+function selectEntities(sourceId,entityRefs,sourceRevision){
   if(!frame?.contentWindow||!currentSource
-    ||sourceId!==currentSource.source_id)return;
+    ||sourceId!==currentSource.source_id
+    ||typeof sourceRevision!=='string'||!sourceRevision)return;
   frame.contentWindow.postMessage({
     type:'structure:cw3d:select',
-    source_id:sourceId,entity_refs:[...entityRefs],
+    source_id:sourceId,source_revision:sourceRevision,
+    entity_refs:[...entityRefs],
   },location.origin);
 }
 
