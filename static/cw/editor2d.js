@@ -1789,8 +1789,8 @@ export class StructureCwEditor {
         this.focus=this.navigation.roots[0]??this.navigation.absRefs[0];
       this.page=0;
     }
-    this.selected.clear();
-    this.selectedLink=null;this.selectedProperty=null;
+    // Switching the view's topology changes focus/navigation, not the
+    // identity of the canonical selection owned by the CW source.
     this.saveActiveSource();this.render();
   }
   navigate(ref,page=0) {
@@ -1800,8 +1800,8 @@ export class StructureCwEditor {
       &&!this.navigation.absRefs.includes(ref))return;
     this.focus=ref;this.page=page;
     this.navigationCursor=ref;
-    this.selected.clear();
-    this.selectedProperty=null;this.selectedLink=null;this.linkStart=null;
+    // Focus movement is a view operation. Selection changes only through
+    // an explicit selection gesture, and must survive navigation.
     this.saveActiveSource();this.render();
   }
   navigateDirectional(direction) {
