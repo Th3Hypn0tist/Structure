@@ -45,6 +45,7 @@ import {canonicalActions,dispatchCanonicalAction} from '../cw/action_model.js';
 import {CanonicalLinkGesture,sameGestureEndpoint} from '../cw/link_gesture.js';
 import {normalizeCanonicalSelection,canonicalSelectionKey,
   reconcileCanonicalSelection} from '../cw/selection_identity.js';
+import {webSvgTopology} from '../cw/projection_render_policy.js';
 import {availableCanonicalPropertyBatchChoices,prepareCanonicalPropertyBatch}
   from '../cw/property_batch.js';
 import { linkTopologyView } from '../cw/topology.js';
@@ -602,11 +603,15 @@ export class StructureCwEditor {
     this.projectionType=isRestorableWebSvgProjection(projection)
       ?projection:'hierarchy';
     if(this.projectionSelect)this.syncProjectionPicker();
-    this.workingTopology=(topology==='model'||topology==='members'
-      ||topology==='structure_tree'
-      ||(typeof topology==='string'&&(topology.startsWith('link:')
-        ||topology.startsWith('members:'))))
-      ?topology:'members';
+    const restoredTopology=webSvgTopology(topology,{
+      hasMembers:nav.absRefs.length>0,
+    });
+    this.workingTopology=(restoredTopology==='model'
+      ||restoredTopology==='members'
+      ||(typeof restoredTopology==='string'
+        &&(restoredTopology.startsWith('link:')
+          ||restoredTopology.startsWith('members:'))))
+      ?restoredTopology:'members';
     if(!nav.absRefs.length&&this.workingTopology==='members')this.workingTopology='model';
     this.page = Math.max(0,Number(page)||0);
     const instances=this.projections.ensure(source.id,{
@@ -703,13 +708,15 @@ export class StructureCwEditor {
       ?instance.focus:nav?.roots[0]??nav?.byRef.keys().next().value??null;
     this.page=Math.max(0,Number(instance.page)||0);
     this.workingTopology=instance.topology==='model'||instance.topology==='members'
-      ||(instance.topology==='structure_tree'&&this.projectionModel)
       ||(typeof instance.topology==='string'&&(
         instance.topology.startsWith('link:')
         ||(instance.topology.startsWith('members:')&&this.projectionModel?.hierarchies
           ?.some(h=>h.kind==='members'
             &&'members:'+h.hierarchy_id===instance.topology))))
         ?instance.topology:'model';
+    this.workingTopology=webSvgTopology(this.workingTopology,{
+      hasMembers:!!nav?.absRefs?.length,
+    });
     if((this.workingTopology==='members'||this.workingTopology.startsWith('members:'))
       &&!nav?.absRefs?.length)this.workingTopology='model';
     this.projectionType=isRestorableWebSvgProjection(instance.layout)
@@ -1219,6 +1226,9 @@ export class StructureCwEditor {
     const scenes=[];
     for(const [ordinal,instance] of instances.entries()){
       if(instance.visible===false)continue;
+      // Saved WebSVG instances from older versions may still request Tree.
+      // Never compute the expensive 2D StructureTree geometry.
+      if(instance.topology==='structure_tree')continue;
       try{
         scenes.push(projectionOverviewScene({
           instance,sourceId:this.source.id,document:this.displayCw,
@@ -1774,8 +1784,8 @@ export class StructureCwEditor {
     if(topology.startsWith('members:')&&!this.projectionModel?.hierarchies
       ?.some(h=>h.kind==='members'&&'members:'+h.hierarchy_id===topology))
       return this.showStatus('The selected MEMBERS hierarchy does not exist');
-    if(topology==='structure_tree'&&!this.projectionModel?.structure_tree)
-      return this.showStatus('This CW package has no StructureTree representation');
+    if(topology==='structure_tree')
+      return this.showStatus('StructureTree is 3D-only · use the spatial workspace');
     this.saveActiveSource();
     const previous=this.projections.active(this.source?.id)?.hierarchyStates?.[topology];
     this.workingTopology=topology;
@@ -3345,7 +3355,6 @@ export class StructureCwEditor {
     const existing=this.hierarchySelect.value;
     this.hierarchySelect.replaceChildren();
     const available=[
-      ...(this.projectionModel?.structure_tree?['structure_tree']:[]),
       ...(this.navigation?.absRefs?.length?['members']:[]),
       'model',
       ...new Set((this.links()||[]).map(l=>
@@ -3365,6 +3374,10 @@ export class StructureCwEditor {
     this.hierarchySelect.disabled=!this.source;
   }
   render({updateOverview=true}={}){
+    // Enforce the presentation boundary before any SVG traversal/layout.
+    this.workingTopology=webSvgTopology(this.workingTopology,{
+      hasMembers:!!this.navigation?.absRefs?.length,
+    });
     this.publishSelection();
     if(this.viewLayoutLabel)this.viewLayoutLabel.textContent=
       'View: '+(WEB_SVG_PROJECTIONS.find(p=>p.id===this.projectionType)
