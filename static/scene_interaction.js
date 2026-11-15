@@ -10,6 +10,7 @@ import {
   viewForward, selectionCentroid, gizmoAxisHit,
 } from './scene_view.js';
 import { StructureRenderBatch } from './structure_render_batch.js';
+import { wheelZoomDistance } from './scene_camera_navigation.js';
 
 // Renderer gestures communicate exact source/entity identities; the parent CW
 // authoring surface decides whether an intent may create canonical data.
@@ -178,7 +179,8 @@ canvas.addEventListener('wheel', event => {
   const zoomSpeed = WorkspaceRead.requiredNumber(cameraSettings(), 'wheel_zoom_speed', 'settings.camera');
   const target = cameraReference(); const offset = V.sub(assertWorkspace().camera.position, target); const distance = V.length(offset);
   if (distance <= 1e-6) throw new Error('camera cannot zoom from its reference point');
-  const nextDistance = Math.max(.25, distance * Math.exp(Math.sign(event.deltaY) * zoomSpeed));
+  const nextDistance=wheelZoomDistance(distance,event.deltaY,event.deltaMode,
+    zoomSpeed,canvas.clientHeight);
   assertWorkspace().camera.position = V.add(target, V.mul(V.norm(offset), nextDistance));
   syncCameraAnglesToActive();
 }, { passive: false });
