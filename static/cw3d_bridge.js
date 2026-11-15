@@ -323,7 +323,9 @@ function selectedEntities(){
       refs.add(node.canonical_ref);
     }
   }
-  return {source_id:sourceId,entity_refs:[...refs].sort(),
+  return {source_id:sourceId,
+    source_revision:WorkspaceSources.projections.get(sourceId)?.source_revision??null,
+    entity_refs:[...refs].sort(),
     active_instance_id:state.activeProjectionInstanceId??null};
 }
 // Send only validated canonical identities and normalized viewport coordinates.
@@ -347,6 +349,8 @@ window.addEventListener(ENTITY_INTENT,event=>{
     ||x<0||x>1||y<0||y>1)return;
   window.parent.postMessage({
     type:ENTITY_INTENT,source_id:mountedCompositionSource,
+    source_revision:WorkspaceSources.projections.get(mountedCompositionSource)
+      ?.source_revision??null,
     kind:intent.kind,target_kind:intent.target_kind??'entity',
     entity_ref:intent.entity_ref??null,property_ref:intent.property_ref??null,
     link_candidates:intent.target_kind==='link'
@@ -435,6 +439,8 @@ window.addEventListener('message',async event=>{
   }
   if(data?.type===SELECT){
     const sourceId=data.source_id;
+    if(data.source_revision!==WorkspaceSources.projections.get(sourceId)
+      ?.source_revision)return;
     if(!sourceIdValid(sourceId)||!Array.isArray(data.entity_refs)
       ||data.entity_refs.some(ref=>typeof ref!=='string'))return;
     const refs=new Set(data.entity_refs);
@@ -457,7 +463,8 @@ window.addEventListener('message',async event=>{
     state.activeProjectionId=first?.projection_id??null;
     if(first)state.activeProjectionInstanceId=first.projection_instance_id;
     lastSelectedSignature=JSON.stringify({
-      source_id:sourceId,entity_refs:[...refs].sort(),
+      source_id:sourceId,source_revision:data.source_revision,
+      entity_refs:[...refs].sort(),
       active_instance_id:state.activeProjectionInstanceId??null,
     });
     lastAnchorSignature=null;
