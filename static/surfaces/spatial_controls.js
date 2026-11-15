@@ -220,8 +220,15 @@ export function createSpatialControls({read,execute,onError}){
         {id:'events',label:'Events'},
         ...(snapshot.link_types??[]).map(id=>({id:'cw:'+id,label:'Link: '+id})),
       ],selected?.display?.vertical_sort??'structure_tree');
-      options(dimension,[{id:'2d',label:'2D'},{id:'3d',label:'3D'}],
-        selected?.dimensionality);
+      const treeOnly=selected?.topology_ref==='structure_tree';
+      options(dimension,treeOnly
+        ?[{id:'3d',label:'3D · StructureTree'}]
+        :[{id:'2d',label:'2D'},{id:'3d',label:'3D'}],
+        treeOnly?'3d':selected?.dimensionality);
+      dimension.disabled=treeOnly;
+      dimension.title=treeOnly
+        ?'StructureTree is always rendered in 3D'
+        :'Choose 2D or 3D for this non-Tree topology';
       options(layout,snapshot.view_modes??[],selected?.view_mode);
       options(depth,[{id:'all',label:'All'},...Array.from({length:32},(_,n)=>({
         id:String(n+1),label:String(n+1),
