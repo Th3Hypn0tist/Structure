@@ -571,6 +571,12 @@ export class StructureCwEditor {
       &&rulesetContextAvailable(catalog)?CW_RULESET_CONTEXT:GENERAL_CONTEXT;
     const visibleDocument=displayDocument(document,scope);
     const nav=cwNavigation(visibleDocument);
+    // A same-source accepted revision can retain selections only when their
+    // exact identities still exist in the newly resolved visible CW scope.
+    // Changing Ruleset context or source always discards prior selection.
+    const previousSelection=!changedSource&&this.source?.id===source.id
+      &&this.rulesetContext===scope&&this.navigation
+      ?this.canonicalSelection():null;
     if(changedSource){
       this.flowSimulation=null;
       this.undoStack=[];this.redoStack=[];
@@ -619,9 +625,14 @@ export class StructureCwEditor {
       this.applyProjectionInstance(this.projections.active(source.id));
     }
     this.activeProjectionSource=source.id;
-    this.selected.clear();
-    this.selectedProperty=null;
-    this.selectedLink=null;
+    let retained=null;
+    if(previousSelection){
+      try{retained=normalizeCanonicalSelection(nav,previousSelection);}
+      catch{retained=null;} // Deleted/hidden target: fail closed to no selection.
+    }
+    this.selected=new Set(retained?.entity_refs??[]);
+    this.selectedProperty=retained?.property??null;
+    this.selectedLink=retained?.link??null;
     this.linkStart=null;
     this.saveActiveSource();
     this.render();
