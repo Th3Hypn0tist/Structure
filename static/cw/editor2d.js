@@ -43,8 +43,8 @@ import {prepareCanonicalEntityMutations,
   from '../cw/entity_property.js';
 import {canonicalActions,dispatchCanonicalAction} from '../cw/action_model.js';
 import {CanonicalLinkGesture,sameGestureEndpoint} from '../cw/link_gesture.js';
-import {normalizeCanonicalSelection,canonicalSelectionKey}
-  from '../cw/selection_identity.js';
+import {normalizeCanonicalSelection,canonicalSelectionKey,
+  reconcileCanonicalSelection} from '../cw/selection_identity.js';
 import {availableCanonicalPropertyBatchChoices,prepareCanonicalPropertyBatch}
   from '../cw/property_batch.js';
 import { linkTopologyView } from '../cw/topology.js';
@@ -625,14 +625,10 @@ export class StructureCwEditor {
       this.applyProjectionInstance(this.projections.active(source.id));
     }
     this.activeProjectionSource=source.id;
-    let retained=null;
-    if(previousSelection){
-      try{retained=normalizeCanonicalSelection(nav,previousSelection);}
-      catch{retained=null;} // Deleted/hidden target: fail closed to no selection.
-    }
-    this.selected=new Set(retained?.entity_refs??[]);
-    this.selectedProperty=retained?.property??null;
-    this.selectedLink=retained?.link??null;
+    const retained=reconcileCanonicalSelection(nav,previousSelection);
+    this.selected=new Set(retained.entity_refs);
+    this.selectedProperty=retained.property;
+    this.selectedLink=retained.link;
     this.linkStart=null;
     this.saveActiveSource();
     this.render();
