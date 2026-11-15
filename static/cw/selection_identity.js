@@ -33,6 +33,13 @@ export function normalizeCanonicalSelection(navigation,selection={}){
   }
   return {entity_refs:entities,property,link};
 }
+// Reconcile a transient selection against a newly accepted same-source
+// document. Deleted/hidden endpoints must not resurrect across revisions.
+export function reconcileCanonicalSelection(navigation,previous){
+  if(!previous)return {entity_refs:[],property:null,link:null};
+  try{return normalizeCanonicalSelection(navigation,previous);}
+  catch{return {entity_refs:[],property:null,link:null};}
+}
 export function canonicalSelectionKey(sourceId,selection){
   if(typeof sourceId!=='string'||!sourceId)
     throw Error('Canonical selection requires source identity');
