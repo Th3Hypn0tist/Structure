@@ -266,8 +266,12 @@ function projectionLocalLayout(instance){
   // Legacy 2D Tree instances cannot enter the expensive planar layout.
   const dimension=projectionDimensionality(instance.topology_ref,
     instance.dimensionality||'3d');
-  const viewed=ProjectionViewModes.apply(visible,
-    instance.view_mode||'semantic_space',dimension);
+  const legacyPlanarTree=instance.topology_ref==='structure_tree'
+    &&instance.dimensionality==='2d';
+  const viewMode=legacyPlanarTree
+    &&instance.view_mode==='structural_matrix'
+    ?'semantic_space':instance.view_mode||'semantic_space';
+  const viewed=ProjectionViewModes.apply(visible,viewMode,dimension);
   // Explicit node positions override only derived layout geometry; they are
   // projection-instance state and never rewrite canonical CW coordinates.
   return applyHierarchyLocalPositions(viewed,instance);
@@ -411,9 +415,14 @@ function setProjectionTopology(instanceId,topologyRef,{
     };
   }
   delete instance.topology_unavailable;
+  const wasPlanar=instance.dimensionality==='2d';
   instance.topology_ref=topologyRef;
   instance.dimensionality=projectionDimensionality(topologyRef,
     instance.dimensionality);
+  // Do not carry a full 2D inventory matrix layout into the 3D Tree.
+  if(topologyRef==='structure_tree'&&wasPlanar
+    &&instance.view_mode==='structural_matrix')
+    instance.view_mode='semantic_space';
   StructureRenderBatch.invalidate('projection_topology:'+instanceId+':'+topologyRef);
   return instance;
 }
