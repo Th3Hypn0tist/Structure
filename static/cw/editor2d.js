@@ -1204,7 +1204,7 @@ export class StructureCwEditor {
     if(this.lastPublishedSelection===signature)return;
     this.lastPublishedSelection=signature;
     window.dispatchEvent(new CustomEvent('structure:cw2d:selection',{
-      detail:{source_id:source,...exact},
+      detail:{source_id:source,source_revision:this.sourceRevision,...exact},
     }));
   }
   renderProjectionOverview(){
