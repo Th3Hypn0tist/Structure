@@ -10,6 +10,8 @@ import { ProjectionComposition } from './projection_composition.js';
 import { ProjectionLanguage } from './projection_language.js';
 import { canvasPoint, hitTestSpatialTargets } from './cw/spatial_hit_test.js';
 import { ProjectionViewModes } from './projection_view_modes.js';
+import { projectionDimensionality,requireProjectionDimensionality }
+  from './cw/projection_render_policy.js';
 import { ProjectionVisibility } from './projection_visibility.js';
 import {linkTopologyScene,defaultLinkRoot,requireLinkTopology} from './cw/link_topology_3d.js';
 import {displayProjectionModel,displayAuthoringCatalog} from './cw/ruleset_scope.js';
@@ -141,6 +143,8 @@ function createProjectionInstance(sourceId, { rootRef = null, depth = null, deta
 function ensurePrimaryProjection(sourceId) {
   const existing=projectionInstances(assertWorkspace().projections)
     .find(instance=>instance.source_id===sourceId);
+  if(existing&&existing.topology_ref==='structure_tree')
+    existing.dimensionality='3d';
   return existing||createProjectionInstance(sourceId);
 }
 function baseLocalScene(instance) {
@@ -259,8 +263,11 @@ function validateProjectionIdentityUniqueness(scene) {
 function projectionLocalLayout(instance){
   const arranged=selectVerticalLayoutTopology(baseLocalScene(instance),instance);
   const visible=applySharedProjectionVisibility(arranged,instance);
+  // Legacy 2D Tree instances cannot enter the expensive planar layout.
+  const dimension=projectionDimensionality(instance.topology_ref,
+    instance.dimensionality||'3d');
   const viewed=ProjectionViewModes.apply(visible,
-    instance.view_mode||'semantic_space',instance.dimensionality||'3d');
+    instance.view_mode||'semantic_space',dimension);
   // Explicit node positions override only derived layout geometry; they are
   // projection-instance state and never rewrite canonical CW coordinates.
   return applyHierarchyLocalPositions(viewed,instance);
@@ -405,13 +412,16 @@ function setProjectionTopology(instanceId,topologyRef,{
   }
   delete instance.topology_unavailable;
   instance.topology_ref=topologyRef;
+  instance.dimensionality=projectionDimensionality(topologyRef,
+    instance.dimensionality);
   StructureRenderBatch.invalidate('projection_topology:'+instanceId+':'+topologyRef);
   return instance;
 }
 
 function setProjectionDimensionality(instanceId, dimensionality) {
   const instance = projectionInstance(instanceId); if (!instance) throw new Error(`Projection instance not found: ${instanceId}`);
-  instance.dimensionality = ProjectionViewModes.requireDimensionality(dimensionality);
+  instance.dimensionality=requireProjectionDimensionality(instance.topology_ref,
+    ProjectionViewModes.requireDimensionality(dimensionality));
   StructureRenderBatch.invalidate(`projection_dimensionality:${instanceId}`); return instance;
 }
 function setProjectionViewMode(instanceId, modeId) {
