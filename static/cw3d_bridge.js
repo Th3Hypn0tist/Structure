@@ -34,35 +34,23 @@ const sourceIdValid=id=>typeof id==='string'&&id.length>0&&id.length<=160
 function ensureSpatialProjections(sourceId){
   if(!state.workspace||!WorkspaceSources.projections.has(sourceId))
     throw Error('Cannot compose unmounted CW source');
-  let instances=(state.workspace.projections??[])
+  const instances=(state.workspace.projections??[])
     .filter(item=>item.source_id===sourceId);
-  let spatial3d=instances.find(item=>item.dimensionality==='3d');
-  if(!spatial3d){
-    spatial3d=instances[0];
-    if(!spatial3d)throw Error('Spatial composition has no source Projection');
+  // StructureTree is always spatial 3D. Do not automatically clone the
+  // entire source into a 2D all_entities matrix: on large CW packages that
+  // quadratic layout was enough to freeze the application at load time.
+  // Other 2D topologies remain opt-in through Add Projection.
+  let spatial3d=instances.find(item=>
+    item.topology_ref==='structure_tree'&&item.dimensionality==='3d')
+    ??instances.find(item=>item.topology_ref==='structure_tree')
+    ??instances.find(item=>item.dimensionality==='3d')
+    ??instances[0];
+  if(!spatial3d)throw Error('Spatial composition has no source Projection');
+  if(spatial3d.topology_ref==='structure_tree'
+    &&spatial3d.dimensionality!=='3d')
     WorkspaceSources.setProjectionDimensionality(spatial3d.id,'3d');
-  }
-  let planar=instances.find(item=>item.dimensionality==='2d');
-  if(!planar){
-    planar=WorkspaceSources.createProjectionInstance(sourceId,{detached:true});
-    WorkspaceSources.setProjectionDimensionality(planar.id,'2d');
-    // Show every Entity, including those not linked into the selected
-    // hierarchy. This is a read-only derived inventory, not invented edges.
-    WorkspaceSources.setProjectionTopology(planar.id,'all_entities');
-    WorkspaceSources.setProjectionViewMode(planar.id,'structural_matrix');
-    // Deliberately separate projected geometry in the SAME world: avoid
-    // opaque model overlap, not another viewport or second scene.
-    const spatial=WorkspaceSources.sourceScenes().find(scene=>
-      scene.projection_instance_id===spatial3d.id);
-    const xs=(spatial?.nodes??[]).map(node=>node.position?.[0])
-      .filter(Number.isFinite);
-    const extent=xs.length?Math.max(...xs)-Math.min(...xs):0;
-    WorkspaceSources.setProjectionTranslation(planar.id,
-      [Math.max(16,extent+12),0,0]);
-  }
-  // Both views are projected together by the existing cw-sources render pass.
-  StructureRenderBatch.invalidate('cw_spatial_2d_3d_scene');
-  return {planar_instance_id:planar.id,spatial_instance_id:spatial3d.id};
+  StructureRenderBatch.invalidate('cw_spatial_tree_3d_only');
+  return {spatial_instance_id:spatial3d.id};
 }
 // Presentation-only command surface. No canonical document is transferred;
 // every action addresses an exact mounted CW source and Projection instance.
