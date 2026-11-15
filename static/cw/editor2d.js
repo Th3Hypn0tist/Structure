@@ -1178,6 +1178,10 @@ export class StructureCwEditor {
     this.selected=new Set(exact.entity_refs);
     this.selectedProperty=exact.property;
     this.selectedLink=exact.link;
+    if(!publish&&this.source?.id)
+      // A renderer-originated selection has already been synchronized.
+      // Record its canonical identity to prevent a later paint echo.
+      this.lastPublishedSelection=canonicalSelectionKey(this.source.id,exact);
     if(render)this.render();
     else{
       this.renderDetails();
