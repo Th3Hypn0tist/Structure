@@ -1372,7 +1372,7 @@ export class StructureCwEditor {
       ],
       onChoose:choice=>{
         if(choice.id==='inspect'){
-          this.selected.clear();this.selected.add(ref);this.renderDetails();
+          this.selectCanonical({entity_refs:[ref]});
         }else if(choice.id==='focus')this.openCrossProjectionNode(ref,instanceId,event);
         else if(choice.id==='link'){
           // Explicit cross-Projection source intent. A normal node click
@@ -3630,11 +3630,12 @@ export class StructureCwEditor {
       }
       group.addEventListener('pointerdown',event=>{
         if(event.button!==0)return;
-        if(!event.ctrlKey&&!event.shiftKey)this.selected.clear();
-        if((event.ctrlKey||event.shiftKey)&&this.selected.has(ref))this.selected.delete(ref);
-        else this.selected.add(ref);
+        const selected=(event.ctrlKey||event.shiftKey)
+          ?new Set(this.selected):new Set();
+        if(selected.has(ref))selected.delete(ref);
+        else selected.add(ref);
+        this.selectCanonical({entity_refs:[...selected]});
         this.startGesture('node',ref,event);
-        this.renderDetails();
       });
       group.addEventListener('dblclick',event=>{
         event.stopPropagation();
