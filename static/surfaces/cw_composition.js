@@ -74,7 +74,7 @@ async function synchronize(){
     const editor=Cw2dSurface.editor();
     if(editor?.source?.id===source.source_id)
       Cw3dSurface.selectEntities(source.source_id,
-        editor.canonicalSelection().entity_refs);
+        editor.canonicalSelection().entity_refs,source.source_revision);
     await controls?.refresh();
   }).catch(e=>error(e,'cw_spatial_source_sync'));
   return pending;
@@ -87,14 +87,21 @@ function onTwoSelection(event){
   const selection=event.detail;
   const editor=Cw2dSurface.editor();
   if(!active||selection?.source_id!==editor?.source?.id
+    ||selection.source_revision!==editor.sourceRevision
+    ||lastKey!==keyOf(editorSource())
+    ||lastRevision!==selection.source_revision
     ||!Array.isArray(selection.entity_refs))return;
-  Cw3dSurface.selectEntities(selection.source_id,selection.entity_refs);
+  Cw3dSurface.selectEntities(selection.source_id,selection.entity_refs,
+    selection.source_revision);
 }
 function onThreeSelection(event){
   const selection=event.detail;
   const editor=Cw2dSurface.editor();
   if(!active||!editor?.navigation
     ||editor.source?.id!==selection?.source_id
+    ||selection?.source_revision!==editor.sourceRevision
+    ||lastKey!==keyOf(editorSource())
+    ||lastRevision!==editor.sourceRevision
     ||!Array.isArray(selection.entity_refs))return;
   const selected=new Set(selection.entity_refs.filter(ref=>
     editor.navigation.byRef.has(ref)));
@@ -127,7 +134,10 @@ function onEntityIntent(event){
   const intent=event.detail;
   const editor=Cw2dSurface.editor();
   if(!active||!editor?.source?.id
-    ||intent?.source_id!==editor.source.id)return;
+    ||intent?.source_id!==editor.source.id
+    ||intent?.source_revision!==editor.sourceRevision
+    ||lastKey!==keyOf(editorSource())
+    ||lastRevision!==editor.sourceRevision)return;
   const pos=intent.position;
   if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;
   const position={x:pos.x,y:pos.y};
