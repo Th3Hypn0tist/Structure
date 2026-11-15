@@ -17,8 +17,10 @@ export function requireProjectionDimensionality(topologyRef,requested){
     throw Error('StructureTree is 3D-only; choose a non-Tree topology for 2D');
   return effective;
 }
-export function webSvgTopology(topologyRef){
-  // The standalone WebSVG surface cannot render StructureTree. It offers
-  // other CW-derived topologies, not an implicit 2D copy of StructureTree.
-  return isStructureTree(topologyRef)?'model':topologyRef;
+export function webSvgTopology(topologyRef,{hasMembers=false}={}){
+  // The standalone WebSVG surface cannot render StructureTree. Restoring
+  // legacy WebSVG Tree state selects a normal non-Tree topology; it does not
+  // materialize a second 2D representation of the canonical StructureTree.
+  return isStructureTree(topologyRef)
+    ?(hasMembers?'members':'model'):topologyRef;
 }
