@@ -126,8 +126,8 @@ export function availableCanonicalLinkCandidates(model,catalog,source,target) {
       source:{type:a.type,entity_ref:a.entity_ref,
         ...(a.type==='prop'?{property_ref:a.property_ref}:{})},
       target:{type:b.type,entity_ref:b.entity_ref,
-        ...(b.type==='prop'?{property_ref:b.property_ref}:{})},
-      ...(target?.target_kind?{target_kind:target.target_kind}:{}),
+        ...(b.type==='prop'?{property_ref:b.property_ref}:{}),
+        ...(target?.target_kind?{target_kind:target.target_kind}:{})},
     }));
 }
 
