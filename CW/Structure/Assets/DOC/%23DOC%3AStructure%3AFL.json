@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "FL",
   "title": "Flowchartin visualisointi ja authoring",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Flowchartin visualisointi ja authoring.",
   "nonnormative_review_boundary": "Visuaaliset Flow-toiminnot eivät yksin valtuuta runtime-suoritusta.",
@@ -43,7 +43,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse Flowchart topologia/layout",
+        "behavior_as_recorded": "Näytä flowchart-tyylinen geometria",
+        "constraints_as_recorded": "Ei omaa semanttista editorimoottoria",
+        "acceptance_observation_as_recorded": "Nodejen yhteiset CRUD-toiminnot käytössä",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-002",
@@ -75,7 +85,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Luo tai valitse flow node",
+        "behavior_as_recorded": "Piirrä eksplisiittisen node_flow_type-arvon mukainen profiili",
+        "constraints_as_recorded": "Ei päätellä tyyppejä muodon/nimen perusteella",
+        "acceptance_observation_as_recorded": "Profiili vastaa dataa",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-003",
@@ -107,7 +127,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Yhdistä flow-nodeja",
+        "behavior_as_recorded": "Käytä kanonista Link Propertyä",
+        "constraints_as_recorded": "Flow kuuluu eksplisiittisiin managed typeihin",
+        "acceptance_observation_as_recorded": "Viiva ja endpointit oikeat",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-004",
@@ -139,7 +169,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "State-profiilien linkkien esitys",
+        "behavior_as_recorded": "Näytä erillisenä Link-tyyppinä",
+        "constraints_as_recorded": "Ei VALUE:n kanonisointia",
+        "acceptance_observation_as_recorded": "Linkin Property-endpoint säilyy",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-005",
@@ -171,7 +211,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Drag Add Link",
+        "behavior_as_recorded": "Näytä eksplisiittisen node_flow_type:n kanssa sopivat ehdokkaat",
+        "constraints_as_recorded": "Ei keksitä sääntöjä, olemassa olevan profiloidun mallin mukaan",
+        "acceptance_observation_as_recorded": "Väärän profiilin target ei tule suositeltuna",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-006",
@@ -203,7 +253,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse Decision-node",
+        "behavior_as_recorded": "Näytä named branch output anchor -setit",
+        "constraints_as_recorded": "Branch ID ei tule geometriasta",
+        "acceptance_observation_as_recorded": "Portit oikeilla tunnisteilla",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-007",
@@ -235,7 +295,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inspector / branch label",
+        "behavior_as_recorded": "Muokkaa nimettyä haaraa eksplisiittisesti",
+        "constraints_as_recorded": "Porttien nimet eivät perustu automaattisesti positioon",
+        "acceptance_observation_as_recorded": "Tunniste säilyy layout-vaihdossa",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-008",
@@ -267,7 +337,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Kierrä/siirrä Decision",
+        "behavior_as_recorded": "Sijoita portit valitun orientationin mukaan",
+        "constraints_as_recorded": "Semanttinen branch identity vakio",
+        "acceptance_observation_as_recorded": "Kytkennät pysyvät haaroissa",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-009",
@@ -299,7 +379,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inspector / predicate",
+        "behavior_as_recorded": "Muokkaa olemassa olevaa eksplisiittistä kenttää",
+        "constraints_as_recorded": "Ei suoritusta eikä epäselvää free-text inferenceä",
+        "acceptance_observation_as_recorded": "Tallentunut metadata vastaa inputtia",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-010",
@@ -331,7 +421,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Node palette",
+        "behavior_as_recorded": "Näytä Input tunnistettavana profilina",
+        "constraints_as_recorded": "Ei tässä scopessa state injection -ajoa",
+        "acceptance_observation_as_recorded": "Inspector näyttää profiilille kuuluvat kentät",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-011",
@@ -363,7 +463,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Node palette",
+        "behavior_as_recorded": "Näytä Mutationin visuaalinen merkitys",
+        "constraints_as_recorded": "Ei aktiivisen JSON staten editointia/suoritusta",
+        "acceptance_observation_as_recorded": "Nodejen liittäminen toimii",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-012",
@@ -395,7 +505,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Node palette",
+        "behavior_as_recorded": "Näytä Math sisältöriveineen tarvittaessa",
+        "constraints_as_recorded": "Row [target][expression][-] määritelty, evaluointi deferred",
+        "acceptance_observation_as_recorded": "Rivit pysyvät rakenteena",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-013",
@@ -427,7 +547,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Node palette",
+        "behavior_as_recorded": "Näytä Action",
+        "constraints_as_recorded": "MockAction ei erillinen execution node",
+        "acceptance_observation_as_recorded": "Profiilin editointi ei suorita komentoa",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-014",
@@ -459,7 +589,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "General Node",
+        "behavior_as_recorded": "Näytä kommentti/annotaatio",
+        "constraints_as_recorded": "Ei managed flow/state_bind Linkiä",
+        "acceptance_observation_as_recorded": "General toimii irrallisena tekstinä",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-015",
@@ -491,7 +631,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "General node Settings",
+        "behavior_as_recorded": "Toggle tekstin jatkuva näkyvyys",
+        "constraints_as_recorded": "Ei käytetä sanojen semanttista arvailua",
+        "acceptance_observation_as_recorded": "Teksti näkyy pysyvästi",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-016",
@@ -523,7 +673,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Flowchart aloitussolmu",
+        "behavior_as_recorded": "Mahdollinen erillinen visuaalinen profiili",
+        "constraints_as_recorded": "Start on Inputin execution-semanttinen tapaus, ei uusi semantiikka",
+        "acceptance_observation_as_recorded": "Ulkoasu ei lisää uutta solmun toimintaa",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-017",
@@ -555,7 +715,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Muokkaa outputin ulkoasua",
+        "behavior_as_recorded": "Näytä historiallista dataa lukukelpoisesti",
+        "constraints_as_recorded": "Output erillisenä execution primitive -käsitteenä hylätty",
+        "acceptance_observation_as_recorded": "Ei generoida uutta mallityyppiä",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-018",
@@ -587,7 +757,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Flowchart Link",
+        "behavior_as_recorded": "90 asteen reitit nuolimerkkeineen",
+        "constraints_as_recorded": "Ei lähellä olevien porttien backtrackia",
+        "acceptance_observation_as_recorded": "Viiva pysyy selkeänä",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-019",
@@ -619,7 +799,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inspector / note",
+        "behavior_as_recorded": "Vapaamuotoinen dokumentointiteksti",
+        "constraints_as_recorded": "Ei semantic inferenceä tai execution vaikutusta",
+        "acceptance_observation_as_recorded": "Teksti säilyy muuttamatta flow-semanttiikkaa",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FL-020",
@@ -651,7 +841,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "2D planar-projektion ele",
+        "behavior_as_recorded": "Käytä yhteistä linkki/node-APIa",
+        "constraints_as_recorded": "3D/2D eivät saa erota semanttisilta tuloksiltaan",
+        "acceptance_observation_as_recorded": "Samat propertyt ja Linkit tallentuvat",
+        "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -660,5 +860,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "71185ab773e779125a220d74180c188c2b77f217",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

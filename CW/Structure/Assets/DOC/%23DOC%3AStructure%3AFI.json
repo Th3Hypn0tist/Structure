@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "FI",
   "title": "CW-lähde, paketti ja työtila",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "CW-paketin avaaminen, version ja kirjoitusvarauksen käsittely, kopiointi, Reload ja expose.",
   "nonnormative_review_boundary": "ProjectionSpace on nykyinen arkkitehtuuri; yleistävä kaikki-työtilamuutokset-CW:hen -lause ei ole auktoriteetti.",
@@ -49,7 +49,17 @@
           "json_pointer": "/user_clarification_2026_11_15_locked_source_readonly_duplicate",
           "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: varattu CW avataan vain luku -tilassa, Duplicate sallitaan"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "File → Open; käyttäjä valitsee CW-tiedoston paikallisessa Structure-käytössä",
+        "behavior_as_recorded": "Avaa .cwpgk-tiedosto yhdeksi CW-lähteeksi ja varaa kirjoitusoikeus välittömästi, kun se avataan editointiin. AIGMos-symbolin expose on toinen, erillinen sisääntulo. Jos kirjoitusvaraus on jo toisella, tiedosto/symboli avautuu automaattisesti vain luku -tilassa.",
+        "constraints_as_recorded": ".cwpkg on käyttäjän vahvistama kirjoitusvirhe samaan formaattiin. Kirjoitusvaraus hankitaan editointiin avattaessa, mutta sen tekninen toteutus ei vielä ole määritelty. Toisen varauksen takia ei estetä lukemista eikä sallita lähteen muokkaamista; Duplicate-toiminto on tarjolla.",
+        "acceptance_observation_as_recorded": "File → Open avaa CW:n editointiin, ja muilta kirjoittajilta kirjoitus estyy jo ennen ensimmäistä muokkausta; rinnakkainen luku pysyy sallittuna. Varatun CW:n toinen avaaja saa navigoitavan, visualisoitavan read-only-näkymän ja Duplicate-vaihtoehdon.",
+        "ui_location_as_recorded": "File / Source / työtilan ylätaso",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FI-002",
@@ -77,7 +87,17 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/scope"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käyttäjä avaa vanhalla päätteellä nimetyn paketin",
+        "behavior_as_recorded": "Käsittele samaan tiedostomuotoon kuuluvana",
+        "constraints_as_recorded": "Ei toista formaattia, adapteria tai skeemaa",
+        "acceptance_observation_as_recorded": "Sisältö luetaan identtisesti",
+        "ui_location_as_recorded": "File / Source / työtilan ylätaso",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FI-003",
@@ -105,7 +125,17 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/scope"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "File → New → tyhjä aloitus",
+        "behavior_as_recorded": "Aloittaa uuden CW:n tyhjällä model-sisällöllä ilman automaattisia Entityjä tai root-nodeja. File → New -valinnassa voi olla myös mallipohjavaihtoehtoja (FI-014).",
+        "constraints_as_recorded": "Kaikkien rootien tunnisteet alkavat # -merkillä. Tyhjä aloitus ei luo oletusrootia. CW:n muut kuin model-osat määräytyvät CW:n määrityksistä, eivät kopioidu yksittäisestä template-vaihtoehdosta. Model-tason päänodet saavat käyttäjän luontitilanteessa itse antaman #-alkuisen tunnisteen, ei automaattisesti generoituja root-tunnisteita.",
+        "acceptance_observation_as_recorded": "Valittaessa tyhjä aloitus model on tyhjä. Templit ovat erillisiä vaihtoehtoja ja sisältävät ainoastaan model-sisällön mallipohjan. Ensimmäinen käsin luotu model-tason päänode pyytää tunnistetta ennen luontia.",
+        "ui_location_as_recorded": "File / Source / työtilan ylätaso",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FI-004",
@@ -138,7 +168,17 @@
           "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
           "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Hyväksytty Entity-, Property-, Link-, layout- tai projektioasettelun muutos",
+        "behavior_as_recorded": "Kirjoita muutos välittömästi aktiiviseen CW-symboliin; uusi revisio on tallennettu heti hyväksymisen yhteydessä.",
+        "constraints_as_recorded": "Erillistä File → Save -toimintoa ei tarvita normaaliin editointiin. Autocommit ei tarkoita valintaa tai hoveria muokkaukseksi; keskeneräisen eleen commit-raja on vielä määrittelemättä.",
+        "acceptance_observation_as_recorded": "Hyväksy muutos → lue CW-symboli toiselta lukijalta → muutos näkyy ilman manuaalista Save-toimintoa.",
+        "ui_location_as_recorded": "File / Source / työtilan ylätaso",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FI-005",
@@ -166,7 +206,17 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/scope"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "File → Save As; käyttäjä valitsee kohdetiedoston",
+        "behavior_as_recorded": "Kirjoittaa aktiivisesta CW:stä erillisen pakettikopion järjestelmän ulkopuolelle; alkuperäinen CW jää aktiiviseksi muokattavaksi dokumentiksi.",
+        "constraints_as_recorded": "Save As = CW:n export kopiona (vaihtoehto B), ei aktiivisen dokumentin vaihtoa eikä backend-/target-exportia. Tallennettava kopio on CW-paketti; alkuperäiseen dokumenttiin ei tehdä Save As -toiminnon seurauksena muutosta.",
+        "acceptance_observation_as_recorded": "Avaa/muokkaa CW A; valitse Save As ja kirjoita CW B. B sisältää vientihetken CW:n. Aktiivinen dokumentti on edelleen A, ja myöhemmät muokkaukset kohdistuvat A:han, eivät automaattisesti B:hen.",
+        "ui_location_as_recorded": "File → Save As (CW export)",
+        "ui_location_status_as_recorded": "user_confirmed_function_and_context",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FI-006",
@@ -199,7 +249,17 @@
           "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
           "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "File → Reload",
+        "behavior_as_recorded": "Lue aktiivisen CW-symbolin viimeisin sitoutettu revisio uudelleen. Reload ei ole hyväksyttyjen muutosten perumistoiminto.",
+        "constraints_as_recorded": "Normaalisti ei ole tallentamattomia hyväksyttyjä muutoksia, koska jokainen hyväksytty edit kirjoitetaan heti CW:hen. Aiempi Reload-varoitus on ehdollinen ja koskee vain mahdollista vielä sitoutumatonta keskeneräistä muokkausta; tarkka eleen käsittely on vielä auki.",
+        "acceptance_observation_as_recorded": "Muokkaa CW:tä onnistuneesti → Reload → muutos on edelleen tallella ja sama revisio näkyy.",
+        "ui_location_as_recorded": "File / Source / työtilan ylätaso",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FI-007",
@@ -232,7 +292,17 @@
           "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
           "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Reload, kun käyttöliittymässä saattaa olla vielä sitoutumaton editointiele",
+        "behavior_as_recorded": "Estä keskeneräisen vanhan eleen kirjoittaminen Reloadin jälkeen; mahdollisten keskeneräisten muutosten hylkäämisestä varoittaminen noudattaa aiempaa ehdollista A-päätöstä.",
+        "constraints_as_recorded": "Vahvistusta ei tarvita normaalisti jo sitoutuneille muutoksille: niitä ei Reloadilla hylätä. Keskeneräisen eleen commit-/peruutusraja on edelleen määrittelemättä.",
+        "acceptance_observation_as_recorded": "Uudelleenluku ei peru hyväksyttyjä muutoksia; vanhentunut kesken jäänyt Link-ele ei kirjoita uuteen revisionäkymään.",
+        "ui_location_as_recorded": "File / Source / työtilan ylätaso",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FI-008",
@@ -260,7 +330,24 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/scope"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projektion lisääminen",
+        "behavior_as_recorded": "Nykyinen CW toimii useiden instanssien lähteenä",
+        "constraints_as_recorded": "Ei monisteta CW:tä per näyttö",
+        "acceptance_observation_as_recorded": "Sama Entity kaikissa projektioissa saman identiteetin alla",
+        "ui_location_as_recorded": "File / Source / työtilan ylätaso",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-01",
+        "classification": "OLDER_WORDING_REQUIRES_SUCCESSOR_CONTRACT_RECONCILIATION",
+        "current_documented_interpretation": "Yksi projektio per parentiton hierarkiaketju; ilmaus 'useita instansseja' ei tarkoita rinnakkaisia instansseja samalle ketjulle.",
+        "decision_provenance": "catalog Q50, Q52",
+        "open_issue": "FI-008 vanha lause säilytetty evidenssinä, ei hyväksyttynä uudeksi sopimukseksi."
+      }
     },
     {
       "requirement_id": "FI-009",
@@ -293,7 +380,24 @@
           "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
           "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käyttäjä muokkaa tallennettavaa projection- tai workspace-asettelua",
+        "behavior_as_recorded": "Päivitä CW:hen kuuluvaa esitys-/projektiotilaa välittömästi ilman Entityn tai Linkin semanttista muutosta.",
+        "constraints_as_recorded": "Ei erillistä renderer-kohtaista pysyvää tilan kirjoittajaa. Pelkkä geometria ei määritä kanonista semantiikkaa. Ohimenevien UI-tilojen (esim. hover) tallennusta ei tällä päätetä.",
+        "acceptance_observation_as_recorded": "Asettelun muutos pysyy Reloadin jälkeen; CW:n semanttinen Entity/Link-diff pysyy tyhjänä.",
+        "ui_location_as_recorded": "File / Source / työtilan ylätaso",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-02",
+        "classification": "PERSISTENCE_WORDING_CONFLICT",
+        "current_documented_interpretation": "ProjectionSpace on nykyinen käyttäjän esitystila; sitä ei korvata CW:llä. CW:n semanttinen omistajuus erillinen.",
+        "decision_provenance": "user correction 2026-11-17; catalog revision",
+        "open_issue": "Fyysinen kenttä- ja revisiovastuu tarkennettava todellisesta spesifikaatiosta."
+      }
     },
     {
       "requirement_id": "FI-010",
@@ -321,7 +425,17 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/scope"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Avaa/muokkaa/tallenna paketti",
+        "behavior_as_recorded": "Assets ja tuntemattomat sivusisällöt eivät katoa perusteetta",
+        "constraints_as_recorded": "Roundtrip-eheyden todentaminen vielä avoin",
+        "acceptance_observation_as_recorded": "Luetun ja tallennetun paketin ei-muokattu sisältö säilyy",
+        "ui_location_as_recorded": "File / Source / työtilan ylätaso",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FI-011",
@@ -354,7 +468,17 @@
           "json_pointer": "/user_clarification_2026_11_15_release_previous_reservation_on_switch",
           "original_source_label": "Käyttäjän päätös 2026-11-15 (kysymys 12)"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Source-valinta",
+        "behavior_as_recorded": "Vaihda aktiivinen CW ja johdetut projektiot hallitusti; vapauta edellisen editoidun CW:n kirjoitusvaraus heti lähteen vaihdossa.",
+        "constraints_as_recorded": "Edellisen revision keskeneräiset intentit eivät kelpaa. Vain Structuren omistama aiempi kirjoitusvaraus vapautetaan. Toisen kirjoittajan varausta ei muuteta. Epäonnistuneen vaihdon käsittely ei ole vielä päätetty.",
+        "acceptance_observation_as_recorded": "Onnistuneen CW A → CW B -vaihdon jälkeen vanha valinta ei osoita uuden dokumentin olemattomiin kohteisiin, eikä Structure enää pidä A:n kirjoitusvarausta.",
+        "ui_location_as_recorded": "File / Source / työtilan ylätaso",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FI-012",
@@ -382,7 +506,17 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/scope"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Paketin avaaminen",
+        "behavior_as_recorded": "Näytä suuret Entity- ja Link-joukot ilman automaattista kallista planar StructureTreeä",
+        "constraints_as_recorded": "Ei 2D all_entities structural_matrix -autoluontia",
+        "acceptance_observation_as_recorded": "Käyttöliittymä pysyy käsiteltävänä",
+        "ui_location_as_recorded": "File / Source / työtilan ylätaso",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FI-013",
@@ -415,7 +549,17 @@
           "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
           "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "EditorStore hyväksyy CW-muokkausoperaation",
+        "behavior_as_recorded": "Tee hyväksytystä muutoksesta heti atomisesti julkaistu CW-revisio; virheellistä tai kesken jäänyttä operaatiota ei julkaista.",
+        "constraints_as_recorded": "Ei manuaalista File → Save -vaihetta. Toisen kirjoittajan suojattu symboli ei ole kirjoitettavissa. Revision esiehdot varmistetaan.",
+        "acceptance_observation_as_recorded": "Hyväksytty edit näkyy symbolissa heti; epäonnistunut edit ei muuta sen revisiota.",
+        "ui_location_as_recorded": "File / Source / työtilan ylätaso",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FI-014",
@@ -432,7 +576,17 @@
           "json_pointer": "/user_clarification_2026_11_15_model_templates",
           "original_source_label": "Käyttäjän 15.11.2026 tarkennus tässä keskustelussa"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "File → New → templatevalitsin",
+        "behavior_as_recorded": "Käyttäjä voi valita uuden CW:n model-pohjan erillisestä templates-hakemistosta; jokainen vaihtoehto on omassa alihakemistossaan. Valitun pohjan model-sisältö kopioidaan uuteen CW:hen, josta tulee itsenäinen dokumentti.",
+        "constraints_as_recorded": "Template koskee ainoastaan model-hakemiston lähtösisältöä; ei live-viittausta templateen tai jälkikäteen automaattisesti päivittyvää sidosta. Muu CW muodostuu määrityksistä. Tyhjä aloitus on mahdollinen. Root-ID:t alkavat #.",
+        "acceptance_observation_as_recorded": "Valittu template täyttää uuden CW:n vain model-sisällön. Luotu dokumentti ei muutu, kun alkuperäistä templatea myöhemmin muutetaan. Tyhjä valinta tuottaa tyhjän modelin.",
+        "ui_location_as_recorded": "File → New / templatevalitsin",
+        "ui_location_status_as_recorded": "user_confirmed_context_exact_widget_placement_unlocked",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "FI-015",
@@ -454,7 +608,17 @@
           "json_pointer": "/user_clarification_2026_11_15_duplicate_reserve_edit",
           "original_source_label": "Käyttäjän vastaus keskustelussa 2026-11-15 kysymykseen 11"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käyttäjä avaa toisen kirjoittajan varaaman CW:n vain luku -tilassa ja valitsee Duplicate",
+        "behavior_as_recorded": "Structure luo read-only CW:stä erillisen kopion, varaa heti kopion kirjoitusoikeuden ja vaihtaa kopion aktiiviseksi muokattavaksi CW:ksi.",
+        "constraints_as_recorded": "Alkuperäisen CW:n sisältöä tai toisen kirjoittajan varausta ei muuteta. Kopion kirjoitusvaraus tulee hankkia ennen editoinnin sallimista. Kaikki hyväksytyt editit kirjoitetaan välittömästi kopioon. Kopion nimen ja sijainnin UI-yksityiskohdat ovat vielä määrittelemättä.",
+        "acceptance_observation_as_recorded": "Varattu CW avautuu read-only-tilaan → Duplicate → syntyy itsenäinen CW → Structure varaa kopion kirjoitusoikeuden → kopio on heti aktiivinen ja muokattavissa → alkuperäinen pysyy muuttumattomana ja varattuna.",
+        "ui_location_as_recorded": "File / Source; myös lukitun CW:n read-only-tilan toimintotarjonnassa",
+        "ui_location_status_as_recorded": "context_confirmed_precise_placement_not_locked",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -463,5 +627,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "e57a6534abee4ae99f540a3fe3408e168e368278",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

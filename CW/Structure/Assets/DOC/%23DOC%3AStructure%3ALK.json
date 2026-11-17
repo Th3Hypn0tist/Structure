@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "LK",
   "title": "Link-mekanismi kokonaisuudessaan",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Kanonisten Link Propertyjen luonti, kohdistus, poisto ja rewire.",
   "nonnormative_review_boundary": "Omistussidonnaiset Property-osoitteet säilyvät täsmällisinä.",
@@ -47,7 +47,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Vedä lähdeankkurista tai valitse Link",
+        "behavior_as_recorded": "Yksi jaettu idle/link/rewire-state. Kun uusi Link-gesture pudotetaan tyhjään scene-kohtaan, siirrytään NodeType-valitsimeen uuden noden ja Linkin luomiseksi, ei välittömään peruutukseen.",
+        "constraints_as_recorded": "Ei erillisiä 2D/3D gesture-storeja. Tyhjä drop ei luo irrallista Linkkiä; NodeType on käyttäjän valinta.",
+        "acceptance_observation_as_recorded": "Sama state machine molemmista geometrioista",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-002",
@@ -83,7 +93,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Pointerdown anchorissa",
+        "behavior_as_recorded": "Resolvoi Entity tai owner-scoped Property",
+        "constraints_as_recorded": "Älä käytä pelkkää piirtokoordinaattia semantic ownerina",
+        "acceptance_observation_as_recorded": "Payloadissa eksplisiittinen kohde",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-003",
@@ -119,7 +139,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Linkin keskeneräinen veto",
+        "behavior_as_recorded": "Näytä kohteet ja sallittu snap-kilpailu",
+        "constraints_as_recorded": "Ei luoda linkkiä ennen hyväksyntää",
+        "acceptance_observation_as_recorded": "Käyttäjä näkee selkeät kohteet",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-004",
@@ -155,7 +185,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse relation type",
+        "behavior_as_recorded": "Käytä avointa link_type_ref-sanastoa",
+        "constraints_as_recorded": "Ei yleistä suljettua relation-listaa",
+        "acceptance_observation_as_recorded": "Olemassa oleva tyyppi säilyy",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-005",
@@ -231,7 +271,17 @@
           "json_pointer": "/user_clarification_2026_11_15_2d_node_centered_thin_collision_box",
           "original_source_label": "Käyttäjän kysymys 31 ja tarkennus keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Pudota hyväksyttyyn olemassa olevaan kohteeseen tai pudota tyhjään ja luo uusi node NodeType-valitsimen kautta.",
+        "behavior_as_recorded": "Olemassa oleva kohde: luo omistavan Entityn Link Property. Tyhjä kohde: NodeType-valitsin → hyväksytty uuden noden ja Linkin yhteisluonti. Tyhjän kohteen hyväksytyssä luontipolussa uusi node käyttää pudotuskohtaa, kun se on vapaa, tai päällekkäisyystilanteessa lähintä vapaata sijaintia ja tukemansa Auto Align -tilan oletusarvoa OFF. Päällekkäisyysväistöä ei rajoiteta parentin pudotuspuolelle. Jos uusi node joutuu väistämään geometrista päällekkäisyyttä, vain uuden noden paikka muuttuu; ennestään olemassa olevat nodet pysyvät paikoillaan Päällekkäisyyttä tarkastetaan kaikkien näkyvien, samaa geometrisesti mahdollista törmäystilaa käyttävien projektioiden nodien välillä; yhteisen 2D-takatason ja 3D-etualan välistä erillistä collision-testiä ei tarvita.",
+        "constraints_as_recorded": "Owner ja direction määräytyvät kanonisista säännöistä/eksplisiittisestä datasta. Tyhjään pudotus ei saa luoda Linkkiä ilman uutta hyväksyttyä kohdetta. Auto Align -järjestelyä ei käynnistetä automaattisesti tämän uuden noden syntyessä. Pudotuskohtaan mahtumattoman uuden noden paikan haku on geometrinen operaatio, ei uuden Link- tai NodeType-säännön tulkinta. Collision-väistö EI saa siirtää tai muuttaa ennestään olemassa olevien nodejen asettelua Uuden noden geometrinen väistö ei saa aiheuttaa päällekkäisyyttä muiden näkyvien projektioinstanssien nodejen kanssa; niiden sijainteja ei muuteta. 3D-vs-3D: vain todellisten 3D-geometrioiden leikkaus on collision; pelkkä ruutukuvassa päällekkäisyys ei riitä. 2D-nodejen yhteinen takataso ja 3D-nodejen etupuolinen sijoitus poistavat erillisen 2D–3D-collision-tarkistuksen; 2D–2D ja 3D–3D tarkastetaan omissa geometrisissa tiloissaan.",
+        "acceptance_observation_as_recorded": "Hyväksytty kohde → yksi uusi kanoninen Link; tyhjä drop → NodeType-valitsin ja hyväksytty uusi node + Link Myös toisen näkyvän projektioinstanssin node estää uuden noden sijoittamisen sen päälle. 3D-nodet voivat peittää toisensa ruudulla eri Z-syvyyksillä, jos niiden todelliset geometriset muodot eivät leikkaa. Eri ulottuvuuksien esitysten collisionia ei tarkisteta erikseen, koska 2D on yhteinen takataso ja 3D sen etupuolella.",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-006",
@@ -267,7 +317,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse Entityt",
+        "behavior_as_recorded": "Resolvoi canonical Entity-viitteet",
+        "constraints_as_recorded": "Ei occurrence-ID:tä endpointiksi",
+        "acceptance_observation_as_recorded": "Link pysyy oikeissa Entityissä",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-007",
@@ -303,7 +363,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse Property-row kohteena",
+        "behavior_as_recorded": "Käytä entity_ref/property_ref",
+        "constraints_as_recorded": "Property ei itsenäinen Entity",
+        "acceptance_observation_as_recorded": "Endpoint osuu oikeaan omistajaan",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-008",
@@ -339,7 +409,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse kaksi row-targetia",
+        "behavior_as_recorded": "Resolvoi molemmat owner-scoped Propertyt",
+        "constraints_as_recorded": "Ei yksittäisen property_refin globaalia vastaavuutta",
+        "acceptance_observation_as_recorded": "Molemmat endpointit oikein",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-009",
@@ -375,7 +455,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Linkin luonti",
+        "behavior_as_recorded": "Tallennettava suunta tulee eksplisiittisestä merkityksestä",
+        "constraints_as_recorded": "Eleen suunta ei välttämättä sama",
+        "acceptance_observation_as_recorded": "CW:n suunta säilyy siirrossa",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-010",
@@ -411,7 +501,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Luo dependency",
+        "behavior_as_recorded": "Tulkitse provider/dependency → dependent/consumer",
+        "constraints_as_recorded": "Animaation/viivan suunta ei muuta semantics",
+        "acceptance_observation_as_recorded": "Data ja piirtosuunta johdonmukaisia",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-011",
@@ -447,7 +547,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse Linkin owner",
+        "behavior_as_recorded": "Määritä owner soveltuvan Rulesetin mukaan",
+        "constraints_as_recorded": "parent_ref tai child_ref eivät yksin päätä owneria",
+        "acceptance_observation_as_recorded": "tallennettu Link löytyy oikean Entityn Property-listasta",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-012",
@@ -483,7 +593,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Link Inspector / Delete",
+        "behavior_as_recorded": "Poista kanoninen Link Property",
+        "constraints_as_recorded": "Ei vain viivan hide",
+        "acceptance_observation_as_recorded": "Kaikki instanssit poistavat sen visualisoinnin",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-013",
@@ -544,7 +664,17 @@
           "json_pointer": "/user_clarification_2026_11_15_relink_sibling_end_tie_last",
           "original_source_label": "Käyttäjän päätös kysymykseen 21, 15.11.2026"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Vedä endpoint handle",
+        "behavior_as_recorded": "Muuta valittua endpointia säilyttäen Property identity",
+        "constraints_as_recorded": "Auto Align ei poista handlea Hierarkian parent-vaihto tapahtuu vain eksplisiittisen hierarkialinkin Link-muokkauksen kautta, ei node-dragin osumatestin perusteella. Tämä ei anna kaikille Link-luokille parent-merkitystä. Parentin vaihto hierarkia-Linkillä: Auto Align ON → node relative position nollataan, Auto Align sijoittaa sen uuden parentin lähimmälle sivulle; Auto Align OFF / puuttuu → vain relink, noden authored relative position ja muu asettelu säilyvät. Jälkeläisten suhteelliset sijainnit eivät muutu. Auto Align ON -noden parent-relinkissä lähin sivu valitaan noden senhetkisen visuaalisen sijainnin perusteella suhteessa uuteen parentiin ennen relative positionin nollaamista. Pelkkä Linkin kohdeankkuri ei määrää sivua. Auto Align ON -parent-relinkissä node sijoitetaan uuden parentin jo valitun lähimmän sivun sisarusjonon ENSIMMÄISEKSI tai VIIMEISEKSI sen mukaan, kumpaa jonon päätä noden lähtösijainti on lähempänä (käyttäjän päätös kysymykseen 20). Tämä parent-relinkin päätyvalinta ei korvaa node-dragin vapaata väliin sijoittamista. Täsmälleen tasan yhtä lähellä molempia päitä: sijoitetaan VIIMEISEKSI (käyttäjän päätös kysymykseen 21).",
+        "acceptance_observation_as_recorded": "Kanoninen Link ref ennallaan",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-014",
@@ -605,7 +735,17 @@
           "json_pointer": "/user_clarification_2026_11_15_relink_sibling_end_tie_last",
           "original_source_label": "Käyttäjän päätös kysymykseen 21, 15.11.2026"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Vedä target endpoint",
+        "behavior_as_recorded": "Päivitä target täsmällisesti",
+        "constraints_as_recorded": "Ei delete+create identiteetin vaihtumisella Hierarkian parent-vaihto tapahtuu vain eksplisiittisen hierarkialinkin Link-muokkauksen kautta, ei node-dragin osumatestin perusteella. Tämä ei anna kaikille Link-luokille parent-merkitystä. Parentin vaihto hierarkia-Linkillä: Auto Align ON → node relative position nollataan, Auto Align sijoittaa sen uuden parentin lähimmälle sivulle; Auto Align OFF / puuttuu → vain relink, noden authored relative position ja muu asettelu säilyvät. Jälkeläisten suhteelliset sijainnit eivät muutu. Auto Align ON -noden parent-relinkissä lähin sivu valitaan noden senhetkisen visuaalisen sijainnin perusteella suhteessa uuteen parentiin ennen relative positionin nollaamista. Pelkkä Linkin kohdeankkuri ei määrää sivua. Auto Align ON -parent-relinkissä node sijoitetaan uuden parentin jo valitun lähimmän sivun sisarusjonon ENSIMMÄISEKSI tai VIIMEISEKSI sen mukaan, kumpaa jonon päätä noden lähtösijainti on lähempänä (käyttäjän päätös kysymykseen 20). Tämä parent-relinkin päätyvalinta ei korvaa node-dragin vapaata väliin sijoittamista. Täsmälleen tasan yhtä lähellä molempia päitä: sijoitetaan VIIMEISEKSI (käyttäjän päätös kysymykseen 21). Q49: jos relink antaa uuden parentin aiemmin parentittoman ketjun ylimmälle nodelle, sen parentittomuudesta johtuva automaattinen projektiojuurirooli/listamerkintä poistuu ja ketju liittyy uuden parentin projektioon. Muut Auto Align -säännöt säilyvät. Q50: irtoketjun uuden parentin Link poistaa sen ainoan projektiojuuriroolin ja projektiolistan merkinnän, kun ketju liitetään uuden parentin projektioon; ei ylimääräisiä saman ketjun projektioinstansseja.",
+        "acceptance_observation_as_recorded": "Linkin Property ID sama",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-015",
@@ -641,7 +781,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse row/socket",
+        "behavior_as_recorded": "Korvaa täsmällinen owner-scoped endpoint",
+        "constraints_as_recorded": "Ei kontekstin katoamista cross-Entity-vaihdossa",
+        "acceptance_observation_as_recorded": "Oikean Propertyn viite säilyy",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-016",
@@ -677,7 +827,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse eksplisiittinen VALUE-pinta",
+        "behavior_as_recorded": "Kohde visualisoidaan erillisenä",
+        "constraints_as_recorded": "VALUE ei uusi kanoninen Property",
+        "acceptance_observation_as_recorded": "Endpoint noudattaa sovittua omistavaa Propertyä",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-017",
@@ -713,7 +873,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse monta lähdettä/kohdetta",
+        "behavior_as_recorded": "Luo kanoniset Linkit yhtenä operationa",
+        "constraints_as_recorded": "Esivaihe ei tee osittaisia kirjoituksia",
+        "acceptance_observation_as_recorded": "Kaikki tai ei mitään",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-018",
@@ -749,7 +919,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse useita nodeja ja uusi dependency",
+        "behavior_as_recorded": "Muuta jokaisen valitun riippuvuus eksplisiittisesti",
+        "constraints_as_recorded": "Dependency suunta aina canonical",
+        "acceptance_observation_as_recorded": "Tuloksena odotetut Linkit",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-019",
@@ -785,7 +965,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Luo useita Linkejä yhdestä lähteestä",
+        "behavior_as_recorded": "Sama mekanismi käsittelee fan-out",
+        "constraints_as_recorded": "Ei luo turhia kopioita lähteestä",
+        "acceptance_observation_as_recorded": "Kaikki kohteet säilyvät",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-020",
@@ -821,7 +1011,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Useita lähteitä samaan kohteeseen",
+        "behavior_as_recorded": "Sama routing ja authoring kuin one-to-many",
+        "constraints_as_recorded": "Primary routing ei pudota osa linkeistä",
+        "acceptance_observation_as_recorded": "Jokainen Link näkyy",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-021",
@@ -857,7 +1057,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Lähde- ja kohdeinstanssit eri",
+        "behavior_as_recorded": "Luo yksi canonical Link, useat esitysliitteet",
+        "constraints_as_recorded": "Projektion raja ei tee uusia Linkejä",
+        "acceptance_observation_as_recorded": "Uusi linkki näkyy instanssien välissä",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-022",
@@ -893,7 +1103,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Siirrä jompaa kumpaa projektiota",
+        "behavior_as_recorded": "Päivitä viivan geometria",
+        "constraints_as_recorded": "Ei canonical endpoint muutosta",
+        "acceptance_observation_as_recorded": "Viiva seuraa molempia",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-023",
@@ -929,7 +1149,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Osoitin lähestyy kohdetta",
+        "behavior_as_recorded": "Käytä tiheysadaptiivista hajautusta",
+        "constraints_as_recorded": "Ehdokkaiden kilpailu ei kaappaa väärää kohdetta",
+        "acceptance_observation_as_recorded": "Oikea snap-kohde löytyy",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-024",
@@ -965,7 +1195,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Luo uusi sibling/child link",
+        "behavior_as_recorded": "Vanha direct-child ei saa varastaa new-link snapia",
+        "constraints_as_recorded": "Ei väärään valmiiseen lapseen commitia",
+        "acceptance_observation_as_recorded": "Uuden kohteen luonti toimii",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-025",
@@ -1001,7 +1241,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Esc / eksplisiittinen peruuttaminen kesken Link-gesturen tai NodeType-valinnan.",
+        "behavior_as_recorded": "Palauta state idle ilman uuden noden tai Linkin luomista. Linkin pudotus tyhjään ei sellaisenaan ole Cancel, vaan avaa NodeType-valitsimen.",
+        "constraints_as_recorded": "Ei kanonista kirjoitusta ennen luontitoiminnon hyväksyntää.",
+        "acceptance_observation_as_recorded": "NodeType-valintaan siirryttäessä ele jatkuu; sen eksplisiittinen peruutus ei luo nodea eikä Linkkiä.",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-026",
@@ -1037,7 +1287,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Aloita ja päästä lähteeseen",
+        "behavior_as_recorded": "Käsittele käyttäjän ele ilman väärää targettia",
+        "constraints_as_recorded": "Ei vahingossa self-linkki",
+        "acceptance_observation_as_recorded": "Tila palautuu oikein",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-027",
@@ -1073,7 +1333,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Uusi CW snapshot",
+        "behavior_as_recorded": "Peruuta vanha keskeneräinen gesture",
+        "constraints_as_recorded": "Ei stale-commitia",
+        "acceptance_observation_as_recorded": "Vain nykyiset linkkieleet sallitaan",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-028",
@@ -1109,7 +1379,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse Link",
+        "behavior_as_recorded": "Avaa yksi yhteinen muokkauskonteksti",
+        "constraints_as_recorded": "Ei erillisiä toolbar duplicaattipainikkeita",
+        "acceptance_observation_as_recorded": "Linkin type, owner ja endpoint näkyvät",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-029",
@@ -1145,7 +1425,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Yhteenniputettu reuna",
+        "behavior_as_recorded": "Palauta oikeat yksittäiset Link identiteetit",
+        "constraints_as_recorded": "Aggregate ei ole canonical Link",
+        "acceptance_observation_as_recorded": "Käyttäjä voi valita haluamansa linkin",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-030",
@@ -1181,7 +1471,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Anchor-pisteen vaihtaminen",
+        "behavior_as_recorded": "Tallentaa projection attachment -tilaa",
+        "constraints_as_recorded": "Anchorin siirto ei rewire",
+        "acceptance_observation_as_recorded": "CW Link unchanged",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LK-031",
@@ -1217,7 +1517,17 @@
           "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
           "json_pointer": "/development_history_in_this_context/2"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "CW snapshot päivittyy",
+        "behavior_as_recorded": "Rakenna editorin linkki-indeksi uudestaan",
+        "constraints_as_recorded": "document.links[] johdettu, ei auktoriteetti",
+        "acceptance_observation_as_recorded": "Sama Link-lista joka instanssissa",
+        "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -1226,5 +1536,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "a104550bce2145b0ba0966b1f0535ca531fd3349",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

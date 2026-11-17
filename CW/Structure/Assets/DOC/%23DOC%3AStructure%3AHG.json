@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "HG",
   "title": "Varhaiset täsmälliset editori- ja navigointieleet",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Hierarkiaselaus, root-muutokset ja parent-Linkit.",
   "nonnormative_review_boundary": "Yksi projektio per hierarkiaketju, ei vanhoja rinnakkaisia saman ketjun kopioita.",
@@ -39,7 +39,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Ctrl+click node",
+        "behavior_as_recorded": "Toggle node selection setissä",
+        "constraints_as_recorded": "Ei korvaa koko valintaa",
+        "acceptance_observation_as_recorded": "Valittu on mukana tai pois",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-002",
@@ -67,7 +77,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Ctrl+drag tyhjästä",
+        "behavior_as_recorded": "Toggle kaikki kehyksen nodet",
+        "constraints_as_recorded": "Ei automaattisesti korvaa vanhoja valintoja",
+        "acceptance_observation_as_recorded": "Aiemmin valitut säilyvät niiden osalta joihin laatikko ei osu",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-003",
@@ -95,7 +115,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Link-painike, nolla valittua",
+        "behavior_as_recorded": "No-op tai disabled visual",
+        "constraints_as_recorded": "Ei vahingossa tyhjää Linkiä",
+        "acceptance_observation_as_recorded": "Painike reagoi vain valituilla sourceilla",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-004",
@@ -123,7 +153,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse useita nodeja",
+        "behavior_as_recorded": "Luo lähdejoukko Link-operaatiolle",
+        "constraints_as_recorded": "Ei muuta näitä uusiksi canonical nodeiksi",
+        "acceptance_observation_as_recorded": "Link-draft sisältää täsmälliset source-id:t",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-005",
@@ -151,7 +191,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Useita soveltuvia linkkityyppejä",
+        "behavior_as_recorded": "Pyydä eksplisiittinen käyttäjävalinta",
+        "constraints_as_recorded": "Ei päättele tyyppiä ruudun sijainnista",
+        "acceptance_observation_as_recorded": "Tarkka LinkType tallentuu",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-006",
@@ -179,7 +229,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Link ilman yhteensopivaa required slotia",
+        "behavior_as_recorded": "Tavallinen Link, ilman required_link_ref",
+        "constraints_as_recorded": "Ei keinotekoisia Required Linkejä",
+        "acceptance_observation_as_recorded": "Tallennus ilman tarpeetonta bindingia",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-007",
@@ -207,7 +267,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Täsmälleen yksi soveltuva required slot",
+        "behavior_as_recorded": "Mahdollinen automaattinen tarkka binding",
+        "constraints_as_recorded": "Aiemmin lukittu; ei validoida tässä erillisenä prosessina",
+        "acceptance_observation_as_recorded": "Ref on konkreettinen ja yksikäsitteinen",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-008",
@@ -235,7 +305,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Useita soveltuvia required sloteja",
+        "behavior_as_recorded": "Pyydä eksplisiittinen valinta ennen committia",
+        "constraints_as_recorded": "Ei ensimmäistä sattumanvaraisesti",
+        "acceptance_observation_as_recorded": "Binding osuu oikeaan identiteettiin",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-009",
@@ -263,7 +343,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Avaa Link-lista",
+        "behavior_as_recorded": "Näytä kaikki soveltuvat Link Propertyt",
+        "constraints_as_recorded": "Tämä sijoittelu historiallisen UI:n päätös, nykyinen W08 voi siirtää inspector-kontekstiin",
+        "acceptance_observation_as_recorded": "Link valittavissa listasta",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-010",
@@ -291,7 +381,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Link-listan valinta",
+        "behavior_as_recorded": "Valitse useita Linkejä",
+        "constraints_as_recorded": "Canonical identity owner scoped",
+        "acceptance_observation_as_recorded": "Batch toimii",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-011",
@@ -319,7 +419,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitut Linkit + Delete",
+        "behavior_as_recorded": "Poista valitut Linkit",
+        "constraints_as_recorded": "Ei renderiviivan poistoa",
+        "acceptance_observation_as_recorded": "Lista ja scene synkronoitu",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-012",
@@ -347,7 +457,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Avaa Event-lista",
+        "behavior_as_recorded": "Näytä eksplisiittiset Event Propertyt",
+        "constraints_as_recorded": "Ei kaikkia Functioneita Eventeiksi",
+        "acceptance_observation_as_recorded": "Event valittavissa",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-013",
@@ -375,7 +495,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse Event + Delete",
+        "behavior_as_recorded": "Poista oikea Event Property",
+        "constraints_as_recorded": "Ei pelkän symbolin poistamista",
+        "acceptance_observation_as_recorded": "Event katoaa oikeasta Entitystä",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-014",
@@ -403,7 +533,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Luo Entity",
+        "behavior_as_recorded": "Alkuun riittää nimi, ellei nykyinen sopimus vaadi muuta",
+        "constraints_as_recorded": "entity_type_ref voi alkuvaiheessa olla null",
+        "acceptance_observation_as_recorded": "Luonti ei pakota arvattua semanttista tyyppiä",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-015",
@@ -431,7 +571,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "2+ Entityä valittu",
+        "behavior_as_recorded": "Käyttäjä valitsee canonical survivorin",
+        "constraints_as_recorded": "Ei päätetä nimen/koordinaatin perusteella",
+        "acceptance_observation_as_recorded": "Selkeä yksi selviytyvä ID",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-016",
@@ -459,7 +609,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Merge preview",
+        "behavior_as_recorded": "Näytä ristiriitaiset Propertyt ja Linkit",
+        "constraints_as_recorded": "Säilytä meaningful multiplicity ja required bindings",
+        "acceptance_observation_as_recorded": "Merge ei nielaise eroavaisuuksia",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-017",
@@ -487,7 +647,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Hyväksy Merge",
+        "behavior_as_recorded": "Päivitä kaikki kanoniset refit valittuun survivoriin",
+        "constraints_as_recorded": "Ei dangling refs",
+        "acceptance_observation_as_recorded": "Viittaukset säilyvät",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-018",
@@ -515,7 +685,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Detach selected member",
+        "behavior_as_recorded": "Luo uuden projektioinstanssin perien source/hierarchy/selected root/view/dimension/rotation; depth=1 ja offset",
+        "constraints_as_recorded": "Historiallinen päätös; yhteensopivuus uusimman 3D-only Tree kanssa",
+        "acceptance_observation_as_recorded": "Uusi projektio on riippumaton",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-019",
@@ -583,7 +763,17 @@
           "json_pointer": "/user_clarification_2026_11_15_relink_sibling_end_tie_last",
           "original_source_label": "Käyttäjän päätös kysymykseen 21, 15.11.2026"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Vedä projisoitua solmua; valitun solmun sijainti hierarkiassa määrää siirrettävän joukon",
+        "behavior_as_recorded": "Sama hierarkkinen raahaus: valittu node ja johdetusti kaikki jälkeläiset liikkuvat näkyvästi. Pudotuksessa yhden CW-commitin kohteena ovat vain vedetyn noden omat esitystilakentät. Auto Align ON -node on raahauksen ajan vapaa ja asettuu pudotuksessa takaisin Auto Align -järjestykseen; myös eri parent-side on sallittu. Auto Align ON -tilassa kohdesivun sisarusjono reflowaa jo raahattaessa ja muodostaa pudotuskohdan mukaisen välin; tämä ei kirjoita muiden nodien local-position-arvoja. Esc palauttaa raahatun noden koko johdetun subtree-preview-geometrian alkuperäiseen tilaan.",
+        "constraints_as_recorded": "Ei jatkuvia CW-kirjoituksia; ei jälkeläisten local-position-muutoksia. Side/output_anchor ja sibling order muuttuvat vain, jos pudotus eksplisiittisesti muuttaa vedetyn noden sivua/järjestystä. Auto Align ei siirry OFF:ksi. Sama operaatio kuin LY-001 eikä koske nykyisen 3D CW NodeTypen Auto Alignia. Ei noden tai jälkeläisten CW-muutoksia. Parent ei koskaan vaihdu node-dragilla, vaikka node pudotetaan toisen noden päälle; parentin muutos tapahtuu vain eksplisiittisellä hierarkiaa muuttavalla Link-operaatiolla. Parentin vaihdon Auto Align -ehdollinen nollaus/sijoittelu koskee vain eksplisiittistä Link-relink-toimintoa, ei node-dragia. Auto Align ON -noden parent-relinkissä lähin sivu valitaan noden senhetkisen visuaalisen sijainnin perusteella suhteessa uuteen parentiin ennen relative positionin nollaamista. Pelkkä Linkin kohdeankkuri ei määrää sivua. Auto Align ON -parent-relinkissä node sijoitetaan uuden parentin jo valitun lähimmän sivun sisarusjonon ENSIMMÄISEKSI tai VIIMEISEKSI sen mukaan, kumpaa jonon päätä noden lähtösijainti on lähempänä (käyttäjän päätös kysymykseen 20). Tämä parent-relinkin päätyvalinta ei korvaa node-dragin vapaata väliin sijoittamista. Täsmälleen tasan yhtä lähellä molempia päitä: sijoitetaan VIIMEISEKSI (käyttäjän päätös kysymykseen 21).",
+        "acceptance_observation_as_recorded": "Nodeen rajattu liike noudattaa hierarkiaa: root = whole; väli-Node = subtree; lehti = single node.",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "locked_behavior_location_shared_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-020",
@@ -611,7 +801,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Nuolinäppäimet",
+        "behavior_as_recorded": "Liiku saman contextin sisaruksissa",
+        "constraints_as_recorded": "Historiallinen avainkartta",
+        "acceptance_observation_as_recorded": "Järjestys vastaa hierarkiaa",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-021",
@@ -639,7 +839,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Nuolinäppäimet",
+        "behavior_as_recorded": "Up lapsi, Down parent",
+        "constraints_as_recorded": "Ei päätellä canonica parentagea tilanteen maantieteestä",
+        "acceptance_observation_as_recorded": "Navigointi vastaa valittua working topologyä",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-022",
@@ -667,7 +877,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse lähdeprojisoitu node ja manipulaattori",
+        "behavior_as_recorded": "Muuta projection-only offset",
+        "constraints_as_recorded": "Vanhan mounted source -polun spesifi; CIC rajattu pois",
+        "acceptance_observation_as_recorded": "CW säilyy",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-023",
@@ -695,7 +915,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Osoita akselia",
+        "behavior_as_recorded": "Valitse gizmo ennen nodea",
+        "constraints_as_recorded": "Muuten akselivalinta ei aloita raahausta",
+        "acceptance_observation_as_recorded": "Manipulaattoria voi käyttää",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "HG-024",
@@ -723,7 +953,17 @@
           "source": "Structure_session_handover_2026-08-29_0836(2).json",
           "json_pointer": "/visual_contracts_to_preserve"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Settings/Wheel Zoom",
+        "behavior_as_recorded": "Käyttäjän säädettävä nopeus",
+        "constraints_as_recorded": "2026-09-03 default 0.015 oli historiallinen; 11-15 wheel algoritmia muutettu",
+        "acceptance_observation_as_recorded": "Säädin vaikuttaa todelliseen zoomiin",
+        "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+        "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -732,5 +972,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "bd3d7974eaedc3ccb1391453f410819c7c69a159",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

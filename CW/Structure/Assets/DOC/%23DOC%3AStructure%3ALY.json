@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "LY",
   "title": "Node-asettelu, Auto Align ja Layout handle",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Node Layout, Auto Align ja layout handle.",
   "nonnormative_review_boundary": "Lapsiryhmän visuaalista siirtoa ei pidä sekoittaa kanonisen parent-Linkin muutokseen.",
@@ -83,7 +83,17 @@
           "json_pointer": "/user_clarification_2026_11_15_relink_sibling_end_tie_last",
           "original_source_label": "Käyttäjän päätös kysymykseen 21, 15.11.2026"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Raahaa projektiosolmua; hyväksy siirto raahauseleen päättyessä.",
+        "behavior_as_recorded": "Raahauksen ajan subtree liikkuu reaaliaikaisena geometriana. Pudotuksessa kirjoitetaan yksi CW-muutos vain vedetyn noden omiin esitystilakenttiin (normaalisti parent-relative position); jälkeläisten paikallisia positioita ei muuteta. Auto Align ON -solmu on raahauksen ajan vapaa ja palautuu pudotuksessa Auto Align -asemointiin. Jos se pudotetaan parentin toiselle sivulle, kyseisen noden eksplisiittisesti muutetut side-/order-tiedot sisältyvät samaan muutokseen. Auto Align ON -noden raahaus näyttää lisäksi reaaliaikaisen insertion-preview:n: sisarusjono tekee tilaa kursorin mukaiseen pudotuskohtaan jo ennen pudotusta. Esc ennen pudotusta peruuttaa koko eleen: palauttaa noden ja sen alihierarkian sekä sisarusten preview-asettelun; CW:hen ei kirjoiteta.",
+        "constraints_as_recorded": "Yksi CW-commit vasta eleen lopussa, ei välipisteistä. Jälkeläiset seuraavat parent-transformia. Normaali siirto ei muuta parentia, owneria tai Link-identiteettejä. Sivun vaihto ON-solmun vapaalla dragilla on eksplisiittinen erikoistapaus: se voi muuttaa vain vedetyn noden side/output_anchor- ja mahdollisesti sibling-order-kenttiä; tätä ei saa sekoittaa reparentointiin. 3D CW NodeTypellä ei ole Auto Alignia. Parentittoman root-projektion offsetin tarkka tallennuskenttä edelleen avoin. Insertion-preview ei tee ylimääräisiä CW-kirjoituksia; varsinainen sibling order määräytyy pudotuskohdan mukaan. Esc-keskeytys ei ole hyväksytty muokkaus eikä siten Undo-askel. Parent ei koskaan vaihdu node-dragilla, vaikka node pudotetaan toisen noden päälle; parentin muutos tapahtuu vain eksplisiittisellä hierarkiaa muuttavalla Link-operaatiolla. Parentin vaihdon Auto Align -ehdollinen nollaus/sijoittelu koskee vain eksplisiittistä Link-relink-toimintoa, ei node-dragia. Auto Align ON -noden parent-relinkissä lähin sivu valitaan noden senhetkisen visuaalisen sijainnin perusteella suhteessa uuteen parentiin ennen relative positionin nollaamista. Pelkkä Linkin kohdeankkuri ei määrää sivua. Auto Align ON -parent-relinkissä node sijoitetaan uuden parentin jo valitun lähimmän sivun sisarusjonon ENSIMMÄISEKSI tai VIIMEISEKSI sen mukaan, kumpaa jonon päätä noden lähtösijainti on lähempänä (käyttäjän päätös kysymykseen 20). Tämä parent-relinkin päätyvalinta ei korvaa node-dragin vapaata väliin sijoittamista. Täsmälleen tasan yhtä lähellä molempia päitä: sijoitetaan VIIMEISEKSI (käyttäjän päätös kysymykseen 21).",
+        "acceptance_observation_as_recorded": "B ja jälkeläiset liikkuvat drag-previewssä. Pudotuksessa vain B:n oman esitystilan tarvittavat kentät muuttuvat yhdellä CW-revisiolla, D/E local position säilyy. Align ON -solmu snäppää pudotuksen jälkeen oikean sivun align-järjestykseen ja yksi Undo kumoaa koko eleen. Jos ON-node viedään sisarusten väliin, sisarukset väistävät drag-previewssä heti.",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-002",
@@ -130,7 +140,17 @@
           "json_pointer": "/user_clarification_2026_11_15_link_drop_new_node_position_default_autoalign",
           "original_source_label": "Käyttäjän suora päätös kysymykseen 23, 15.11.2026"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Node-local toggle",
+        "behavior_as_recorded": "Node-local Auto Align on ON normaalissa asettelussa: ratkaistaan vain ryhmän sisarusakseli. Käsinraahauksen ajaksi solverin paikkaohjaus väistyy vedetyltä nodelta; pudotuksessa ON-tilainen Auto Align asemoittaa sen uudelleen muiden kohdesivun ON-solmujen joukkoon. Raahattaessa kohderivin sisarusjärjestystä esikatsellaan reaaliaikaisesti ja muut solmut tekevät tilaa kursorin kohdalle; pudotuksen jälkeen ratkaistaan uusi järjestys. Auto Alignin tilapäinen raahausvapautus puretaan Escissä ja alkuperäinen Auto Align ON -asettelu palautuu.",
+        "constraints_as_recorded": "Auto Align ei ole projektio-global-toiminto eikä drag automaattisesti kytke ON:ia OFF:ksi. Vain Auto Alignin sisältävät solmut: nykyisessä 3D CW NodeTypessä Auto Alignia ei ole. Ei side-, järjestys- tai positio-committia peruutuksesta. Uuden Auto Align -kykyisen noden oletusarvo on OFF; tämä ON-käytös alkaa vasta kun ON on nodelle erikseen asetettu.",
+        "acceptance_observation_as_recorded": "Muut node-paikat pysyvät",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-003",
@@ -162,7 +182,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Parent child side top/bottom",
+        "behavior_as_recorded": "Ratkaise x-koordinaattien spacing",
+        "constraints_as_recorded": "Y pysyy käyttäjän authoroimana",
+        "acceptance_observation_as_recorded": "Sisarukset tasaantuvat vaakasuunnassa",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-004",
@@ -194,7 +224,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Parent child side left/right",
+        "behavior_as_recorded": "Ratkaise y-koordinaattien spacing",
+        "constraints_as_recorded": "X pysyy käyttäjän authoroimana",
+        "acceptance_observation_as_recorded": "Sisarukset tasaantuvat pystysuunnassa",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-005",
@@ -251,7 +291,17 @@
           "json_pointer": "/user_clarification_2026_11_15_new_node_collision_scope_all_visible_projections",
           "original_source_label": "Käyttäjän suora päätös kysymykseen 27, 15.11.2026"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Node-local toggle pois",
+        "behavior_as_recorded": "Säilytä authored fixed anchor -koordinaatti Uusi Auto Align -kykyinen node alkaa tässä OFF-tilassa, myös kun se syntyy Linkin pudotuksesta tyhjään scene-alueeseen. Jos uuden noden luontipudotus menisi toisen noden päälle, geometrinen sijoittelu hakee lähimmän vapaan sijainnin Auto Align OFF -tilaa muuttamatta. Hakusuunta on vapaa, myös parentin toiselle puolelle; Auto Align pysyy OFF-tilassa. Jos uusi node joutuu väistämään geometrista päällekkäisyyttä, vain uuden noden paikka muuttuu; ennestään olemassa olevat nodet pysyvät paikoillaan Saman geometrisen kerroksen eri näkyvien projektioiden väliset päällekkäisyydet tarkistetaan; yhteisen 2D-takatason ja 3D-etualan välistä erillistä collision-testiä ei tarvita.",
+        "constraints_as_recorded": "Node pysyy samassa sisarusjärjestyksessä, ei uutta split groupia Uuden noden täsmällistä pudotuskoordinaattia ei korvata automaattisella Align-sijoittelulla. Päällekkäisyyden välttäminen ei tarkoita automaattista Auto Align ON -aktivointia. Collision-väistö EI saa siirtää tai muuttaa ennestään olemassa olevien nodejen asettelua Uuden noden geometrinen väistö ei saa aiheuttaa päällekkäisyyttä muiden näkyvien projektioinstanssien nodejen kanssa; niiden sijainteja ei muuteta. 2D on yhteisellä takatasolla ja 3D sen edessä; erillistä niiden välistä collision-testiä ei tehdä.",
+        "acceptance_observation_as_recorded": "Aiempi layout ei muutu perusteetta Linkin tyhjästä pudotuksesta luotu Auto Align -kykyinen node säilyy alkutilassa OFF Myös toisen näkyvän projektioinstanssin node estää uuden noden sijoittamisen sen päälle.",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-006",
@@ -298,7 +348,17 @@
           "json_pointer": "/user_clarification_2026_11_15_parent_changes_only_via_links",
           "original_source_label": "Käyttäjän päätös kysymykseen 17, 15.11.2026"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Raahaa Auto Align ON -tilassa olevaa 2D/editorin FloatType-nodea; pudota tarvittaessa parentin toiselle sivulle.",
+        "behavior_as_recorded": "Raahauksen ajaksi valittu node vapautuu Auto Align -asettelun ohjauksesta ja sitä voi liikuttaa vapaasti, myös eri sivulle. Pudotuksessa Auto Align aktivoituu jälleen, lippu pysyy ON-tilassa ja node asemoidaan kohdesivun muiden Auto Align -nodejen kanssa. Yksi hyväksytty CW-kirjoitus tehdään pudotuksessa, ei siirron aikana. Pudotuspaikka määrittää sisarusjärjestyksen; kohdesivun rivissä olevat sisarukset väistävät reaaliaikaisesti raahauspreviewssä. Siirrettävä node voidaan sijoittaa myös keskelle olemassa olevaa sisarusjonoa. Live insertion -preview ja rivin väistäminen palautetaan Escissä raahausta edeltävään järjestykseen.",
+        "constraints_as_recorded": "Raahauksen aikainen vapaus ei vaihda Auto Alignia OFF-tilaan. Pelkkä node-drag ei muokkaa jälkeläisten paikallispositioita eikä kanonista parent-/owner-identiteettiä. Sivun vaihtuessa vain vedetyn noden tarpeelliset side/output_anchor-/order-/relative-position-esitystilan attribuutit voivat muuttua, yhtenä commitina. Tämä ei koske nykyistä 3D CW NodeTypeä, jolla ei ole Auto Alignia. Sisarusten tilan tekeminen on johdettua asettelugeometriaa, eikä raahausaikana synny CW-committeja. Auto Align OFF -kiinteiden ankkureiden omia authored-koordinaatteja ei siirretä automaattisesti. Preview ei saa muuttaa pysyviä sibling order -arvoja. Parent ei koskaan vaihdu node-dragilla, vaikka node pudotetaan toisen noden päälle; parentin muutos tapahtuu vain eksplisiittisellä hierarkiaa muuttavalla Link-operaatiolla.",
+        "acceptance_observation_as_recorded": "Sisarukset tekevät tilaa jo raahauksen aikana, ja pudotuksen jälkeinen järjestys vastaa previewtä. Auto Align pysyy ON; yksi commit lopussa.",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-007",
@@ -340,7 +400,17 @@
           "json_pointer": "/user_clarification_2026_11_15_drag_escape_cancel",
           "original_source_label": "Käyttäjän suora vastaus kysymykseen 16 nykyisessä keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Lisää/sijoita sibling",
+        "behavior_as_recorded": "Vältä solmujen päällekkäisyys määritellyssä ratkaisuakselissa Auto Align ON -noden insertion-preview tuottaa rivin väistämisanimaation/siirtymän niin, että tulossijainnille on tilaa jo vedon aikana. Esc palauttaa siblingien raahauksen aikaiset väistämissijainnit alkuperäiseen näkymään.",
+        "constraints_as_recorded": "Fixed anchor -node huomioitava. Ei siblingien sijaintiarvojen kirjoituksia.",
+        "acceptance_observation_as_recorded": "Solmut eivät törmää päällekkäin",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-008",
@@ -372,7 +442,24 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Parentin lapsijoukko",
+        "behavior_as_recorded": "Näytä yksi kahva jokaiselle parent+side -joukolle",
+        "constraints_as_recorded": "Identiteetti projection_ref + parent_ref + side",
+        "acceptance_observation_as_recorded": "Kahva kohdistuu oikeaan lapsijoukkoon",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-08",
+        "classification": "EXISTING_LAYOUT_SEMANTICS",
+        "current_documented_interpretation": "Layout handle kohdistuu yhteen parent_ref + side -ryhmään; nykyinen projektiokäsite child_group_position(parent_ref,side).",
+        "decision_provenance": "Structure_2D_Editor_CW_v1.7.0, Structure_Interaction_CW_v1.16.0",
+        "open_issue": "Tarkka fyysinen tallennuskenttä ei seuraa yksin toiminnallisesta määrittelystä."
+      }
     },
     {
       "requirement_id": "LY-009",
@@ -404,7 +491,24 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Vedä kahvaa",
+        "behavior_as_recorded": "Siirrä koko child group descendantteineen",
+        "constraints_as_recorded": "Muutos child_group_position, ei CW",
+        "acceptance_observation_as_recorded": "Kaikki lapset liikkuvat yhdessä",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-08",
+        "classification": "EXISTING_LAYOUT_SEMANTICS",
+        "current_documented_interpretation": "Layout handle siirtää lapsiryhmän descendantteineen; ei muuta kanonista Link-topologiaa.",
+        "decision_provenance": "Structure_2D_Editor_CW_v1.7.0; existing requirement",
+        "open_issue": "Tallennusomistajan eksplisiittinen varmistus."
+      }
     },
     {
       "requirement_id": "LY-010",
@@ -436,7 +540,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Kaksoisklikkaa kahvaa",
+        "behavior_as_recorded": "Avaa yhteinen settings context menu",
+        "constraints_as_recorded": "Ei uutta erityisdialogia. Layout handle on erillinen osumakohde; Q55:n noden kaksoisklikkaus = Center ei korvaa handle-kaksoisklikkauksen asetustoimintoa.",
+        "acceptance_observation_as_recorded": "Settings oikein kohdennettu",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-011",
@@ -468,7 +582,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse asettelutapa",
+        "behavior_as_recorded": "Horisontaalinen lineaarinen lista",
+        "constraints_as_recorded": "Vain esitystilan asetus",
+        "acceptance_observation_as_recorded": "Layout vastaa valittua tapaa",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-012",
@@ -500,7 +624,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse asettelutapa",
+        "behavior_as_recorded": "Vertikaalinen lineaarinen lista",
+        "constraints_as_recorded": "Vain esitystilan asetus",
+        "acceptance_observation_as_recorded": "Sijoitus vastaa asetusta",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-013",
@@ -532,7 +666,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse asettelutapa",
+        "behavior_as_recorded": "Täytä saraketta ensin ja siirry seuraavaan",
+        "constraints_as_recorded": "Array width soveltuu",
+        "acceptance_observation_as_recorded": "Järjestys deterministinen",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-014",
@@ -564,7 +708,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse asettelutapa",
+        "behavior_as_recorded": "Täytä riviä ensin ja siirry seuraavaan",
+        "constraints_as_recorded": "Array width soveltuu",
+        "acceptance_observation_as_recorded": "Järjestys deterministinen",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-015",
@@ -596,7 +750,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Array-asettelun parametri",
+        "behavior_as_recorded": "Suurin näkyvä node-määrä rivillä",
+        "constraints_as_recorded": "Ei näkyvissä lineaarisissa moodeissa",
+        "acceptance_observation_as_recorded": "Rivitys oikea",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-016",
@@ -628,7 +792,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Auto Align/joukko muutos",
+        "behavior_as_recorded": "Pidä OFF-ankkurit kiinteinä spacingissä",
+        "constraints_as_recorded": "Ei irroteta sisarusjärjestyksestä",
+        "acceptance_observation_as_recorded": "Fixed node ei liiku itsestään",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-017",
@@ -660,7 +834,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "DAG/multi-parent",
+        "behavior_as_recorded": "Määritä asettelun omistus ilman kaikkien Linkien poistamista",
+        "constraints_as_recorded": "Route edelleen kaikki primary Linkit",
+        "acceptance_observation_as_recorded": "Many-to-one reitit säilyvät",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-018",
@@ -692,7 +876,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Node drag/sibling align",
+        "behavior_as_recorded": "Päivitä kytkentäpisteet lähimpään soveltuvaan paikkaan",
+        "constraints_as_recorded": "Ei semantic rewire",
+        "acceptance_observation_as_recorded": "Viivat seuraavat geometriaa",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-019",
@@ -724,7 +918,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Tallenna/avaa työtila",
+        "behavior_as_recorded": "Palauta per parent side asetukset",
+        "constraints_as_recorded": "Ei muokkaa Entityn Prop:tä",
+        "acceptance_observation_as_recorded": "Samat sijainnit palautuvat",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "LY-020",
@@ -756,7 +960,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse tason dimensio",
+        "behavior_as_recorded": "Layout-adapterin erityisyys rajattu geometriaan",
+        "constraints_as_recorded": "StructureTreeä ei projisoida 2D:ksi",
+        "acceptance_observation_as_recorded": "Samat canonical refit ilman duplikaatteja",
+        "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -765,5 +979,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "dd8e290b061dfda77b75dfc974404e9da98c45dd",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }
