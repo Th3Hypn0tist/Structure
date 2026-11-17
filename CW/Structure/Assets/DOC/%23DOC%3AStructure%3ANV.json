@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "NV",
   "title": "Kamera, navigointi ja hierarkiaselailu",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Kamera, navigointi, Center ja hierarkiaselailu.",
   "nonnormative_review_boundary": "Noden kaksoisklikkaus keskittää, label mukaan lukien; nimen muokkaus kuuluu Inspectoriin.",
@@ -43,7 +43,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Pointer-drag navigointitilassa",
+        "behavior_as_recorded": "Siirrä kameran kohdistusta",
+        "constraints_as_recorded": "Ei vedä Entityä ilman explicit edit gesturea",
+        "acceptance_observation_as_recorded": "Näkyvä maailma liikkuu hallitusti",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-002",
@@ -75,7 +85,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Wheel tai ohjain",
+        "behavior_as_recorded": "Muuta kameran etäisyyttä",
+        "constraints_as_recorded": "Wheel delta ei saa aiheuttaa kohtuuttoman hidasta zoomia",
+        "acceptance_observation_as_recorded": "Suurenkin CW:n zoom toimii",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-003",
@@ -107,7 +127,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Drag 3D-navigoinnissa",
+        "behavior_as_recorded": "Käännä 3D-kameraa",
+        "constraints_as_recorded": "Ei muuta projektioinstanssien rotationia",
+        "acceptance_observation_as_recorded": "Kamera liikkuu mallin ympärillä",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-004",
@@ -139,7 +169,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Fit-painike",
+        "behavior_as_recorded": "Sovita näkyvät solmut kameraan FOV:n ja aspectin huomioiden",
+        "constraints_as_recorded": "Near/far clip pidettävä näkyvyydessä",
+        "acceptance_observation_as_recorded": "Sisältö ei katoa Fitin jälkeen",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-005",
@@ -171,7 +211,24 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Kaksoisklikkaa mitä tahansa noden aluetta, myös tekstiä (Center). Mahdolliset erilliset Center-ohjaimet kutsuvat samaa toimintoa.",
+        "behavior_as_recorded": "Keskitä aktiivinen kamera kaksoisklikatun noden sijaintiin samalla yhteisen scenen kameralla.",
+        "constraints_as_recorded": "Ei muuta CW:n semanttista Entity/Link-sisältöä, noden sijaintia eikä projektiota. Noden tekstin kaksoisklikkaus on myös Center, ei rename. Layout handle on erillinen interaktiokohde.",
+        "acceptance_observation_as_recorded": "Kaksoisklikkaa noden runkoa ja nimeä: kummassakin tapauksessa kamera keskittää noden eikä nimieditori avaudu. Projektioselect ei siirrä kameraa.",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-07",
+        "classification": "RECORDED_RULE_ALREADY_ALIGNED",
+        "current_documented_interpretation": "Koko noden kaksoisklikkaus myös labelin päältä keskittää kameraa, ei renamea; Inspector muokkaa nimeä.",
+        "decision_provenance": "catalog Q54,Q55",
+        "open_issue": null
+      }
     },
     {
       "requirement_id": "NV-006",
@@ -203,7 +260,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valittu projektio/scope",
+        "behavior_as_recorded": "Sovita kyseiseen näkyvään sisältöön",
+        "constraints_as_recorded": "Ei pakotettua kaikki-entiteetit 2D-layoutia",
+        "acceptance_observation_as_recorded": "Näkyvät kohteet mahtuvat näkyvyyteen",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-007",
@@ -235,7 +302,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Kohteen focus-toiminto",
+        "behavior_as_recorded": "Navigoi kohteen kontekstiin",
+        "constraints_as_recorded": "Ei automaattisesti poista selectionia. Pelkkä projektion valinta tai focusin muutos ei automaattisesti keskitä kameraa; eksplisiittinen noden kaksoisklikkaus suorittaa Centerin (Q54).",
+        "acceptance_observation_as_recorded": "Focus vaihtelee selectionin pysyessä",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-008",
@@ -267,7 +344,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Navigoi haluttuun Nodeen nuolinäppäimillä TAI valitse sen context menusta Set as root",
+        "behavior_as_recorded": "Molemmat syöttötavat asettavat saman projektion root-refin ja laskevat generaatiorajauksen siitä alaspäin. Molemmat käyttävät samaa root-vaihtomekanismia.",
+        "constraints_as_recorded": "Navigation/focus/root ovat esitystilaa; kanoninen parent, Entity ja Link eivät muutu. Noden valinta ei itsessään tarkoita uutta projektion instanssia.",
+        "acceptance_observation_as_recorded": "Nuolinäppäimillä B:hen navigoinnin ja B:n Set as root -valinnan jälkeen projektion root ja näkyvät generaatiot ovat samat.",
+        "ui_location_as_recorded": "Yhteinen scene: näppäimistönavigointi; Noden context menu: Set as root",
+        "ui_location_status_as_recorded": "user_confirmed_2026_11_15",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-009",
@@ -299,7 +386,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Hierarkianavigointi",
+        "behavior_as_recorded": "Siirry yksi taso ylöspäin",
+        "constraints_as_recorded": "Multi-parent tapauksessa polkuvalinta täsmällinen",
+        "acceptance_observation_as_recorded": "Paluu oikealle yläsolmulle",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-010",
@@ -331,7 +428,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Hierarkianavigointi",
+        "behavior_as_recorded": "Siirry lapsikohteeseen",
+        "constraints_as_recorded": "Käytä valittua working topologyä jos se toteutetaan",
+        "acceptance_observation_as_recorded": "Lapsikohde vastaa relaatioita",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-011",
@@ -363,7 +470,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Nuolinäppäimet / navigointipainikkeet",
+        "behavior_as_recorded": "Siirry valitussa järjestyksessä",
+        "constraints_as_recorded": "Ei päätä semantiikkaa ruudun x-arvosta",
+        "acceptance_observation_as_recorded": "Sibling-järjestys toistettava",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-012",
@@ -395,7 +512,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Navigate/Back",
+        "behavior_as_recorded": "Palauta aiempi focus/path",
+        "constraints_as_recorded": "History on esitystilaa",
+        "acceptance_observation_as_recorded": "Edellinen sijainti löytyy",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-013",
@@ -427,7 +554,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Saman Entityn monta parent-polkua",
+        "behavior_as_recorded": "Säilytä aktivoitu polku",
+        "constraints_as_recorded": "Entityä ei monisteta",
+        "acceptance_observation_as_recorded": "Up palaa käyttäjän kulkeman polun mukaan",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-014",
@@ -459,7 +596,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Zoomaa valitun Entityn ympärillä",
+        "behavior_as_recorded": "Kamera muuttuu, selection pysyy",
+        "constraints_as_recorded": "Ei CW:n mutationia",
+        "acceptance_observation_as_recorded": "Inspector säilyttää kohteen",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-015",
@@ -491,7 +638,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Canvas saa fokuksen",
+        "behavior_as_recorded": "Pikanäppäimet ohjataan aktiiviseen projektiokontekstiin",
+        "constraints_as_recorded": "Ei kaapata tekstikentän näppäimiä",
+        "acceptance_observation_as_recorded": "Oikea toiminto aktiivisessa contextissa",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NV-016",
@@ -523,7 +680,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/1"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse projektio",
+        "behavior_as_recorded": "Vaihtaa aktiivisen projektion navigointikontekstin muuttamatta kameran nykyistä posea.",
+        "constraints_as_recorded": "Toisen projektion valinta ei liikuta kameraa eikä muokkaa muiden projektioiden layoutia. Focus/selection ja camera ovat erillisiä.",
+        "acceptance_observation_as_recorded": "Projektio A → projektio B: valinta/scope vaihtuu, kamera pysyy paikallaan; Fit/Center toimii vasta eksplisiittisestä käskystä.",
+        "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -532,5 +699,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "00086c2032c615862b1a7a2baaea569f2ca4723c",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

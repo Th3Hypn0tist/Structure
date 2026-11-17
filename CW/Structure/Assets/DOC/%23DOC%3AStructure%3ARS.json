@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "RS",
   "title": "Editointitilat, revisiot ja toipuminen",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Editointitilat, revisiot ja Undo/Redo.",
   "nonnormative_review_boundary": "Hyväksytty drop ja keskeytetty drag eivät ole sama revisiotapahtuma; ProjectionSpace kuuluu erilliseen tilaluokkaan.",
@@ -43,7 +43,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/cw_package_and_storage/open_save"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Avaa editori/muokkaa kenttää",
+        "behavior_as_recorded": "Luo väliaikainen ehdokastila",
+        "constraints_as_recorded": "Ei suoraan semanttiseen CW:hen kesken eleen",
+        "acceptance_observation_as_recorded": "Cancel ei jätä muutosta",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-002",
@@ -75,7 +85,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/cw_package_and_storage/open_save"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Hyväksy muokkaus",
+        "behavior_as_recorded": "Store tuottaa hyväksytyn snapshotin",
+        "constraints_as_recorded": "Yksi kanoninen write-back",
+        "acceptance_observation_as_recorded": "Kaikki projektiot päivittyvät",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-003",
@@ -107,7 +127,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/cw_package_and_storage/open_save"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Muutos alkaa revision N",
+        "behavior_as_recorded": "Tarkista ettei nykyinen muuttunut",
+        "constraints_as_recorded": "Vanha intent ei saa yliajaa uutta",
+        "acceptance_observation_as_recorded": "Conflict tuottaa ei-mutatoivan virheen",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-004",
@@ -139,7 +169,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/cw_package_and_storage/open_save"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Monitoiminnon hyväksyntä",
+        "behavior_as_recorded": "Joko koko erä tai ei mitään",
+        "constraints_as_recorded": "Ei puolikkaita Linkejä",
+        "acceptance_observation_as_recorded": "Epäonnistuminen säilyttää entisen CW:n",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-005",
@@ -171,7 +211,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/cw_package_and_storage/open_save"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Palvelin/Store hylkää",
+        "behavior_as_recorded": "Näytä käyttäjälle ymmärrettävä selite",
+        "constraints_as_recorded": "Ei hiljaista datan korjausta",
+        "acceptance_observation_as_recorded": "Käyttäjä pystyy jatkamaan oikeasta tilasta",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-006",
@@ -203,7 +253,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/cw_package_and_storage/open_save"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Store muuttuu",
+        "behavior_as_recorded": "Projektiot saavat saman dokumentti/revision-parin",
+        "constraints_as_recorded": "Ei vanhoja latestSelection-välimuisteja",
+        "acceptance_observation_as_recorded": "Molemmat näkymät sama revision",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-007",
@@ -235,7 +295,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/cw_package_and_storage/open_save"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Myöhässä API response",
+        "behavior_as_recorded": "Ohita vanhentuneen version UI-writeback",
+        "constraints_as_recorded": "Ei jälkikäteen palautuva vanha CW",
+        "acceptance_observation_as_recorded": "Uudempi muutos säilyy",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-008",
@@ -277,7 +347,17 @@
           "json_pointer": "/user_clarification_2026_11_15_node_drag_single_commit_relative_position",
           "original_source_label": "Käyttäjän suora vastaus kysymykseen 13 nykyisessä keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käyttäjä peruu hyväksytyn muokkauksen",
+        "behavior_as_recorded": "Undo peruu viimeisimmän hyväksytyn toiminnon yhteisestä historiasta. Kanonisen CW-muutoksen peruminen kirjoittaa uuden CW-revision suoraan symboliin; projektioinstanssin poiston peruminen palauttaa projektion mutta ei muuta CW:n Entity- tai Link-sisältöä.",
+        "constraints_as_recorded": "Yksi yhteinen Undo/Redo-polku. Kanonisen Entity-poiston Undo palauttaa CW:n Entityt/Linkit sekä siihen liittyvän projektioroolien ja -listan muutoksen yhtenä askeleena. Q48: Undo ei saa luoda uusia scene-kopioita; roolit ja alkuperäinen näkyvä sijoittelu palautuvat johdonmukaisesti. Projektion projection-only poiston Undo palauttaa instanssin ilman kanonisen CW-datan muutosta. Q49: relinkissä automaattisen projektion purku sekä hierarkia-Linkin muutos perutaan yhdessä; Undo palauttaa parentittoman ketjun automaattisen projektiolistamerkinnän. Q50: parent-Linkin relinkin vaikutus aiemman ketjun ainoaan projektiojuureen ja projektiolistaan kuuluu samaan Undo/Redo-askeleeseen. Q52: Undo palauttaa projection-only Delete -toiminnon työtilassa; Open/Reload rekonstruoi projektiot CW:stä. Undo-historian säilymistä Reloadin yli ei ole määritelty.",
+        "acceptance_observation_as_recorded": "Poista projektio vahvistuksen jälkeen: yksi Undo palauttaa projektion ja sen tilan ilman muutoksia kanonisiin Entityihin/Linkkeihin. Kanonisen Entity-poiston Undo kirjoittaa palauttavan muutoksen CW:hen. Monivalinnan root+muut Entityt vahvistettu poisto palautuu yhtenä Undo-askelena kanoniseen CW:hen. Undo root-Entityn kanonisesta poistosta palauttaa Entityt, Linkit sekä poiston yhteydessä muuttuneen projektioinstanssitilan.",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-009",
@@ -314,7 +394,17 @@
           "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
           "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käyttäjä uusii perutun muokkauksen",
+        "behavior_as_recorded": "Redo toteuttaa uudelleen viimeksi perutun toiminnon samasta historiasta. CW-muutokset kirjoitetaan symboliin; projektioinstanssin poiston Redo poistaa kyseisen instanssin muuttamatta CW:n Entity-/Link-sisältöä.",
+        "constraints_as_recorded": "Yksi yhteinen Undo/Redo-käyttöpolku. Ei erillistä Saveä. Projektiokohtaisen tilan säilytysratkaisu jää myöhempään arkkitehtuurivaiheeseen; CW:n kanonista dataa ei kirjoiteta projektioinstanssin poistossa.",
+        "acceptance_observation_as_recorded": "Projektion poisto -> Undo palauttaa -> Redo poistaa uudelleen; CW:n Entityt/Linkit ja muut projektiot eivät muutu.",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-010",
@@ -351,7 +441,17 @@
           "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
           "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Toimintohistoria",
+        "behavior_as_recorded": "Kanoniset CW-muutokset ja projektioinstanssin elinkaaritoiminnot kuuluvat samaan Undo/Redo-käyttöhistoriaan. CW-muutokset kirjoitetaan välittömästi symboliin, mutta projektioinstanssin poisto/palautus ei muuta kanonisia Entityjä tai Linkkejä.",
+        "constraints_as_recorded": "Ei erillistä Undo/Redo-käyttöliittymää visualisoinnille. Projektion poiston ja palautuksen projektio-/esitystilan fyysistä tallennus- ja historia-auktoriteettia ei ole vielä määritelty; sitä ei saa päätellä samaksi asiaksi kuin kanonisen Entity-datan kirjoittaminen. Q52: yhteinen Undo/Redo kattaa myös projection-only Deleten. Projektion pysyvää piilomerkintää ei kirjoiteta; Reload rekonstruoi projektiot. Undo-historian elinkaari Reloadissa jätetään toteutusmäärittelyyn.",
+        "acceptance_observation_as_recorded": "Poista projektio (Confirm) -> Undo palauttaa projektioinstanssin -> Redo poistaa uudelleen. Tee kanoninen muutos -> Undo peruu sen CW-symbolissa. Yksi käyttäjälle näkyvä historia kattaa molemmat.",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-011",
@@ -383,7 +483,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/cw_package_and_storage/open_save"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Snapshot/reload",
+        "behavior_as_recorded": "Sulje keskeneräiset link/select dragit",
+        "constraints_as_recorded": "Stale source_revision estää kirjoittamisen",
+        "acceptance_observation_as_recorded": "Ei kummitustoimintoja",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-012",
@@ -430,7 +540,24 @@
           "json_pointer": "/user_clarification_2026_11_15_drag_escape_cancel",
           "original_source_label": "Käyttäjän suora vastaus kysymykseen 16 nykyisessä keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Hyväksytty tallennettavan projection instance / workspace-asettelun muutos",
+        "behavior_as_recorded": "Kirjoita jokainen hyväksytty projektio-/workspace-asettelumuutos heti CW:hen. Solmunraahauksessa hyväksymisraja on eleen loppu: siihen asti geometria päivittyy esikatseluna, sitten yksi CW-commit vain raahatun noden parent-relative positiolle. Esc kesken Node drag -eleen hylkää koko preview-transaktion kirjoittamatta CW:hen mitään.",
+        "constraints_as_recorded": "Ei commit-kirjoituksia dragin välipisteistä. Ei jälkeläisten paikallisten paikkojen massamuutoksia. Projektiot eivät muodosta rinnakkaista tallennettavaa tietolähdettä. Ei uutta revisiota eikä Undo/Redo-historiakohdetta.",
+        "acceptance_observation_as_recorded": "Projektioiden sijoittelumuutos on tallella Reloadin jälkeen ilman erillistä Saveä.",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-02_D-04",
+        "classification": "PERSISTENCE_WORDING_CONFLICT_AND_UNDO_AMBIGUITY",
+        "current_documented_interpretation": "Kaikki workspace- ja ProjectionSpace-muutokset eivät kirjoitu CW:hen. Drag preview Esc hylkää ilman revisiota; hyväksytty Drop synnyttää kyseisen hyväksytyn CW Transform -commitin.",
+        "decision_provenance": "2026-11-17 ProjectionSpace user correction; catalog Q13,Q16",
+        "open_issue": "RS-012:ssa on 'ei uutta revisiota eikä Undo/Redo-historiakohdetta' ilman yksiselitteistä kohdistusta; rewrite vaatii täsmennyksen."
+      }
     },
     {
       "requirement_id": "RS-013",
@@ -462,7 +589,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/cw_package_and_storage/open_save"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Avaa saved workspace",
+        "behavior_as_recorded": "Palauta camera, visibility, layout jne",
+        "constraints_as_recorded": "Poista/sovita vanhat 2D Tree instanssit esitystasolla",
+        "acceptance_observation_as_recorded": "Työtila latautuu ilman ylimääräisiä canonical muutoksia",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-014",
@@ -494,7 +631,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/cw_package_and_storage/open_save"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Save/restore",
+        "behavior_as_recorded": "Yksi registry omistaa projection-statea",
+        "constraints_as_recorded": "WebSVG ja S3D eivät pidä kilpailevaa totuutta",
+        "acceptance_observation_as_recorded": "Kahden renderöijän samat asetukset yhtenevät",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "RS-015",
@@ -526,7 +673,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/cw_package_and_storage/open_save"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Samasta CW:stä tallennetaan useasti",
+        "behavior_as_recorded": "Vastaava semanttinen paketti",
+        "constraints_as_recorded": "Paketissa olevaa opaque assettia ei kadoteta",
+        "acceptance_observation_as_recorded": "Ominaisuudet säilyvät roundtripissä",
+        "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -535,5 +692,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "30f48c6f30b3923fbd5989f5320dc70301b5ca99",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

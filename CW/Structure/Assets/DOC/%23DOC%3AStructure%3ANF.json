@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "NF",
   "title": "Käytettävyys, suorituskyky ja hyväksyntä",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Käytettävyys, suorituskyky ja hyväksyntä.",
   "nonnormative_review_boundary": "Mitattavien raja-arvojen ja testisuoritusten dokumentaatio erotetaan suunnittelusta.",
@@ -43,7 +43,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/flowchart_reference_style"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Avaa suuri dogfood paketti",
+        "behavior_as_recorded": "Projektioiden luonti pysyy käytettävänä",
+        "constraints_as_recorded": "Ei 2D Tree all_entities -autolayoutia",
+        "acceptance_observation_as_recorded": "1048 Entityn paketti käsiteltävä",
+        "ui_location_as_recorded": "Koko sovellus; acceptance regressions",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NF-002",
@@ -75,7 +85,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/flowchart_reference_style"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Move/camera/selection",
+        "behavior_as_recorded": "Päivitä tarvittava geometria",
+        "constraints_as_recorded": "Ei turhaa kaikkien projektioiden moninkertaista raskasta layoutia",
+        "acceptance_observation_as_recorded": "Toistuvat interaktiot säilyvät vasteellisina",
+        "ui_location_as_recorded": "Koko sovellus; acceptance regressions",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NF-003",
@@ -107,7 +127,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/flowchart_reference_style"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Fit suurella grafiikalla",
+        "behavior_as_recorded": "Aseta kamera/clip riittävään laajuuteen",
+        "constraints_as_recorded": "Ei mallin katoamista",
+        "acceptance_observation_as_recorded": "Kaikki näkyvät kohteet näkyvät",
+        "ui_location_as_recorded": "Koko sovellus; acceptance regressions",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NF-004",
@@ -139,7 +169,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/flowchart_reference_style"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Wheel useita tapahtumia",
+        "behavior_as_recorded": "Käytä tarkoituksenmukaista delta-arvoa",
+        "constraints_as_recorded": "Ei sign(deltaY) 1.5 % kuten vanhassa bugissa",
+        "acceptance_observation_as_recorded": "Zoom tapahtuu hallitusti",
+        "ui_location_as_recorded": "Koko sovellus; acceptance regressions",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NF-005",
@@ -171,7 +211,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/flowchart_reference_style"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Kohteet lähes päällekkäin",
+        "behavior_as_recorded": "Orthogonal link ei edestakaisin sahaavaa 90° reittiä",
+        "constraints_as_recorded": "Ei kiinteitä stubbeja jotka kääntyvät takaisin",
+        "acceptance_observation_as_recorded": "Reitti selkeä",
+        "ui_location_as_recorded": "Koko sovellus; acceptance regressions",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NF-006",
@@ -203,7 +253,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/flowchart_reference_style"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Nopea valinta+editointi",
+        "behavior_as_recorded": "Vanha event hylätään",
+        "constraints_as_recorded": "Ei stale writebackia",
+        "acceptance_observation_as_recorded": "CW-paketin identiteetit oikein",
+        "ui_location_as_recorded": "Koko sovellus; acceptance regressions",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NF-007",
@@ -235,7 +295,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/flowchart_reference_style"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Luo, siirrä ja tallenna cross-link",
+        "behavior_as_recorded": "Link pysyy ja näkyy",
+        "constraints_as_recorded": "Ei toista canonical Linkiä",
+        "acceptance_observation_as_recorded": "Roundtrip palauttaa saman Linkin",
+        "ui_location_as_recorded": "Koko sovellus; acceptance regressions",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NF-008",
@@ -267,7 +337,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/flowchart_reference_style"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Tarkasta uusi branchin latauspolku",
+        "behavior_as_recorded": "Ei piilotettua vanhaa editoria eikä duplikaatteja",
+        "constraints_as_recorded": "Historialliset sopimukset voivat säilyä arkistona",
+        "acceptance_observation_as_recorded": "Käyttöpolussa yksi operation owner",
+        "ui_location_as_recorded": "Koko sovellus; acceptance regressions",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NF-009",
@@ -299,7 +379,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/flowchart_reference_style"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Vaihda topology/fit/sort/preset",
+        "behavior_as_recorded": "CW:n semanttinen diff tyhjä",
+        "constraints_as_recorded": "Vain esitystila muuttuu",
+        "acceptance_observation_as_recorded": "Data säilyy",
+        "ui_location_as_recorded": "Koko sovellus; acceptance regressions",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NF-010",
@@ -331,7 +421,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/flowchart_reference_style"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Raportoi testitulokset",
+        "behavior_as_recorded": "Erota testattu, ei testattu, design ja toteutettu",
+        "constraints_as_recorded": "Ei green väitteitä ilman suoritusta",
+        "acceptance_observation_as_recorded": "Audit raportti kertoo oikean evidenssin",
+        "ui_location_as_recorded": "Koko sovellus; acceptance regressions",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "NF-011",
@@ -363,7 +463,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/flowchart_reference_style"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Refaktorointi kesken",
+        "behavior_as_recorded": "Älä aja obsolete suitea ennen sovittua porttia",
+        "constraints_as_recorded": "Käyttäjän 13.11 päätös, ei pysyvä kielto testaukselle",
+        "acceptance_observation_as_recorded": "Testausohjelma suoritetaan uuden toteutuksen jälkeen",
+        "ui_location_as_recorded": "Koko sovellus; acceptance regressions",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -372,5 +482,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "eaac8ad5ac449ced5637c6d7f406167bb8df2d6d",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "PP",
   "title": "Property, Event, Function ja rakenteen sisältö",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Property-, Event- ja Function-rakenteiden tarkastelu ja authoring.",
   "nonnormative_review_boundary": "Function.logic-Property ei yksin ole erillisen #LOGIC-työvaiheen hyväksyntä.",
@@ -43,7 +43,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Entity Inspector",
+        "behavior_as_recorded": "Listaa Entityn omistamat Propertyt",
+        "constraints_as_recorded": "Function/Event/Link pysyvät Propertyinä",
+        "acceptance_observation_as_recorded": "Ei synteettisiä kanonisia lapsi-Entityjä",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-002",
@@ -75,7 +85,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inspector / Add property",
+        "behavior_as_recorded": "Luo Propertyn valitulle Entitylle",
+        "constraints_as_recorded": "Owner-scoped ID",
+        "acceptance_observation_as_recorded": "Toinen Entity voi käyttää samaa Property-nimeä",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-003",
@@ -107,7 +127,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inspector / Edit",
+        "behavior_as_recorded": "Päivitä sallittu Property-metadata",
+        "constraints_as_recorded": "Omistava Entity määrää ref-resolution",
+        "acceptance_observation_as_recorded": "Muutos osuu oikeaan Propertyyn",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-004",
@@ -139,7 +169,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inline editor",
+        "behavior_as_recorded": "Päivitä property name/id sovittujen reunaehtojen mukaan",
+        "constraints_as_recorded": "Link endpointit eivät saa muuttua vahingossa",
+        "acceptance_observation_as_recorded": "Viitteet pysyvät oikein",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-005",
@@ -171,7 +211,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Property context / Delete",
+        "behavior_as_recorded": "Poista ja käsittele viittaukset eksplisiittisesti",
+        "constraints_as_recorded": "Ei poisteta vain render-riviä",
+        "acceptance_observation_as_recorded": "Ei roikkuvia viitteitä huomaamatta",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-006",
@@ -203,7 +253,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Property context",
+        "behavior_as_recorded": "Uusi Property omaan owner-scoped identityyn",
+        "constraints_as_recorded": "Ei samaa property_refiä samalle ownerille",
+        "acceptance_observation_as_recorded": "Molemmat yksilölliset",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-007",
@@ -235,7 +295,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Multi-select + Property action",
+        "behavior_as_recorded": "Sama muutos valittuihin täsmällisiin omistajiin",
+        "constraints_as_recorded": "Ei globaalia Property.id-hakua",
+        "acceptance_observation_as_recorded": "Kunkin omistajan muutos osoitettavissa",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-008",
@@ -267,7 +337,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Row click / link gesture",
+        "behavior_as_recorded": "Osoita canonical Property",
+        "constraints_as_recorded": "Eri kuin Schema VALUE target",
+        "acceptance_observation_as_recorded": "Link endpoint käyttää entity_ref + property_ref",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-009",
@@ -299,7 +379,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Function näkyy Node-sisällä",
+        "behavior_as_recorded": "Näytä per Entityn Property",
+        "constraints_as_recorded": "Function ei erillinen Node",
+        "acceptance_observation_as_recorded": "Kohteen Inspector pysyy samalla FILE Entityllä",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-010",
@@ -331,7 +421,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inspector/Event-lista",
+        "behavior_as_recorded": "Näytä erikseen ulkoisesti laukaistava Event Property",
+        "constraints_as_recorded": "Ei promotoida kaikkia Functioneita Eventeiksi",
+        "acceptance_observation_as_recorded": "Vain eksplisiittiset Eventit näkyvät Event-listana",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-011",
@@ -363,7 +463,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Event Inspector",
+        "behavior_as_recorded": "Näytä/editoi eksplisiittinen target, kun sopimus sallii",
+        "constraints_as_recorded": "Eventillä on kohde; ei inferred targettia",
+        "acceptance_observation_as_recorded": "Tallennettu Event viittaa oikeaan kohteeseen",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-012",
@@ -395,7 +505,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Näytä tapahtumakausaliteetti",
+        "behavior_as_recorded": "Visualisoi eksplisiittiset kausaali-linkit",
+        "constraints_as_recorded": "Älä korvaa monivaiheista Event→Effect-rakennetta suoralla viivalla",
+        "acceptance_observation_as_recorded": "Näkymä vastaa olemassa olevaa mallia",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-013",
@@ -427,7 +547,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Event context / Delete",
+        "behavior_as_recorded": "Poista omistavan Entityn Event Property",
+        "constraints_as_recorded": "Ei poista samaa nimeä eri ownerilta",
+        "acceptance_observation_as_recorded": "Näkymä päivittyy",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-014",
@@ -459,7 +589,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Zoomaa tai laajenna Entity",
+        "behavior_as_recorded": "Näytä Propertyt yksityiskohtaisemmalla tasolla",
+        "constraints_as_recorded": "Ei uusia kanonisia kohteita",
+        "acceptance_observation_as_recorded": "Link voidaan ankkuroida rowhin",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-015",
@@ -491,7 +631,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inspector nykyiselle Propertylle",
+        "behavior_as_recorded": "Näytä olemassa olevan mallin relevantti konteksti",
+        "constraints_as_recorded": "Ei tähän scopeen uutta validointiputkea",
+        "acceptance_observation_as_recorded": "Käyttäjä näkee käytettävissä olevat kentät",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PP-016",
@@ -523,7 +673,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Muokkaa ownershipia, jos sallittu",
+        "behavior_as_recorded": "Korvaa tai päivitä määritelty owner",
+        "constraints_as_recorded": "Ei implisiittistä multiple-owner muodostumista",
+        "acceptance_observation_as_recorded": "Lopputilassa oikea eksplisiittinen owner",
+        "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -532,5 +692,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "284a7dba961e9b2fc1f2156513afe5d1583920b8",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

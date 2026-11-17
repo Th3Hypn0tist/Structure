@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "PR",
   "title": "Projektioinstanssien elinkaari",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Projektioiden, parentittomien ketjujen ja ProjectionSpacen elinkaari.",
   "nonnormative_review_boundary": "Yksi projektio per parentiton hierarkiaketju; projection-only Delete ei muuta CW:tä; Reload rekonstruoi.",
@@ -39,7 +39,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Avaa CW / muodosta hierarkiaketju / irrota parent-Link / projektiolistasta valinta",
+        "behavior_as_recorded": "Jokaisella erillisellä hierarkiaketjulla on yksi projektio. Parentittoman ketjun ylin olemassa oleva node toimii projektiojuurena ja merkitään projektiolistaan. Parent-Linkin poisto voi muodostaa uusia ketjuja, mutta ne säilyvät samalla canvaksella ja alkuperäisillä paikoillaan; mitään rinnakkaista ketjukopiota ei piirretä. Uusi parent-Link yhdistää ketjun kohdeparentin projektioon ja poistaa vanhan ketjun projektiomerkinnän.",
+        "constraints_as_recorded": "Instanssin ID ei ole uusi Entity-ID. Projektiojuuri ei tee Entitystä kanonista #-rootia, muuta tunnistetta tai lisää Entity/Link-sisältöä. Q48: valmiiksi näkyviä ketjuja ei sijoitella uudelleen, kopioida eikä luoda toisena visuaalisena toteutuksena. Invariantti: yhdelläkään näkyvällä nodelle ei saa jäädä hierarkiaa ilman projektion lähtöpistettä. Relink ei kopioi nodeja eikä nimeä automaattisesti #-alkuisiksi. Q50: yksi projektio per hierarkiaketju. Erillisiä saman ketjun projisointikopioita ei luoda. Projektion näyttötavan tai juurinavigoinnin vaihtaminen ei tarkoita uuden projektion luomista. Q52: CW:n Open ja Reload palauttavat näkyvän projektiokattavuuden muodostamalla yhden projektion kutakin parentitonta hierarkiaketjua varten; ei pysyvää piilotettua ketjua.",
+        "acceptance_observation_as_recorded": "Irrota B:n parent-Link: B saa projektiojuuren roolin ja projektiolistamerkinnän, sen alihierarkia pysyy canvaksella; ketjulla on yksi projektio. Linkitä B uudelle parentille C: B:n entinen projektiomerkintä poistuu ja B:n ketju kuuluu C:n projektioon, ilman Entity-kopioita.",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-002",
@@ -67,7 +77,24 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Remove tai yksin valitun aktiivisen projektion tarkastelujuuren Delete",
+        "behavior_as_recorded": "Projektion oma Remove tai yksin valitun aktiivisen tarkastelujuuren Delete: vahvistus ja vain projektioinstanssin poisto (ei kanonista Entity/Link-muutosta); Undo palauttaa instanssin. Poikkeus: jos tarkastelujuuri kuuluu usean Entityn Delete-valintaan, vahvistuksen jälkeen kaikki valitut kanoniset Entityt ja niiden incident Linkit poistetaan yhtenä CW-muutoksena (Q46).",
+        "constraints_as_recorded": "Projektioinstanssin poisto ei koske kanonisiin Entityihin eikä Linkkeihin. Vahvistus ja Undo/Redo kuten Q44–Q45. Q46: root + muita valittuja Entityjä = vahvistettava CW-muutos, ei projection-only delete. Q47–Q48: jos kanoninen poisto irrottaa ketjuja, vanha projektio jää rootittomaksi; ketjujen ylimmistä olemassa olevista canvas-nodeista tulee projektionodeja, jotka lisätään projektiolistaan. Sceneen ei synnytetä uusia ketjuja. Q49: parentittomuudesta automaattisesti syntyneen projektioroolin purku uuden parentin hierarkialinkissä ei poista Entityä eikä ketjua; se on eri toiminto kuin käyttäjän vahvistettava erillinen projection Remove. Q50: hierarkiaketjulla voi olla vain yksi projektio. Aiempaa Q44:n projektion poistamista ilman CW-muutosta on tarkennettava tämän invariantin osalta; älä oleta uutta poistosemantiikkaa ennen Q51:tä. Q52: projection-only Delete on työtilassa väliaikainen esitystoimi; Open/Reload muodostaa parentittomien ketjujen projektiot takaisin CW:stä. Ei pysyvää piilomerkintää tai CW:n Entity/Link-muutosta.",
+        "acceptance_observation_as_recorded": "Tarkastelujuuri + Delete -> vahvistus -> vain aktiivinen projektiotaulu/instanssi poistuu; CW ja muut projektiot ennallaan. Cancel -> kaikki ennallaan. Confirm -> projektion poisto. Undo -> sama projektioinstanssi tiloineen palautuu, muu CW-data muuttumaton. Redo -> projektio poistuu uudelleen. Monivalinta: root + toinen Entity -> vahvistus -> Confirm poistaa molemmat Entityt incident Linkkeineen CW:stä; Cancel ei muuta mitään. Root-Entityn kanoninen poisto jättää vanhan instanssin ilman rootia ja muodostaa irtoketjuille uudet projektiot.",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-05",
+        "classification": "CURRENT_DECISION_WITH_HISTORICAL_RESIDUE",
+        "current_documented_interpretation": "Projection-only Delete vahvistuksella, Undo/Redo; väliaikainen Session-toimi ilman CW Entity/Link-mutaatiota. Open/Reload muodostaa parentittomat ketjut uudelleen.",
+        "decision_provenance": "catalog Q44–Q52",
+        "open_issue": "Vanha Q51-kysymys mainittu historiallisessa tekstissä, vaikka Q52 määrää Reload-käyttäytymisen."
+      }
     },
     {
       "requirement_id": "PR-003",
@@ -95,7 +122,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projektiolistasta valinta",
+        "behavior_as_recorded": "Näytä kyseisen instanssin ohjaimet",
+        "constraints_as_recorded": "Muiden projektioiden asetuksia ei korvata",
+        "acceptance_observation_as_recorded": "Aktiivisen instanssin konteksti vastaa valintaa",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-004",
@@ -123,7 +160,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Visibility",
+        "behavior_as_recorded": "Vaihda yhden instanssin näkyvyyttä",
+        "constraints_as_recorded": "Visibility ei ole Entity-delete",
+        "acceptance_observation_as_recorded": "Muiden instanssien näkyvyys ennallaan",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-005",
@@ -151,7 +198,24 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Aiemman mallin Projection/Add samaan ketjuun; projektioiden hallinta",
+        "behavior_as_recorded": "Saman hierarkiaketjun useita rinnakkaisia projektioinstansseja ei muodosteta. Ketjulla on yksi projektio; juurinäkymän ja näkymäasetusten muutokset kohdistuvat tähän projektioon.",
+        "constraints_as_recorded": "Q50 korvaa aiemman PR-005:n rinnakkaisinstanssivaatimuksen. Tämä ei muuta CW:n semantiikkaa tai peräkkäisten ketjujen topologioita. Rinnakkaisia projektioita saman ketjun esittämiseen ei vaadita eikä tule luoda. Q52: myös Open/Reload-rekonstruktio noudattaa täsmälleen yhtä projektiota per parentiton hierarkiaketju. Q53: sama Entity voi näkyä useina eri topologioiden occurrence-esityksinä yhden projektion sisällä; niitä voi yhdistää ==:lla read-only-näkymäksi, mutta toista saman ketjun projektiota ei luoda.",
+        "acceptance_observation_as_recorded": "Sama ketju näkyy täsmälleen yhdessä projektiossa. Set as root ja nuolinäppäinnavigointi eivät lisää toista projektioinstanssia.",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-01",
+        "classification": "CURRENT_RULE_ALREADY_ALIGNED",
+        "current_documented_interpretation": "Täsmälleen yksi projektio per hierarkiaketju; yksittäisen ketjun topologiaesiintymät eivät tee toista projektiota.",
+        "decision_provenance": "catalog Q50,Q52,Q53",
+        "open_issue": null
+      }
     },
     {
       "requirement_id": "PR-006",
@@ -179,7 +243,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Topology",
+        "behavior_as_recorded": "Aseta näkyvän johdetun topologian tyyppi",
+        "constraints_as_recorded": "Ei vaihda kanonisia Link-tyyppejä",
+        "acceptance_observation_as_recorded": "Vain esitystila vaihtuu",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-007",
@@ -207,7 +281,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Display",
+        "behavior_as_recorded": "Aseta dimensio muille kuin StructureTreelle",
+        "constraints_as_recorded": "StructureTree pakotetaan aina 3D:ksi",
+        "acceptance_observation_as_recorded": "Sallittu dimensio avaa oikean geometriakäsittelijän",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-008",
@@ -235,7 +319,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse structure_tree",
+        "behavior_as_recorded": "Siirrä projektio aina 3D-esitykseen",
+        "constraints_as_recorded": "2D ei saa olla edes valittavissa",
+        "acceptance_observation_as_recorded": "Käyttöliittymä ja malli kieltävät 2D-pyynnön",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-009",
@@ -263,7 +357,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Lataa aiempi 2D Tree instance",
+        "behavior_as_recorded": "Esitystason normalisointi tai WebSVG members/model-fallback",
+        "constraints_as_recorded": "Kanoninen CW säilyy",
+        "acceptance_observation_as_recorded": "Ei rakenneta vanhaa raskasta 2D Tree -geometriaa",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-010",
@@ -291,7 +395,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Node context menu: Set as root; sama juureen navigointi on käytettävissä nuolinäppäimillä",
+        "behavior_as_recorded": "Valitusta Nodesta tulee kyseisen projektion tarkastelujuuri; Generations/Depth lasketaan valitusta Nodesta alaspäin. Sama lopputila kuin navigoimalla kyseiseen Nodeen nuolinäppäimillä.",
+        "constraints_as_recorded": "Ei uutta kanonista Entityä, CW-mallia, rakenteellista parent-suhdetta eikä erillistä re-root-algoritmia. \"Uusi projektio\" tarkoittaa samaan dataan kohdistuvaa juurinäkymän vaihtoa; uuden projektioinstanssin luontia ei edellytetä. Q50: yhdellä ketjulla on vain yksi projektio; Set as root ei monista sitä.",
+        "acceptance_observation_as_recorded": "Kun B asetetaan juureksi, Generations=1 näyttää B:n ja sen välittömän lapsigeneraation. Sama projektiojuuri ja näkyvä generaatiorajaus saavutetaan navigoimalla B:hen nuolinäppäimillä. CW ja linkkien identiteetit pysyvät ennallaan.",
+        "ui_location_as_recorded": "Noden context menu: Set as root; nuolinäppäinnavigointi yhteisessä scenessä",
+        "ui_location_status_as_recorded": "user_confirmed_2026_11_15",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-011",
@@ -319,7 +433,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Generations",
+        "behavior_as_recorded": "Säädä näkyvää rekursiosyvyyttä",
+        "constraints_as_recorded": "Ei poista tai yhdistä kanonisia Entityjä",
+        "acceptance_observation_as_recorded": "Rajauksen ulkopuoliset kohteet pysyvät CW:ssä",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-012",
@@ -347,7 +471,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Hierarchy",
+        "behavior_as_recorded": "Valitse käsiteltävä hierarkia/topologia",
+        "constraints_as_recorded": "Erota layout-, working- ja rendered topology",
+        "acceptance_observation_as_recorded": "Ei muuta Linkin parent/child/owner-dataa",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-013",
@@ -380,7 +514,17 @@
           "json_pointer": "/user_clarification_2026_11_15_node_drag_single_commit_relative_position",
           "original_source_label": "Käyttäjän suora vastaus kysymykseen 13 nykyisessä keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Siirrä projektiojuurta tai muuta instanssin transformaatiota",
+        "behavior_as_recorded": "Projektiojuuren raahaus siirtää ruudulla koko projektioinstanssia, kuten hierarkkisen node-dragin juuritapaus. Raahaus tuottaa yhden CW-kirjoituksen eleen lopussa. Parentittoman projektiojuuren tallennustavan yksityiskohta on vielä avoin.",
+        "constraints_as_recorded": "Jälkeläisten suhteellisia positioita ei kirjoiteta uudelleen. Sama drag-mekanismi kuin LY-001; projektioinstanssin esitystila ei ole uusi semanttinen CW-malli.",
+        "acceptance_observation_as_recorded": "Muut instanssit säilyvät paikoillaan",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-014",
@@ -408,7 +552,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käännä projektio maailmassa",
+        "behavior_as_recorded": "Päivitä rotation",
+        "constraints_as_recorded": "Ei muuta Link-suuntia",
+        "acceptance_observation_as_recorded": "Renderöity instanssi kääntyy yhtenäisesti",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-015",
@@ -436,7 +590,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Skaalaa projektiota",
+        "behavior_as_recorded": "Päivitä scale",
+        "constraints_as_recorded": "Sama kanoninen sisältö",
+        "acceptance_observation_as_recorded": "Projektion geometria skaalautuu",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-016",
@@ -464,7 +628,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projektioasetuksen muutos",
+        "behavior_as_recorded": "Päivitä paikallinen layout-offset",
+        "constraints_as_recorded": "Ei yleistä globaalia layout-writeria",
+        "acceptance_observation_as_recorded": "Asetus vaikuttaa vain instanssiin",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-017",
@@ -492,7 +666,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse projektio projektiolistasta; muuta kameraa erikseen navigoinnilla",
+        "behavior_as_recorded": "Projektion valinta ei liikuta tai käännä kameraa. Mahdolliset projektiokohtaiset näkymäarvot eivät aktivoidu automaattisesti valinnan seurauksena.",
+        "constraints_as_recorded": "Yksi näkyvä scene ja aktiivinen kameranäkymä. Projektion asetukset eivät pakota kameraa toiseen poseen valittaessa. Mahdollinen eksplisiittinen saved-view-toiminto on eri toiminto; sellaista ei tässä päätöksessä lukita.",
+        "acceptance_observation_as_recorded": "Valitse projektio B projektion A jälkeen: kameran position/orientation ei muutu, eikä käyttäjä menetä nykyistä kuvakulmaa.",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-018",
@@ -520,7 +704,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Preset",
+        "behavior_as_recorded": "Tallenna ja aktivoi nimetty esityskonfiguraatio",
+        "constraints_as_recorded": "Ei kanoninen CW-preset ellei erikseen määritelty",
+        "acceptance_observation_as_recorded": "Layoutin toistettava palautus",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-019",
@@ -548,7 +742,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Workspace save/restore",
+        "behavior_as_recorded": "Tallenna topologia, root, visibility, transform jne",
+        "constraints_as_recorded": "Vain yksi omistaja/projektio, ei rinnakkaisia storeja",
+        "acceptance_observation_as_recorded": "Restore vastaa tallennettua tilaa",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-020",
@@ -576,7 +780,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Muuta projektio A:n asetusta",
+        "behavior_as_recorded": "B ei vaihdu",
+        "constraints_as_recorded": "Yksi CW ei tarkoita yhteisiä projektioasetuksia; kullakin hierarkiaketjulla on yksi projektio (Q50). Yhteisessä scenessä kameran nykyinen asento ei kuitenkaan vaihdu projektioselectissä (Q54).",
+        "acceptance_observation_as_recorded": "B:n layout/visibility ei muutu",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-021",
@@ -604,7 +818,17 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Hyväksy editorin muutos",
+        "behavior_as_recorded": "Kaikki saman lähteen projektiot reprojisoidaan",
+        "constraints_as_recorded": "Revision vastaa yhteistä snapshotia Q50: samaan CW:hen kohdistuvat päivitykset näkyvät kaikkien siihen liittyvien hierarkiaketjujen yksittäisissä projektioissa; ei saman ketjun rinnakkaisprojektioita.",
+        "acceptance_observation_as_recorded": "Uusi Entity näkyy soveltuvissa projektioissa",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "PR-022",
@@ -632,7 +856,24 @@
           "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
           "json_pointer": "/user_confirmed_decisions/0"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Sulje yksittäinen esitys",
+        "behavior_as_recorded": "Hallitse vain esitystä",
+        "constraints_as_recorded": "Ei poista CW-lähdettä eikä muita instansseja Q50: ketjulla on vain yksi projektio; projektio-only Delete -tapauksen lopullista näkyvyysvaikutusta ei ole vielä ratkaistu (Q51). Q52: Remove ei tee CW-ketjua pysyvästi näkymättömäksi; Open/Reload muodostaa puuttuvan projektion uudelleen CW:stä.",
+        "acceptance_observation_as_recorded": "Muissa projektioissa sisältö ennallaan",
+        "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-05",
+        "classification": "CURRENT_DECISION_WITH_HISTORICAL_RESIDUE",
+        "current_documented_interpretation": "Projektion sulkeminen ei poista CW:tä eikä tee pysyvää piilotusmerkintää. Open/Reload rakentaa esityksen takaisin.",
+        "decision_provenance": "catalog Q52",
+        "open_issue": "Vaatimuksen acceptance-tekstin 'muissa projektioissa' ei ole yksin riittävä saman ketjun nykyiseksi validointikriteeriksi."
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -641,5 +882,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "fd0bdfbb842423cb548818f91c8926dd2087b68e",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }
