@@ -1,10 +1,664 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "UI",
   "title": "Käyttöliittymä, kontekstit ja asetukset",
-  "owner_responsibility": "SurfaceHost + WebGUI primitives + UIContextRouter",
-  "ui_context": "File/Source, Projection/View, Inspector, Selection context, Settings",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 20
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Käyttöliittymän kontekstit, Inspector ja asetukset.",
+  "nonnormative_review_boundary": "Labelin kaksoisklikkaus keskittää; rename Inspectorissa; historiallisen UI-suunnitelman ehdotukset eivät ole automaattisesti lukittuja.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:UI",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:UI",
+  "requirement_count": 20,
+  "clauses": [
+    {
+      "requirement_id": "UI-001",
+      "title": "Yksi sovelluksen ohjauspinta",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-002",
+      "title": "File/Source menu",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-003",
+      "title": "Projection menu",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-004",
+      "title": "Visibility menu",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-005",
+      "title": "Layout settings",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-006",
+      "title": "Navigation toolbar",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-007",
+      "title": "Entity Inspector",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-008",
+      "title": "Property Inspector",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-009",
+      "title": "Link Inspector",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-010",
+      "title": "Selection context",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-011",
+      "title": "Settings",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-012",
+      "title": "Yhteinen WebGUI context menu",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-013",
+      "title": "Context menu deklaratiivinen rajapinta",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-014",
+      "title": "Context menu cancel/apply",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-015",
+      "title": "Node data editor",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_015"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-016",
+      "title": "Generic element label editor",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_016"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q55_inspector_name_edit",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-017",
+      "title": "Child-group settings menu",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_017"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-018",
+      "title": "Palette / add menu",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_018"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-019",
+      "title": "Error report / diagnostics",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_019"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    },
+    {
+      "requirement_id": "UI-020",
+      "title": "Browser testing settings (historical plan)",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:UI",
+        "property_ref": "REQ_UI_020"
+      },
+      "catalog_scope_as_recorded": "deferred",
+      "catalog_status_as_recorded": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/shared_context_menu"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/1"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/webgui_context"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }

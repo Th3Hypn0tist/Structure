@@ -1,10 +1,538 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "SE",
   "title": "Osumatestaus, Selection, Focus ja Inspector-linkitys",
-  "owner_responsibility": "SelectionIdentity + InteractionController + SpatialHitTest",
-  "ui_context": "Canvas + Inspector / selection context",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 18
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Osumatestaus, valinta, Focus ja Inspector-kohdistus.",
+  "nonnormative_review_boundary": "Property identifioidaan owner-scoped muodossa; yhdistelmäesitystä ei käytetä piilotettuna semanttisena muokkauskohteena.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:SE",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:SE",
+  "requirement_count": 18,
+  "clauses": [
+    {
+      "requirement_id": "SE-001",
+      "title": "Entity pick",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q38_backface_editing_allowed",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_backface_interaction",
+          "original_source_label": "Käyttäjän vastaus kysymykseen 38 2026-11-15"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-002",
+      "title": "Property pick",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-003",
+      "title": "Link pick",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-004",
+      "title": "VALUE pick",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-005",
+      "title": "Päällekkäiset Linkit",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-006",
+      "title": "3D raycast",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q36_3d_pick_priority_over_2d",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-007",
+      "title": "2D plane hit-test",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q38_backface_editing_allowed",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_backface_interaction",
+          "original_source_label": "Käyttäjän vastaus kysymykseen 38 2026-11-15"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-008",
+      "title": "Single selection",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-009",
+      "title": "Multi selection",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-010",
+      "title": "Selection clear",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-011",
+      "title": "Selection across projections",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-012",
+      "title": "Selection vs occurrence",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-013",
+      "title": "Selection restore revisionin jälkeen",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-014",
+      "title": "Focus ei tyhjennä selectionia",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-015",
+      "title": "3D–2D feedback echo",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_015"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-016",
+      "title": "Hover ja selection eri tilat",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_016"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-017",
+      "title": "Stale selection intent",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_017"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SE-018",
+      "title": "Inspector exact-target",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_018"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_locked_and_committed_parts",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/semantic_targets"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }

@@ -1,10 +1,662 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "SC",
   "title": "Yhteinen 2D/3D scene ja geometria",
-  "owner_responsibility": "SceneComposer + GeometryAdapters (2D/3D)",
-  "ui_context": "Yksi spatiaalinen työskentelycanvas",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 19
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Yhteinen 2D/3D scene, camera ja valinta sekä geometria.",
+  "nonnormative_review_boundary": "Yhteinen scene ei luo toista semanttista CW-omistajaa; == on read-only esitys.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:SC",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:SC",
+  "requirement_count": 19,
+  "clauses": [
+    {
+      "requirement_id": "SC-001",
+      "title": "Yksi yhteinen maailma",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q37_backface_mirrored",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_backface_mirrored_content",
+          "original_source_label": "Käyttäjän vastaus kysymykseen 37 2026-11-15"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-002",
+      "title": "2D planar placement",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q37_backface_mirrored",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_backface_mirrored_content",
+          "original_source_label": "Käyttäjän vastaus kysymykseen 37 2026-11-15"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-003",
+      "title": "3D volumetric placement",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q35_2d_double_sided_scene_policy",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_node_fixed_collision_thickness",
+          "original_source_label": "Käyttäjän vastaus kysymykseen 30 (A), 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_node_centered_thin_collision_box",
+          "original_source_label": "Käyttäjän kysymys 31 ja tarkennus keskustelussa 2026-11-15"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-004",
+      "title": "2D/3D samanaikainen renderöinti",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q38_backface_editing_allowed",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_backface_mirrored_content",
+          "original_source_label": "Käyttäjän vastaus kysymykseen 37 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_backface_interaction",
+          "original_source_label": "Käyttäjän vastaus kysymykseen 38 2026-11-15"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-005",
+      "title": "Projection-local/world transform",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_target_and_design_decomposition",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-006",
+      "title": "2D–2D Link-render-dispatch",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_target_and_design_decomposition",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-007",
+      "title": "2D–3D Link-render-dispatch",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_target_and_design_decomposition",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-008",
+      "title": "3D–2D Link-render-dispatch",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_target_and_design_decomposition",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-009",
+      "title": "3D–3D Link-render-dispatch",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_target_and_design_decomposition",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-010",
+      "title": "Cross-projection Link",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_target_and_design_decomposition",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-011",
+      "title": "Sama Entity useissa instansseissa",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q53_exact_identity_collapse_read_only",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-012",
+      "title": "Exact Identity Collapse ==",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q53_exact_identity_collapse_read_only",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-013",
+      "title": "== Selected",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q53_exact_identity_collapse_read_only",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-014",
+      "title": "== All Visible",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q53_exact_identity_collapse_read_only",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-015",
+      "title": "Monta occurrencea: centroid",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_015"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q53_exact_identity_collapse_read_only",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-016",
+      "title": "Geometrian päivitys editin jälkeen",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_016"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_target_and_design_decomposition",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-017",
+      "title": "Eri geometrioiden ominaisuudet",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_017"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_target_and_design_decomposition",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-018",
+      "title": "2D authoring yhteisessä canvaksessa",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_018"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_target_and_design_decomposition",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    },
+    {
+      "requirement_id": "SC-019",
+      "title": "Scene-elinkaari",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_019"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_target_and_design_decomposition",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/terminology"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/scene"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }

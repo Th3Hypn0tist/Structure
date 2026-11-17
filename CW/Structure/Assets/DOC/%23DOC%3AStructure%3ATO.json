@@ -1,10 +1,612 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "TO",
   "title": "Topologiat, projektiokielet ja näkyvyys",
-  "owner_responsibility": "ProjectionEngine + TopologyAdapters + ProjectionState",
-  "ui_context": "Projection / View / Visibility / Layout",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 21
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Topologiat, 2D/3D-projektiokielet ja näkyvyyden valinta.",
+  "nonnormative_review_boundary": "Topologian vaihto ei luo uutta kanonista Entityä tai rinnakkaista samaa hierarkiaketjua.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:TO",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:TO",
+  "requirement_count": 21,
+  "clauses": [
+    {
+      "requirement_id": "TO-001",
+      "title": "StructureTree-topologia",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-002",
+      "title": "Muut Link-topologiat",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-003",
+      "title": "MEMBERS-hierarkia",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-004",
+      "title": "Model / all_entities -inventaario",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-005",
+      "title": "Primary Layout Topology",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-006",
+      "title": "Working Topology",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-007",
+      "title": "Rendered Topology Layers",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-008",
+      "title": "LinkType-kohtainen näkyvyys",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-009",
+      "title": "Näytä/peitä kaikki linkit",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-010",
+      "title": "Events-overlay",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-011",
+      "title": "Functions-/Properties-detail layer",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-012",
+      "title": "Vertical Sort",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-013",
+      "title": "Layout Grammar: Hierarchy",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-014",
+      "title": "Layout Grammar: Flowchart",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-015",
+      "title": "Layout Grammar: Matrix",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_015"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-016",
+      "title": "Layout Grammar: Relational Schema",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_016"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-017",
+      "title": "Layout Grammar: Timeline",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_017"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-018",
+      "title": "General korvaa Mindmap-nimityksen",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_018"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-019",
+      "title": "Vanhan mindmap-id:n lukuyhteensopivuus",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_019"
+      },
+      "catalog_scope_as_recorded": "ingress_compatibility_only",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-020",
+      "title": "Semantic Zoom",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_020"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    },
+    {
+      "requirement_id": "TO-021",
+      "title": "Fallback tuntemattomalle graafiprofiilille",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_021"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_explicit_view_catalog",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/orthogonality"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/topology_model"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/2"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }
