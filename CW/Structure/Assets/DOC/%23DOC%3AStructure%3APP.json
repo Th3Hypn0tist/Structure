@@ -1,10 +1,536 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "PP",
   "title": "Property, Event, Function ja rakenteen sisältö",
-  "owner_responsibility": "EditorCommands + PropertyTargetResolver",
-  "ui_context": "Entity Inspector / Property section + row-context",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 16
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Property-, Event- ja Function-rakenteiden tarkastelu ja authoring.",
+  "nonnormative_review_boundary": "Function.logic-Property ei yksin ole erillisen #LOGIC-työvaiheen hyväksyntä.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:PP",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:PP",
+  "requirement_count": 16,
+  "clauses": [
+    {
+      "requirement_id": "PP-001",
+      "title": "Näytä Entityn Propertyt",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-002",
+      "title": "Luo Property",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-003",
+      "title": "Muokkaa Propertyä",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-004",
+      "title": "Nimeä Property",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-005",
+      "title": "Poista Property",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-006",
+      "title": "Duplicate Property",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-007",
+      "title": "Batch Property edit",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-008",
+      "title": "Property row -hit target",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-009",
+      "title": "Function/method visualisoitu Property",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-010",
+      "title": "Event Property",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-011",
+      "title": "Event target",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-012",
+      "title": "Event/Effect esitys",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-013",
+      "title": "Event delete",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-014",
+      "title": "Property details semantic zoomissa",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-015",
+      "title": "Ruleset/Logic kontekstin näkyvyys",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_015"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PP-016",
+      "title": "Ownerin vaihto vain eksplisiittisesti",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_016"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_source_bound_and_historical",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics/property_semantics"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/0"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }

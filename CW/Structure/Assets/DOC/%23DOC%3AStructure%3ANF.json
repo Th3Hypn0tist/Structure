@@ -1,10 +1,376 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "NF",
   "title": "Käytettävyys, suorituskyky ja hyväksyntä",
-  "owner_responsibility": "SceneComposer + PerformanceCoordinator + Diagnostics",
-  "ui_context": "Koko sovellus; acceptance regressions",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 11
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Käytettävyys, suorituskyky ja hyväksyntä.",
+  "nonnormative_review_boundary": "Mitattavien raja-arvojen ja testisuoritusten dokumentaatio erotetaan suunnittelusta.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:NF",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:NF",
+  "requirement_count": 11,
+  "clauses": [
+    {
+      "requirement_id": "NF-001",
+      "title": "Suuren CW:n avaaminen",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:NF",
+        "property_ref": "REQ_NF_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "acceptance_targets_not_verification",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/known_risks_and_unverified_cases"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/manual_regression_matrix"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/performance_and_verification"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/completion_criteria"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/flowchart_reference_style"
+        }
+      ]
+    },
+    {
+      "requirement_id": "NF-002",
+      "title": "Scene redraw tehokkuus",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:NF",
+        "property_ref": "REQ_NF_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "acceptance_targets_not_verification",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/known_risks_and_unverified_cases"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/manual_regression_matrix"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/performance_and_verification"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/completion_criteria"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/flowchart_reference_style"
+        }
+      ]
+    },
+    {
+      "requirement_id": "NF-003",
+      "title": "Fit ja far clip",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:NF",
+        "property_ref": "REQ_NF_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "acceptance_targets_not_verification",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/known_risks_and_unverified_cases"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/manual_regression_matrix"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/performance_and_verification"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/completion_criteria"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/flowchart_reference_style"
+        }
+      ]
+    },
+    {
+      "requirement_id": "NF-004",
+      "title": "Wheel zoom nopeus",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:NF",
+        "property_ref": "REQ_NF_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "acceptance_targets_not_verification",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/known_risks_and_unverified_cases"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/manual_regression_matrix"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/performance_and_verification"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/completion_criteria"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/flowchart_reference_style"
+        }
+      ]
+    },
+    {
+      "requirement_id": "NF-005",
+      "title": "Flow close-port backtrack",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:NF",
+        "property_ref": "REQ_NF_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "acceptance_targets_not_verification",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/known_risks_and_unverified_cases"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/manual_regression_matrix"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/performance_and_verification"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/completion_criteria"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/flowchart_reference_style"
+        }
+      ]
+    },
+    {
+      "requirement_id": "NF-006",
+      "title": "Revision-gated events",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:NF",
+        "property_ref": "REQ_NF_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "acceptance_targets_not_verification",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/known_risks_and_unverified_cases"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/manual_regression_matrix"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/performance_and_verification"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/completion_criteria"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/flowchart_reference_style"
+        }
+      ]
+    },
+    {
+      "requirement_id": "NF-007",
+      "title": "Cross-projection end-to-end",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:NF",
+        "property_ref": "REQ_NF_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "acceptance_targets_not_verification",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/known_risks_and_unverified_cases"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/manual_regression_matrix"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/performance_and_verification"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/completion_criteria"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/flowchart_reference_style"
+        }
+      ]
+    },
+    {
+      "requirement_id": "NF-008",
+      "title": "No legacy runtime",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:NF",
+        "property_ref": "REQ_NF_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "acceptance_targets_not_verification",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/known_risks_and_unverified_cases"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/manual_regression_matrix"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/performance_and_verification"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/completion_criteria"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/flowchart_reference_style"
+        }
+      ]
+    },
+    {
+      "requirement_id": "NF-009",
+      "title": "No source mutation in view operations",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:NF",
+        "property_ref": "REQ_NF_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "acceptance_targets_not_verification",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/known_risks_and_unverified_cases"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/manual_regression_matrix"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/performance_and_verification"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/completion_criteria"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/flowchart_reference_style"
+        }
+      ]
+    },
+    {
+      "requirement_id": "NF-010",
+      "title": "Explicit incomplete status",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:NF",
+        "property_ref": "REQ_NF_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "acceptance_targets_not_verification",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/known_risks_and_unverified_cases"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/manual_regression_matrix"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/performance_and_verification"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/completion_criteria"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/flowchart_reference_style"
+        }
+      ]
+    },
+    {
+      "requirement_id": "NF-011",
+      "title": "Testaus vasta portilla",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:NF",
+        "property_ref": "REQ_NF_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "acceptance_targets_not_verification",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/known_risks_and_unverified_cases"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/manual_regression_matrix"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/performance_and_verification"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/completion_criteria"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/flowchart_reference_style"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }

@@ -1,10 +1,645 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "PR",
   "title": "Projektioinstanssien elinkaari",
-  "owner_responsibility": "ProjectionRegistry + ProjectionState",
-  "ui_context": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 22
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Projektioiden, parentittomien ketjujen ja ProjectionSpacen elinkaari.",
+  "nonnormative_review_boundary": "Yksi projektio per parentiton hierarkiaketju; projection-only Delete ei muuta CW:tä; Reload rekonstruoi.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:PR",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:PR",
+  "requirement_count": 22,
+  "clauses": [
+    {
+      "requirement_id": "PR-001",
+      "title": "Hierarkiaketjun projektiojuuri (yksi projektio per ketju)",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q50",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-002",
+      "title": "Poista projektioinstanssi (myös tarkastelujuuren Delete)",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q44_q45_single_root_with_q46_multiselect_exception",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-003",
+      "title": "Valitse aktiivinen projektio",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-004",
+      "title": "Näytä/piilota projektio",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-005",
+      "title": "Ei rinnakkaisia projektioita samasta hierarkiaketjusta",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q50_supersedes_previous_feature",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-006",
+      "title": "Valitse instanssin topologia",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-007",
+      "title": "Valitse 2D tai 3D",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-008",
+      "title": "StructureTree 3D-only",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-009",
+      "title": "Korjaa vanha 2D Tree -esitystila",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_009"
+      },
+      "catalog_scope_as_recorded": "ingress_compatibility_only",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-010",
+      "title": "Set as root — aseta valittu Node projektion juureksi",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-011",
+      "title": "Generations/Depth",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-012",
+      "title": "Hierarchy",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-013",
+      "title": "Aseta instanssin sijainti",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_node_drag_single_commit_relative_position",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 13 nykyisessä keskustelussa 2026-11-15"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-014",
+      "title": "Aseta instanssin rotaatio",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-015",
+      "title": "Aseta instanssin skaala",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_015"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-016",
+      "title": "Projektio offset",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_016"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-017",
+      "title": "Kameranäkymän tila yhteisessä scenessä",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_017"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q54_camera_does_not_jump_on_projection_selection",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-018",
+      "title": "Näkymän preset",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_018"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-019",
+      "title": "Instanssin näkymätilan persistenssi",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_019"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-020",
+      "title": "Projektioiden välinen riippumattomuus",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_020"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-021",
+      "title": "Projektioiden yhteinen CW-päivitys",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_021"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    },
+    {
+      "requirement_id": "PR-022",
+      "title": "Instanssin close/hide ei poista sisältöä",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_022"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "current_target_with_locked_3d_tree",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/projection_instance"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/4"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/current_3d_only_policy_exact_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-11-13_v1.0.0(2).json",
+          "json_pointer": "/user_confirmed_decisions/0"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }
