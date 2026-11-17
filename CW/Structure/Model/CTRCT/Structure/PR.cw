@@ -55,7 +55,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta. Q52: CW:n Open ja Reload palauttavat näkyvän projektiokattavuuden muodostamalla yhden projektion kutakin parentitonta hierarkiaketjua varten; ei pysyvää piilotettua ketjua.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-001"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -99,7 +104,18 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Käyttäjän tarkennus 16.11.2026 Q44: \"koko projektio poistuu, mut tähän tulee varmistusdialogi\"; \"ei koske CW:hen vain projektio poistuu\". Q45 A: myös projektioinstanssin poistaminen on Undo/Redo-palautettavissa, vaikka CW:n Entity- ja Link-sisältöä ei muuteta. Q46: monivalinta root+muut Entityt poistaa kaikki valitut Entityt ja viittaukset vahvistuksen jälkeen. Q47: vanha projektioinstanssi säilyy rootittomana; irronneet hierarkiaketjut muodostavat omat projektiot. Q50: rinnakkaisinstanssit on suljettu pois. Ainoan projektion Delete-käytöksen suhde ketjun visualisointiin on vielä avoin (Q51). Q52: projection-only Delete on työtilassa väliaikainen esitystoimi; Open/Reload muodostaa parentittomien ketjujen projektiot takaisin CW:stä. Ei pysyvää piilomerkintää tai CW:n Entity/Link-muutosta.",
-          "dc_temp_audit_disposition": "architecture_ownership_pending_q52_resolved_reentry"
+          "dc_temp_audit_disposition": "architecture_ownership_pending_q52_resolved_reentry",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-002"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "case": "D-05",
+            "status": "current_Q52_with_historical_Q51_residue",
+            "source": "Q44-Q52",
+            "remark": "Projection-only Delete is temporary session projection removal; Reload reconstructs parentless chains, Undo restores projection without canonical mutation."
+          }
         },
         "properties": {}
       }
@@ -143,7 +159,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-003"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -187,7 +208,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-004"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -231,7 +257,18 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Vanhempi suunnitelma salli saman CW:n rinnakkaiset projektiot. Q50 kumosi saman hierarkiaketjun osalta tämän; ei toteuteta vanhaa PR-005-toimintoa rinnakkaisprojektioina. Q52: myös Open/Reload-rekonstruktio noudattaa täsmälleen yhtä projektiota per parentiton hierarkiaketju.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-005"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "case": "D-01",
+            "status": "aligned_with_current_decision",
+            "source": "Q50/Q52/Q53",
+            "remark": "Exactly one projection per hierarchy chain; == occurrences within same projection."
+          }
         },
         "properties": {}
       }
@@ -275,7 +312,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-006"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -319,7 +361,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-007"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -363,7 +410,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-008"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -407,7 +459,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "ingress_compatibility_only"
+          "dc_temp_audit_disposition": "ingress_compatibility_only",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-009"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -451,7 +508,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Käyttäjän suora tarkennus 15.11.2026: \"Set as root\" toimii käytännössä samoin kuin kyseiseen Nodeen surffaaminen nuolinäppäimillä. Ei erillistä uutta projektionluontitoimintoa.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-010"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -495,7 +557,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-011"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -539,7 +606,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-012"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -588,7 +660,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-013"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -632,7 +709,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-014"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -676,7 +758,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-015"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -720,7 +807,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-016"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -764,7 +856,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-017"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -808,7 +905,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-018"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -852,7 +954,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-019"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -896,7 +1003,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-020"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -940,7 +1052,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-021"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -984,7 +1101,18 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta. Q52: Remove ei tee CW-ketjua pysyvästi näkymättömäksi; Open/Reload muodostaa puuttuvan projektion uudelleen CW:stä.",
-          "dc_temp_audit_disposition": "architecture_ownership_pending_q52_resolved_reentry"
+          "dc_temp_audit_disposition": "architecture_ownership_pending_q52_resolved_reentry",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:PR",
+            "clause_id": "PR-022"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "case": "D-05",
+            "status": "requires_acceptance_rewording",
+            "source": "Q52",
+            "remark": "Old acceptance mentions 'other projections' despite same-chain uniqueness; Reload reconstructs."
+          }
         },
         "properties": {}
       }
