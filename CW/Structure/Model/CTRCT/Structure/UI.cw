@@ -59,7 +59,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-001"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -107,7 +112,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-002"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -155,7 +165,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-003"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -203,7 +218,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-004"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -251,7 +271,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-005"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -299,7 +324,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-006"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -347,7 +377,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-007"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -395,7 +430,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-008"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -443,7 +483,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-009"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -491,7 +536,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-010"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -539,7 +589,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-011"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -587,7 +642,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-012"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -635,7 +695,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-013"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -683,7 +748,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-014"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -731,7 +801,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-015"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -779,7 +854,18 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-016"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "case": "D-07",
+            "status": "aligned_with_current_decision",
+            "source": "Q55",
+            "remark": "Inspector rename; label doubleclick centers, not edits."
+          }
         },
         "properties": {}
       }
@@ -827,7 +913,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-017"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -875,7 +966,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-018"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -923,7 +1019,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-019"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -971,7 +1072,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "deferred"
+          "dc_temp_audit_disposition": "deferred",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:UI",
+            "clause_id": "UI-020"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
