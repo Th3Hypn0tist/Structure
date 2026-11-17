@@ -1,1 +1,0 @@
-"""Structure server package."""
