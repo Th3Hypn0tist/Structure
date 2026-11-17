@@ -451,6 +451,15 @@
         "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "source_summary": "Q44–Q52 unified history; 17.11 ProjectionSpace correction",
+        "revision_note": "Existing CTRCT clause wording aligned to current decisions; DOC documentary_source_record retains prior text; not a new source of truth.",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:RS",
+          "property_ref": "REQ_RS_010"
+        }
       }
     },
     {
@@ -599,6 +608,15 @@
         "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "source_summary": "Q52 Reload behavior; Core PROJECTIONSPACE_KEY/SCENE_CARDINALITY",
+        "revision_note": "Existing CTRCT clause wording aligned to current decisions; DOC documentary_source_record retains prior text; not a new source of truth.",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:RS",
+          "property_ref": "REQ_RS_013"
+        }
       }
     },
     {
@@ -641,6 +659,15 @@
         "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "source_summary": "17.11 ProjectionSpace correction; Core PROJECTIONSPACE_KEY",
+        "revision_note": "Existing CTRCT clause wording aligned to current decisions; DOC documentary_source_record retains prior text; not a new source of truth.",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:RS",
+          "property_ref": "REQ_RS_014"
+        }
       }
     },
     {

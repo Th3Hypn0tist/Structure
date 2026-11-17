@@ -182,13 +182,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FI-004",
-          "name": "CW-autocommit (ei erillistä Save-toimintoa)",
+          "name": "Kanonisten CW-muutosten autocommit ilman erillistä Saveä",
           "scope": "in_scope",
           "specification_status": "user_confirmed_2026_11_15_autocommit",
-          "trigger_or_input": "Hyväksytty Entity-, Property-, Link-, layout- tai projektioasettelun muutos",
-          "behavior_or_output": "Kirjoita muutos välittömästi aktiiviseen CW-symboliin; uusi revisio on tallennettu heti hyväksymisen yhteydessä.",
-          "critical_constraints": "Erillistä File → Save -toimintoa ei tarvita normaaliin editointiin. Autocommit ei tarkoita valintaa tai hoveria muokkaukseksi; keskeneräisen eleen commit-raja on vielä määrittelemättä.",
-          "acceptance_observation": "Hyväksy muutos → lue CW-symboli toiselta lukijalta → muutos näkyy ilman manuaalista Save-toimintoa.",
+          "trigger_or_input": "Hyväksytty CW:lle kuuluva Entity-, Property-, Link- tai kanoninen Transform-muutos",
+          "behavior_or_output": "Kirjoita hyväksytty CW-muutos välittömästi aktiiviseen kirjoitusvarattuun CW-lähteeseen yhtenä atomisena revisiona. ProjectionSpaceen kuuluvat käyttäjän esitystilamuutokset tallennetaan sen omalla vastuualueella, eivät CW-committeina.",
+          "critical_constraints": "Normaalille CW-editoinnille ei ole erillistä File → Save -toimintoa. Hover, selection, tilapäinen projektioesitys ja keskeneräinen drag-preview eivät ole CW-committeja. Vain hyväksytty kanoninen muutos tuottaa CW-revision; varaus- tai revisiokonflikti ei julkaise keskeneräistä muutosta.",
+          "acceptance_observation": "Hyväksytty CW-muutos on toiselta lukijalta luettavissa ilman Saveä. Käyttäjän pelkkä ProjectionSpace-esitysmuutos ei aiheuta semanttista CW-diffiä eikä CW-committia.",
           "functional_owner": "CWModelStore + PackageIO + SourceUI",
           "ui_location": "File / Source / työtilan ylätaso",
           "ui_location_status": "proposed_from_prior_W08",
@@ -222,7 +222,13 @@
             "doc_entity_ref": "#DOC:Structure:FI",
             "clause_id": "FI-004"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_CLAUSE_RECONCILED_TO_PRIOR_USER_DECISIONS",
+            "decision_source_summary": "15.11 autocommit + 17.11 ProjectionSpace correction; FI-013/BD Core",
+            "doc_evidence_ref": "#DOC:Structure:FI/FI-004",
+            "previous_wording_preserved_in_DOC_asset": true
+          }
         },
         "properties": {}
       }

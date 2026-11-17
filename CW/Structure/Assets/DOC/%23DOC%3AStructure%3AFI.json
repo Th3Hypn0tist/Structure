@@ -178,6 +178,15 @@
         "ui_location_as_recorded": "File / Source / työtilan ylätaso",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "source_summary": "15.11 autocommit + 17.11 ProjectionSpace correction; FI-013/BD Core",
+        "revision_note": "Existing CTRCT clause wording aligned to current decisions; DOC documentary_source_record retains prior text; not a new source of truth.",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:FI",
+          "property_ref": "REQ_FI_004"
+        }
       }
     },
     {

@@ -78,13 +78,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "UI-002",
-          "name": "File/Source menu",
+          "name": "File/Source – CW-lähteen elinkaari ilman normaalia Saveä",
           "scope": "in_scope",
           "specification_status": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
-          "trigger_or_input": "File-konteksti",
-          "behavior_or_output": "Avaa/tallenna/lataa CW-dokumentti",
-          "critical_constraints": "Erota Workspace/Projection persistence",
-          "acceptance_observation": "Käyttäjä tunnistaa lähdeoperaatiot",
+          "trigger_or_input": "File/Source-valikon käyttö",
+          "behavior_or_output": "Tarjoa CW:n New, Open, Reload, Save As -vientikopio, Source-vaihto ja varatun lähteen Duplicate. CW:n hyväksytyt muutokset tallennetaan autocommitilla, eikä normaalia File → Save -toimintoa tarvita.",
+          "critical_constraints": "Save As on erillinen CW-vientikopio eikä vaihda aktiivista lähdettä. Käyttäjän ProjectionSpace-persistenssi ei ole sama asia kuin CW-lähteen tallennus. AIGMos expose on erillinen ingress eikä anna CIC-/koodi-import-vastuuta.",
+          "acceptance_observation": "Käyttäjä löytää File/Source-valikosta lähdeoperaatiot; hyväksytty CW-muutos säilyy ilman Saveä ja Save As jättää alkuperäisen aktiiviseksi.",
           "functional_owner": "SurfaceHost + WebGUI primitives + UIContextRouter",
           "ui_location": "File/Source, Projection/View, Inspector, Selection context, Settings",
           "ui_location_status": "proposed_from_prior_W08",
@@ -117,7 +117,13 @@
             "doc_entity_ref": "#DOC:Structure:UI",
             "clause_id": "UI-002"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_CLAUSE_RECONCILED_TO_PRIOR_USER_DECISIONS",
+            "decision_source_summary": "FI-001/003/004/005/006/011/015; 15.11 user decisions",
+            "doc_evidence_ref": "#DOC:Structure:UI/UI-002",
+            "previous_wording_preserved_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -131,13 +137,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "UI-003",
-          "name": "Projection menu",
+          "name": "Projection/View-valikko yhden projektion per ketju -mallissa",
           "scope": "in_scope",
           "specification_status": "user_agreed_ui_context_with_specific_legacy_not_reintroduced",
-          "trigger_or_input": "Projection/View-konteksti",
-          "behavior_or_output": "Luo/poista/valitse/siirrä/esitä instansseja",
-          "critical_constraints": "Ei Entity Inspector -yleisohjaimiksi",
-          "acceptance_observation": "Projektioasetukset löytyvät yhdestä paikasta",
+          "trigger_or_input": "Projection/View-valikon käyttö",
+          "behavior_or_output": "Valitse, näytä, piilota, poista tilapäisesti ja muokkaa olemassa olevia hierarkiaketjukohtaisia projektioesityksiä. Uusi parentiton hierarkiaketju saa automaattisesti yhden projektion; saman ketjun rinnakkaisinstanssia ei luoda valikosta.",
+          "critical_constraints": "Yksi projektio parentitonta hierarkiaketjua kohti (Q50). Projection-only Remove ei poista CW-Entityjä tai Linkkejä; Reload palauttaa automaattisesti muodostettavat ketjujen projektiot (Q52).",
+          "acceptance_observation": "Valikosta tehty topologian tai näkymän vaihto säilyttää projektioiden lukumäärän. Uusi parentiton ketju saa yhden projektion; saman ketjun toistuva valinta ei luo duplikaatteja.",
           "functional_owner": "SurfaceHost + WebGUI primitives + UIContextRouter",
           "ui_location": "File/Source, Projection/View, Inspector, Selection context, Settings",
           "ui_location_status": "proposed_from_prior_W08",
@@ -170,7 +176,13 @@
             "doc_entity_ref": "#DOC:Structure:UI",
             "clause_id": "UI-003"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_CLAUSE_RECONCILED_TO_PRIOR_USER_DECISIONS",
+            "decision_source_summary": "Q50/Q52; PR-001/002/005/022",
+            "doc_evidence_ref": "#DOC:Structure:UI/UI-003",
+            "previous_wording_preserved_in_DOC_asset": true
+          }
         },
         "properties": {}
       }

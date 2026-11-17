@@ -517,13 +517,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "RS-010",
-          "name": "Undo/Redo — yksi CW-muutoshistoria",
+          "name": "Yksi käyttäjälle näkyvä Undo/Redo-historia erillisille tilaomistajille",
           "scope": "in_scope",
           "specification_status": "user_confirmed_2026_11_16_q45_unified_history_storage_open",
-          "trigger_or_input": "Toimintohistoria",
-          "behavior_or_output": "Kanoniset CW-muutokset ja projektioinstanssin elinkaaritoiminnot kuuluvat samaan Undo/Redo-käyttöhistoriaan. CW-muutokset kirjoitetaan välittömästi symboliin, mutta projektioinstanssin poisto/palautus ei muuta kanonisia Entityjä tai Linkkejä.",
-          "critical_constraints": "Ei erillistä Undo/Redo-käyttöliittymää visualisoinnille. Projektion poiston ja palautuksen projektio-/esitystilan fyysistä tallennus- ja historia-auktoriteettia ei ole vielä määritelty; sitä ei saa päätellä samaksi asiaksi kuin kanonisen Entity-datan kirjoittaminen. Q52: yhteinen Undo/Redo kattaa myös projection-only Deleten. Projektion pysyvää piilomerkintää ei kirjoiteta; Reload rekonstruoi projektiot. Undo-historian elinkaari Reloadissa jätetään toteutusmäärittelyyn.",
-          "acceptance_observation": "Poista projektio (Confirm) -> Undo palauttaa projektioinstanssin -> Redo poistaa uudelleen. Tee kanoninen muutos -> Undo peruu sen CW-symbolissa. Yksi käyttäjälle näkyvä historia kattaa molemmat.",
+          "trigger_or_input": "Käyttäjä peruu tai uusii hyväksytyn toiminnon",
+          "behavior_or_output": "Kanoniset CW-muutokset ja projektioinstanssin elinkaaritoimet näkyvät yhdessä Undo/Redo-käyttöhistoriassa. CW-muutoksen Undo/Redo kirjoittaa uuden CW-revision; projection-only Delete/Undo/Redo muuttaa Session-esitystä ilman kanonista Entity/Link-muutosta.",
+          "critical_constraints": "Yhteinen käyttäjähistoria ei tee ProjectionSpacesta CW:tä eikä pakota yhtä fyysistä revisiontallenninta. Projection-only Delete ei tuota pysyvää piilomerkintää; Reload rekonstruoi parentittomat ketjut (Q52). Undo-historian Reloadin yli säilymistä tai fyysistä revision skeemaa ei tässä päätetä.",
+          "acceptance_observation": "Projektioesityksen Remove → Undo palauttaa → Redo poistaa, kanoniset Entityt/Linkit säilyvät. Kanonisen muutoksen Undo muuttaa CW:tä. Molemmat näkyvät samassa käyttäjän historiassa.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -561,7 +561,13 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-010"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_CLAUSE_RECONCILED_TO_PRIOR_USER_DECISIONS",
+            "decision_source_summary": "Q44–Q52 unified history; 17.11 ProjectionSpace correction",
+            "doc_evidence_ref": "#DOC:Structure:RS/RS-010",
+            "previous_wording_preserved_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -703,13 +709,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "RS-013",
-          "name": "View state restore",
+          "name": "Käyttäjän ProjectionSpace-tilan palautus ilman CW-mutaatiota",
           "scope": "in_scope",
           "specification_status": "locked_revision_with_some_planned_history",
-          "trigger_or_input": "Avaa saved workspace",
-          "behavior_or_output": "Palauta camera, visibility, layout jne",
-          "critical_constraints": "Poista/sovita vanhat 2D Tree instanssit esitystasolla",
-          "acceptance_observation": "Työtila latautuu ilman ylimääräisiä canonical muutoksia",
+          "trigger_or_input": "Avaa CW ja palauta käyttäjän tallennettu ProjectionSpace",
+          "behavior_or_output": "Palauta käyttäjän tallennettu yhteisen scenen näkymätila, kamera, topologia, näkyvyys ja asetteluasetukset ProjectionSpace-omistajuuden mukaisesti. Parentittomien ketjujen projektiokattavuus rekonstruoidaan CW:stä, ja vanhat 2D StructureTree -esitykset normalisoidaan 3D-only-rajoitukseen.",
+          "critical_constraints": "Normaali palautus ei kirjoita CW:n Entity/Link-semanttiikkaa. ProjectionSpacea ei korvata renderer-kohtaisella tallentimella. Sessionin väliaikainen projection-only poisto ei jää pysyväksi piilomerkinnäksi.",
+          "acceptance_observation": "Palautettu näkymä vastaa käyttäjän säilytettyä tilaa soveltuvin osin, ja CW:n Entity/Link-diff on tyhjä. Parentittomien ketjujen projektiot ovat jälleen käytettävissä.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -742,7 +748,13 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-013"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_CLAUSE_RECONCILED_TO_PRIOR_USER_DECISIONS",
+            "decision_source_summary": "Q52 Reload behavior; Core PROJECTIONSPACE_KEY/SCENE_CARDINALITY",
+            "doc_evidence_ref": "#DOC:Structure:RS/RS-013",
+            "previous_wording_preserved_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -756,13 +768,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "RS-014",
-          "name": "No duplicate state owner",
+          "name": "Yksi ProjectionSpace-omistaja ilman renderöijäkohtaisia pysyviä kopioita",
           "scope": "in_scope",
           "specification_status": "locked_revision_with_some_planned_history",
-          "trigger_or_input": "Save/restore",
-          "behavior_or_output": "Yksi registry omistaa projection-statea",
-          "critical_constraints": "WebSVG ja S3D eivät pidä kilpailevaa totuutta",
-          "acceptance_observation": "Kahden renderöijän samat asetukset yhtenevät",
+          "trigger_or_input": "ProjectionSpace-esitystilan kirjoitus tai palautus S3D-/WebSVG-/muusta näkymästä",
+          "behavior_or_output": "Käsittele hyväksytty projektiotila yhden käyttäjän ProjectionSpace-omistajan kautta; renderöijät ja johdetut projektiot eivät ylläpidä omaa pysyvää kilpailevaa esitystotuutta.",
+          "critical_constraints": "CW säilyy ainoana kanonisena semanttisen mallin omistajana. ProjectionSpace on erillinen käyttäjän esitystilan omistaja. Näiden revisionumeroita tai fyysisiä storeja ei oleteta samoiksi.",
+          "acceptance_observation": "Saman ProjectionSpace-tilan S3D- ja WebSVG-esitykset saavat yhtenäisen asettelun; CW:n kanoninen Entity/Link-sisältö ei muutu pelkän esitystilan päivityksestä.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -795,7 +807,13 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-014"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_CLAUSE_RECONCILED_TO_PRIOR_USER_DECISIONS",
+            "decision_source_summary": "17.11 ProjectionSpace correction; Core PROJECTIONSPACE_KEY",
+            "doc_evidence_ref": "#DOC:Structure:RS/RS-014",
+            "previous_wording_preserved_in_DOC_asset": true
+          }
         },
         "properties": {}
       }

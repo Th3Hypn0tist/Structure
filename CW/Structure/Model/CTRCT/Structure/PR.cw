@@ -625,13 +625,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "PR-013",
-          "name": "Aseta instanssin sijainti",
+          "name": "Projektioketjun sijainti: kanoninen root-Transform ja ProjectionSpace-esitys",
           "scope": "in_scope",
           "specification_status": "current_target_with_locked_3d_tree",
-          "trigger_or_input": "Siirrä projektiojuurta tai muuta instanssin transformaatiota",
-          "behavior_or_output": "Projektiojuuren raahaus siirtää ruudulla koko projektioinstanssia, kuten hierarkkisen node-dragin juuritapaus. Raahaus tuottaa yhden CW-kirjoituksen eleen lopussa. Parentittoman projektiojuuren tallennustavan yksityiskohta on vielä avoin.",
-          "critical_constraints": "Jälkeläisten suhteellisia positioita ei kirjoiteta uudelleen. Sama drag-mekanismi kuin LY-001; projektioinstanssin esitystila ei ole uusi semanttinen CW-malli.",
-          "acceptance_observation": "Muut instanssit säilyvät paikoillaan",
+          "trigger_or_input": "Raahaa parentitonta projektiojuurta tai muuta projektion esityskohtaista sijoittelua",
+          "behavior_or_output": "Parentittoman root-noden kanoninen Node drag siirtää näkyvää alihierarkiaa ja hyväksytty Drop kirjoittaa yhden CW-Transform-commitin root-Entitylle. Erikseen valittu projektion esityskohtainen sijoittelu on käyttäjän ProjectionSpace-tilaa.",
+          "critical_constraints": "Noden kanonista Transformia ja ProjectionSpacen esityskohtaista offsetia ei pidä käsitellä samana kenttänä. Jälkeläisten parent-relative Transformeja ei kirjoiteta uudelleen. Fyysisten koordinaattien muunnos- ja tallennuskenttiä ei päätellä tästä yleissopimuksesta.",
+          "acceptance_observation": "Root-noden kanoninen drag → yksi CW-revisio vain root-Transformille; jälkeläiset liikkuvat yhdessä. Erillinen projektioasettelun muutos ei muuta kanonista Entity/Link-merkitystä.",
           "functional_owner": "ProjectionRegistry + ProjectionState",
           "ui_location": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
           "ui_location_status": "proposed_from_prior_W08",
@@ -665,7 +665,13 @@
             "doc_entity_ref": "#DOC:Structure:PR",
             "clause_id": "PR-013"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_CLAUSE_RECONCILED_TO_PRIOR_USER_DECISIONS",
+            "decision_source_summary": "Core ENTITY_LOCATION + PROJECTIONSPACE_KEY; Q13; PR-013 prior clause",
+            "doc_evidence_ref": "#DOC:Structure:PR/PR-013",
+            "previous_wording_preserved_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -679,13 +685,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "PR-014",
-          "name": "Aseta instanssin rotaatio",
+          "name": "Projektion esityskohtainen rotaatio",
           "scope": "in_scope",
           "specification_status": "current_target_with_locked_3d_tree",
-          "trigger_or_input": "Käännä projektio maailmassa",
-          "behavior_or_output": "Päivitä rotation",
-          "critical_constraints": "Ei muuta Link-suuntia",
-          "acceptance_observation": "Renderöity instanssi kääntyy yhtenäisesti",
+          "trigger_or_input": "Käännä yksittäisen hierarkiaketjun projektioesitystä",
+          "behavior_or_output": "Muuta projektioesityksen rotaatiota käyttäjän ProjectionSpace-tilassa. Kanoninen CW-sisältö ja sen Link-kohteet säilyvät.",
+          "critical_constraints": "Esitysrotaatio ei ole Entityn kanonisen Transformin uudelleenkirjoitus eikä Linkin suunnan tai semantiikan muutos. Täsmällistä pysyvää kenttänimeä ei oleteta.",
+          "acceptance_observation": "Valittu projektiogeometria kiertyy; toiset projektioesitykset ja CW:n Entity/Link-sisältö eivät muutu.",
           "functional_owner": "ProjectionRegistry + ProjectionState",
           "ui_location": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
           "ui_location_status": "proposed_from_prior_W08",
@@ -714,7 +720,13 @@
             "doc_entity_ref": "#DOC:Structure:PR",
             "clause_id": "PR-014"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_CLAUSE_RECONCILED_TO_PRIOR_USER_DECISIONS",
+            "decision_source_summary": "17.11 ProjectionSpace current; Core PROJECTIONSPACE_KEY",
+            "doc_evidence_ref": "#DOC:Structure:PR/PR-014",
+            "previous_wording_preserved_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -728,13 +740,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "PR-015",
-          "name": "Aseta instanssin skaala",
+          "name": "Projektion esityskohtainen skaala",
           "scope": "in_scope",
           "specification_status": "current_target_with_locked_3d_tree",
-          "trigger_or_input": "Skaalaa projektiota",
-          "behavior_or_output": "Päivitä scale",
-          "critical_constraints": "Sama kanoninen sisältö",
-          "acceptance_observation": "Projektion geometria skaalautuu",
+          "trigger_or_input": "Skaalaa yksittäinen projektioesitys",
+          "behavior_or_output": "Muuta esityskohtaista skaalaa käyttäjän ProjectionSpace-tilassa.",
+          "critical_constraints": "Kanoniset Entity-identiteetit, Linkit ja authoroidut CW-Transformit säilyvät. Tämä ei määrittele fyysistä tallennuskentän nimeä.",
+          "acceptance_observation": "Valittu projektio skaalautuu muuttamatta CW:n kanonista Entity/Link/Transform-sisältöä tai muita projektioita.",
           "functional_owner": "ProjectionRegistry + ProjectionState",
           "ui_location": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
           "ui_location_status": "proposed_from_prior_W08",
@@ -763,7 +775,13 @@
             "doc_entity_ref": "#DOC:Structure:PR",
             "clause_id": "PR-015"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_CLAUSE_RECONCILED_TO_PRIOR_USER_DECISIONS",
+            "decision_source_summary": "17.11 ProjectionSpace current; Core PROJECTIONSPACE_KEY",
+            "doc_evidence_ref": "#DOC:Structure:PR/PR-015",
+            "previous_wording_preserved_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -777,13 +795,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "PR-016",
-          "name": "Projektio offset",
+          "name": "Projektioesityksen paikallinen offset",
           "scope": "in_scope",
           "specification_status": "current_target_with_locked_3d_tree",
-          "trigger_or_input": "Projektioasetuksen muutos",
-          "behavior_or_output": "Päivitä paikallinen layout-offset",
-          "critical_constraints": "Ei yleistä globaalia layout-writeria",
-          "acceptance_observation": "Asetus vaikuttaa vain instanssiin",
+          "trigger_or_input": "Hyväksy projektion esityskohtainen offset-muutos",
+          "behavior_or_output": "Muuta käyttäjän ProjectionSpaceen kuuluvaa esityskohtaista offsetia vaikuttamatta kanoniseen Node Transformiin.",
+          "critical_constraints": "Ei globaalia layout-writeria eikä toisen projektioesityksen offsetin muuttamista. Fyysinen talletusavain ja revisiomekanismi ovat erillisen pysyvyyssopimuksen asioita.",
+          "acceptance_observation": "Offset vaikuttaa vain valittuun projektioesitykseen; CW:n kanoninen sisältö ja muiden projektioiden offsetit säilyvät.",
           "functional_owner": "ProjectionRegistry + ProjectionState",
           "ui_location": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
           "ui_location_status": "proposed_from_prior_W08",
@@ -812,7 +830,13 @@
             "doc_entity_ref": "#DOC:Structure:PR",
             "clause_id": "PR-016"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_CLAUSE_RECONCILED_TO_PRIOR_USER_DECISIONS",
+            "decision_source_summary": "17.11 ProjectionSpace current; Core LAYOUT_PROJECTION_ONLY/PROJECTIONSPACE_KEY",
+            "doc_evidence_ref": "#DOC:Structure:PR/PR-016",
+            "previous_wording_preserved_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -924,13 +948,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "PR-019",
-          "name": "Instanssin näkymätilan persistenssi",
+          "name": "ProjectionSpacen käyttäjäkohtaisen esitystilan palautus",
           "scope": "in_scope",
           "specification_status": "current_target_with_locked_3d_tree",
-          "trigger_or_input": "Workspace save/restore",
-          "behavior_or_output": "Tallenna topologia, root, visibility, transform jne",
-          "critical_constraints": "Vain yksi omistaja/projektio, ei rinnakkaisia storeja",
-          "acceptance_observation": "Restore vastaa tallennettua tilaa",
+          "trigger_or_input": "Käyttäjä tallentaa tai palauttaa projektionsa pysyvää esitystilaa",
+          "behavior_or_output": "Säilytä ja palauta käyttäjän ProjectionSpaceen kuuluvat topologia-, tarkastelujuuri-, näkyvyys-, transform- ja muut esitystilavalinnat täsmällisen CW-identiteetin perusteella.",
+          "critical_constraints": "ProjectionSpace on CW:n ulkopuolinen käyttäjän esitystilan omistaja, ei toinen semanttinen CW. Käyttäjän ProjectionSpace säilyy CW:n poissaolosta tai poistamisesta riippumatta, kunnes se poistetaan erillisellä eksplisiittisellä toimella. CW:n duplikointi ei kopioi ProjectionSpacea automaattisesti. Yksi projektio per parentiton hierarkiaketju säilyy.",
+          "acceptance_observation": "Pysyväksi hyväksytty ProjectionSpace-tila palautuu käyttäjälle oikean CW-identiteetin yhteydessä; kanoninen CW ei muutu. CW:n puuttuminen ei hiljaisesti poista käyttäjän ProjectionSpacea.",
           "functional_owner": "ProjectionRegistry + ProjectionState",
           "ui_location": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
           "ui_location_status": "proposed_from_prior_W08",
@@ -959,7 +983,13 @@
             "doc_entity_ref": "#DOC:Structure:PR",
             "clause_id": "PR-019"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_CLAUSE_RECONCILED_TO_PRIOR_USER_DECISIONS",
+            "decision_source_summary": "17.11 ProjectionSpace user correction; Core PROJECTIONSPACE_KEY; Q50",
+            "doc_evidence_ref": "#DOC:Structure:PR/PR-019",
+            "previous_wording_preserved_in_DOC_asset": true
+          }
         },
         "properties": {}
       }

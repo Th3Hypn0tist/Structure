@@ -93,6 +93,15 @@
         "acceptance_observation_as_recorded": "Käyttäjä tunnistaa lähdeoperaatiot",
         "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "source_summary": "FI-001/003/004/005/006/011/015; 15.11 user decisions",
+        "revision_note": "Existing CTRCT clause wording aligned to current decisions; DOC documentary_source_record retains prior text; not a new source of truth.",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:UI",
+          "property_ref": "REQ_UI_002"
+        }
       }
     },
     {
@@ -134,6 +143,15 @@
         "acceptance_observation_as_recorded": "Projektioasetukset löytyvät yhdestä paikasta",
         "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "source_summary": "Q50/Q52; PR-001/002/005/022",
+        "revision_note": "Existing CTRCT clause wording aligned to current decisions; DOC documentary_source_record retains prior text; not a new source of truth.",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:UI",
+          "property_ref": "REQ_UI_003"
+        }
       }
     },
     {

@@ -524,6 +524,15 @@
         "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "source_summary": "Core ENTITY_LOCATION + PROJECTIONSPACE_KEY; Q13; PR-013 prior clause",
+        "revision_note": "Existing CTRCT clause wording aligned to current decisions; DOC documentary_source_record retains prior text; not a new source of truth.",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:PR",
+          "property_ref": "REQ_PR_013"
+        }
       }
     },
     {
@@ -562,6 +571,15 @@
         "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "source_summary": "17.11 ProjectionSpace current; Core PROJECTIONSPACE_KEY",
+        "revision_note": "Existing CTRCT clause wording aligned to current decisions; DOC documentary_source_record retains prior text; not a new source of truth.",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:PR",
+          "property_ref": "REQ_PR_014"
+        }
       }
     },
     {
@@ -600,6 +618,15 @@
         "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "source_summary": "17.11 ProjectionSpace current; Core PROJECTIONSPACE_KEY",
+        "revision_note": "Existing CTRCT clause wording aligned to current decisions; DOC documentary_source_record retains prior text; not a new source of truth.",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:PR",
+          "property_ref": "REQ_PR_015"
+        }
       }
     },
     {
@@ -638,6 +665,15 @@
         "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "source_summary": "17.11 ProjectionSpace current; Core LAYOUT_PROJECTION_ONLY/PROJECTIONSPACE_KEY",
+        "revision_note": "Existing CTRCT clause wording aligned to current decisions; DOC documentary_source_record retains prior text; not a new source of truth.",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:PR",
+          "property_ref": "REQ_PR_016"
+        }
       }
     },
     {
@@ -752,6 +788,15 @@
         "ui_location_as_recorded": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "source_summary": "17.11 ProjectionSpace user correction; Core PROJECTIONSPACE_KEY; Q50",
+        "revision_note": "Existing CTRCT clause wording aligned to current decisions; DOC documentary_source_record retains prior text; not a new source of truth.",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:PR",
+          "property_ref": "REQ_PR_019"
+        }
       }
     },
     {
