@@ -1,10 +1,304 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "BA",
   "title": "Monivalinta ja erätoiminnot",
-  "owner_responsibility": "SelectionCommands + EditorCommands",
-  "ui_context": "Selection context + Inspector bulk",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 10
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Monivalinta, massamuokkaukset ja atomisuus.",
+  "nonnormative_review_boundary": "== on read-only exact-identity occurrence-yhdistelmä, ei Entity-merge eikä eräpoiston kohde.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:BA",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:BA",
+  "requirement_count": 10,
+  "clauses": [
+    {
+      "requirement_id": "BA-001",
+      "title": "Multi-select modifier",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BA",
+        "property_ref": "REQ_BA_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_feature_concept",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/multiselect"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BA-002",
+      "title": "Box selection",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BA",
+        "property_ref": "REQ_BA_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_feature_concept",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/multiselect"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BA-003",
+      "title": "Selection group action menu",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BA",
+        "property_ref": "REQ_BA_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q48",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/multiselect"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BA-004",
+      "title": "Batch Link creation",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BA",
+        "property_ref": "REQ_BA_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_feature_concept",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/multiselect"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BA-005",
+      "title": "Batch Dependency replacement",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BA",
+        "property_ref": "REQ_BA_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_feature_concept",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/multiselect"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BA-006",
+      "title": "Batch Property update",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BA",
+        "property_ref": "REQ_BA_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_feature_concept",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/multiselect"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BA-007",
+      "title": "Merge selection preflight",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BA",
+        "property_ref": "REQ_BA_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_feature_concept",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/multiselect"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BA-008",
+      "title": "Collapse Selected",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BA",
+        "property_ref": "REQ_BA_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q53_exact_identity_collapse_read_only",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/multiselect"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BA-009",
+      "title": "Delete selected Links",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BA",
+        "property_ref": "REQ_BA_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_feature_concept",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/multiselect"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BA-010",
+      "title": "Selection persistence policy",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BA",
+        "property_ref": "REQ_BA_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_and_feature_concept",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/5"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/multiselect"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }

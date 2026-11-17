@@ -1,10 +1,379 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "BD",
   "title": "Rakenne ja auktoriteettirajat",
-  "owner_responsibility": "CWModelStore / EditorCommands / Projection Engine",
-  "ui_context": "Kaikki näkymät; ei yhtä erillistä dialogia",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 14
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "CW:n kanoninen auktoriteetti, Entity/Property-identiteetit, yksi kirjoittaja ja runtime-rajat.",
+  "nonnormative_review_boundary": "Omistus, owner-local Property-osoitteet ja Link-Propertyn oma asema tarkastetaan suhteessa käytettyyn formaattisulkeumaan.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:BD",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:BD",
+  "requirement_count": 14,
+  "clauses": [
+    {
+      "requirement_id": "BD-001",
+      "title": "Yksi CW-SSOT",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_invariants",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/nonnegotiable_invariants"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-002",
+      "title": "FILE–Entity–Node-identiteetti",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_invariants",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/nonnegotiable_invariants"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-003",
+      "title": "Propertyn owner-scoped identiteetti",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_invariants",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/nonnegotiable_invariants"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-004",
+      "title": "Link on Property",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_invariants",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/nonnegotiable_invariants"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-005",
+      "title": "Ei semantiikan päättelyä geometriasta",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_invariants",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/nonnegotiable_invariants"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-006",
+      "title": "Sama operaatio 2D:stä ja 3D:stä",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_invariants",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/nonnegotiable_invariants"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-007",
+      "title": "Yksi kirjoittaja, välitön CW-commit",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_autocommit",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/nonnegotiable_invariants"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
+          "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_open_lock_and_expose",
+          "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: A / Open file / AIGMos expose"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-008",
+      "title": "Erottele valinta, fokus ja kamera",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_invariants",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/nonnegotiable_invariants"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-009",
+      "title": "Olemassa olevat NodeType- ja Ruleset-identiteetit",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_invariants",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/nonnegotiable_invariants"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-010",
+      "title": "Kirjastojen itsenäisyys",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_invariants",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/nonnegotiable_invariants"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-011",
+      "title": "Ei suorituspolun luvattomia vaikutuksia",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_invariants",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/nonnegotiable_invariants"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_semantics"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-012",
+      "title": "CW-symbolin eksklusiivinen kirjoitussuoja",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_lock_on_open",
+      "original_source_addresses": [
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_cw_symbol_write_lock",
+          "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_open_lock_and_expose",
+          "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: A / Open file / AIGMos expose"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_locked_source_readonly_duplicate",
+          "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: varattu CW avataan vain luku -tilassa, Duplicate sallitaan"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-013",
+      "title": "CW-symbolin rinnakkainen lukeminen",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_readonly_on_lock",
+      "original_source_addresses": [
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_cw_symbol_write_lock",
+          "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_open_lock_and_expose",
+          "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: A / Open file / AIGMos expose"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_locked_source_readonly_duplicate",
+          "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: varattu CW avataan vain luku -tilassa, Duplicate sallitaan"
+        }
+      ]
+    },
+    {
+      "requirement_id": "BD-014",
+      "title": "Kirjoitussuojan vapautus",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_switch_release_other_lifecycle_open",
+      "original_source_addresses": [
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_cw_symbol_write_lock",
+          "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_open_lock_and_expose",
+          "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: A / Open file / AIGMos expose"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_release_previous_reservation_on_switch",
+          "original_source_label": "Käyttäjän päätös 2026-11-15 (kysymys 12)"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }

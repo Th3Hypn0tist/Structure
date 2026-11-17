@@ -1,10 +1,536 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "AN",
   "title": "Anchorit, socketit ja reititys",
-  "owner_responsibility": "UniversalAnchor + EndpointResolver + GeometryAdapter",
-  "ui_context": "Canvas node handles + Inspector",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 16
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Ankkurit, socketit, geometrinen linkkireititys ja niiden esitysraja.",
+  "nonnormative_review_boundary": "Törmäys/reitityspäätös ei saa muuttaa semanttisen Linkin kohdetta.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:AN",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:AN",
+  "requirement_count": 16,
+  "clauses": [
+    {
+      "requirement_id": "AN-001",
+      "title": "Universal Anchor",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-002",
+      "title": "Anchor owner",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-003",
+      "title": "Anchor elementin reunalla",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-004",
+      "title": "Anchor elementin sisällä",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-005",
+      "title": "Monet anchor-roolit",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-006",
+      "title": "Anchor capability",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-007",
+      "title": "Closest anchor pair",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-008",
+      "title": "Anchor endpoint handle",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-009",
+      "title": "Primary parent anchor",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-010",
+      "title": "Layout handle junction",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-011",
+      "title": "Primary child anchor",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-012",
+      "title": "Flowchart 90° routing",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-013",
+      "title": "Flowchart target arrow",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-014",
+      "title": "General curved routing",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-015",
+      "title": "Ankkurin esityskiinnitys",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_015"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    },
+    {
+      "requirement_id": "AN-016",
+      "title": "2D/3D geometriavalinta",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_016"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_anchor_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/universal_anchor"
+        },
+        {
+          "source": "Structure_Flow_State_2D_handover_2026-10-30(2).json",
+          "json_pointer": "/universal_2d_3d_element_model/link_renderer_dispatch"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/float_type_anchor_behavior"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/decision_ports"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }

@@ -1,10 +1,584 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "EN",
   "title": "Entity- ja Node-editointi",
-  "owner_responsibility": "EditorCommands + CWModelStore",
-  "ui_context": "Canvas context menu + Entity Inspector",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 15
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Entity/Node authoring ja muokkaus yhdellä CW-kirjoituspolulla.",
+  "nonnormative_review_boundary": "Editointirajapinnan tyyppi- ja root-identiteettisäännöt eivät synny UI:n ulkoasusta.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:EN",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:EN",
+  "requirement_count": 15,
+  "clauses": [
+    {
+      "requirement_id": "EN-001",
+      "title": "Luo Entity",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q32_shared_2d_backplane_3d_front",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_link_drop_new_node_position_default_autoalign",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 23, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_new_node_collision_nearest_free",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 24, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_nearest_free_unrestricted_direction",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 25, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_new_node_collision_only_new_node_moves",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 26, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_new_node_collision_scope_all_visible_projections",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 27, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_3d_collision_real_geometry",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 28, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_node_fixed_collision_thickness",
+          "original_source_label": "Käyttäjän vastaus kysymykseen 30 (A), 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_node_centered_thin_collision_box",
+          "original_source_label": "Käyttäjän kysymys 31 ja tarkennus keskustelussa 2026-11-15"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-002",
+      "title": "Luo lapsi ankkurista",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q32_shared_2d_backplane_3d_front",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_link_drop_new_node_position_default_autoalign",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 23, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_new_node_collision_nearest_free",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 24, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_nearest_free_unrestricted_direction",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 25, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_new_node_collision_only_new_node_moves",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 26, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_new_node_collision_scope_all_visible_projections",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 27, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_3d_collision_real_geometry",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 28, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_node_fixed_collision_thickness",
+          "original_source_label": "Käyttäjän vastaus kysymykseen 30 (A), 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_node_centered_thin_collision_box",
+          "original_source_label": "Käyttäjän kysymys 31 ja tarkennus keskustelussa 2026-11-15"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-003",
+      "title": "Luo itsenäinen Entity",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_historical_requests",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-004",
+      "title": "Nimeä Entity",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q55_inspector_rename",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-005",
+      "title": "Muokkaa Entity-tietoja",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_historical_requests",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-006",
+      "title": "Vaihda tyypin valinta eksplisiittisesti",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_historical_requests",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-007",
+      "title": "Poista Entity",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q49",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-008",
+      "title": "Poista Incident Links",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q41_q43_q46",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-009",
+      "title": "Duplicate Entity",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_historical_requests",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-010",
+      "title": "Merge Entities: preflight",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_historical_requests",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-011",
+      "title": "Merge Entities: execute",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_historical_requests",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-012",
+      "title": "Entityn multi-parent-esitys",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_historical_requests",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-013",
+      "title": "Entityn sijoittaminen",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_historical_requests",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-014",
+      "title": "Entity context -valikko",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_historical_requests",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EN-015",
+      "title": "Batch Entity actions",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EN",
+        "property_ref": "REQ_EN_015"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "mixed_locked_historical_requests",
+      "original_source_addresses": [
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/3"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/7"
+        },
+        {
+          "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+          "json_pointer": "/function_owner_acceptance_matrix_seed/5"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/locked_architecture_and_invariants"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }

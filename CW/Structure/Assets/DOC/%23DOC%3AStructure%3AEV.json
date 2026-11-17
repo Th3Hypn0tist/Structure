@@ -1,10 +1,556 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "EV",
   "title": "Event-, Property- ja 3D-kortin visuaaliset yksityiskohdat",
-  "owner_responsibility": "ProjectionDetail + GeometryAdapters + UIContextRouter",
-  "ui_context": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 19
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Event-, Effect- ja ulkoisten tapahtumarajojen authoring/visualisointi.",
+  "nonnormative_review_boundary": "Execution-touch ja pelkkään vanhaan visual contractiin perustuvat yksityiskohdat on rajattava myöhempään toteutukseen.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:EV",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:EV",
+  "requirement_count": 19,
+  "clauses": [
+    {
+      "requirement_id": "EV-001",
+      "title": "Entityn keskusrunko",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-002",
+      "title": "Eventien vasen sarake",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-003",
+      "title": "Propertyjen oikea sarake",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-004",
+      "title": "Output socket -rivi ylhäällä",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-005",
+      "title": "Input socket -rivi alhaalla",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-006",
+      "title": "Yhteinen Event IN",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-007",
+      "title": "Yhteinen Event OUT",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-008",
+      "title": "Event socket ensimmäisenä",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-009",
+      "title": "Event socket hieman suurempi",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-010",
+      "title": "3D kortin same-instance collapse",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-011",
+      "title": "Collapsed label piilossa",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-012",
+      "title": "Expanded label näkyvissä",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-013",
+      "title": "Entity name billboard",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-014",
+      "title": "Property/Event text object-plane",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-015",
+      "title": "Unresolved-kohteen huomioväri",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_015"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-016",
+      "title": "Unresolved-impaktin suunta",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_016"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-017",
+      "title": "Root sphere",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_017"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-018",
+      "title": "Depth 1",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_018"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    },
+    {
+      "requirement_id": "EV-019",
+      "title": "Function fold",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:EV",
+        "property_ref": "REQ_EV_019"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_visual_contract_preserve_subject_to_current_one_scene",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/projection_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/visual_invariants_to_preserve"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
+          "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }
