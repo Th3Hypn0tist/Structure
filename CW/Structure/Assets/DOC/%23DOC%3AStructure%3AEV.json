@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "EV",
   "title": "Event-, Property- ja 3D-kortin visuaaliset yksityiskohdat",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Event-, Effect- ja ulkoisten tapahtumarajojen authoring/visualisointi.",
   "nonnormative_review_boundary": "Execution-touch ja pelkkään vanhaan visual contractiin perustuvat yksityiskohdat on rajattava myöhempään toteutukseen.",
@@ -39,7 +39,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Näytä Entity 3D-korttina",
+        "behavior_as_recorded": "Entity body keskellä, ympärillä sivupinnat",
+        "constraints_as_recorded": "Renderöintivalinta ei luo uusia canonical nodeja",
+        "acceptance_observation_as_recorded": "Kortin keskus edustaa alkuperäistä Entityä",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-002",
@@ -67,7 +77,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Laajenna Entityn tiedot",
+        "behavior_as_recorded": "Event-Propertyt vasemmassa pystysarakkeessa",
+        "constraints_as_recorded": "Ei siirrä Event-omistajuutta",
+        "acceptance_observation_as_recorded": "Eventit ovat alkuperäisen Entityn Propertyitä",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-003",
@@ -95,7 +115,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Laajenna Entityn tiedot",
+        "behavior_as_recorded": "Muut Propertyt oikeassa pystysarakkeessa",
+        "constraints_as_recorded": "Eri kuin Schema VALUE",
+        "acceptance_observation_as_recorded": "Property-rivit osuvat owneriin",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-004",
@@ -123,7 +153,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Näytä Entityn socketit",
+        "behavior_as_recorded": "Outgoing sockets ylimmässä rivissä",
+        "constraints_as_recorded": "Soketin paikka ei itsessään määrää Link-suuntaa",
+        "acceptance_observation_as_recorded": "Oikeat kantaiset endpointit",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-005",
@@ -151,7 +191,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Näytä Entityn socketit",
+        "behavior_as_recorded": "Incoming sockets alimmassa rivissä",
+        "constraints_as_recorded": "Soketti vain visual endpoint",
+        "acceptance_observation_as_recorded": "Sisääntulot näkyvät",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-006",
@@ -179,7 +229,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Event socket piirretään",
+        "behavior_as_recorded": "Yksi shared Event IN -pinta sovittuun suuntaan",
+        "constraints_as_recorded": "Visual only, ei uusi Event",
+        "acceptance_observation_as_recorded": "Erikoissoketti toimii",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-007",
@@ -207,7 +267,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Event socket piirretään",
+        "behavior_as_recorded": "Yksi shared Event OUT -pinta sovittuun suuntaan",
+        "constraints_as_recorded": "Visual only, ei uusi Event",
+        "acceptance_observation_as_recorded": "Kohdistus toimii",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-008",
@@ -235,7 +305,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Socket-rivin renderöinti",
+        "behavior_as_recorded": "Event ensin kun olemassa",
+        "constraints_as_recorded": "Ei tyypin uudelleenluontia",
+        "acceptance_observation_as_recorded": "Eventin paikka vastaa aiempaa visual contractia",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-009",
@@ -263,7 +343,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Socket-rivin renderöinti",
+        "behavior_as_recorded": "Event-soketti hieman suurempi",
+        "constraints_as_recorded": "Ei semantic priorityä koosta",
+        "acceptance_observation_as_recorded": "Visual erottuvuus",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-010",
@@ -291,7 +381,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Toggle kortin sisällön näkyvyyttä",
+        "behavior_as_recorded": "Sama instance kompakti/laajennettu",
+        "constraints_as_recorded": "Ei poista alatasoja eikä vaihda syvyyttä",
+        "acceptance_observation_as_recorded": "Collapse säilyttää identityn",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-011",
@@ -319,7 +419,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Collapse",
+        "behavior_as_recorded": "Piilota label ja pienennä width/height",
+        "constraints_as_recorded": "Depth ei muutu",
+        "acceptance_observation_as_recorded": "Kompakti kortti",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-012",
@@ -347,7 +457,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Expand",
+        "behavior_as_recorded": "Näytä label ja laajenna width/height",
+        "constraints_as_recorded": "Sama instance",
+        "acceptance_observation_as_recorded": "Kortin geometry palautuu",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-013",
@@ -375,7 +495,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Kamera liikkuu",
+        "behavior_as_recorded": "Entityn nimi suuntautuu kameraan",
+        "constraints_as_recorded": "Tekstisuunta ei vaikuta linkkien semantiikkaan",
+        "acceptance_observation_as_recorded": "Nimi luettava orbitissa",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-014",
@@ -403,7 +533,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Kamera liikkuu",
+        "behavior_as_recorded": "Property/Event teksti jää objektin pintaan",
+        "constraints_as_recorded": "Ei billboard kaikkialle",
+        "acceptance_observation_as_recorded": "Kortin sisällön asemointi säilyy",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-015",
@@ -431,7 +571,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Näytä unresolved-evidenssi, jos lähdedokumentti sitä sisältää",
+        "behavior_as_recorded": "Kirkas oranssi aiemman visual contractin mukaan",
+        "constraints_as_recorded": "Uutta readiness validointiprosessia ei rakenneta",
+        "acceptance_observation_as_recorded": "Tuntemattomuus näkyy eikä muutu automaattiseksi invalidiksi",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-016",
@@ -459,7 +609,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Näytä olemassa oleva unresolved vaikutussuunta",
+        "behavior_as_recorded": "Noudattaa vain eksplisiittistä määritettyä directionia",
+        "constraints_as_recorded": "Ei bidirection defaultia",
+        "acceptance_observation_as_recorded": "Näkyvä korostus ei leviä molempiin suuntiin arvaamalla",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-017",
@@ -487,7 +647,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection root näkyy 3D:ssä",
+        "behavior_as_recorded": "Pallogeometria vain rootille aiemmassa näkymäprofiilissa",
+        "constraints_as_recorded": "Ei kaikille Nodeille palloa",
+        "acceptance_observation_as_recorded": "Muoto vastaa aiempaa contractia",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-018",
@@ -515,7 +685,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Aseta depth=1",
+        "behavior_as_recorded": "Näytä root + yksi descendant generation",
+        "constraints_as_recorded": "Depth ei muuta canonical hierarkiaa",
+        "acceptance_observation_as_recorded": "Rajaus vastaa yhden sukupolven tasoa",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EV-019",
@@ -543,7 +723,17 @@
           "source": "Structure_CCF_CW_handover_2026-08-30(2).json",
           "json_pointer": "/projection_ui_locked_concepts_from_prior_work"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Aiempi execution-touch visualisointi",
+        "behavior_as_recorded": "Taitto oletuksena kiinni, avaus vain semanttiseen execution touchiin",
+        "constraints_as_recorded": "Suoritustoiminta C-päätöksellä deferred",
+        "acceptance_observation_as_recorded": "Ei satunnaista hoveriin sidottua avautumista",
+        "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+        "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -552,5 +742,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "c65a8808b0188ed40cce63e67547d656b14bdec5",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

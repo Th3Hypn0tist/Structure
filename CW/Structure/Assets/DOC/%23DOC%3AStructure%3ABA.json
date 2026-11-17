@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "BA",
   "title": "Monivalinta ja erätoiminnot",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Monivalinta, massamuokkaukset ja atomisuus.",
   "nonnormative_review_boundary": "== on read-only exact-identity occurrence-yhdistelmä, ei Entity-merge eikä eräpoiston kohde.",
@@ -39,7 +39,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/rewire_batch"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Shift/Ctrl + click",
+        "behavior_as_recorded": "Päivitä valittujen canonical viitteiden joukko",
+        "constraints_as_recorded": "Esiintymät eivät tee duplicaatteja",
+        "acceptance_observation_as_recorded": "Useita yksilöllisiä kohteita valittuna",
+        "ui_location_as_recorded": "Selection context + Inspector bulk",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BA-002",
@@ -67,7 +77,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/rewire_batch"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Vedä valintakehys",
+        "behavior_as_recorded": "Valitse alueen näkyvät kohteet",
+        "constraints_as_recorded": "2D/3D geometriat oma hit-test, yhteinen selection",
+        "acceptance_observation_as_recorded": "Oikeat ID:t valitaan",
+        "ui_location_as_recorded": "Selection context + Inspector bulk",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BA-003",
@@ -95,7 +115,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/rewire_batch"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Useita kohteita valittu",
+        "behavior_as_recorded": "Näytä valintaan soveltuvat erätoimet. Monivalinnan Delete poistaa kaikki valitut Entityt ja niiden incident Linkit yhdessä CW-operaatiossa. Jos valintaan kuuluu aktiivisen projektion tarkastelujuuri, näytä ensin vahvistusdialogi.",
+        "constraints_as_recorded": "Valitut Entityt ja incident Linkit poistetaan atomisesti; valitsemattomia jälkeläisiä ei poisteta. Jos joukossa on aktiivisen projektion root, vaaditaan vahvistus. Q47–Q48: irronneet ketjut jäävät ennestään oleville canvas-sijainneilleen, niiden ylimmät olemassa olevat solmut muuttuvat projektionodeiksi ja ilmestyvät projektiolistaan, eivät uudelleen sceneen. Poistetun juuren aiemmat instanssit jäävät rootittomiksi. Q49: sääntö koskee kaikkia monipoiston seurauksena parentittomaksi jääviä ketjuja, ei vain root-Entityn poistosta irronneita.",
+        "acceptance_observation_as_recorded": "Kaksi tavallista Entityä: välitön yhteispoisto. Tarkastelujuuri + toinen Entity: vahvistus, Confirm poistaa molemmat Linkkeineen, Cancel säilyttää kaiken; yksi Undo palauttaa vahvistetun poiston.",
+        "ui_location_as_recorded": "Selection context + Inspector bulk",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BA-004",
@@ -123,7 +153,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/rewire_batch"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Multi-link valinta",
+        "behavior_as_recorded": "Luo useita Link Propertyjä",
+        "constraints_as_recorded": "Atominen hyväksyntä",
+        "acceptance_observation_as_recorded": "Ei puolivalmista settiä",
+        "ui_location_as_recorded": "Selection context + Inspector bulk",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BA-005",
@@ -151,7 +191,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/rewire_batch"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitut lähteet + uusi dependency",
+        "behavior_as_recorded": "Korvaa sovitut riippuvuudet",
+        "constraints_as_recorded": "Canonical direction säilyy",
+        "acceptance_observation_as_recorded": "Kaikki valitut kohteet saavat uuden suhteen",
+        "ui_location_as_recorded": "Selection context + Inspector bulk",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BA-006",
@@ -179,7 +229,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/rewire_batch"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse useita Entityjä/Propertyjä",
+        "behavior_as_recorded": "Päivitä kenttiä täsmällisin ownerein",
+        "constraints_as_recorded": "Ei globaalin property_refin moniosumaa",
+        "acceptance_observation_as_recorded": "Muutokset näkyvät oikein",
+        "ui_location_as_recorded": "Selection context + Inspector bulk",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BA-007",
@@ -207,7 +267,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/rewire_batch"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse 2+ kohdetta",
+        "behavior_as_recorded": "Valmistele union/konfliktilista",
+        "constraints_as_recorded": "Sama Link Event -kaksoiskappale ei automaattisesti konflikti",
+        "acceptance_observation_as_recorded": "Käyttäjä näkee erot",
+        "ui_location_as_recorded": "Selection context + Inspector bulk",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BA-008",
@@ -235,7 +305,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/rewire_batch"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valittu joukko + ==",
+        "behavior_as_recorded": "Valittujen identtisten occurrence-esitysten ==-yhdistäminen vain näkymässä.",
+        "constraints_as_recorded": "Read-only ==-yhdistelmään ei voi kohdistaa muokkauksia. Yhdistäminen ei muuta CW-identiteettiä eikä luo rinnakkaista projektioinstanssia.",
+        "acceptance_observation_as_recorded": "Yhdistäminen ei tuota CW-diffiä, ja ==-kohteeseen kohdistuva muokkaus estetään.",
+        "ui_location_as_recorded": "Selection context + Inspector bulk",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BA-009",
@@ -263,7 +343,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/rewire_batch"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Multi-select Linkit",
+        "behavior_as_recorded": "Poista täsmälliset canonical Link Propertyt",
+        "constraints_as_recorded": "Ei aggregate edge -oikopolku",
+        "acceptance_observation_as_recorded": "Kaikki tarkoitetut poistuvat",
+        "ui_location_as_recorded": "Selection context + Inspector bulk",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BA-010",
@@ -291,7 +381,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/rewire_batch"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Reload/snapshot",
+        "behavior_as_recorded": "Valinta sovitetaan tai tyhjennetään",
+        "constraints_as_recorded": "Selection ei ole kanoninen CW data",
+        "acceptance_observation_as_recorded": "Ei stale selectionia",
+        "ui_location_as_recorded": "Selection context + Inspector bulk",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -300,5 +400,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "24d06ab47dda81a8fa20e44ecae09448f14efe5b",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "EN",
   "title": "Entity- ja Node-editointi",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Entity/Node authoring ja muokkaus yhdellä CW-kirjoituspolulla.",
   "nonnormative_review_boundary": "Editointirajapinnan tyyppi- ja root-identiteettisäännöt eivät synny UI:n ulkoasusta.",
@@ -83,7 +83,17 @@
           "json_pointer": "/user_clarification_2026_11_15_2d_node_centered_thin_collision_box",
           "original_source_label": "Käyttäjän kysymys 31 ja tarkennus keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Canvas / Add tai uuden Linkin pudotus tyhjään ja NodeType-valitsimen kautta hyväksytty luonti.",
+        "behavior_as_recorded": "Luo kanoninen Entity annetuilla eksplisiittisillä kentillä Link-gesturen tyhjään kohtaan pudotuksesta tehtävässä hyväksytyssä luontipolussa uusi Entity sijoittuu täsmälleen pudotuskohtaan, eikä Auto Alignia tukeva uusi node ole aluksi Auto Align ON -tilassa. Jos pudotuskohtaan sijoittaminen aiheuttaisi päällekkäisyyden toisen noden kanssa, uusi node sijoitetaan lähimpään vapaaseen paikkaan. Päällekkäisyystilanteen vapaan paikan haku on suunnasta riippumaton: uusi node voidaan sijoittaa myös parentin toiselle puolelle, jos lähin vapaa paikka on siellä. Jos uusi node joutuu väistämään geometrista päällekkäisyyttä, vain uuden noden paikka muuttuu; ennestään olemassa olevat nodet pysyvät paikoillaan Päällekkäisyyttä tarkastetaan kaikkien näkyvien, samaa geometrisesti mahdollista törmäystilaa käyttävien projektioiden nodien välillä; yhteisen 2D-takatason ja 3D-etualan välistä erillistä collision-testiä ei tarvita.",
+        "constraints_as_recorded": "Ei NodeType-arvausta geometriasta Kun luotava Entity on model-tason päänode/root, käyttäjä antaa sen #-alkuisen tunnisteen luontitoiminnossa ennen tallennusta; automaattista root-ID:tä ei generoida. Link-drop-oikopolussa pudotuspaikan mukaan ei valita NodeTypeä eikä aloiteta automaattista sisarusrivin asettelua. Sijoituksen väistö on vain geometriaa; ei päättele NodeTypeä, LinkTypeä eikä parentia. Collision-väistö EI saa siirtää tai muuttaa ennestään olemassa olevien nodejen asettelua Uuden noden geometrinen väistö ei saa aiheuttaa päällekkäisyyttä muiden näkyvien projektioinstanssien nodejen kanssa; niiden sijainteja ei muuteta. 3D-vs-3D: vain todellisten 3D-geometrioiden leikkaus on collision; pelkkä ruutukuvassa päällekkäisyys ei riitä. 2D-nodejen yhteinen takataso ja 3D-nodejen etupuolinen sijoitus poistavat erillisen 2D–3D-collision-tarkistuksen; 2D–2D ja 3D–3D tarkastetaan omissa geometrisissa tiloissaan.",
+        "acceptance_observation_as_recorded": "Uusi Entity näkyy saman CW:n projektioissa Model-tason päänoden luonnissa tunniste kysytään heti; sama koskee toista ja myöhempiä model-tason päänodeja. Jos pudotuskohta on jo varattu, uusi node sijoitetaan lähimpään vapaaseen sijaintiin Myös toisen näkyvän projektioinstanssin node estää uuden noden sijoittamisen sen päälle. 3D-nodet voivat peittää toisensa ruudulla eri Z-syvyyksillä, jos niiden todelliset geometriset muodot eivät leikkaa. Eri ulottuvuuksien esitysten collisionia ei tarkisteta erikseen, koska 2D on yhteinen takataso ja 3D sen etupuolella.",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-002",
@@ -155,7 +165,17 @@
           "json_pointer": "/user_clarification_2026_11_15_2d_node_centered_thin_collision_box",
           "original_source_label": "Käyttäjän kysymys 31 ja tarkennus keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Drag Add/Link anchor tyhjään scene-kohtaan → NodeType-valitsin.",
+        "behavior_as_recorded": "Pudotus avaa NodeType-valitsimen; valitusta NodeTypestä luodaan uusi Entity ja siihen aloitetun Link-gesturen Link, kun käyttäjä hyväksyy luontitoiminnon. Uusi node sijoittuu tyhjään pudotuskoordinaattiin, jos siinä on tilaa, tai päällekkäisyystilanteessa lähimpään vapaaseen sijaintiin; Auto Align -ominaisuuden omaavan uuden noden oletustila on OFF. Jos uusi node joutuu väistämään geometrista päällekkäisyyttä, vain uuden noden paikka muuttuu; ennestään olemassa olevat nodet pysyvät paikoillaan Päällekkäisyyttä tarkastetaan kaikkien näkyvien, samaa geometrisesti mahdollista törmäystilaa käyttävien projektioiden nodien välillä; yhteisen 2D-takatason ja 3D-etualan välistä erillistä collision-testiä ei tarvita.",
+        "constraints_as_recorded": "Ei suoraa CW-writeä rendereristä eikä irtonaista, targetitonta Linkkiä. NodeType valitaan eksplisiittisesti; parent-semantiikka vain soveltuvasta LinkType-säännöstä. Ei automaattista Auto Align -asettelua uuden noden luontivaiheessa. Jos täsmällinen pudotuskohta aiheuttaisi geometrista päällekkäisyyttä, sijoita uusi node lähimpään vapaaseen paikkaan. Lähimmän vapaan paikan haku EI ole sidottu alkuperäiseen parent-sivuun; myös toinen puoli sallitaan, jos siellä on geometrisesti lähin vapaa paikka. Collision-väistö EI saa siirtää tai muuttaa ennestään olemassa olevien nodejen asettelua Uuden noden geometrinen väistö ei saa aiheuttaa päällekkäisyyttä muiden näkyvien projektioinstanssien nodejen kanssa; niiden sijainteja ei muuteta. 3D-vs-3D: vain todellisten 3D-geometrioiden leikkaus on collision; pelkkä ruutukuvassa päällekkäisyys ei riitä. 2D-nodejen yhteinen takataso ja 3D-nodejen etupuolinen sijoitus poistavat erillisen 2D–3D-collision-tarkistuksen; 2D–2D ja 3D–3D tarkastetaan omissa geometrisissa tiloissaan.",
+        "acceptance_observation_as_recorded": "Tyhjään vedetty Link avaa NodeType-valinnan; hyväksytty toiminto lisää uuden Entityn ja Linkin yhtenä CW-muutoksena. Luotu node näkyy pudotuskohdassa, jos se on vapaa, tai lähimmässä vapaassa sijainnissa, jos pudotuskohta on varattu; Auto Align -kykyisellä nodella OFF on oletusarvo Myös toisen näkyvän projektioinstanssin node estää uuden noden sijoittamisen sen päälle. 3D-nodet voivat peittää toisensa ruudulla eri Z-syvyyksillä, jos niiden todelliset geometriset muodot eivät leikkaa. Eri ulottuvuuksien esitysten collisionia ei tarkisteta erikseen, koska 2D on yhteinen takataso ja 3D sen etupuolella.",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-003",
@@ -187,7 +207,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Canvas Add tyhjään",
+        "behavior_as_recorded": "Luo ilman oletettuja suhteita ellei käyttäjä valitse",
+        "constraints_as_recorded": "Ei automaattisia semanttisia linkkejä Kun luotava Entity on model-tason päänode/root, käyttäjä antaa sen #-alkuisen tunnisteen luontitoiminnossa ennen tallennusta; automaattista root-ID:tä ei generoida.",
+        "acceptance_observation_as_recorded": "Uusi Entity pysyy itsenäisenä Model-tason päänoden luonnissa tunniste kysytään heti; sama koskee toista ja myöhempiä model-tason päänodeja.",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-004",
@@ -219,7 +249,24 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Entity Inspector / rename field",
+        "behavior_as_recorded": "Päivitä nimen kirjoitus",
+        "constraints_as_recorded": "Nimi ei ole kanoninen identiteetti; noden (myös labelin) kaksoisklikkaus tekee Centerin, ei rename.",
+        "acceptance_observation_as_recorded": "Viitteet eivät katkea",
+        "ui_location_as_recorded": "Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-07",
+        "classification": "RECORDED_RULE_ALREADY_ALIGNED",
+        "current_documented_interpretation": "Kaksoisklikkaus noden labelissa keskittää; nimi muokataan Inspectorissa. Kanoninen identiteetti pysyy.",
+        "decision_provenance": "v1.0.59 catalog: user_clarification_2026_11_16_q55_node_doubleclick_center_inspector_rename",
+        "open_issue": null
+      }
     },
     {
       "requirement_id": "EN-005",
@@ -251,7 +298,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inspector / Edit",
+        "behavior_as_recorded": "Päivitä sallittuja kenttiä",
+        "constraints_as_recorded": "Entityn id ja metadata eivät sekoitu",
+        "acceptance_observation_as_recorded": "Tallennus vastaa syötettyjä arvoja",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-006",
@@ -283,7 +340,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inspector / Type",
+        "behavior_as_recorded": "Käytä olemassa olevaa NodeTypeä",
+        "constraints_as_recorded": "Ei uutta NodeTypea ruudun profiilista",
+        "acceptance_observation_as_recorded": "Vastaanottava operaatiopolku näyttää sallitut vaihtoehdot",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-007",
@@ -315,7 +382,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Entity context / Delete; usean Entityn Selection + Delete",
+        "behavior_as_recorded": "Yksi Entity: poista se ja siihen liittyvät incident Linkit; valitsemattomat lapset säilyvät parentittomina. Usean Entityn valinta: poista kaikki valitut Entityt ja Linkit yhtenä operaationa; aktiivisen projektion rootin mukanaolo edellyttää vahvistusta. Yksin valitun tarkastelujuuren Delete on erillinen projektio-only poisto. Q47–Q48: irronneen ketjun jo canvaksella olevasta ylimmästä solmusta tulee projektionode; ketju pysyy paikallaan ja listamerkintä lisätään. Vanhat poistetun Entityn root-instanssit säilyvät rootittomina. Q49: jokainen parentittomaksi jäänyt hierarkiaketju saa automaattisesti projektion juuriroolin riippumatta siitä, oliko poistettava Entity projektiojuuri vai ei.",
+        "constraints_as_recorded": "Ei rekursiivista valitsemattomien Entityjen poistoa, ei automaattista #-root-uudelleennimeämistä, ei roikkuvia incident Linkkejä. Monivalinnan operaatio on yksi atominen CW-muutos, Undo palauttaa kokonaisuuden. Vahvistuskäytös: 1) tavallinen Entity Delete ilman vahvistusta; 2) monivalinta ilman aktiivisen projektion rootia ilman vahvistusta; 3) root yksin = vahvistettava projection-only-poisto, ei CW-kirjoitusta; 4) root + muita Entityjä = vahvistettava kaikkien valittujen kanoninen poisto (Q46). Q40 säilyy: jäljelle jääneiden Entityjen tunnisteita ei muuteta #-alkuisiksi; projektiojuuri ei ole uusi kanoninen root. Kaikilla jäljelle jäävillä näkyvillä nodeilla on projektioon johtava hierarkiareitti; parentittoman ketjun ylin node toimii projektiojuurena, muttei muutu kanoniseksi #-root-Entityksi.",
+        "acceptance_observation_as_recorded": "Monivalinnalla poistettu root R ja toinen Entity: Confirm poistaa valitut sekä incident Linkit atomisesti; aiemmat root-projektiot jäävät rootittomiksi. Irronneet säilyvät ketjut pysyvät paikoillaan ja kunkin ylimmästä säilyneestä nodesta tulee listattu projektionode. Undo palauttaa sekä CW- että projektioroolien muutoksen.",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-008",
@@ -347,7 +424,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Entity Delete -komennon osana",
+        "behavior_as_recorded": "Poista samalla operaatiolla kaikki kanoniset Linkit, joiden endpoint osoittaa poistettavaan Entityyn: hierarkia-/parent-viittaukset ja muut Link-luokat kuten Relation, Dependency ja Event. Muut Entityt eivät poistu. Kun useita Entityjä poistetaan, käsitellään niiden incident Linkien unioni yhtenä atomisena muutoksena.",
+        "constraints_as_recorded": "Ei dangling Link -viitteitä poistettuun Entityyn; ei alihierarkian cascading deleteä; ei automaattisia uusia #-rooteja; ei toista erillistä commitia. Linkkien poistosta ei synny Entityn Delete-komennon yhteydessä erillistä vahvistusdialogia. Samaa Linkkiä ei poisteta kahdesti, vaikka molemmat päät kuuluvat poistettaviin Entityihin. Q46: monivalinnassa, jossa mukana aktiivisen projektion root, incident Linkit poistetaan vasta vahvistetun koko valintajoukon CW-poiston yhteydessä; ei erillistä lisävahvistusta Linkeille.",
+        "acceptance_observation_as_recorded": "Poistetulla Entityllä ei ole jäljelle jääviä incident Linkkejä missään projektiossa. Kaikki muut Entityt säilyvät ja lapsien parent-viittaukset poistuvat. Koko toiminto palautuu yhdellä Undolla. Incident Linkit poistuvat ilman lisävahvistusta. Root + toinen Entity monivalinnassa: Confirm poistaa kaikkien valittujen incident Linkit; Cancel säilyttää ne. Hierarkia-Linkin poiston jälkeen parentittoman ketjun huippu on projektiolistassa myös silloin, kun poistettava ei ollut projection root.",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-009",
@@ -379,7 +466,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Entity context / Duplicate",
+        "behavior_as_recorded": "Luo uusi Entity uusilla identiteeteillä",
+        "constraints_as_recorded": "Ei jaa vanhan canonical id:tä",
+        "acceptance_observation_as_recorded": "Kopio ja alkuperäinen erilliset",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-010",
@@ -411,7 +508,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Selection context / Merge",
+        "behavior_as_recorded": "Havaitse kenttien ja relation semanttiset konfliktit",
+        "constraints_as_recorded": "Identtinen Link/Event ei automaattisesti konflikti",
+        "acceptance_observation_as_recorded": "Käyttäjälle näytetään erot ennen hyväksyntää",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-011",
@@ -443,7 +550,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Hyväksy Merge",
+        "behavior_as_recorded": "Yhdistä määritelty data ja viitteet",
+        "constraints_as_recorded": "Pieni ero Eventissä tai Linkissä voi vaatia ratkaisun",
+        "acceptance_observation_as_recorded": "Viitteet ja omistajuudet jäljitettävät",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-012",
@@ -475,7 +592,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse saman Entityn useita hierarkioita",
+        "behavior_as_recorded": "Näytä yksi canonical Entity useissa reiteissä",
+        "constraints_as_recorded": "Ei omistajuuden arvausta parent-linkistä",
+        "acceptance_observation_as_recorded": "Entity ID yksi, occurrenceja voi olla monta",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-013",
@@ -507,7 +634,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Drag node geometrisesti",
+        "behavior_as_recorded": "Päivitä instanssin layout",
+        "constraints_as_recorded": "Ei muuta Linkin suuntaa tai owneria",
+        "acceptance_observation_as_recorded": "Siirtely ei muuta CW:n semantiikkaa",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-014",
@@ -539,7 +676,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Right-click/tap context",
+        "behavior_as_recorded": "Näytä vain kyseiseen Entityyn liittyvät operaatiot",
+        "constraints_as_recorded": "Geneerinen WebGUI menu ei tunne semantiikkaa",
+        "acceptance_observation_as_recorded": "Valitut toiminnot kohdistuvat oikeaan ID:hen",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "EN-015",
@@ -571,7 +718,17 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/editor_direction"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Multi-select + context action",
+        "behavior_as_recorded": "Tee sovitut toiminnot valintajoukolle",
+        "constraints_as_recorded": "Per-operation atomicity ja etukäteiskattavuus",
+        "acceptance_observation_as_recorded": "Kaikki hyväksytään tai käyttäjälle kerrotaan epäonnistumisesta",
+        "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -580,5 +737,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "55a5d4c2a017bfe8b2b34350466e7d462b13dfa2",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

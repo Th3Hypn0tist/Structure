@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "BD",
   "title": "Rakenne ja auktoriteettirajat",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "CW:n kanoninen auktoriteetti, Entity/Property-identiteetit, yksi kirjoittaja ja runtime-rajat.",
   "nonnormative_review_boundary": "Omistus, owner-local Property-osoitteet ja Link-Propertyn oma asema tarkastetaan suhteessa käytettyyn formaattisulkeumaan.",
@@ -35,7 +35,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_semantics"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Avaa tai muokkaa mitä tahansa työtilassa",
+        "behavior_as_recorded": "Renderöinti ja editointi käyttävät yhtä kanonista CW-dokumenttia",
+        "constraints_as_recorded": "Johdetut puut ja projektiot eivät ole uusi kanoninen lähde",
+        "acceptance_observation_as_recorded": "Sama muutos näkyy kaikissa saman CW:n projektioissa",
+        "ui_location_as_recorded": "Kaikki näkymät; ei yhtä erillistä dialogia",
+        "ui_location_status_as_recorded": "locked_architecture_no_single_widget",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-002",
@@ -59,7 +69,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_semantics"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Mallissa näkyy FILE",
+        "behavior_as_recorded": "Sama FILE näkyy yhtenä kanonisena Entity/Node-kohteena",
+        "constraints_as_recorded": "Function ja Method eivät ole itsenäisiä FILE-Entityjä",
+        "acceptance_observation_as_recorded": "Sama identiteetti pysyy esityksestä riippumatta",
+        "ui_location_as_recorded": "Kaikki näkymät; ei yhtä erillistä dialogia",
+        "ui_location_status_as_recorded": "locked_architecture_no_single_widget",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-003",
@@ -83,7 +103,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_semantics"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitaan Property",
+        "behavior_as_recorded": "Kohde välitetään muodossa entity_ref + property_ref",
+        "constraints_as_recorded": "Property.id yksin ei ole globaali tunniste",
+        "acceptance_observation_as_recorded": "Samannimiset Propertyt eri Entityissä pysyvät erillisinä",
+        "ui_location_as_recorded": "Kaikki näkymät; ei yhtä erillistä dialogia",
+        "ui_location_status_as_recorded": "locked_architecture_no_single_widget",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-004",
@@ -107,7 +137,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_semantics"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitaan Link tai sen viiva",
+        "behavior_as_recorded": "Käsitellään omistavan Entityn Link Propertyä",
+        "constraints_as_recorded": "Viiva, socket tai aggregate edge ei ole uusi Link",
+        "acceptance_observation_as_recorded": "Tallennuksessa syntyy tai muuttuu vain kanoninen Property",
+        "ui_location_as_recorded": "Kaikki näkymät; ei yhtä erillistä dialogia",
+        "ui_location_status_as_recorded": "locked_architecture_no_single_widget",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-005",
@@ -131,7 +171,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_semantics"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käyttäjä siirtää tai muotoilee solmua",
+        "behavior_as_recorded": "Muuttuu vain sallittu geometria/esitystila",
+        "constraints_as_recorded": "Väri, muoto, sijainti tai label eivät päätä CW-tulkintaa",
+        "acceptance_observation_as_recorded": "Semanttinen arvo ei muutu visuaalisen editin jälkeen",
+        "ui_location_as_recorded": "Kaikki näkymät; ei yhtä erillistä dialogia",
+        "ui_location_status_as_recorded": "locked_architecture_no_single_widget",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-006",
@@ -155,7 +205,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_semantics"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "UI toiminto eri geometriasta",
+        "behavior_as_recorded": "Kutsu samaa EditorCommandia",
+        "constraints_as_recorded": "Ei renderer-kohtaisia kanonisia kirjoittajia",
+        "acceptance_observation_as_recorded": "Identtinen käyttäjän intent tuottaa identtisen CW-muutoksen",
+        "ui_location_as_recorded": "Kaikki näkymät; ei yhtä erillistä dialogia",
+        "ui_location_status_as_recorded": "locked_architecture_no_single_widget",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-007",
@@ -189,7 +249,17 @@
           "json_pointer": "/user_clarification_2026_11_15_open_lock_and_expose",
           "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: A / Open file / AIGMos expose"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käyttäjä hyväksyy CW:tä muuttavan editointioperaation",
+        "behavior_as_recorded": "Kirjoita muutos heti varattuun CW-symboliin yhden EditorStore/write-rajapinnan kautta; julkaise uusi revisio projektioille.",
+        "constraints_as_recorded": "Ei erillistä Save-vaihetta eikä selaimen tai rendererien rinnakkaisia CW-malleja. Kirjoitusvaraus hankitaan heti editointiin avattaessa; muiden kirjoittajien kirjoitussuoja säilyy.",
+        "acceptance_observation_as_recorded": "Hyväksytyn editin jälkeen CW-symbolia lukemalla nähdään uusi revisio ilman Save-toimintoa.",
+        "ui_location_as_recorded": "Kaikki näkymät; ei yhtä erillistä dialogia",
+        "ui_location_status_as_recorded": "locked_architecture_no_single_widget",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-008",
@@ -213,7 +283,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_semantics"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käyttäjä valitsee tai navigoi",
+        "behavior_as_recorded": "Selection, focus ja projection camera säilyvät erillisinä",
+        "constraints_as_recorded": "Ne eivät ole kanonisen Propertyn muutoksia",
+        "acceptance_observation_as_recorded": "Focus-vaihto ei tyhjennä selectionia",
+        "ui_location_as_recorded": "Kaikki näkymät; ei yhtä erillistä dialogia",
+        "ui_location_status_as_recorded": "locked_architecture_no_single_widget",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-009",
@@ -237,7 +317,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_semantics"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "UI luo tai muokkaa elementin",
+        "behavior_as_recorded": "Käytetään lähteen eksplisiittisiä tyyppejä",
+        "constraints_as_recorded": "Ei keksitä uusia schema-arvoja UX:n perusteella",
+        "acceptance_observation_as_recorded": "Tallentuneen kohteen tyypin lähde on osoitettavissa",
+        "ui_location_as_recorded": "Kaikki näkymät; ei yhtä erillistä dialogia",
+        "ui_location_status_as_recorded": "locked_architecture_no_single_widget",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-010",
@@ -261,7 +351,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_semantics"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Structure käyttää WebGUI/WebSVG/S3D",
+        "behavior_as_recorded": "Structure vastaa kompositiosta",
+        "constraints_as_recorded": "Kirjastot eivät pakota riippuvuutta toistensa sisäosiin",
+        "acceptance_observation_as_recorded": "Kirjastot säilyvät standalone-käytettävinä",
+        "ui_location_as_recorded": "Kaikki näkymät; ei yhtä erillistä dialogia",
+        "ui_location_status_as_recorded": "locked_architecture_no_single_widget",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-011",
@@ -285,7 +385,17 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_semantics"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Flow/Action näkyy editorissa",
+        "behavior_as_recorded": "Käyttäjä muokkaa rakennetta, ei suorita ulkoista operaatiota",
+        "constraints_as_recorded": "Ei tuotanto-AIGMos suoritussemantiikkaa tähän scopeen",
+        "acceptance_observation_as_recorded": "Muutettu diagrammi ei suorita komentoja",
+        "ui_location_as_recorded": "Kaikki näkymät; ei yhtä erillistä dialogia",
+        "ui_location_status_as_recorded": "locked_architecture_no_single_widget",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-012",
@@ -312,7 +422,17 @@
           "json_pointer": "/user_clarification_2026_11_15_locked_source_readonly_duplicate",
           "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: varattu CW avataan vain luku -tilassa, Duplicate sallitaan"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "CW avataan editointiin (File → Open tai AIGMos-symbolin expose Structurelle)",
+        "behavior_as_recorded": "Varaa kirjoitusoikeus heti editointisession alkaessa; vain varauksen omistaja saa kirjoittaa CW:hen.",
+        "constraints_as_recorded": "A (hankitaan avattaessa, ei ensimmäisestä muokkauksesta). Muut kirjoittajat eivät saa muokata, lukijat voivat lukea; lukon tekninen toteutus avoin. Jos toisella on varaus, sitä ei ohiteta; uusi avaaja on read-only, kunnes saa oman muokkausoikeuden. Duplicate käyttää samaa varausmekanismia luodun kopion editointiin siirryttäessä.",
+        "acceptance_observation_as_recorded": "Kun editointiin avaaminen onnistuu, toinen kirjoittaja ei voi muuttaa samaa CW:tä edes ennen ensimmäistä editointia.",
+        "ui_location_as_recorded": "Ei lukittua UI-sijoittelua; käyttöliittymävaikutukset tarkennetaan erikseen",
+        "ui_location_status_as_recorded": "not_decided",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-013",
@@ -339,7 +459,17 @@
           "json_pointer": "/user_clarification_2026_11_15_locked_source_readonly_duplicate",
           "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: varattu CW avataan vain luku -tilassa, Duplicate sallitaan"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Toinen järjestelmä tai käyttäjä lukee CW-symbolin Structuren editoidessa sitä",
+        "behavior_as_recorded": "Varattua CW-symbolia saa lukea; jos toinen Structure-istunto avaa kirjoitusvaratun CW:n, se avautuu automaattisesti read-only-tilaan.",
+        "constraints_as_recorded": "Kirjoitussuoja koskee vain kirjoittamista; lukeminen sallitaan jo avauksessa hankitusta kirjoitusvarauksesta riippumatta. Read-only-tilassa visualisointi ja navigointi toimivat, mutta alkuperäiseen CW:hen kohdistuvat editit estetään; Duplicate-mahdollisuus säilyy.",
+        "acceptance_observation_as_recorded": "Toisen kirjoittajan varaus ei estä avaamista ja katselua, mutta estää kaikki alkuperäiseen CW:hen kirjoittavat editointikomennot; Duplicate on tarjolla.",
+        "ui_location_as_recorded": "Ei lukittua UI-sijoittelua; käyttöliittymävaikutukset tarkennetaan erikseen",
+        "ui_location_status_as_recorded": "not_decided",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "BD-014",
@@ -366,7 +496,17 @@
           "json_pointer": "/user_clarification_2026_11_15_release_previous_reservation_on_switch",
           "original_source_label": "Käyttäjän päätös 2026-11-15 (kysymys 12)"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Aktiivisesta editoitavasta CW:stä vaihdetaan toiseen CW:hen; muu vapautus elinkaaressa käsitellään erikseen.",
+        "behavior_as_recorded": "Vapauta edellisen CW:n kirjoitusvaraus heti aktiivisen CW:n vaihdossa. Vapautetun CW:n saavat muut kirjoittajat varata omien sääntöjensä mukaan.",
+        "constraints_as_recorded": "Lukijayhteyksiä ei estetä. Ei vapauteta toisten omistamia varauksia. Close/shutdown/crash ja epäonnistunut vaihto eivät ole vielä päätettyjä. Hyväksytyt muutokset on jo kirjoitettu CW:hen, joten manuaalista Saveä ei tarvita.",
+        "acceptance_observation_as_recorded": "CW A editointilukossa → vaihdetaan CW B:hen → Structuren kirjoitusvaraus CW A:han vapautuu heti; A:n muokkaus ei edellytä Saveä eikä B:n avaaminen jätä A:ta Structuren lukitsemaksi.",
+        "ui_location_as_recorded": "Ei lukittua UI-sijoittelua; käyttöliittymävaikutukset tarkennetaan erikseen",
+        "ui_location_status_as_recorded": "not_decided",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -375,5 +515,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "18375de9274fc9cc1695cfc0119af7eb15ae31ab",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

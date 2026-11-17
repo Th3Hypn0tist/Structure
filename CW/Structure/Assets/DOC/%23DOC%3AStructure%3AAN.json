@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "AN",
   "title": "Anchorit, socketit ja reititys",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Ankkurit, socketit, geometrinen linkkireititys ja niiden esitysraja.",
   "nonnormative_review_boundary": "Törmäys/reitityspäätös ei saa muuttaa semanttisen Linkin kohdetta.",
@@ -43,7 +43,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Kohde-elementillä on linkitettävä osa",
+        "behavior_as_recorded": "Näytä yksi yleinen anchor-mekanismi",
+        "constraints_as_recorded": "Ei jokaiselle diagrammille omaa linkkisemantiikkaa",
+        "acceptance_observation_as_recorded": "Sama anchor contract eri elementoissa",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-002",
@@ -75,7 +85,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Anchorin käyttö",
+        "behavior_as_recorded": "Resolvoi omistava elementti",
+        "constraints_as_recorded": "Ei geometriasta päätelty owner",
+        "acceptance_observation_as_recorded": "Oikea Entity/Property target",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-003",
@@ -107,7 +127,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Node link target",
+        "behavior_as_recorded": "Aseta anchor reunageometriaan",
+        "constraints_as_recorded": "Reuna on sijainti ei semantiikka",
+        "acceptance_observation_as_recorded": "Viiva liittyy haluttuun kohtaan",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-004",
@@ -139,7 +169,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Schema/Timeline target",
+        "behavior_as_recorded": "Aseta anchor sisäiseen row/alueeseen",
+        "constraints_as_recorded": "Sisäsijainti ei uusi semanttinen identity",
+        "acceptance_observation_as_recorded": "Oikea kohde linkitettävissä",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-005",
@@ -171,7 +211,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Elementti tarjoaa useita kohteita",
+        "behavior_as_recorded": "Näytä roolit saman mekanismin kautta",
+        "constraints_as_recorded": "Role explicit element capability",
+        "acceptance_observation_as_recorded": "Ei omaa Schema-link-editoria",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-006",
@@ -203,7 +253,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Kysely saatavilla olevista targeteista",
+        "behavior_as_recorded": "Näytä vain eksplisiittisesti soveltuvat",
+        "constraints_as_recorded": "Ei pelkän muodon perusteella hyväksyntää",
+        "acceptance_observation_as_recorded": "Virheellinen kohde ei tule validina ehdokkaana",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-007",
@@ -235,7 +295,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Node siirtyy",
+        "behavior_as_recorded": "Päivitä visuaalinen anchor-valinta geometry-adaptiivisesti",
+        "constraints_as_recorded": "Ei muuta Link endpointia",
+        "acceptance_observation_as_recorded": "Viiva pysyy luettavana siirtelyn jälkeen",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-008",
@@ -267,7 +337,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valittu Link",
+        "behavior_as_recorded": "Endpoint handle pysyy käytössä",
+        "constraints_as_recorded": "Auto Align ei saa peittää sitä",
+        "acceptance_observation_as_recorded": "Rewire onnistuu Align ON -tilassa",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-009",
@@ -299,7 +379,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Hierarkialinkin lähtö",
+        "behavior_as_recorded": "Reititys alkaa parent anchorilta",
+        "constraints_as_recorded": "Ei mielivaltaista node-center viivaa",
+        "acceptance_observation_as_recorded": "Kaikki parent Linkit samaa mallia",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-010",
@@ -331,7 +421,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Primary Link",
+        "behavior_as_recorded": "Reititä layout junctionin kautta",
+        "constraints_as_recorded": "Yksi malli myös DAG:ssa",
+        "acceptance_observation_as_recorded": "Jokainen näkyvä primary Link käy junctionin kautta",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-011",
@@ -363,7 +463,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Hierarkialinkin pääte",
+        "behavior_as_recorded": "Reititys päättyy child anchoriin",
+        "constraints_as_recorded": "Ei pudoteta many-to-one linkkejä",
+        "acceptance_observation_as_recorded": "Jokainen child target näkyy",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-012",
@@ -395,7 +505,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Flow Link on flowchart-profiili",
+        "behavior_as_recorded": "Ortogonaalinen reitti",
+        "constraints_as_recorded": "Ei kulkusuunnan arvausta ruudusta",
+        "acceptance_observation_as_recorded": "Reitti ei backtrackkaa lähellä olevilla porttipareilla",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-013",
@@ -427,7 +547,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Flow Link renderöinti",
+        "behavior_as_recorded": "Nuolimerkki kohdepäässä",
+        "constraints_as_recorded": "Suunta CW:stä",
+        "acceptance_observation_as_recorded": "Oikea target näkyy",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-014",
@@ -459,7 +589,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Ei-flow yleinen linkki",
+        "behavior_as_recorded": "Säilytä sopiva kaareva reitti",
+        "constraints_as_recorded": "Flowchart-tyyli ei muuta muita linkkityylejä",
+        "acceptance_observation_as_recorded": "Päällekkäiset profiilit voivat olla samassa editorissa",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-015",
@@ -491,7 +631,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Siirrä anchorin visuaalinen paikka",
+        "behavior_as_recorded": "Päivitä vain projection attachment",
+        "constraints_as_recorded": "Ei automaattista semantic rewirea",
+        "acceptance_observation_as_recorded": "Property owner ja Link direction muuttumattomat",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "AN-016",
@@ -523,7 +673,17 @@
           "source": "Structure_handover_2026-10-14_primary-routing(1).json",
           "json_pointer": "/decision_ports"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Endpointtien dimensionaalisuus",
+        "behavior_as_recorded": "Valitse 2D jos molemmat 2D, muussa tapauksessa 3D",
+        "constraints_as_recorded": "Ei muuta LinkTypeä",
+        "acceptance_observation_as_recorded": "Neljä yhdistelmää käy samalla identiteettimallilla",
+        "ui_location_as_recorded": "Canvas node handles + Inspector",
+        "ui_location_status_as_recorded": "proposed_from_prior_W08",
+        "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -532,5 +692,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "1072898ae76e0d1312b971eb908a44fa8e24b75f",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }
