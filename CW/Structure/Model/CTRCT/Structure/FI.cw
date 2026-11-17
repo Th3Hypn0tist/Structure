@@ -1,0 +1,703 @@
+{
+  "id": "#CTRCT:Structure:FI",
+  "name": "CW-lähde, paketti ja työtila — Requirements contract",
+  "entity_type_ref": "CTRCT",
+  "status": "unlocked",
+  "properties": [
+    {
+      "id": "MEMBERS",
+      "property_type_ref": "members",
+      "ruleset_ref": "RULESET_MEMBERS",
+      "status": "unlocked",
+      "value": {
+        "member_refs": [
+          "#ABS:Structure:FI"
+        ],
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_001",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-001",
+          "name": "Avaa CW-paketti",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed_2026_11_15_locked_source_readonly",
+          "trigger_or_input": "File → Open; käyttäjä valitsee CW-tiedoston paikallisessa Structure-käytössä",
+          "behavior_or_output": "Avaa .cwpgk-tiedosto yhdeksi CW-lähteeksi ja varaa kirjoitusoikeus välittömästi, kun se avataan editointiin. AIGMos-symbolin expose on toinen, erillinen sisääntulo. Jos kirjoitusvaraus on jo toisella, tiedosto/symboli avautuu automaattisesti vain luku -tilassa.",
+          "critical_constraints": ".cwpkg on käyttäjän vahvistama kirjoitusvirhe samaan formaattiin. Kirjoitusvaraus hankitaan editointiin avattaessa, mutta sen tekninen toteutus ei vielä ole määritelty. Toisen varauksen takia ei estetä lukemista eikä sallita lähteen muokkaamista; Duplicate-toiminto on tarjolla.",
+          "acceptance_observation": "File → Open avaa CW:n editointiin, ja muilta kirjoittajilta kirjoitus estyy jo ennen ensimmäistä muokkausta; rinnakkainen luku pysyy sallittuna. Varatun CW:n toinen avaaja saa navigoitavan, visualisoitavan read-only-näkymän ja Duplicate-vaihtoehdon.",
+          "functional_owner": "CWModelStore + PackageIO + SourceUI",
+          "ui_location": "File / Source / työtilan ylätaso",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_open_lock_and_expose",
+              "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: A / Open file / AIGMos expose"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_locked_source_readonly_duplicate",
+              "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: varattu CW avataan vain luku -tilassa, Duplicate sallitaan"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta. Read-only CW:stä Duplicate luo ja varaa kopion sekä vaihtaa editointiin.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_002",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-002",
+          "name": ".cwpkg-aliaksen hyväksyminen",
+          "scope": "in_scope",
+          "specification_status": "mixed_locked_and_planned",
+          "trigger_or_input": "Käyttäjä avaa vanhalla päätteellä nimetyn paketin",
+          "behavior_or_output": "Käsittele samaan tiedostomuotoon kuuluvana",
+          "critical_constraints": "Ei toista formaattia, adapteria tai skeemaa",
+          "acceptance_observation": "Sisältö luetaan identtisesti",
+          "functional_owner": "CWModelStore + PackageIO + SourceUI",
+          "ui_location": "File / Source / työtilan ylätaso",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_003",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-003",
+          "name": "Uusi CW: tyhjä aloitus",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed",
+          "trigger_or_input": "File → New → tyhjä aloitus",
+          "behavior_or_output": "Aloittaa uuden CW:n tyhjällä model-sisällöllä ilman automaattisia Entityjä tai root-nodeja. File → New -valinnassa voi olla myös mallipohjavaihtoehtoja (FI-014).",
+          "critical_constraints": "Kaikkien rootien tunnisteet alkavat # -merkillä. Tyhjä aloitus ei luo oletusrootia. CW:n muut kuin model-osat määräytyvät CW:n määrityksistä, eivät kopioidu yksittäisestä template-vaihtoehdosta. Model-tason päänodet saavat käyttäjän luontitilanteessa itse antaman #-alkuisen tunnisteen, ei automaattisesti generoituja root-tunnisteita.",
+          "acceptance_observation": "Valittaessa tyhjä aloitus model on tyhjä. Templit ovat erillisiä vaihtoehtoja ja sisältävät ainoastaan model-sisällön mallipohjan. Ensimmäinen käsin luotu model-tason päänode pyytää tunnistetta ennen luontia.",
+          "functional_owner": "CWModelStore + PackageIO + SourceUI",
+          "ui_location": "File / Source / työtilan ylätaso",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Käyttäjä vahvisti tyhjän CW:n ilman oletusrootia, #-alkuiset rootit ja model-templatet. File → New:n templatevalinta kopioi vain templaten model-sisällön uuteen itsenäiseen CW:hen; muut osat tulevat CW:n määrityksistä. Rootin tunniste kysytään käyttäjältä kaikkien model-tason päänodejen luonnissa.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_004",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-004",
+          "name": "CW-autocommit (ei erillistä Save-toimintoa)",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed_2026_11_15_autocommit",
+          "trigger_or_input": "Hyväksytty Entity-, Property-, Link-, layout- tai projektioasettelun muutos",
+          "behavior_or_output": "Kirjoita muutos välittömästi aktiiviseen CW-symboliin; uusi revisio on tallennettu heti hyväksymisen yhteydessä.",
+          "critical_constraints": "Erillistä File → Save -toimintoa ei tarvita normaaliin editointiin. Autocommit ei tarkoita valintaa tai hoveria muokkaukseksi; keskeneräisen eleen commit-raja on vielä määrittelemättä.",
+          "acceptance_observation": "Hyväksy muutos → lue CW-symboli toiselta lukijalta → muutos näkyy ilman manuaalista Save-toimintoa.",
+          "functional_owner": "CWModelStore + PackageIO + SourceUI",
+          "ui_location": "File / Source / työtilan ylätaso",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
+              "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_005",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-005",
+          "name": "Tallenna nimellä / CW-paketin vienti kopiona",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed_2026_11_15",
+          "trigger_or_input": "File → Save As; käyttäjä valitsee kohdetiedoston",
+          "behavior_or_output": "Kirjoittaa aktiivisesta CW:stä erillisen pakettikopion järjestelmän ulkopuolelle; alkuperäinen CW jää aktiiviseksi muokattavaksi dokumentiksi.",
+          "critical_constraints": "Save As = CW:n export kopiona (vaihtoehto B), ei aktiivisen dokumentin vaihtoa eikä backend-/target-exportia. Tallennettava kopio on CW-paketti; alkuperäiseen dokumenttiin ei tehdä Save As -toiminnon seurauksena muutosta.",
+          "acceptance_observation": "Avaa/muokkaa CW A; valitse Save As ja kirjoita CW B. B sisältää vientihetken CW:n. Aktiivinen dokumentti on edelleen A, ja myöhemmät muokkaukset kohdistuvat A:han, eivät automaattisesti B:hen.",
+          "functional_owner": "CW Package IO / Export copy; aktiivisen dokumentin valinnan omistaja Document Session",
+          "ui_location": "File → Save As (CW export)",
+          "ui_location_status": "user_confirmed_function_and_context",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "15.11.2026 käyttäjä valitsi B, koska Save As on käytännössä CW export ulos järjestelmästä. Ei sekoiteta target adapter -exportiin, joka on dc-temp-rajausten ulkopuolella.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_006",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-006",
+          "name": "Reload – aktiivisen CW-symbolin uudelleenluku",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed_2026_11_15_autocommit",
+          "trigger_or_input": "File → Reload",
+          "behavior_or_output": "Lue aktiivisen CW-symbolin viimeisin sitoutettu revisio uudelleen. Reload ei ole hyväksyttyjen muutosten perumistoiminto.",
+          "critical_constraints": "Normaalisti ei ole tallentamattomia hyväksyttyjä muutoksia, koska jokainen hyväksytty edit kirjoitetaan heti CW:hen. Aiempi Reload-varoitus on ehdollinen ja koskee vain mahdollista vielä sitoutumatonta keskeneräistä muokkausta; tarkka eleen käsittely on vielä auki.",
+          "acceptance_observation": "Muokkaa CW:tä onnistuneesti → Reload → muutos on edelleen tallella ja sama revisio näkyy.",
+          "functional_owner": "CWModelStore + PackageIO + SourceUI",
+          "ui_location": "File / Source / työtilan ylätaso",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
+              "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Käyttäjän 15.11.2026 päätös A koskee nimenomaan tilannetta, jossa aktiivisessa CW:ssä on tallentamattomia muutoksia.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_007",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-007",
+          "name": "Keskeneräisen eleen käsittely Reloadissa",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed_2026_11_15_autocommit",
+          "trigger_or_input": "Reload, kun käyttöliittymässä saattaa olla vielä sitoutumaton editointiele",
+          "behavior_or_output": "Estä keskeneräisen vanhan eleen kirjoittaminen Reloadin jälkeen; mahdollisten keskeneräisten muutosten hylkäämisestä varoittaminen noudattaa aiempaa ehdollista A-päätöstä.",
+          "critical_constraints": "Vahvistusta ei tarvita normaalisti jo sitoutuneille muutoksille: niitä ei Reloadilla hylätä. Keskeneräisen eleen commit-/peruutusraja on edelleen määrittelemättä.",
+          "acceptance_observation": "Uudelleenluku ei peru hyväksyttyjä muutoksia; vanhentunut kesken jäänyt Link-ele ei kirjoita uuteen revisionäkymään.",
+          "functional_owner": "CWModelStore + PackageIO + SourceUI",
+          "ui_location": "File / Source / työtilan ylätaso",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
+              "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_008",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-008",
+          "name": "Avaa sama lähde eri projektioihin",
+          "scope": "in_scope",
+          "specification_status": "mixed_locked_and_planned",
+          "trigger_or_input": "Projektion lisääminen",
+          "behavior_or_output": "Nykyinen CW toimii useiden instanssien lähteenä",
+          "critical_constraints": "Ei monisteta CW:tä per näyttö",
+          "acceptance_observation": "Sama Entity kaikissa projektioissa saman identiteetin alla",
+          "functional_owner": "CWModelStore + PackageIO + SourceUI",
+          "ui_location": "File / Source / työtilan ylätaso",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "in_scope_reinterpreted_for_different_chains"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_009",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-009",
+          "name": "Esitystilan ja semanttisen modelin erottelu CW:n sisällä",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed_2026_11_15_autocommit",
+          "trigger_or_input": "Käyttäjä muokkaa tallennettavaa projection- tai workspace-asettelua",
+          "behavior_or_output": "Päivitä CW:hen kuuluvaa esitys-/projektiotilaa välittömästi ilman Entityn tai Linkin semanttista muutosta.",
+          "critical_constraints": "Ei erillistä renderer-kohtaista pysyvää tilan kirjoittajaa. Pelkkä geometria ei määritä kanonista semantiikkaa. Ohimenevien UI-tilojen (esim. hover) tallennusta ei tällä päätetä.",
+          "acceptance_observation": "Asettelun muutos pysyy Reloadin jälkeen; CW:n semanttinen Entity/Link-diff pysyy tyhjänä.",
+          "functional_owner": "CWModelStore + PackageIO + SourceUI",
+          "ui_location": "File / Source / työtilan ylätaso",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
+              "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_010",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-010",
+          "name": "Säilytä paketin muu sisältö",
+          "scope": "in_scope",
+          "specification_status": "mixed_locked_and_planned",
+          "trigger_or_input": "Avaa/muokkaa/tallenna paketti",
+          "behavior_or_output": "Assets ja tuntemattomat sivusisällöt eivät katoa perusteetta",
+          "critical_constraints": "Roundtrip-eheyden todentaminen vielä avoin",
+          "acceptance_observation": "Luetun ja tallennetun paketin ei-muokattu sisältö säilyy",
+          "functional_owner": "CWModelStore + PackageIO + SourceUI",
+          "ui_location": "File / Source / työtilan ylätaso",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_011",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-011",
+          "name": "Vaihda lähde",
+          "scope": "in_scope",
+          "specification_status": "mixed_locked_and_planned",
+          "trigger_or_input": "Source-valinta",
+          "behavior_or_output": "Vaihda aktiivinen CW ja johdetut projektiot hallitusti; vapauta edellisen editoidun CW:n kirjoitusvaraus heti lähteen vaihdossa.",
+          "critical_constraints": "Edellisen revision keskeneräiset intentit eivät kelpaa. Vain Structuren omistama aiempi kirjoitusvaraus vapautetaan. Toisen kirjoittajan varausta ei muuteta. Epäonnistuneen vaihdon käsittely ei ole vielä päätetty.",
+          "acceptance_observation": "Onnistuneen CW A → CW B -vaihdon jälkeen vanha valinta ei osoita uuden dokumentin olemattomiin kohteisiin, eikä Structure enää pidä A:n kirjoitusvarausta.",
+          "functional_owner": "CWModelStore + PackageIO + SourceUI",
+          "ui_location": "File / Source / työtilan ylätaso",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_release_previous_reservation_on_switch",
+              "original_source_label": "Käyttäjän päätös 2026-11-15 (kysymys 12)"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_012",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-012",
+          "name": "Avaa suurehko CW",
+          "scope": "in_scope",
+          "specification_status": "mixed_locked_and_planned",
+          "trigger_or_input": "Paketin avaaminen",
+          "behavior_or_output": "Näytä suuret Entity- ja Link-joukot ilman automaattista kallista planar StructureTreeä",
+          "critical_constraints": "Ei 2D all_entities structural_matrix -autoluontia",
+          "acceptance_observation": "Käyttöliittymä pysyy käsiteltävänä",
+          "functional_owner": "CWModelStore + PackageIO + SourceUI",
+          "ui_location": "File / Source / työtilan ylätaso",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_013",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-013",
+          "name": "Vain hyväksytty revisio kirjoitetaan suoraan CW-symboliin",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed_2026_11_15_autocommit",
+          "trigger_or_input": "EditorStore hyväksyy CW-muokkausoperaation",
+          "behavior_or_output": "Tee hyväksytystä muutoksesta heti atomisesti julkaistu CW-revisio; virheellistä tai kesken jäänyttä operaatiota ei julkaista.",
+          "critical_constraints": "Ei manuaalista File → Save -vaihetta. Toisen kirjoittajan suojattu symboli ei ole kirjoitettavissa. Revision esiehdot varmistetaan.",
+          "acceptance_observation": "Hyväksytty edit näkyy symbolissa heti; epäonnistunut edit ei muuta sen revisiota.",
+          "functional_owner": "CWModelStore + PackageIO + SourceUI",
+          "ui_location": "File / Source / työtilan ylätaso",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage"
+            },
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/manual_regression_matrix"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
+              "json_pointer": "/scope"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
+              "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_014",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-014",
+          "name": "Uuden CW:n model-templatevalitsin",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed",
+          "trigger_or_input": "File → New → templatevalitsin",
+          "behavior_or_output": "Käyttäjä voi valita uuden CW:n model-pohjan erillisestä templates-hakemistosta; jokainen vaihtoehto on omassa alihakemistossaan. Valitun pohjan model-sisältö kopioidaan uuteen CW:hen, josta tulee itsenäinen dokumentti.",
+          "critical_constraints": "Template koskee ainoastaan model-hakemiston lähtösisältöä; ei live-viittausta templateen tai jälkikäteen automaattisesti päivittyvää sidosta. Muu CW muodostuu määrityksistä. Tyhjä aloitus on mahdollinen. Root-ID:t alkavat #.",
+          "acceptance_observation": "Valittu template täyttää uuden CW:n vain model-sisällön. Luotu dokumentti ei muutu, kun alkuperäistä templatea myöhemmin muutetaan. Tyhjä valinta tuottaa tyhjän modelin.",
+          "functional_owner": "SourceUI + PackageIO + CWModelStore",
+          "ui_location": "File → New / templatevalitsin",
+          "ui_location_status": "user_confirmed_context_exact_widget_placement_unlocked",
+          "source_references": [
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_model_templates",
+              "original_source_label": "Käyttäjän 15.11.2026 tarkennus tässä keskustelussa"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Käyttäjä vahvisti 15.11.2026 templatevalitsimen ja sen, että template kopioidaan itsenäisen uuden CW:n model-lähtösisällöksi (vaihtoehto A). Templateen ei jää live-viittausta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_FI_015",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "FI-015",
+          "name": "Duplikoi varattu CW",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed_locked_2026_11_15_duplicate_reserve_edit",
+          "trigger_or_input": "Käyttäjä avaa toisen kirjoittajan varaaman CW:n vain luku -tilassa ja valitsee Duplicate",
+          "behavior_or_output": "Structure luo read-only CW:stä erillisen kopion, varaa heti kopion kirjoitusoikeuden ja vaihtaa kopion aktiiviseksi muokattavaksi CW:ksi.",
+          "critical_constraints": "Alkuperäisen CW:n sisältöä tai toisen kirjoittajan varausta ei muuteta. Kopion kirjoitusvaraus tulee hankkia ennen editoinnin sallimista. Kaikki hyväksytyt editit kirjoitetaan välittömästi kopioon. Kopion nimen ja sijainnin UI-yksityiskohdat ovat vielä määrittelemättä.",
+          "acceptance_observation": "Varattu CW avautuu read-only-tilaan → Duplicate → syntyy itsenäinen CW → Structure varaa kopion kirjoitusoikeuden → kopio on heti aktiivinen ja muokattavissa → alkuperäinen pysyy muuttumattomana ja varattuna.",
+          "functional_owner": "PackageIO + CWModelStore + SourceUI (looginen toiminnallinen vastuu, toteutuspaikka myöhemmin)",
+          "ui_location": "File / Source; myös lukitun CW:n read-only-tilan toimintotarjonnassa",
+          "ui_location_status": "context_confirmed_precise_placement_not_locked",
+          "source_references": [
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_locked_source_readonly_duplicate",
+              "original_source_label": "Käyttäjän täsmennys keskustelussa 2026-11-15: varattu CW avataan vain luku -tilassa, Duplicate sallitaan"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_duplicate_reserve_edit",
+              "original_source_label": "Käyttäjän vastaus keskustelussa 2026-11-15 kysymykseen 11"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Käyttäjän päätös kysymykseen 11: ”Doplikointi > varaus ja eiku sorvaamaan”. Ei enää avointa kysymystä automaattisesta siirtymisestä kopion editointiin.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    }
+  ]
+}

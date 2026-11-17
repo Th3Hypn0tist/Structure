@@ -1,0 +1,10 @@
+{
+  "document_type": "StructureSubsystemDocumentation",
+  "group": "AN",
+  "title": "Anchorit, socketit ja reititys",
+  "owner_responsibility": "UniversalAnchor + EndpointResolver + GeometryAdapter",
+  "ui_context": "Canvas node handles + Inspector",
+  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
+  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
+  "requirements": 16
+}

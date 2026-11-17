@@ -1,0 +1,10 @@
+{
+  "document_type": "StructureSubsystemDocumentation",
+  "group": "EV",
+  "title": "Event-, Property- ja 3D-kortin visuaaliset yksityiskohdat",
+  "owner_responsibility": "ProjectionDetail + GeometryAdapters + UIContextRouter",
+  "ui_context": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
+  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
+  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
+  "requirements": 19
+}

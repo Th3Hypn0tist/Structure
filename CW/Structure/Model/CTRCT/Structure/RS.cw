@@ -1,0 +1,775 @@
+{
+  "id": "#CTRCT:Structure:RS",
+  "name": "Editointitilat, revisiot ja toipuminen — Requirements contract",
+  "entity_type_ref": "CTRCT",
+  "status": "unlocked",
+  "properties": [
+    {
+      "id": "MEMBERS",
+      "property_type_ref": "members",
+      "ruleset_ref": "RULESET_MEMBERS",
+      "status": "unlocked",
+      "value": {
+        "member_refs": [
+          "#ABS:Structure:RS"
+        ],
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_001",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-001",
+          "name": "Edit draft",
+          "scope": "in_scope",
+          "specification_status": "locked_revision_with_some_planned_history",
+          "trigger_or_input": "Avaa editori/muokkaa kenttää",
+          "behavior_or_output": "Luo väliaikainen ehdokastila",
+          "critical_constraints": "Ei suoraan semanttiseen CW:hen kesken eleen",
+          "acceptance_observation": "Cancel ei jätä muutosta",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_002",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-002",
+          "name": "Commit accepted",
+          "scope": "in_scope",
+          "specification_status": "locked_revision_with_some_planned_history",
+          "trigger_or_input": "Hyväksy muokkaus",
+          "behavior_or_output": "Store tuottaa hyväksytyn snapshotin",
+          "critical_constraints": "Yksi kanoninen write-back",
+          "acceptance_observation": "Kaikki projektiot päivittyvät",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_003",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-003",
+          "name": "Revision precondition",
+          "scope": "in_scope",
+          "specification_status": "locked_revision_with_some_planned_history",
+          "trigger_or_input": "Muutos alkaa revision N",
+          "behavior_or_output": "Tarkista ettei nykyinen muuttunut",
+          "critical_constraints": "Vanha intent ei saa yliajaa uutta",
+          "acceptance_observation": "Conflict tuottaa ei-mutatoivan virheen",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_004",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-004",
+          "name": "Atominen batch commit",
+          "scope": "in_scope",
+          "specification_status": "locked_revision_with_some_planned_history",
+          "trigger_or_input": "Monitoiminnon hyväksyntä",
+          "behavior_or_output": "Joko koko erä tai ei mitään",
+          "critical_constraints": "Ei puolikkaita Linkejä",
+          "acceptance_observation": "Epäonnistuminen säilyttää entisen CW:n",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_005",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-005",
+          "name": "Error + conflict feedback",
+          "scope": "in_scope",
+          "specification_status": "locked_revision_with_some_planned_history",
+          "trigger_or_input": "Palvelin/Store hylkää",
+          "behavior_or_output": "Näytä käyttäjälle ymmärrettävä selite",
+          "critical_constraints": "Ei hiljaista datan korjausta",
+          "acceptance_observation": "Käyttäjä pystyy jatkamaan oikeasta tilasta",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_006",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-006",
+          "name": "Accepted snapshot broadcast",
+          "scope": "in_scope",
+          "specification_status": "locked_revision_with_some_planned_history",
+          "trigger_or_input": "Store muuttuu",
+          "behavior_or_output": "Projektiot saavat saman dokumentti/revision-parin",
+          "critical_constraints": "Ei vanhoja latestSelection-välimuisteja",
+          "acceptance_observation": "Molemmat näkymät sama revision",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_007",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-007",
+          "name": "Stale response protection",
+          "scope": "in_scope",
+          "specification_status": "locked_revision_with_some_planned_history",
+          "trigger_or_input": "Myöhässä API response",
+          "behavior_or_output": "Ohita vanhentuneen version UI-writeback",
+          "critical_constraints": "Ei jälkikäteen palautuva vanha CW",
+          "acceptance_observation": "Uudempi muutos säilyy",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_008",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-008",
+          "name": "Undo",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed_q48",
+          "trigger_or_input": "Käyttäjä peruu hyväksytyn muokkauksen",
+          "behavior_or_output": "Undo peruu viimeisimmän hyväksytyn toiminnon yhteisestä historiasta. Kanonisen CW-muutoksen peruminen kirjoittaa uuden CW-revision suoraan symboliin; projektioinstanssin poiston peruminen palauttaa projektion mutta ei muuta CW:n Entity- tai Link-sisältöä.",
+          "critical_constraints": "Yksi yhteinen Undo/Redo-polku. Kanonisen Entity-poiston Undo palauttaa CW:n Entityt/Linkit sekä siihen liittyvän projektioroolien ja -listan muutoksen yhtenä askeleena. Q48: Undo ei saa luoda uusia scene-kopioita; roolit ja alkuperäinen näkyvä sijoittelu palautuvat johdonmukaisesti. Projektion projection-only poiston Undo palauttaa instanssin ilman kanonisen CW-datan muutosta. Q49: relinkissä automaattisen projektion purku sekä hierarkia-Linkin muutos perutaan yhdessä; Undo palauttaa parentittoman ketjun automaattisen projektiolistamerkinnän. Q50: parent-Linkin relinkin vaikutus aiemman ketjun ainoaan projektiojuureen ja projektiolistaan kuuluu samaan Undo/Redo-askeleeseen. Q52: Undo palauttaa projection-only Delete -toiminnon työtilassa; Open/Reload rekonstruoi projektiot CW:stä. Undo-historian säilymistä Reloadin yli ei ole määritelty.",
+          "acceptance_observation": "Poista projektio vahvistuksen jälkeen: yksi Undo palauttaa projektion ja sen tilan ilman muutoksia kanonisiin Entityihin/Linkkeihin. Kanonisen Entity-poiston Undo kirjoittaa palauttavan muutoksen CW:hen. Monivalinnan root+muut Entityt vahvistettu poisto palautuu yhtenä Undo-askelena kanoniseen CW:hen. Undo root-Entityn kanonisesta poistosta palauttaa Entityt, Linkit sekä poiston yhteydessä muuttuneen projektioinstanssitilan.",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
+              "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_node_drag_single_commit_relative_position",
+              "original_source_label": "Käyttäjän suora vastaus kysymykseen 13 nykyisessä keskustelussa 2026-11-15"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta. Q52: Undo palauttaa projection-only Delete -toiminnon työtilassa; Open/Reload rekonstruoi projektiot CW:stä. Undo-historian säilymistä Reloadin yli ei ole määritelty.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_009",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-009",
+          "name": "Redo",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed_2026_11_16_q45_with_q44_exception",
+          "trigger_or_input": "Käyttäjä uusii perutun muokkauksen",
+          "behavior_or_output": "Redo toteuttaa uudelleen viimeksi perutun toiminnon samasta historiasta. CW-muutokset kirjoitetaan symboliin; projektioinstanssin poiston Redo poistaa kyseisen instanssin muuttamatta CW:n Entity-/Link-sisältöä.",
+          "critical_constraints": "Yksi yhteinen Undo/Redo-käyttöpolku. Ei erillistä Saveä. Projektiokohtaisen tilan säilytysratkaisu jää myöhempään arkkitehtuurivaiheeseen; CW:n kanonista dataa ei kirjoiteta projektioinstanssin poistossa.",
+          "acceptance_observation": "Projektion poisto -> Undo palauttaa -> Redo poistaa uudelleen; CW:n Entityt/Linkit ja muut projektiot eivät muutu.",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
+              "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_010",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-010",
+          "name": "Undo/Redo — yksi CW-muutoshistoria",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed_2026_11_16_q45_unified_history_storage_open",
+          "trigger_or_input": "Toimintohistoria",
+          "behavior_or_output": "Kanoniset CW-muutokset ja projektioinstanssin elinkaaritoiminnot kuuluvat samaan Undo/Redo-käyttöhistoriaan. CW-muutokset kirjoitetaan välittömästi symboliin, mutta projektioinstanssin poisto/palautus ei muuta kanonisia Entityjä tai Linkkejä.",
+          "critical_constraints": "Ei erillistä Undo/Redo-käyttöliittymää visualisoinnille. Projektion poiston ja palautuksen projektio-/esitystilan fyysistä tallennus- ja historia-auktoriteettia ei ole vielä määritelty; sitä ei saa päätellä samaksi asiaksi kuin kanonisen Entity-datan kirjoittaminen. Q52: yhteinen Undo/Redo kattaa myös projection-only Deleten. Projektion pysyvää piilomerkintää ei kirjoiteta; Reload rekonstruoi projektiot. Undo-historian elinkaari Reloadissa jätetään toteutusmäärittelyyn.",
+          "acceptance_observation": "Poista projektio (Confirm) -> Undo palauttaa projektioinstanssin -> Redo poistaa uudelleen. Tee kanoninen muutos -> Undo peruu sen CW-symbolissa. Yksi käyttäjälle näkyvä historia kattaa molemmat.",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
+              "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta. Q52: yhteinen Undo/Redo kattaa myös projection-only Deleten. Projektion pysyvää piilomerkintää ei kirjoiteta; Reload rekonstruoi projektiot. Undo-historian elinkaari Reloadissa jätetään toteutusmäärittelyyn.",
+          "dc_temp_audit_disposition": "architectural_conflict_pending"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_011",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-011",
+          "name": "Vanhentuneen gesture reset",
+          "scope": "in_scope",
+          "specification_status": "locked_revision_with_some_planned_history",
+          "trigger_or_input": "Snapshot/reload",
+          "behavior_or_output": "Sulje keskeneräiset link/select dragit",
+          "critical_constraints": "Stale source_revision estää kirjoittamisen",
+          "acceptance_observation": "Ei kummitustoimintoja",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_012",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-012",
+          "name": "Projection-/workspace-asettelun välitön CW-kirjaus",
+          "scope": "in_scope",
+          "specification_status": "user_confirmed_2026_11_15_drag_escape_cancel",
+          "trigger_or_input": "Hyväksytty tallennettavan projection instance / workspace-asettelun muutos",
+          "behavior_or_output": "Kirjoita jokainen hyväksytty projektio-/workspace-asettelumuutos heti CW:hen. Solmunraahauksessa hyväksymisraja on eleen loppu: siihen asti geometria päivittyy esikatseluna, sitten yksi CW-commit vain raahatun noden parent-relative positiolle. Esc kesken Node drag -eleen hylkää koko preview-transaktion kirjoittamatta CW:hen mitään.",
+          "critical_constraints": "Ei commit-kirjoituksia dragin välipisteistä. Ei jälkeläisten paikallisten paikkojen massamuutoksia. Projektiot eivät muodosta rinnakkaista tallennettavaa tietolähdettä. Ei uutta revisiota eikä Undo/Redo-historiakohdetta.",
+          "acceptance_observation": "Projektioiden sijoittelumuutos on tallella Reloadin jälkeen ilman erillistä Saveä.",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_immediate_cw_write",
+              "original_source_label": "Käyttäjän päätös keskustelussa 2026-11-15"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_node_drag_single_commit_relative_position",
+              "original_source_label": "Käyttäjän suora vastaus kysymykseen 13 nykyisessä keskustelussa 2026-11-15"
+            },
+            {
+              "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+              "json_pointer": "/user_clarification_2026_11_15_drag_escape_cancel",
+              "original_source_label": "Käyttäjän suora vastaus kysymykseen 16 nykyisessä keskustelussa 2026-11-15"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_013",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-013",
+          "name": "View state restore",
+          "scope": "in_scope",
+          "specification_status": "locked_revision_with_some_planned_history",
+          "trigger_or_input": "Avaa saved workspace",
+          "behavior_or_output": "Palauta camera, visibility, layout jne",
+          "critical_constraints": "Poista/sovita vanhat 2D Tree instanssit esitystasolla",
+          "acceptance_observation": "Työtila latautuu ilman ylimääräisiä canonical muutoksia",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_014",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-014",
+          "name": "No duplicate state owner",
+          "scope": "in_scope",
+          "specification_status": "locked_revision_with_some_planned_history",
+          "trigger_or_input": "Save/restore",
+          "behavior_or_output": "Yksi registry omistaa projection-statea",
+          "critical_constraints": "WebSVG ja S3D eivät pidä kilpailevaa totuutta",
+          "acceptance_observation": "Kahden renderöijän samat asetukset yhtenevät",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "REQ_RS_015",
+      "property_type_ref": "data",
+      "ruleset_ref": "RULESET_DATA",
+      "status": "unlocked",
+      "value": {
+        "data_type_ref": "structure_requirement",
+        "value": {
+          "id": "RS-015",
+          "name": "Deterministinen tallennus",
+          "scope": "in_scope",
+          "specification_status": "locked_revision_with_some_planned_history",
+          "trigger_or_input": "Samasta CW:stä tallennetaan useasti",
+          "behavior_or_output": "Vastaava semanttinen paketti",
+          "critical_constraints": "Paketissa olevaa opaque assettia ei kadoteta",
+          "acceptance_observation": "Ominaisuudet säilyvät roundtripissä",
+          "functional_owner": "EditorStore + History + RevisionCoordinator",
+          "ui_location": "Kaikki authoring-kontekstit + File/Source",
+          "ui_location_status": "proposed_from_prior_W08",
+          "source_references": [
+            {
+              "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+              "json_pointer": "/development_history_in_this_context/4"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/1"
+            },
+            {
+              "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+              "json_pointer": "/work_packages/8"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/canonical_authoring/revision_sync"
+            },
+            {
+              "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+              "json_pointer": "/current_state/cw_package_and_storage/open_save"
+            }
+          ],
+          "implementation_status": "not_reverified_for_dc_temp",
+          "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+        },
+        "properties": {}
+      }
+    }
+  ]
+}

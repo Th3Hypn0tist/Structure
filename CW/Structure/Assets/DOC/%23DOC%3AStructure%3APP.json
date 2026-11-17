@@ -1,0 +1,10 @@
+{
+  "document_type": "StructureSubsystemDocumentation",
+  "group": "PP",
+  "title": "Property, Event, Function ja rakenteen sisältö",
+  "owner_responsibility": "EditorCommands + PropertyTargetResolver",
+  "ui_context": "Entity Inspector / Property section + row-context",
+  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
+  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
+  "requirements": 16
+}

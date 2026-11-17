@@ -1,0 +1,10 @@
+{
+  "document_type": "StructureSubsystemDocumentation",
+  "group": "TO",
+  "title": "Topologiat, projektiokielet ja näkyvyys",
+  "owner_responsibility": "ProjectionEngine + TopologyAdapters + ProjectionState",
+  "ui_context": "Projection / View / Visibility / Layout",
+  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
+  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
+  "requirements": 21
+}

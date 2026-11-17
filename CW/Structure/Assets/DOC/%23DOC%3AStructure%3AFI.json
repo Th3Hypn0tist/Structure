@@ -1,0 +1,10 @@
+{
+  "document_type": "StructureSubsystemDocumentation",
+  "group": "FI",
+  "title": "CW-lähde, paketti ja työtila",
+  "owner_responsibility": "CWModelStore + PackageIO + SourceUI",
+  "ui_context": "File / Source / työtilan ylätaso",
+  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
+  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
+  "requirements": 15
+}

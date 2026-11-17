@@ -1,0 +1,10 @@
+{
+  "document_type": "StructureSubsystemDocumentation",
+  "group": "ST",
+  "title": "Schema-, Timeline- ja VALUE-kohdistusnäytöt",
+  "owner_responsibility": "ProjectionDetail + TargetResolver + UniversalAnchor",
+  "ui_context": "Schema/Timeline projection + Property Inspector",
+  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
+  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
+  "requirements": 9
+}

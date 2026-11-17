@@ -1,0 +1,10 @@
+{
+  "document_type": "StructureSubsystemDocumentation",
+  "group": "HG",
+  "title": "Varhaiset täsmälliset editori- ja navigointieleet",
+  "owner_responsibility": "InteractionController + SelectionCommands + EntityCommands",
+  "ui_context": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
+  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
+  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
+  "requirements": 24
+}

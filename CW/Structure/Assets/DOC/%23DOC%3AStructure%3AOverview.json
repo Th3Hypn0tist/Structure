@@ -1,0 +1,7 @@
+{
+  "document_type": "StructureArchitectureDocumentation",
+  "role": "Architecture index, not a second normative source",
+  "overview": "CW-first clean Structure rebuild. 351 catalogued operation requirements are owned exactly once in 20 subsystem CTRCT Entities. Behavior-level logic uses canonical Function.logic where known.",
+  "source": "Structure_dc-temp_Session_Handover_2026-11-16_v1.0.0",
+  "note": "Implementation has not been approved by a validated CW release gate."
+}

@@ -1,0 +1,10 @@
+{
+  "document_type": "StructureSubsystemDocumentation",
+  "group": "SC",
+  "title": "Yhteinen 2D/3D scene ja geometria",
+  "owner_responsibility": "SceneComposer + GeometryAdapters (2D/3D)",
+  "ui_context": "Yksi spatiaalinen työskentelycanvas",
+  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
+  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
+  "requirements": 19
+}

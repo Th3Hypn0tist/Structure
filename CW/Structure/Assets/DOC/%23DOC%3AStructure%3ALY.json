@@ -1,0 +1,10 @@
+{
+  "document_type": "StructureSubsystemDocumentation",
+  "group": "LY",
+  "title": "Node-asettelu, Auto Align ja Layout handle",
+  "owner_responsibility": "LayoutPolicy + LayoutHandle + ProjectionState",
+  "ui_context": "Canvas layout handles / Projection layout settings",
+  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
+  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
+  "requirements": 20
+}

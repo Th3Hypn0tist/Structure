@@ -1,0 +1,10 @@
+{
+  "document_type": "StructureSubsystemDocumentation",
+  "group": "EN",
+  "title": "Entity- ja Node-editointi",
+  "owner_responsibility": "EditorCommands + CWModelStore",
+  "ui_context": "Canvas context menu + Entity Inspector",
+  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
+  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
+  "requirements": 15
+}
