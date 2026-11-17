@@ -1,10 +1,1230 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "LK",
   "title": "Link-mekanismi kokonaisuudessaan",
-  "owner_responsibility": "CanonicalLinkCommands + EndpointResolver + LinkGesture + LinkGeometryAdapter",
-  "ui_context": "Canvas anchors / Link Inspector / Selection context",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 31
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Kanonisten Link Propertyjen luonti, kohdistus, poisto ja rewire.",
+  "nonnormative_review_boundary": "Omistussidonnaiset Property-osoitteet säilyvät täsmällisinä.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:LK",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:LK",
+  "requirement_count": 31,
+  "clauses": [
+    {
+      "requirement_id": "LK-001",
+      "title": "Aloita Link gesture",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q22_link_drop_create",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-002",
+      "title": "Valitse canonical source endpoint",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-003",
+      "title": "Ehdokaskohteiden näyttö",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-004",
+      "title": "Sallitun LinkType-valinta",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-005",
+      "title": "Luo Link",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q32_shared_2d_backplane_3d_front",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_link_drop_new_node_position_default_autoalign",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 23, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_new_node_collision_nearest_free",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 24, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_nearest_free_unrestricted_direction",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 25, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_new_node_collision_only_new_node_moves",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 26, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_new_node_collision_scope_all_visible_projections",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 27, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_3d_collision_real_geometry",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 28, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_node_fixed_collision_thickness",
+          "original_source_label": "Käyttäjän vastaus kysymykseen 30 (A), 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_2d_node_centered_thin_collision_box",
+          "original_source_label": "Käyttäjän kysymys 31 ja tarkennus keskustelussa 2026-11-15"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-006",
+      "title": "Luo Entity–Entity Link",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-007",
+      "title": "Luo Entity–Property Link",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-008",
+      "title": "Luo Property–Property Link",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-009",
+      "title": "Linkin canonical direction",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-010",
+      "title": "Dependency direction",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-011",
+      "title": "Linkin omistajuus",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-012",
+      "title": "Linkin poistaminen",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-013",
+      "title": "Linkin rewire: lähde",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_relink_tie_last",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_parent_changes_only_via_links",
+          "original_source_label": "Käyttäjän päätös kysymykseen 17, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_parent_autoalign_conditional",
+          "original_source_label": "Käyttäjän täsmennys kysymykseen 18, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_nearest_side_from_relative_location",
+          "original_source_label": "Käyttäjän tarkennus kysymykseen 19, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_sibling_end_by_proximity",
+          "original_source_label": "Käyttäjän tarkennus kysymykseen 20, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_sibling_end_tie_last",
+          "original_source_label": "Käyttäjän päätös kysymykseen 21, 15.11.2026"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-014",
+      "title": "Linkin rewire: kohde",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_q49",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_parent_changes_only_via_links",
+          "original_source_label": "Käyttäjän päätös kysymykseen 17, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_parent_autoalign_conditional",
+          "original_source_label": "Käyttäjän täsmennys kysymykseen 18, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_nearest_side_from_relative_location",
+          "original_source_label": "Käyttäjän tarkennus kysymykseen 19, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_sibling_end_by_proximity",
+          "original_source_label": "Käyttäjän tarkennus kysymykseen 20, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_sibling_end_tie_last",
+          "original_source_label": "Käyttäjän päätös kysymykseen 21, 15.11.2026"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-015",
+      "title": "Linkin rewire: Property target",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_015"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-016",
+      "title": "Linkin rewire: StateBind VALUE",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_016"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-017",
+      "title": "Link batch create",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_017"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-018",
+      "title": "Batch dependency reassignment",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_018"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-019",
+      "title": "Multi-link one-to-many",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_019"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-020",
+      "title": "Multi-link many-to-one",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_020"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-021",
+      "title": "Cross-projection Link create",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_021"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-022",
+      "title": "Cross-projection Link follow",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_022"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-023",
+      "title": "Link snap radius",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_023"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-024",
+      "title": "Estä existing child hijack",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_024"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-025",
+      "title": "Link gesture Cancel",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_025"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q22_link_drop_create",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-026",
+      "title": "Pointerup lähdeankkurissa",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_026"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-027",
+      "title": "Gesture reset revisionissa",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_027"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-028",
+      "title": "Linkistä menu/inspector",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_028"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-029",
+      "title": "Aggregate edge selection",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_029"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-030",
+      "title": "Per-projection Link attachment",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_030"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LK-031",
+      "title": "Rebuild derived link index",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_031"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_editor_link_semantics",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/canonical_link_backend"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/cross_projection_links"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/primary_link_routing"
+        },
+        {
+          "source": "Structure_Unified_Canvas_Worklist_Handover_v1.0.0(2).json",
+          "json_pointer": "/work_packages/2"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/canonical_authoring/rewire_batch"
+        },
+        {
+          "source": "Structure_handover_2026-11-15_v1.0.0(1).json",
+          "json_pointer": "/development_history_in_this_context/2"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }

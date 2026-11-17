@@ -1,10 +1,769 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "LY",
   "title": "Node-asettelu, Auto Align ja Layout handle",
-  "owner_responsibility": "LayoutPolicy + LayoutHandle + ProjectionState",
-  "ui_context": "Canvas layout handles / Projection layout settings",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 20
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Node Layout, Auto Align ja layout handle.",
+  "nonnormative_review_boundary": "Lapsiryhmän visuaalista siirtoa ei pidä sekoittaa kanonisen parent-Linkin muutokseen.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:LY",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:LY",
+  "requirement_count": 20,
+  "clauses": [
+    {
+      "requirement_id": "LY-001",
+      "title": "Node drag — move projected subtree",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_relink_tie_last",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_node_drag_single_commit_relative_position",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 13 nykyisessä keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_auto_align_drag_live_sibling_insertion",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 15 nykyisessä keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_drag_escape_cancel",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 16 nykyisessä keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_parent_changes_only_via_links",
+          "original_source_label": "Käyttäjän päätös kysymykseen 17, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_parent_autoalign_conditional",
+          "original_source_label": "Käyttäjän täsmennys kysymykseen 18, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_nearest_side_from_relative_location",
+          "original_source_label": "Käyttäjän tarkennus kysymykseen 19, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_sibling_end_by_proximity",
+          "original_source_label": "Käyttäjän tarkennus kysymykseen 20, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_sibling_end_tie_last",
+          "original_source_label": "Käyttäjän päätös kysymykseen 21, 15.11.2026"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-002",
+      "title": "Sisarusakselin Auto Align ON",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q23_new_node_at_drop_autoalign_off",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_auto_align_drag_live_sibling_insertion",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 15 nykyisessä keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_drag_escape_cancel",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 16 nykyisessä keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_link_drop_new_node_position_default_autoalign",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 23, 15.11.2026"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-003",
+      "title": "Top/bottom Auto Align",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-004",
+      "title": "Left/right Auto Align",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-005",
+      "title": "Auto Align OFF",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_q32_shared_2d_backplane_3d_front",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_link_drop_new_node_position_default_autoalign",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 23, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_new_node_collision_nearest_free",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 24, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_nearest_free_unrestricted_direction",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 25, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_new_node_collision_only_new_node_moves",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 26, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_new_node_collision_scope_all_visible_projections",
+          "original_source_label": "Käyttäjän suora päätös kysymykseen 27, 15.11.2026"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-006",
+      "title": "Drag Align ON — vapaa siirto ja uudelleenasettelu",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_parent_changes_only_via_links",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_auto_align_drag_live_sibling_insertion",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 15 nykyisessä keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_drag_escape_cancel",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 16 nykyisessä keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_parent_changes_only_via_links",
+          "original_source_label": "Käyttäjän päätös kysymykseen 17, 15.11.2026"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-007",
+      "title": "No-overlap spacing",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_drag_escape_cancel",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_auto_align_drag_live_sibling_insertion",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 15 nykyisessä keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_drag_escape_cancel",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 16 nykyisessä keskustelussa 2026-11-15"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-008",
+      "title": "Layout handle per parent side",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-009",
+      "title": "Layout handle drag",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-010",
+      "title": "Layout handle double click",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles_q55_preserved",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-011",
+      "title": "Child group layout: top_down_horizontal",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-012",
+      "title": "Child group layout: left_right_vertical",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-013",
+      "title": "Child group layout: top_down_array",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-014",
+      "title": "Child group layout: left_right_array",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-015",
+      "title": "Array width",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_015"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-016",
+      "title": "Fixed Anchor spacing",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_016"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-017",
+      "title": "Spanning forest layout ownership",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_017"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-018",
+      "title": "Anchor geometry updates",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_018"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-019",
+      "title": "Group layout preset persistenssi",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_019"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    },
+    {
+      "requirement_id": "LY-020",
+      "title": "Hierarkian 2D/3D sijoittelu",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_020"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "locked_layout_and_ui_principles",
+      "original_source_addresses": [
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/editor_direction/child_group_handle"
+        },
+        {
+          "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
+          "json_pointer": "/group_layout_settings"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/auto_align"
+        },
+        {
+          "source": "Structure_handover_2026-10-14_primary-routing(1).json",
+          "json_pointer": "/layout_handle"
+        },
+        {
+          "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
+          "json_pointer": "/current_state/projection_and_scene/layout_handle_and_align"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }

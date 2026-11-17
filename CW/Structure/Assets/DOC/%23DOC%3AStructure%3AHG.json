@@ -1,10 +1,736 @@
 {
   "document_type": "StructureSubsystemDocumentation",
+  "document_version": "2.0.0",
   "group": "HG",
   "title": "Varhaiset täsmälliset editori- ja navigointieleet",
-  "owner_responsibility": "InteractionController + SelectionCommands + EntityCommands",
-  "ui_context": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
-  "explanation": "This document describes the subsystem. Normative operation requirements are owned once by the referenced #CTRCT Entity; it is not a second semantic source.",
-  "source_catalog": "Structure_dc-temp_Functional_Catalog_v1.0.59",
-  "requirements": 24
+  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "semantic_authority": false,
+  "context_summary": "Hierarkiaselaus, root-muutokset ja parent-Linkit.",
+  "nonnormative_review_boundary": "Yksi projektio per hierarkiaketju, ei vanhoja rinnakkaisia saman ketjun kopioita.",
+  "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
+  "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
+  "doc_entity_ref": "#DOC:Structure:HG",
+  "existing_ctrct_entity_ref": "#CTRCT:Structure:HG",
+  "requirement_count": 24,
+  "clauses": [
+    {
+      "requirement_id": "HG-001",
+      "title": "Ctrl+node multi-select",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_001"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-002",
+      "title": "Ctrl+drag box selection",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_002"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-003",
+      "title": "Link tool disabled without selection",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_003"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-004",
+      "title": "Link tool selected nodes as source working set",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_004"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-005",
+      "title": "Link type ambiguity dialog",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_005"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-006",
+      "title": "Required Link: zero compatible",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_006"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-007",
+      "title": "Required Link: one compatible",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_007"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-008",
+      "title": "Required Link: multiple compatible",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_008"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-009",
+      "title": "Left-panel Links list",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_009"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-010",
+      "title": "Left-panel Links multi-select",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_010"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-011",
+      "title": "Left-panel Links delete selected",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_011"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-012",
+      "title": "Left-panel Events list",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_012"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-013",
+      "title": "Left-panel Events delete",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_013"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-014",
+      "title": "Entity create name minimum",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_014"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-015",
+      "title": "Entity merge survivor choice",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_015"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-016",
+      "title": "Entity merge conflict reporting",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_016"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-017",
+      "title": "Entity merge rewrite references",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_017"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-018",
+      "title": "Detach projection",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_018"
+      },
+      "catalog_scope_as_recorded": "historical_reference_only",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-019",
+      "title": "Projected node drag — subtree scope (historical root behavior preserved)",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_019"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "user_confirmed_2026_11_15_relink_tie_last",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_node_drag_single_commit_relative_position",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 13 nykyisessä keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_auto_align_drag_live_sibling_insertion",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 15 nykyisessä keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_drag_escape_cancel",
+          "original_source_label": "Käyttäjän suora vastaus kysymykseen 16 nykyisessä keskustelussa 2026-11-15"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_parent_changes_only_via_links",
+          "original_source_label": "Käyttäjän päätös kysymykseen 17, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_parent_autoalign_conditional",
+          "original_source_label": "Käyttäjän täsmennys kysymykseen 18, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_nearest_side_from_relative_location",
+          "original_source_label": "Käyttäjän tarkennus kysymykseen 19, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_sibling_end_by_proximity",
+          "original_source_label": "Käyttäjän tarkennus kysymykseen 20, 15.11.2026"
+        },
+        {
+          "source": "Structure_dc-temp_Functional_Catalog_v1.0.54.json",
+          "json_pointer": "/user_clarification_2026_11_15_relink_sibling_end_tie_last",
+          "original_source_label": "Käyttäjän päätös kysymykseen 21, 15.11.2026"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-020",
+      "title": "Keyboard left/right siblings",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_020"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-021",
+      "title": "Keyboard Up deeper / Down parent",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_021"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-022",
+      "title": "Gizmo source projection offset",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_022"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-023",
+      "title": "Gizmo hit-test priority",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_023"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    },
+    {
+      "requirement_id": "HG-024",
+      "title": "Wheel zoom speed setting",
+      "canonical_requirement_address": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_024"
+      },
+      "catalog_scope_as_recorded": "in_scope",
+      "catalog_status_as_recorded": "historical_approved_and_some_superseded_implementation_specific",
+      "original_source_addresses": [
+        {
+          "source": "Structure_handover_2026-08-31_CW-bootstrap-to-coding(2).json",
+          "json_pointer": "/interaction_contract_locked"
+        },
+        {
+          "source": "Structure_handover_2026-09-04_1348(2).json",
+          "json_pointer": "/projection_ui"
+        },
+        {
+          "source": "Structure_handover_2026-09-03(2).json",
+          "json_pointer": "/camera_and_selection"
+        },
+        {
+          "source": "Structure_session_handover_2026-08-29_0836(2).json",
+          "json_pointer": "/visual_contracts_to_preserve"
+        }
+      ]
+    }
+  ],
+  "user_decision_reconciliation_review": [],
+  "validation_state": {
+    "doc_review_approved": false,
+    "ctrct_approved": false,
+    "code_tested": false
+  },
+  "no_duplicate_normative_requirements": true
 }
