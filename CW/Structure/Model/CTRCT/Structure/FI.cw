@@ -65,7 +65,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta. Read-only CW:stä Duplicate luo ja varaa kopion sekä vaihtaa editointiin.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-001"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -109,7 +114,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-002"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -153,7 +163,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Käyttäjä vahvisti tyhjän CW:n ilman oletusrootia, #-alkuiset rootit ja model-templatet. File → New:n templatevalinta kopioi vain templaten model-sisällön uuteen itsenäiseen CW:hen; muut osat tulevat CW:n määrityksistä. Rootin tunniste kysytään käyttäjältä kaikkien model-tason päänodejen luonnissa.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-003"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -202,7 +217,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-004"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -246,7 +266,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "15.11.2026 käyttäjä valitsi B, koska Save As on käytännössä CW export ulos järjestelmästä. Ei sekoiteta target adapter -exportiin, joka on dc-temp-rajausten ulkopuolella.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-005"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -295,7 +320,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Käyttäjän 15.11.2026 päätös A koskee nimenomaan tilannetta, jossa aktiivisessa CW:ssä on tallentamattomia muutoksia.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-006"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -344,7 +374,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-007"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -388,7 +423,18 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "in_scope_reinterpreted_for_different_chains"
+          "dc_temp_audit_disposition": "in_scope_reinterpreted_for_different_chains",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-008"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "case": "D-01",
+            "status": "requires_clause_reconciliation",
+            "source": "Q50/Q52",
+            "remark": "One projection per parentless hierarchy chain; older multi-instance wording not current."
+          }
         },
         "properties": {}
       }
@@ -437,7 +483,18 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-009"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "case": "D-02",
+            "status": "requires_clause_reconciliation",
+            "source": "2026-11-17 user correction",
+            "remark": "ProjectionSpace is current noncanonical presentation-state owner, not historical; blanket CW storage wording is superseded."
+          }
         },
         "properties": {}
       }
@@ -481,7 +538,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-010"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -530,7 +592,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-011"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -574,7 +641,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-012"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -623,7 +695,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Dokumentoitu vaatimuskartoitus, ei väite nykyisen branchin selainkäytöksen toimivuudesta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-013"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -656,7 +733,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Käyttäjä vahvisti 15.11.2026 templatevalitsimen ja sen, että template kopioidaan itsenäisen uuden CW:n model-lähtösisällöksi (vaihtoehto A). Templateen ei jää live-viittausta.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-014"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
@@ -694,7 +776,12 @@
           ],
           "implementation_status": "not_reverified_for_dc_temp",
           "comment": "Käyttäjän päätös kysymykseen 11: ”Doplikointi > varaus ja eiku sorvaamaan”. Ei enää avointa kysymystä automaattisesta siirtymisestä kopion editointiin.",
-          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence"
+          "dc_temp_audit_disposition": "candidate_in_scope_needs_acceptance_evidence",
+          "doc_evidence": {
+            "doc_entity_ref": "#DOC:Structure:FI",
+            "clause_id": "FI-015"
+          },
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
         },
         "properties": {}
       }
