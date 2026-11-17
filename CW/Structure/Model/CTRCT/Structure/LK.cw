@@ -1597,13 +1597,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "LK-027",
-          "name": "Gesture reset revisionissa",
+          "name": "Link-eleen vanhentuneen revision estäminen",
           "scope": "in_scope",
           "specification_status": "locked_editor_link_semantics",
-          "trigger_or_input": "Uusi CW snapshot",
-          "behavior_or_output": "Peruuta vanha keskeneräinen gesture",
-          "critical_constraints": "Ei stale-commitia",
-          "acceptance_observation": "Vain nykyiset linkkieleet sallitaan",
+          "trigger_or_input": "Keskeneräiseen Link-/rewire-eleeseen liittyvä CW-revisio vaihtuu tai Source/Reload korvaa sen",
+          "behavior_or_output": "Keskeytä vanha Link-/rewire-ele ja poista sen keskeneräinen kohdevalinta. Älä julkaise siihen perustuvaa Linkki- tai Entity-muutosta.",
+          "critical_constraints": "Vanhasta intentistä ei synny kanonista Linkkiä, uuden noden puolittaista luontia, Undo-askelta eikä nykyisen CW-revision ylikirjoitusta.",
+          "acceptance_observation": "Aloita Link-ele revisiolla N → hyväksy uudempi CW-revisio tai Reload → vanha Drop ei luo Linkkiä eikä Entityä.",
           "functional_owner": "CanonicalLinkCommands + EndpointResolver + LinkGesture + LinkGeometryAdapter",
           "ui_location": "Canvas anchors / Link Inspector / Selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -1640,7 +1640,12 @@
             "doc_entity_ref": "#DOC:Structure:LK",
             "clause_id": "LK-027"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "RS-003/011, FI-006/007, LK-001/005/025.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }

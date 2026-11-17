@@ -291,13 +291,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FI-006",
-          "name": "Reload – aktiivisen CW-symbolin uudelleenluku",
+          "name": "Reload – hyväksytyn CW-revision uudelleenluku ja johdettujen projektioiden palautus",
           "scope": "in_scope",
           "specification_status": "user_confirmed_2026_11_15_autocommit",
-          "trigger_or_input": "File → Reload",
-          "behavior_or_output": "Lue aktiivisen CW-symbolin viimeisin sitoutettu revisio uudelleen. Reload ei ole hyväksyttyjen muutosten perumistoiminto.",
-          "critical_constraints": "Normaalisti ei ole tallentamattomia hyväksyttyjä muutoksia, koska jokainen hyväksytty edit kirjoitetaan heti CW:hen. Aiempi Reload-varoitus on ehdollinen ja koskee vain mahdollista vielä sitoutumatonta keskeneräistä muokkausta; tarkka eleen käsittely on vielä auki.",
-          "acceptance_observation": "Muokkaa CW:tä onnistuneesti → Reload → muutos on edelleen tallella ja sama revisio näkyy.",
+          "trigger_or_input": "File → Reload aktiiviselle CW-lähteelle",
+          "behavior_or_output": "Lue viimeisin hyväksytty CW-revisio samasta lähteestä. Päivitä johdetut näkymät lähteen uuteen revisionäkymään ja muodosta yksi projektio jokaiselle parentittomalle hierarkiaketjulle. Reload ei peru hyväksyttyjä CW-muutoksia.",
+          "critical_constraints": "Normaali CW-editointi kirjoittaa hyväksytyt muutokset heti. Vain sitoutumattomat keskeneräiset eleet voivat vaatia ehdollisen varoituksen; niiden vanhentuneita intenttejä ei saa päästää uuden revision kirjoitukseksi. Sessionin projection-only Delete ei synnytä pysyvää piilomerkintää (Q52). Ei uutta kanonista Entityä eikä toista projektiota samalle ketjulle.",
+          "acceptance_observation": "Hyväksy CW-muutos → Reload: muutos säilyy. Poista projektio session-esityksestä → Reload: parentittoman ketjun yksi projektio muodostuu uudelleen, ja CW:n Entity/Link-sisältö pysyy muuttumattomana.",
           "functional_owner": "CWModelStore + PackageIO + SourceUI",
           "ui_location": "File / Source / työtilan ylätaso",
           "ui_location_status": "proposed_from_prior_W08",
@@ -331,7 +331,12 @@
             "doc_entity_ref": "#DOC:Structure:FI",
             "clause_id": "FI-006"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "FI-004, FI-007, RS-011, PR-001, PR-022; Q50/Q52 and 15.11 autocommit.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -345,13 +350,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FI-007",
-          "name": "Keskeneräisen eleen käsittely Reloadissa",
+          "name": "Sitoutumattoman editointieleen käsittely Reloadissa",
           "scope": "in_scope",
           "specification_status": "user_confirmed_2026_11_15_autocommit",
-          "trigger_or_input": "Reload, kun käyttöliittymässä saattaa olla vielä sitoutumaton editointiele",
-          "behavior_or_output": "Estä keskeneräisen vanhan eleen kirjoittaminen Reloadin jälkeen; mahdollisten keskeneräisten muutosten hylkäämisestä varoittaminen noudattaa aiempaa ehdollista A-päätöstä.",
-          "critical_constraints": "Vahvistusta ei tarvita normaalisti jo sitoutuneille muutoksille: niitä ei Reloadilla hylätä. Keskeneräisen eleen commit-/peruutusraja on edelleen määrittelemättä.",
-          "acceptance_observation": "Uudelleenluku ei peru hyväksyttyjä muutoksia; vanhentunut kesken jäänyt Link-ele ei kirjoita uuteen revisionäkymään.",
+          "trigger_or_input": "File → Reload tilanteessa, jossa aktiiviseen CW-lähteeseen kohdistuu keskeneräinen muokkaus tai ele",
+          "behavior_or_output": "Käsittele vain keskeneräiset, sitoutumattomat muutokset erikseen ja estä niiden vanhentuneiden intenttien myöhempi hyväksyntä tai kirjoitus uuden revision päälle. Ehdollinen käyttäjävaroitus koskee ainoastaan keskeneräisten muutosten hylkäämistä.",
+          "critical_constraints": "Reload ei hylkää jo hyväksyttyjä, CW:hen kirjoitettuja muutoksia. Vanhentuneelle Link-/drag-eleelle ei synny Entityä, Linkkiä, revisiota tai Undo-askelta. Yksityiskohtaista modaalin toteutusmuotoa ei päätellä tästä sopimuksesta.",
+          "acceptance_observation": "Aloita Link-ele, tee Reload ja yritä vanhan eleen Dropia: vanhaa intenttiä ei kirjoiteta uuteen revisioon. Jo hyväksytyt muutokset säilyvät. Ehdollista varoitusta ei esitetä pelkästään hyväksytyn muutoksen takia.",
           "functional_owner": "CWModelStore + PackageIO + SourceUI",
           "ui_location": "File / Source / työtilan ylätaso",
           "ui_location_status": "proposed_from_prior_W08",
@@ -385,7 +390,12 @@
             "doc_entity_ref": "#DOC:Structure:FI",
             "clause_id": "FI-007"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "FI-006, LK-025/LK-027, RS-003/RS-011, 15.11 user autocommit decision.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -565,13 +575,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FI-011",
-          "name": "Vaihda lähde",
+          "name": "Aktiivisen CW-lähteen vaihtaminen ja kirjoitusvarauksen vapautus",
           "scope": "in_scope",
           "specification_status": "mixed_locked_and_planned",
-          "trigger_or_input": "Source-valinta",
-          "behavior_or_output": "Vaihda aktiivinen CW ja johdetut projektiot hallitusti; vapauta edellisen editoidun CW:n kirjoitusvaraus heti lähteen vaihdossa.",
-          "critical_constraints": "Edellisen revision keskeneräiset intentit eivät kelpaa. Vain Structuren omistama aiempi kirjoitusvaraus vapautetaan. Toisen kirjoittajan varausta ei muuteta. Epäonnistuneen vaihdon käsittely ei ole vielä päätetty.",
-          "acceptance_observation": "Onnistuneen CW A → CW B -vaihdon jälkeen vanha valinta ei osoita uuden dokumentin olemattomiin kohteisiin, eikä Structure enää pidä A:n kirjoitusvarausta.",
+          "trigger_or_input": "Source-valikossa vaihdetaan aktiivisesta CW A:sta CW B:hen",
+          "behavior_or_output": "Onnistuneessa lähteen vaihdossa aktiivinen lähde ja johdetut projektiot vaihtuvat B:hen, A:n kesken jääneet intentit eivät ole enää kelvollisia, ja Structuren omistama A:n kirjoitusvaraus vapautetaan heti. B avautuu muokattavaksi vain, jos sen kirjoitusvaraus saadaan; muuten sen luku ja navigointi on sallittu read-only-tilassa.",
+          "critical_constraints": "Ei vahvistettujen CW-muutosten menettämistä: hyväksytyt muutokset on jo kirjoitettu. Vain Structuren omistama A:n varaus vapautetaan; toisten käyttäjien varauksia ei vapauteta. Epäonnistuneen lähteen vaihdon tarkka palautumiskäytäntö ei ole tämän käyttäjäpäätöksen määrittämä, eikä sitä saa olettaa onnistuneen vaihdon kuvauksesta.",
+          "acceptance_observation": "Onnistunut A → B: vanhan A:n muokkausvaraus vapautuu eikä A:n vanha valinta/ele voi kirjoittaa B:hen; toinen istunto saa edelleen lukea varattua B:tä read-only-tilassa.",
           "functional_owner": "CWModelStore + PackageIO + SourceUI",
           "ui_location": "File / Source / työtilan ylätaso",
           "ui_location_status": "proposed_from_prior_W08",
@@ -605,7 +615,12 @@
             "doc_entity_ref": "#DOC:Structure:FI",
             "clause_id": "FI-011"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "FI-001/004, BD-012/013/014, RS-003/011, 15.11 question 12.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -668,13 +683,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FI-013",
-          "name": "Vain hyväksytty revisio kirjoitetaan suoraan CW-symboliin",
+          "name": "CW-revision atominen julkaisu vain hyväksytystä muokkausoperaatiosta",
           "scope": "in_scope",
           "specification_status": "user_confirmed_2026_11_15_autocommit",
-          "trigger_or_input": "EditorStore hyväksyy CW-muokkausoperaation",
-          "behavior_or_output": "Tee hyväksytystä muutoksesta heti atomisesti julkaistu CW-revisio; virheellistä tai kesken jäänyttä operaatiota ei julkaista.",
-          "critical_constraints": "Ei manuaalista File → Save -vaihetta. Toisen kirjoittajan suojattu symboli ei ole kirjoitettavissa. Revision esiehdot varmistetaan.",
-          "acceptance_observation": "Hyväksytty edit näkyy symbolissa heti; epäonnistunut edit ei muuta sen revisiota.",
+          "trigger_or_input": "CW-editointitoiminto hyväksytään kirjoitettavalle CW-lähteelle",
+          "behavior_or_output": "Julkaise hyväksytty kanoninen operaatio välittömästi yhtenä CW-revisiona, kun lähteen kirjoitusvaraus ja operaation revision esiehdot täyttyvät. Kaikkien saman lähteen projektioiden kanoninen tietopohja seuraa hyväksyttyä revisiota.",
+          "critical_constraints": "Keskeneräinen, hylätty, varauskonfliktinen tai vanhentuneeseen revisioon perustuva operaatio ei kirjoita CW:tä. Yhdistetty operaatio on atominen: Entity/Link-osasia ei julkaista puolittain. ProjectionSpace-esitystilamuutos ei automaattisesti ole CW-revisio. Ei erillistä Saveä.",
+          "acceptance_observation": "Hyväksytty muutos näkyy muissa saman CW-lähteen näkymissä ilman Saveä. Vanhentuneella revisiolla tai kirjoitusvarauksetta tehty yritys ei muuta CW-revisiota eikä julkaise osittaista muutosta.",
           "functional_owner": "CWModelStore + PackageIO + SourceUI",
           "ui_location": "File / Source / työtilan ylätaso",
           "ui_location_status": "proposed_from_prior_W08",
@@ -708,7 +723,12 @@
             "doc_entity_ref": "#DOC:Structure:FI",
             "clause_id": "FI-013"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "FI-004, BD-012, RS-002/003/004/006, LK-005, EN-007.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -760,13 +780,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FI-015",
-          "name": "Duplikoi varattu CW",
+          "name": "Kirjoitusvaratun CW:n itsenäinen Duplicate-kopio",
           "scope": "in_scope",
           "specification_status": "user_confirmed_locked_2026_11_15_duplicate_reserve_edit",
-          "trigger_or_input": "Käyttäjä avaa toisen kirjoittajan varaaman CW:n vain luku -tilassa ja valitsee Duplicate",
-          "behavior_or_output": "Structure luo read-only CW:stä erillisen kopion, varaa heti kopion kirjoitusoikeuden ja vaihtaa kopion aktiiviseksi muokattavaksi CW:ksi.",
-          "critical_constraints": "Alkuperäisen CW:n sisältöä tai toisen kirjoittajan varausta ei muuteta. Kopion kirjoitusvaraus tulee hankkia ennen editoinnin sallimista. Kaikki hyväksytyt editit kirjoitetaan välittömästi kopioon. Kopion nimen ja sijainnin UI-yksityiskohdat ovat vielä määrittelemättä.",
-          "acceptance_observation": "Varattu CW avautuu read-only-tilaan → Duplicate → syntyy itsenäinen CW → Structure varaa kopion kirjoitusoikeuden → kopio on heti aktiivinen ja muokattavissa → alkuperäinen pysyy muuttumattomana ja varattuna.",
+          "trigger_or_input": "Read-only-tilaan avattu, toisen kirjoittajan varaama CW → Duplicate",
+          "behavior_or_output": "Luo alkuperäisestä kanonisesta CW:stä uusi, erillisen CW-identiteetin omaava kopio. Hanki kopion oma kirjoitusvaraus ennen sen editoinnin sallimista ja vaihda kopio aktiiviseksi kirjoitettavaksi CW:ksi.",
+          "critical_constraints": "Alkuperäisen kirjoitusvarausta tai sisältöä ei muuteta. Kopio ei saa jakaa alkuperäisen CW:n identiteettiä; käyttäjän henkilökohtaista ProjectionSpacea ei kopioida uuteen identiteettiin. Alkuperäisen CW:n lukeminen ja navigointi oli sallittu jo read-only-tilassa. Kopion nimen ja tallennuspaikan yksityiskohtia ei ole tämän sopimuksen perusteella lukittu.",
+          "acceptance_observation": "Varattu CW → read-only → Duplicate → uusi CW_ID ja sen oma varaus → kopio muokattavissa, alkuperäinen edelleen toisen omistajan varaama ja muuttumaton; uuden CW_ID:n ProjectionSpace ei sisällä automaattisesti alkuperäisen käyttäjäprojektioita.",
           "functional_owner": "PackageIO + CWModelStore + SourceUI (looginen toiminnallinen vastuu, toteutuspaikka myöhemmin)",
           "ui_location": "File / Source; myös lukitun CW:n read-only-tilan toimintotarjonnassa",
           "ui_location_status": "context_confirmed_precise_placement_not_locked",
@@ -789,7 +809,12 @@
             "doc_entity_ref": "#DOC:Structure:FI",
             "clause_id": "FI-015"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "FI-001, BD-012/013, Core PROJECTIONSPACE_KEY, 15.11 duplicate user decision.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }

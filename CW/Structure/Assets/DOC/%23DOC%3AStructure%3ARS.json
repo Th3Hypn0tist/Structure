@@ -53,6 +53,19 @@
         "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_RS_001",
+        "basis": "FI-004/013, RS-012, LK-025.",
+        "previous_contract_clause": {
+          "name": "Edit draft",
+          "trigger_or_input": "Avaa editori/muokkaa kenttää",
+          "behavior_or_output": "Luo väliaikainen ehdokastila",
+          "critical_constraints": "Ei suoraan semanttiseen CW:hen kesken eleen",
+          "acceptance_observation": "Cancel ei jätä muutosta"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -95,6 +108,19 @@
         "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_RS_002",
+        "basis": "FI-004/013, BD-012/013, RS-003/004/006, LK-005.",
+        "previous_contract_clause": {
+          "name": "Commit accepted",
+          "trigger_or_input": "Hyväksy muokkaus",
+          "behavior_or_output": "Store tuottaa hyväksytyn snapshotin",
+          "critical_constraints": "Yksi kanoninen write-back",
+          "acceptance_observation": "Kaikki projektiot päivittyvät"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -137,6 +163,19 @@
         "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_RS_003",
+        "basis": "FI-011/013, RS-005/007/011, LK-027.",
+        "previous_contract_clause": {
+          "name": "Revision precondition",
+          "trigger_or_input": "Muutos alkaa revision N",
+          "behavior_or_output": "Tarkista ettei nykyinen muuttunut",
+          "critical_constraints": "Vanha intent ei saa yliajaa uutta",
+          "acceptance_observation": "Conflict tuottaa ei-mutatoivan virheen"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -179,6 +218,19 @@
         "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_RS_004",
+        "basis": "RS-002/003, EN-007/008, LK-005/017, BA group.",
+        "previous_contract_clause": {
+          "name": "Atominen batch commit",
+          "trigger_or_input": "Monitoiminnon hyväksyntä",
+          "behavior_or_output": "Joko koko erä tai ei mitään",
+          "critical_constraints": "Ei puolikkaita Linkejä",
+          "acceptance_observation": "Epäonnistuminen säilyttää entisen CW:n"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -221,6 +273,19 @@
         "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_RS_005",
+        "basis": "BD-012/013, FI-013, RS-003/004/007.",
+        "previous_contract_clause": {
+          "name": "Error + conflict feedback",
+          "trigger_or_input": "Palvelin/Store hylkää",
+          "behavior_or_output": "Näytä käyttäjälle ymmärrettävä selite",
+          "critical_constraints": "Ei hiljaista datan korjausta",
+          "acceptance_observation": "Käyttäjä pystyy jatkamaan oikeasta tilasta"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -263,6 +328,19 @@
         "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_RS_006",
+        "basis": "BD-001, FI-004/013, PR-001/020/021, RS-007.",
+        "previous_contract_clause": {
+          "name": "Accepted snapshot broadcast",
+          "trigger_or_input": "Store muuttuu",
+          "behavior_or_output": "Projektiot saavat saman dokumentti/revision-parin",
+          "critical_constraints": "Ei vanhoja latestSelection-välimuisteja",
+          "acceptance_observation": "Molemmat näkymät sama revision"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -305,6 +383,19 @@
         "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_RS_007",
+        "basis": "FI-011, RS-003/006/011, SE-017.",
+        "previous_contract_clause": {
+          "name": "Stale response protection",
+          "trigger_or_input": "Myöhässä API response",
+          "behavior_or_output": "Ohita vanhentuneen version UI-writeback",
+          "critical_constraints": "Ei jälkikäteen palautuva vanha CW",
+          "acceptance_observation": "Uudempi muutos säilyy"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -502,6 +593,19 @@
         "ui_location_as_recorded": "Kaikki authoring-kontekstit + File/Source",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_RS_011",
+        "basis": "FI-006/007/011, RS-003, LK-025/027.",
+        "previous_contract_clause": {
+          "name": "Vanhentuneen gesture reset",
+          "trigger_or_input": "Snapshot/reload",
+          "behavior_or_output": "Sulje keskeneräiset link/select dragit",
+          "critical_constraints": "Stale source_revision estää kirjoittamisen",
+          "acceptance_observation": "Ei kummitustoimintoja"
+        },
+        "documentation_only": true
       }
     },
     {

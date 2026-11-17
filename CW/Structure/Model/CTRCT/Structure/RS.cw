@@ -25,13 +25,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "RS-001",
-          "name": "Edit draft",
+          "name": "Muokkausintentti ja sitoutumaton esikatselu",
           "scope": "in_scope",
           "specification_status": "locked_revision_with_some_planned_history",
-          "trigger_or_input": "Avaa editori/muokkaa kenttää",
-          "behavior_or_output": "Luo väliaikainen ehdokastila",
-          "critical_constraints": "Ei suoraan semanttiseen CW:hen kesken eleen",
-          "acceptance_observation": "Cancel ei jätä muutosta",
+          "trigger_or_input": "Kanonisen CW:n editointitoiminto käynnistyy ennen hyväksymisrajaa",
+          "behavior_or_output": "Pidä ehdokasmuutos tai eleen esikatselu sitoutumattomana, kunnes käyttäjän hyväksymisraja ja kirjoitus-/revisioesiehdot täyttyvät.",
+          "critical_constraints": "Ei CW-mutaatiota, CW-revisiota eikä uutta Undo/Redo-askelta vain keskeneräisestä intentistä. Esc/Cancel palauttaa esikatselun ilman kanonista muutosta. Tämä ei muuta ProjectionSpace-esitystilan erillistä omistajuutta.",
+          "acceptance_observation": "Aloita Node-/Link-muokkaus ja peru ennen hyväksyntää: CW ja Undo-historia eivät muutu. Hyväksytty muutos kulkee erillisen commit-operaation kautta.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -64,7 +64,12 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-001"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "FI-004/013, RS-012, LK-025.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -78,13 +83,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "RS-002",
-          "name": "Commit accepted",
+          "name": "Hyväksytyn CW-editointitoiminnon atominen commit",
           "scope": "in_scope",
           "specification_status": "locked_revision_with_some_planned_history",
-          "trigger_or_input": "Hyväksy muokkaus",
-          "behavior_or_output": "Store tuottaa hyväksytyn snapshotin",
-          "critical_constraints": "Yksi kanoninen write-back",
-          "acceptance_observation": "Kaikki projektiot päivittyvät",
+          "trigger_or_input": "Käyttäjä hyväksyy CW:lle kuuluvan muokkausoperaation",
+          "behavior_or_output": "Tarkista kanoninen kohde, kirjoitusvaraus, lähteen identiteetti ja odotettu revisio. Onnistunut toiminto julkaisee yhden uuden CW-revision ja sama hyväksytty lähderevisio muodostaa kaikkien siihen liittyvien projektioiden kanonisen tietopohjan.",
+          "critical_constraints": "Ei osittaista CW-kirjoitusta, ei toisen varaaman CW:n mutaatiota, ei vanhentuneen revision ylikirjoitusta. Jos muutos ei tule hyväksytyksi, CW pysyy entisellään. ProjectionSpace-tilamuutoksia ei pakoteta tähän CW-operaatioon.",
+          "acceptance_observation": "Hyväksytty Node + Link -yhteisluonti tekee yhden CW-revision; saman lähteen projektiot käyttävät samaa hyväksyttyä revisionäkymää. Hylätty operaatio ei muuta CW:tä.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -117,7 +122,12 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-002"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "FI-004/013, BD-012/013, RS-003/004/006, LK-005.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -131,13 +141,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "RS-003",
-          "name": "Revision precondition",
+          "name": "CW-revision esiehto ja konfliktin ei-mutatoiva käsittely",
           "scope": "in_scope",
           "specification_status": "locked_revision_with_some_planned_history",
-          "trigger_or_input": "Muutos alkaa revision N",
-          "behavior_or_output": "Tarkista ettei nykyinen muuttunut",
-          "critical_constraints": "Vanha intent ei saa yliajaa uutta",
-          "acceptance_observation": "Conflict tuottaa ei-mutatoivan virheen",
+          "trigger_or_input": "CW-muokkausintentti ilmoittaa odottamansa lähderevision ja pyytää hyväksyntää",
+          "behavior_or_output": "Vertaa intentin odottamaa revisionäkymää aktiivisen saman CW-lähteen hyväksyttyyn revisioon. Jos lähde tai revisio ei vastaa, hylkää vanhentunut intentti ilman CW-mutaatiota ja välitä konfliktin tieto käyttäjälle.",
+          "critical_constraints": "Vanhentunutta intenttiä ei saa automaattisesti tulkita uuden revision päälle eikä käyttää toisen CW-lähteen kohteisiin. Ei hiljaista rebasea, rinnakkaista writer-polun ohitusta tai osittaista commitia.",
+          "acceptance_observation": "Intentti alkaa CW A:n revisiolla N; ennen sen hyväksyntää hyväksytään uudempi revisio. Vanha intentti hylätään, CW pysyy uudemmassa revisiossa ja käyttäjä saa konfliktista tiedon.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -170,7 +180,12 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-003"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "FI-011/013, RS-005/007/011, LK-027.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -184,13 +199,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "RS-004",
-          "name": "Atominen batch commit",
+          "name": "Moniosaisen CW-operaation yksi atominen revisio",
           "scope": "in_scope",
           "specification_status": "locked_revision_with_some_planned_history",
-          "trigger_or_input": "Monitoiminnon hyväksyntä",
-          "behavior_or_output": "Joko koko erä tai ei mitään",
-          "critical_constraints": "Ei puolikkaita Linkejä",
-          "acceptance_observation": "Epäonnistuminen säilyttää entisen CW:n",
+          "trigger_or_input": "Hyväksytään useaan kanoniseen Entityyn, Propertyyn tai Linkkiin kohdistuva yksi muokkaustoiminto",
+          "behavior_or_output": "Toteuta koko hyväksytty CW-operaatio yhtenä atomisena muutoksena tai hylkää koko ehdokas. Tämä koskee muun muassa uuden noden ja Linkin yhteisluontia sekä valittujen Entityjen ja incident Linkien yhteispoistoa.",
+          "critical_constraints": "Ei puolittain muodostettuja Linkkejä, osittaisia Entity-poistoja, tilapäisesti roikkuvia viitteitä tai erillistä CW-committia jokaisesta valitusta osasta. Revision ja kirjoitusvarauksen esiehdot koskevat koko erää.",
+          "acceptance_observation": "Monivalinnan vahvistetussa poistossa valitut Entityt ja niiden incident Linkit poistuvat yhtenä CW-revisiona. Jos yksi osa hylätään, koko operaatio jättää alkuperäisen CW-revision voimaan.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -223,7 +238,12 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-004"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "RS-002/003, EN-007/008, LK-005/017, BA group.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -237,13 +257,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "RS-005",
-          "name": "Error + conflict feedback",
+          "name": "CW-editointivirheen ja revision konfliktin näkyvä palaute",
           "scope": "in_scope",
           "specification_status": "locked_revision_with_some_planned_history",
-          "trigger_or_input": "Palvelin/Store hylkää",
-          "behavior_or_output": "Näytä käyttäjälle ymmärrettävä selite",
-          "critical_constraints": "Ei hiljaista datan korjausta",
-          "acceptance_observation": "Käyttäjä pystyy jatkamaan oikeasta tilasta",
+          "trigger_or_input": "Kirjoitusvaraus, revision esiehto, kohdeviite tai atominen CW-operaatio hylätään",
+          "behavior_or_output": "Näytä käyttäjälle ymmärrettävä syy operaation epäonnistumiseen ja pidä hyväksytty CW-revisio muuttumattomana.",
+          "critical_constraints": "Ei hiljaista virheen korjaamista, kanonisen merkityksen arvaamista, uuden lähteen sekoittamista vanhaan eleeseen tai epäonnistuneen batchin osittaista julkaisua. Palautumisliittymän yksityiskohtia ei päätellä tästä käyttäytymisestä.",
+          "acceptance_observation": "Vanhentuneen revision tai varatun CW:n muokkausyritys antaa käyttäjälle virheilmoituksen eikä muuta hyväksyttyä CW:tä; käyttäjä voi jatkaa nykyisestä lähde-/revisionäkymästä.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -276,7 +296,12 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-005"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "BD-012/013, FI-013, RS-003/004/007.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -290,13 +315,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "RS-006",
-          "name": "Accepted snapshot broadcast",
+          "name": "Yhden hyväksytyn CW-revision jakaminen kaikille projektioille",
           "scope": "in_scope",
           "specification_status": "locked_revision_with_some_planned_history",
-          "trigger_or_input": "Store muuttuu",
-          "behavior_or_output": "Projektiot saavat saman dokumentti/revision-parin",
-          "critical_constraints": "Ei vanhoja latestSelection-välimuisteja",
-          "acceptance_observation": "Molemmat näkymät sama revision",
+          "trigger_or_input": "Aktiiviseen CW-lähteeseen julkaistaan hyväksytty revisio",
+          "behavior_or_output": "Päivitä kaikki samaa CW-lähdettä käyttävät johdetut projektiot yhteisen lähdeidentiteetin ja hyväksytyn revision perusteella. Projektioiden esityskohtaiset asetukset pysyvät erillisinä ProjectionSpace-tiloina.",
+          "critical_constraints": "Johdettu projektio ei ole uusi kanoninen CW-lähde, eikä renderöijäkohtainen välimuisti saa palauttaa vanhentunutta Entity/Property/Link-sisältöä. Yhdellä parentittomalla hierarkiaketjulla on edelleen yksi projektio.",
+          "acceptance_observation": "Hyväksy muutokset yhdessä CW:n hierarkiaketjussa: saman lähteen muut näkyvät projektiot käyttävät samaa CW-revisiota, mutta niiden esityskohtaiset asetukset eivät vaihdu.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -329,7 +354,12 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-006"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "BD-001, FI-004/013, PR-001/020/021, RS-007.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -343,13 +373,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "RS-007",
-          "name": "Stale response protection",
+          "name": "Vanhentuneen asynkronisen vastauksen estäminen",
           "scope": "in_scope",
           "specification_status": "locked_revision_with_some_planned_history",
-          "trigger_or_input": "Myöhässä API response",
-          "behavior_or_output": "Ohita vanhentuneen version UI-writeback",
-          "critical_constraints": "Ei jälkikäteen palautuva vanha CW",
-          "acceptance_observation": "Uudempi muutos säilyy",
+          "trigger_or_input": "Myöhässä saapuva vastaus kuuluu aiempaan CW-lähteeseen tai vanhempaan revisioon kuin aktiivinen näkymä",
+          "behavior_or_output": "Älä sovella vanhentuneen lähde-/revisionäkymän UI-takaisinkirjoitusta, joka korvaisi nykyisen hyväksytyn tilan tai valinnan.",
+          "critical_constraints": "Myöhäinen vastaus ei saa palauttaa vanhaa CW:tä, vaihtaa aktiivista lähdettä takaisin, muuttaa eri CW:n valintaa tai synnyttää vanhentunutta editointikohdetta. Kanonista muutosta ei päätellä renderöijän UI-vastauksesta.",
+          "acceptance_observation": "Lähde vaihtuu A → B tai revisio N → N+1 ennen A/N-vastauksen saapumista: UI pysyy B:n tai uudemman revision tilassa eikä käyttäjän nykyinen valinta peruunnu.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -382,7 +412,12 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-007"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "FI-011, RS-003/006/011, SE-017.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -581,13 +616,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "RS-011",
-          "name": "Vanhentuneen gesture reset",
+          "name": "Vanhentuneiden editointieleiden sulkeminen CW-vaihdossa tai Reloadissa",
           "scope": "in_scope",
           "specification_status": "locked_revision_with_some_planned_history",
-          "trigger_or_input": "Snapshot/reload",
-          "behavior_or_output": "Sulje keskeneräiset link/select dragit",
-          "critical_constraints": "Stale source_revision estää kirjoittamisen",
-          "acceptance_observation": "Ei kummitustoimintoja",
+          "trigger_or_input": "CW-lähde vaihtuu, Reload valmistuu tai hyväksytty lähderevisio vanhentaa keskeneräisen eleen",
+          "behavior_or_output": "Sulje tai mitätöi aiempaan lähteeseen/revisioon sidotut keskeneräiset Link-, rewire-, selection- ja drag-intentit, jotta niitä ei voi hyväksyä uuden revision päälle.",
+          "critical_constraints": "Keskeneräisen eleen peruuntuminen ei julkaise CW-revisiota eikä Undo-askelta. Jo hyväksytyt muutokset säilyvät. NodeType-valinnan keskeytys ei luo erillistä Nodea tai Linkkiä.",
+          "acceptance_observation": "Aloita Link-/Node-gesture CW A:ssa → Reload tai vaihda B:hen → vanhaa elettä ei voi saattaa commitiksi, ja uudet eleet alkavat nykyisestä lähde-/revisionäkymästä.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -620,7 +655,12 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-011"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
+            "review_basis": "FI-006/007/011, RS-003, LK-025/027.",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }

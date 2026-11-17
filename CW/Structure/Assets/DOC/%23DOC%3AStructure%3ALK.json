@@ -1343,6 +1343,19 @@
         "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LK_027",
+        "basis": "RS-003/011, FI-006/007, LK-001/005/025.",
+        "previous_contract_clause": {
+          "name": "Gesture reset revisionissa",
+          "trigger_or_input": "Uusi CW snapshot",
+          "behavior_or_output": "Peruuta vanha keskeneräinen gesture",
+          "critical_constraints": "Ei stale-commitia",
+          "acceptance_observation": "Vain nykyiset linkkieleet sallitaan"
+        },
+        "documentation_only": true
       }
     },
     {
