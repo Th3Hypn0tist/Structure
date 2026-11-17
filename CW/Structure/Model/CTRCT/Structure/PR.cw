@@ -1071,13 +1071,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "PR-022",
-          "name": "Instanssin close/hide ei poista sisältöä",
+          "name": "Projektioesityksen sulkeminen ei poista kanonista sisältöä",
           "scope": "in_scope",
           "specification_status": "current_target_with_locked_3d_tree",
-          "trigger_or_input": "Sulje yksittäinen esitys",
-          "behavior_or_output": "Hallitse vain esitystä",
-          "critical_constraints": "Ei poista CW-lähdettä eikä muita instansseja Q50: ketjulla on vain yksi projektio; projektio-only Delete -tapauksen lopullista näkyvyysvaikutusta ei ole vielä ratkaistu (Q51). Q52: Remove ei tee CW-ketjua pysyvästi näkymättömäksi; Open/Reload muodostaa puuttuvan projektion uudelleen CW:stä.",
-          "acceptance_observation": "Muissa projektioissa sisältö ennallaan",
+          "trigger_or_input": "Projection-only Remove tai CW:n Open/Reload",
+          "behavior_or_output": "Vahvistettu projektioesityksen Remove vaikuttaa tilapäiseen session-esitykseen, ei CW:n Entityihin tai Linkkeihin. Open/Reload muodostaa uudelleen yhden projektion kutakin parentitonta hierarkiaketjua varten.",
+          "critical_constraints": "Yksi projektio per hierarkiaketju (Q50). Ei pysyvää piilomerkintää (Q52), ei Entity/Link-poistoa eikä muiden hierarkiaketjujen muutosta.",
+          "acceptance_observation": "Remove jättää CW:n Entityt ja Linkit ennalleen. Open/Reload palauttaa poistettuun parentittomaan ketjuun yhden projektion.",
           "functional_owner": "ProjectionRegistry + ProjectionState",
           "ui_location": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
           "ui_location_status": "proposed_from_prior_W08",
@@ -1106,12 +1106,13 @@
             "doc_entity_ref": "#DOC:Structure:PR",
             "clause_id": "PR-022"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
           "contract_decision_reconciliation": {
             "case": "D-05",
-            "status": "requires_acceptance_rewording",
+            "status": "DRAFT_RECONCILED_WITH_CURRENT_USER_DECISIONS",
             "source": "Q52",
-            "remark": "Old acceptance mentions 'other projections' despite same-chain uniqueness; Reload reconstructs."
+            "remark": "Old acceptance mentions 'other projections' despite same-chain uniqueness; Reload reconstructs.",
+            "prior_wording_retained_in_doc_asset": true
           }
         },
         "properties": {}

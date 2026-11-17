@@ -393,13 +393,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FI-008",
-          "name": "Avaa sama lähde eri projektioihin",
+          "name": "CW-lähde ja hierarkiaketjujen projektiot",
           "scope": "in_scope",
           "specification_status": "mixed_locked_and_planned",
-          "trigger_or_input": "Projektion lisääminen",
-          "behavior_or_output": "Nykyinen CW toimii useiden instanssien lähteenä",
-          "critical_constraints": "Ei monisteta CW:tä per näyttö",
-          "acceptance_observation": "Sama Entity kaikissa projektioissa saman identiteetin alla",
+          "trigger_or_input": "Avaa CW tai vaihda projektion esitystapaa",
+          "behavior_or_output": "Kullekin parentittomalle hierarkiaketjulle muodostuu täsmälleen yksi projektio samasta kanonisesta CW-lähteestä. Topologian, näkyvyyden tai tarkastelujuuren vaihtaminen ei luo saman ketjun rinnakkaista projektioinstanssia.",
+          "critical_constraints": "Ei CW/Entity-monistusta per näyttö. Useat topologia-occurrence-esitykset saman projektion sisällä eivät ole uusia projektioita.",
+          "acceptance_observation": "CW:n kaksi parentitonta ketjua → kaksi projektiota. Näyttötavan tai tarkastelujuuren vaihto ei kasvata projektiomäärää eikä luo Entity-kopioita.",
           "functional_owner": "CWModelStore + PackageIO + SourceUI",
           "ui_location": "File / Source / työtilan ylätaso",
           "ui_location_status": "proposed_from_prior_W08",
@@ -428,12 +428,13 @@
             "doc_entity_ref": "#DOC:Structure:FI",
             "clause_id": "FI-008"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
           "contract_decision_reconciliation": {
             "case": "D-01",
-            "status": "requires_clause_reconciliation",
+            "status": "DRAFT_RECONCILED_WITH_CURRENT_USER_DECISIONS",
             "source": "Q50/Q52",
-            "remark": "One projection per parentless hierarchy chain; older multi-instance wording not current."
+            "remark": "One projection per parentless hierarchy chain; older multi-instance wording not current.",
+            "prior_wording_retained_in_doc_asset": true
           }
         },
         "properties": {}
@@ -448,13 +449,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FI-009",
-          "name": "Esitystilan ja semanttisen modelin erottelu CW:n sisällä",
+          "name": "CW:n kanoninen semantiikka ja käyttäjän ProjectionSpace erillisinä tilaluokkina",
           "scope": "in_scope",
           "specification_status": "user_confirmed_2026_11_15_autocommit",
-          "trigger_or_input": "Käyttäjä muokkaa tallennettavaa projection- tai workspace-asettelua",
-          "behavior_or_output": "Päivitä CW:hen kuuluvaa esitys-/projektiotilaa välittömästi ilman Entityn tai Linkin semanttista muutosta.",
-          "critical_constraints": "Ei erillistä renderer-kohtaista pysyvää tilan kirjoittajaa. Pelkkä geometria ei määritä kanonista semantiikkaa. Ohimenevien UI-tilojen (esim. hover) tallennusta ei tällä päätetä.",
-          "acceptance_observation": "Asettelun muutos pysyy Reloadin jälkeen; CW:n semanttinen Entity/Link-diff pysyy tyhjänä.",
+          "trigger_or_input": "Hyväksytty CW-muutos tai käyttäjän projektio-/workspace-esitystilan muutos",
+          "behavior_or_output": "Kanoninen Entity/Property/Link/Transform-muutos tallennetaan CW:n omistamaan tilaan. Käyttäjän ProjectionSpaceen kuuluva esitystila käsitellään CW:n semantiikasta erillään. Keskeneräinen Session-preview ei ole pysyvä muutos.",
+          "critical_constraints": "ProjectionSpace on nykyinen käyttäjän esitystilan arkkitehtuuri. Kaikkia projektiotilan muutoksia ei kirjoiteta CW:hen. Tämän yleisvaatimuksen perusteella ei päätellä fyysistä kenttäskeemaa tai yksittäisen kentän tallennusomistajaa.",
+          "acceptance_observation": "ProjectionSpace-esitysmuutos ei tuota semanttista Entity/Link-muutosta CW:hen; CW:n kanoninen muutos näkyy saman CW:n projektioissa.",
           "functional_owner": "CWModelStore + PackageIO + SourceUI",
           "ui_location": "File / Source / työtilan ylätaso",
           "ui_location_status": "proposed_from_prior_W08",
@@ -488,12 +489,13 @@
             "doc_entity_ref": "#DOC:Structure:FI",
             "clause_id": "FI-009"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
           "contract_decision_reconciliation": {
             "case": "D-02",
-            "status": "requires_clause_reconciliation",
+            "status": "DRAFT_RECONCILED_WITH_CURRENT_USER_DECISIONS",
             "source": "2026-11-17 user correction",
-            "remark": "ProjectionSpace is current noncanonical presentation-state owner, not historical; blanket CW storage wording is superseded."
+            "remark": "ProjectionSpace is current noncanonical presentation-state owner, not historical; blanket CW storage wording is superseded.",
+            "prior_wording_retained_in_doc_asset": true
           }
         },
         "properties": {}

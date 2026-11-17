@@ -628,13 +628,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "RS-012",
-          "name": "Projection-/workspace-asettelun välitön CW-kirjaus",
+          "name": "Hyväksytyn CW Node Drag -muutoksen commit ja keskeytetyn previewn hylkäys",
           "scope": "in_scope",
           "specification_status": "user_confirmed_2026_11_15_drag_escape_cancel",
-          "trigger_or_input": "Hyväksytty tallennettavan projection instance / workspace-asettelun muutos",
-          "behavior_or_output": "Kirjoita jokainen hyväksytty projektio-/workspace-asettelumuutos heti CW:hen. Solmunraahauksessa hyväksymisraja on eleen loppu: siihen asti geometria päivittyy esikatseluna, sitten yksi CW-commit vain raahatun noden parent-relative positiolle. Esc kesken Node drag -eleen hylkää koko preview-transaktion kirjoittamatta CW:hen mitään.",
-          "critical_constraints": "Ei commit-kirjoituksia dragin välipisteistä. Ei jälkeläisten paikallisten paikkojen massamuutoksia. Projektiot eivät muodosta rinnakkaista tallennettavaa tietolähdettä. Ei uutta revisiota eikä Undo/Redo-historiakohdetta.",
-          "acceptance_observation": "Projektioiden sijoittelumuutos on tallella Reloadin jälkeen ilman erillistä Saveä.",
+          "trigger_or_input": "Raahaa kanonista nodea, hyväksy Dropilla tai peru Escillä",
+          "behavior_or_output": "Drag päivittää esikatselua; hyväksytty Drop tekee yhden CW-commitin raahatun noden parent-relative Transformille. Esc peruu previewn ilman CW-kirjoitusta.",
+          "critical_constraints": "Ei committeja drag-välipisteistä eikä jälkeläisten paikallisten Transformien massamuutoksia. Esc ei lisää CW-revisiota eikä Undo/Redo-kohdetta. Hyväksytty Drop kuuluu yhteen Undo-kokonaisuuteen. ProjectionSpacen omia muutoksia ei yleisesti käsitellä CW-committeina.",
+          "acceptance_observation": "Esc palauttaa alkuperäisen sijainnin ilman CW-revisiota tai Undo-askelta. Drop päivittää raahatun noden Transformin yhdellä CW-commitilla ja on kumottavissa yhdellä Undolla.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -682,12 +682,13 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-012"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
           "contract_decision_reconciliation": {
             "case": "D-02_D-04",
-            "status": "requires_clause_reconciliation",
+            "status": "DRAFT_RECONCILED_WITH_CURRENT_USER_DECISIONS",
             "source": "2026-11-17 ProjectionSpace correction / Q13 Q16",
-            "remark": "Not every projection/workspace write goes to CW; Esc drag creates no revision or undo step, accepted Drop is one canonical commit for authored transform."
+            "remark": "Not every projection/workspace write goes to CW; Esc drag creates no revision or undo step, accepted Drop is one canonical commit for authored transform.",
+            "prior_wording_retained_in_doc_asset": true
           }
         },
         "properties": {}
