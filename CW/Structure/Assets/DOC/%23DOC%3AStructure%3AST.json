@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "ST",
   "title": "Schema-, Timeline- ja VALUE-kohdistusnäytöt",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Schema-, Timeline- ja VALUE-kohdistusnäytöt.",
   "nonnormative_review_boundary": "VALUE-tilan runtime-esitys ei ole toinen kanoninen Data Property.",
@@ -39,7 +39,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/cross_projection_links"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Schema projection",
+        "behavior_as_recorded": "Näytä kanonisen Entityn attribuuttirivit",
+        "constraints_as_recorded": "Rowt eivät ole omia canonical Entityjä",
+        "acceptance_observation_as_recorded": "Oikea Entity näkyy ruudun omistajana",
+        "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "ST-002",
@@ -67,7 +76,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/cross_projection_links"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Click Schema row",
+        "behavior_as_recorded": "Palauta owner-scoped Property ref",
+        "constraints_as_recorded": "Row ei ole uusi Property",
+        "acceptance_observation_as_recorded": "Oikea attribuutti valitaan",
+        "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "ST-003",
@@ -95,7 +113,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/cross_projection_links"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Näytä VALUE-slot",
+        "behavior_as_recorded": "Näytä erillinen noncanonical target",
+        "constraints_as_recorded": "Ei muuta canonical Property arvoa",
+        "acceptance_observation_as_recorded": "Inspector erottaa VALUEn Propertyn semantiikasta",
+        "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "ST-004",
@@ -123,7 +150,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/cross_projection_links"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Vedä row anchor",
+        "behavior_as_recorded": "Käytä canonical Property -targettia",
+        "constraints_as_recorded": "Ei lähintä Entity-center-targettia",
+        "acceptance_observation_as_recorded": "Link osoittaa riviin",
+        "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "ST-005",
@@ -151,7 +187,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/cross_projection_links"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse VALUE-ankkuri",
+        "behavior_as_recorded": "Käytä eksplisiittistä VALUE-target intentiä",
+        "constraints_as_recorded": "Linkin tallennettava endpoint silti omistavan Entityn Property",
+        "acceptance_observation_as_recorded": "Kohde ei hyppää row Relationiin",
+        "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "ST-006",
@@ -179,7 +224,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/cross_projection_links"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inspector/render",
+        "behavior_as_recorded": "Näytä näkyvät tunnetut kentät",
+        "constraints_as_recorded": "Ei automaattisia reserved state fieldsejä",
+        "acceptance_observation_as_recorded": "Free-form data voidaan näyttää ilman luokittelua",
+        "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "ST-007",
@@ -207,7 +261,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/cross_projection_links"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Timeline elementti",
+        "behavior_as_recorded": "Tarjoa useita sisäisiä ankkureita",
+        "constraints_as_recorded": "Ei omaa Timeline link-implementationia",
+        "acceptance_observation_as_recorded": "Ankkurit toimivat yhteisesti",
+        "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "ST-008",
@@ -235,7 +298,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/cross_projection_links"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Schema → toinen projektio",
+        "behavior_as_recorded": "Sama canonical Link esitetään molemmissa",
+        "constraints_as_recorded": "Owner scope säilyy",
+        "acceptance_observation_as_recorded": "Viiva seuraa oikeaa riviä",
+        "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "ST-009",
@@ -263,7 +335,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/cross_projection_links"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käyttäjä valitsee VALUE",
+        "behavior_as_recorded": "Näyttö ja kohdistus, ei simulaatioajuria",
+        "constraints_as_recorded": "Runtime VALUE authoring/simulation deferred",
+        "acceptance_observation_as_recorded": "Ei luoda state-prosessia",
+        "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -272,5 +353,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "cc5f8e1bb77761967db252c4a305fa5878b36cf7",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "SE",
   "title": "Osumatestaus, Selection, Focus ja Inspector-linkitys",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Osumatestaus, valinta, Focus ja Inspector-kohdistus.",
   "nonnormative_review_boundary": "Property identifioidaan owner-scoped muodossa; yhdistelmäesitystä ei käytetä piilotettuna semanttisena muokkauskohteena.",
@@ -44,7 +44,16 @@
           "json_pointer": "/user_clarification_2026_11_15_2d_backface_interaction",
           "original_source_label": "Käyttäjän vastaus kysymykseen 38 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Click renderöityä Entityä",
+        "behavior_as_recorded": "Normalisoi canonical Entity ref",
+        "constraints_as_recorded": "Occurrence id ei korvaa canonical refiä Päällekkäisyystapauksessa näkyvä 3D-node on valintakohde 2D-noden sijaan; ei klikkauskierrätystä 2D-nodeen. 2D-noden valinta sallitaan sekä etu- että takapuolelta; sama canonical identity ja write-lock-käytäntö kumpaankin.",
+        "acceptance_observation_as_recorded": "Inspector avaa juuri valitun Entityn Kun 3D-node on ruudulla 2D-noden edessä, klikkaus valitsee 3D-noden. Kameran siirtyminen 2D-tason taakse ei estä 2D-noden normaalia valintaa silloin, kun se on näkyvissä.",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-002",
@@ -72,7 +81,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Click Property-rowta",
+        "behavior_as_recorded": "Normalisoi entity_ref/property_ref",
+        "constraints_as_recorded": "Omistajan identiteetti pakollinen",
+        "acceptance_observation_as_recorded": "Oikea Property valitaan usean saman id:n tapauksessa",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-003",
@@ -100,7 +118,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Click viivaa tai Link-listaa",
+        "behavior_as_recorded": "Palauta Linkin owner-scoped Property identiteetti",
+        "constraints_as_recorded": "Viiva ei ole uusi Link",
+        "acceptance_observation_as_recorded": "Inspector näyttää linkin lähdedatan",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-004",
@@ -128,7 +155,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Click näkyvää Schema VALUE -kohdetta",
+        "behavior_as_recorded": "Erota ei-kanoninen value target",
+        "constraints_as_recorded": "Ei uusi Property tai Entity",
+        "acceptance_observation_as_recorded": "Kohdistus pysyy erillään Property-rowsta",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-005",
@@ -156,7 +192,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Click päällekkäisiin viivoihin",
+        "behavior_as_recorded": "Pyydä eksplisiittinen disambiguointi",
+        "constraints_as_recorded": "Ei arvausta geometrian tai järjestyksen perusteella",
+        "acceptance_observation_as_recorded": "Haluttu Link voidaan valita yksiselitteisesti",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-006",
@@ -184,7 +229,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Pointer 3D-kohteeseen",
+        "behavior_as_recorded": "Muodosta yhteinen selection target",
+        "constraints_as_recorded": "Ei renderer-kohtaista semanttista selectionia 3D-node peittää 2D-noden: 3D:n valinta on etusijalla riippumatta niiden world-depth-järjestyksestä.",
+        "acceptance_observation_as_recorded": "Sama Inspector-toiminto kuin 2D Klikkaus peittävässä 3D-nodessa valitsee kyseisen 3D-noden, ei sen takana näkyvää 2D-nodea.",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-007",
@@ -217,7 +271,16 @@
           "json_pointer": "/user_clarification_2026_11_15_2d_backface_interaction",
           "original_source_label": "Käyttäjän vastaus kysymykseen 38 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Pointer planar-kohteeseen",
+        "behavior_as_recorded": "Laske local 2D osuma world-interaktiosta",
+        "constraints_as_recorded": "Transform huomioidaan 2D-noden poimiminen ei ohita ruudulla peittävää 3D-nodea; käyttäjä voi muuttaa kamerakulmaa päästäkseen 2D-nodeen. 2D-tason hit-test hyväksyy myös takapuolen osumat; niitä ei suodateta pois pelkän puolen perusteella.",
+        "acceptance_observation_as_recorded": "Oikea Entity/Property/Link löytyy 2D-nodea voi klikata normaalisti, kun se ei ole 3D-noden peittämä. Takapuolelta osuttu näkyvä 2D-node valitaan ja sitä voi raahata/editoida samalla interaktiopolulla kuin etupuolelta.",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-008",
@@ -245,7 +308,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Yksittäinen click",
+        "behavior_as_recorded": "Aseta yksi valittu kohde",
+        "constraints_as_recorded": "Ei muuta focus automaattisesti ilman päätettyä toimintoa",
+        "acceptance_observation_as_recorded": "Valittu kohde korostuu",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-009",
@@ -273,7 +345,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Modifier + click/box select",
+        "behavior_as_recorded": "Lisää tai poista canonical selection setistä",
+        "constraints_as_recorded": "Ei duplicate canonical identityä",
+        "acceptance_observation_as_recorded": "Toiminnot kohdistuvat oikeaan joukkoon",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-010",
@@ -301,7 +382,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Klikkaa tyhjää/nollaa valinta",
+        "behavior_as_recorded": "Poista selection",
+        "constraints_as_recorded": "Ei muuta focus/root-kontekstia",
+        "acceptance_observation_as_recorded": "Inspector päivittää tilan",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-011",
@@ -329,7 +419,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse sama Entity 2D:ssä",
+        "behavior_as_recorded": "Korosta täsmälleen sama canonical ID 3D:ssä",
+        "constraints_as_recorded": "Identity ei perustu labeliin",
+        "acceptance_observation_as_recorded": "Esiintymät tunnistuvat samaksi",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-012",
@@ -357,7 +456,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse occurrence",
+        "behavior_as_recorded": "Tallenna canonical ref + valinnainen occurrence context",
+        "constraints_as_recorded": "Projection instance ei uusi Entity",
+        "acceptance_observation_as_recorded": "Semanttinen komento osuu oikeaan omistajaan",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-013",
@@ -385,7 +493,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Lataa hyväksytty uusi snapshot",
+        "behavior_as_recorded": "Säilytä vain kelvollinen selection",
+        "constraints_as_recorded": "Stale viitteet hylätään",
+        "acceptance_observation_as_recorded": "Delete-kohteen selection poistuu",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-014",
@@ -413,7 +530,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Vaihda focus tai topology",
+        "behavior_as_recorded": "Säilytä canonical selection",
+        "constraints_as_recorded": "Navigointi on erillinen",
+        "acceptance_observation_as_recorded": "Inspector edelleen näyttää kohteen",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-015",
@@ -441,7 +567,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "S3D lähettää valintasanoman",
+        "behavior_as_recorded": "Päivitä editorin selection vain kerran",
+        "constraints_as_recorded": "Estä viestien echo-loop",
+        "acceptance_observation_as_recorded": "Ei kahden pinnan valintavärinää",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-016",
@@ -469,7 +604,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Pointer hover",
+        "behavior_as_recorded": "Näytä kohdevihje muuttamatta selectionia",
+        "constraints_as_recorded": "Hover ei saa luoda edit-committia",
+        "acceptance_observation_as_recorded": "Vasta click valitsee",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-017",
@@ -497,7 +641,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Eri source_revision viesti",
+        "behavior_as_recorded": "Hylkää tai sovita täsmällisesti",
+        "constraints_as_recorded": "Vanha intent ei kirjoita uuden revision yli",
+        "acceptance_observation_as_recorded": "Vain hyväksytyn revision intent vaikuttaa",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SE-018",
@@ -525,7 +678,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/canonical_authoring/semantic_targets"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valittu Entity/Property/Link/VALUE",
+        "behavior_as_recorded": "Renderöi oikeat kentät kyseiselle kohdeluokalle",
+        "constraints_as_recorded": "Ei Link Propertyn rinnastamista Entityyn",
+        "acceptance_observation_as_recorded": "Inspector kohdistuu identiteetin mukaisesti",
+        "ui_location_as_recorded": "Canvas + Inspector / selection context",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -534,5 +696,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "69fa13e697a288c9ff5afbe186e43496e8bdef70",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

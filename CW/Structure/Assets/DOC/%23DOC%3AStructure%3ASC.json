@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "SC",
   "title": "Yhteinen 2D/3D scene ja geometria",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Yhteinen 2D/3D scene, camera ja valinta sekä geometria.",
   "nonnormative_review_boundary": "Yhteinen scene ei luo toista semanttista CW-omistajaa; == on read-only esitys.",
@@ -48,7 +48,16 @@
           "json_pointer": "/user_clarification_2026_11_15_2d_backface_mirrored_content",
           "original_source_label": "Käyttäjän vastaus kysymykseen 37 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Avaa workspace",
+        "behavior_as_recorded": "Yksi yhteinen maailma: world-fixed 2D-plane, 3D-geometriat samassa scenessä; 3D-piirtojärjestys on 2D:tä edellä riippumatta kamerasta.",
+        "constraints_as_recorded": "Ei kahta rinnakkaista sceneä eikä camera-facing 2D-overlayta. 2D-tason world-transformaatio on kiinteä. 3D-nodet ovat aina 2D-nodejen edellä piirtojärjestyksessä, myös silloin kun kamera on tason toisella puolella. 2D-nodet näkyvät kaksipuolisina: myös tason takapuolelta katsottaessa. Takapuolella käytetään samaa kaksipuolista pintamateriaalia: teksti ja sisältö peilautuvat; ei erillistä taustapintamateriaalia.",
+        "acceptance_observation_as_recorded": "Kameraa pyöritettäessä 2D-taso ei liiku; 3D esitykset piirtyvät 2D-esitysten edelle molemmilta suunnilta. 2D-nodet näkyvät myös world-fixed-tason takapuolelta katsottaessa. Takapuolelta sama 2D-sisältö näkyy peilikuvana.",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-002",
@@ -85,7 +94,16 @@
           "json_pointer": "/user_clarification_2026_11_15_2d_backface_mirrored_content",
           "original_source_label": "Käyttäjän vastaus kysymykseen 37 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Lisää 2D-projektio",
+        "behavior_as_recorded": "Piirrä kaikki 2D-projektioiden nodet samalle maailmassa kiinteälle tasolle. Taso voidaan katsella eri kamerakulmista; 3D-nodet renderöidään sen esitysten edelle.",
+        "constraints_as_recorded": "Kaikilla 2D-nodeilla yhteinen world-fixed-taso. Renderöintiprioriteetti ei muuta tämän tason geometriapositioita, eikä 2D-taso seuraa kameraa. 2D-nodet näkyvät kaksipuolisina: myös tason takapuolelta katsottaessa. Takapuolella käytetään samaa kaksipuolista pintamateriaalia: teksti ja sisältö peilautuvat; ei erillistä taustapintamateriaalia.",
+        "acceptance_observation_as_recorded": "2D-tason sijainti/orientaatio eivät muutu kameraa pyöritettäessä; 3D piirtyy aina 2D:n eteen. 2D-nodet näkyvät myös world-fixed-tason takapuolelta katsottaessa. Takapuolelta sama 2D-sisältö näkyy peilikuvana.",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-003",
@@ -127,7 +145,16 @@
           "json_pointer": "/user_clarification_2026_11_15_2d_node_centered_thin_collision_box",
           "original_source_label": "Käyttäjän kysymys 31 ja tarkennus keskustelussa 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Lisää 3D-projektio",
+        "behavior_as_recorded": "Piirrä 3D-geometriat samaan world-space sceneen. 3D:n esitykset renderöidään 2D-nodien päälle kameran puoleen katsomatta.",
+        "constraints_as_recorded": "2D-taso pysyy world-fixed. Piirtojärjestyksen prioriteetti ei pakota siirtämään 3D-objekteja koordinaatistossa tai palauttamaan 2D–3D collision-testiä. 3D–3D collision ja 3D-syvyystestaus perustuvat todelliseen geometriaan. 2D-nodejen kaksipuolisuus ei muuta 3D:n renderöintietusijaa.",
+        "acceptance_observation_as_recorded": "Kamera kummallakin puolella 2D-tasoa: 3D piirtyy 2D:n eteen; 3D-esitysten keskinäinen järjestys perustuu edelleen 3D-syvyyteen.",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-004",
@@ -169,7 +196,23 @@
           "json_pointer": "/user_clarification_2026_11_15_2d_backface_interaction",
           "original_source_label": "Käyttäjän vastaus kysymykseen 38 2026-11-15"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Useampi instanssi näkyvissä",
+        "behavior_as_recorded": "Renderöi 2D ja 3D samassa scenessä niin, että 3D-esitykset ovat aina 2D:n edessä kameran sijainnista riippumatta.",
+        "constraints_as_recorded": "2D ei katoa 3D:n aktivoituessa. 2D-taso ei kierry kameran mukana, eikä prioriteetti ole toinen erillinen canvas tai semanttinen autoriteetti. 2D-nodet näkyvät kaksipuolisina myös tason takapuolelta. Kun 3D-node peittää 2D-noden ruudulla, klikataan päällimmäistä 3D-nodea; 2D-nodeen ei kierrätetä toistoklikkauksilla. Takapuolella käytetään samaa kaksipuolista pintamateriaalia: teksti ja sisältö peilautuvat; ei erillistä taustapintamateriaalia. Kaksipuolisen 2D-noden valinta ja editointi ovat käytettävissä myös takapuolelta; ei erillistä takapuolen read-only-rajausta.",
+        "acceptance_observation_as_recorded": "Yhteinen scene ja molemmat esitystyypit säilyvät; 3D piirretään 2D:n päälle myös kameran kiertyessä 2D-tason taakse. 2D-nodet näkyvät myös world-fixed-tason takapuolelta katsottaessa. Ruudulla päällekkäisten 3D- ja 2D-nodejen valinta kohdistuu 3D-nodeen; kamerakulmaa muuttamalla näkyviin saatu 2D-node on valittavissa. Takapuolelta sama 2D-sisältö näkyy peilikuvana. Peilautuvan 2D-noden saa valittua ja muokattua myös takapuolelta, mikäli CW on kirjoitettavissa ja 3D-node ei peitä valintaa.",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-03",
+        "classification": "CURRENT_SCENE_RULE_ALREADY_ALIGNED",
+        "current_documented_interpretation": "2D/3D yhteisessä world-fixed scenessä; 3D render/pick etusija; ei kahta kanonista merkitystä.",
+        "decision_provenance": "catalog user-confirmed 2026-11-15 and 2026-11-16",
+        "open_issue": null
+      }
     },
     {
       "requirement_id": "SC-005",
@@ -201,7 +244,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Siirrä, kierrä tai skaalaa instanssia",
+        "behavior_as_recorded": "Käytä paikallisesta maailmaan -transformaatiota",
+        "constraints_as_recorded": "Linkin canonical endpoint pysyy",
+        "acceptance_observation_as_recorded": "Hit-test toimii transformin jälkeen",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-006",
@@ -233,7 +285,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Linkin päätepisteet molemmat 2D",
+        "behavior_as_recorded": "Käytä 2D:n reititys- ja vuorovaikutustapaa",
+        "constraints_as_recorded": "Vaihtaa vain geometriaa",
+        "acceptance_observation_as_recorded": "Link näkyy oikeilla 2D-ankkureilla",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-007",
@@ -265,7 +326,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Link yhdistää 2D- ja 3D-kohteet",
+        "behavior_as_recorded": "Käytä 3D-geometrian reititystä",
+        "constraints_as_recorded": "Sama kanoninen Link",
+        "acceptance_observation_as_recorded": "Link näkyy saman scenen yli",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-008",
@@ -297,7 +367,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Link yhdistää 3D- ja 2D-kohteet",
+        "behavior_as_recorded": "Käytä 3D-geometrian reititystä",
+        "constraints_as_recorded": "Sama kanoninen Link",
+        "acceptance_observation_as_recorded": "Linkin suunta CW:stä, ei pinnan järjestyksestä",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-009",
@@ -329,7 +408,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Molemmat päät 3D:ssä",
+        "behavior_as_recorded": "Käytä 3D:n reititystä",
+        "constraints_as_recorded": "Kanoninen owner ei riipu grafiikasta",
+        "acceptance_observation_as_recorded": "Link seuraa kohteiden liikettä",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-010",
@@ -361,7 +449,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Kohteet eri instansseissa",
+        "behavior_as_recorded": "Piirrä yksi kanonisen Linkin esitysmuoto instanssien väliin",
+        "constraints_as_recorded": "Link identity yksi, useita esityskiinnityksiä",
+        "acceptance_observation_as_recorded": "Liikutettujen instanssien viiva päivittyy",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-011",
@@ -393,7 +490,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Lähteessä sama canonical_ref",
+        "behavior_as_recorded": "Yhden projektion eri topologiaesityksissä voi olla saman kanonisen Entityn erillisiä occurrence-esityksiä.",
+        "constraints_as_recorded": "Occurrence on johdettu näkymä, ei toinen Entity eikä toinen saman ketjun projektio. ==-yhdistelmä on read-only.",
+        "acceptance_observation_as_recorded": "Sama canonical_ref esiintyy eri topologioissa samassa projektiossa; == yhdistää nämä ilman Entity- tai projektioinstanssikopioita.",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-012",
@@ -425,7 +531,23 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Päällekkäisiksi yhdistettävät identtiset viitteet",
+        "behavior_as_recorded": "Yhdistä täsmälleen samaa kanonista Entityä edustavat occurrence-esitykset yhdeksi johdetuksi ==-esitykseksi.",
+        "constraints_as_recorded": "Vain exact identity. Yhdistetty ==-esitys on READ-ONLY: ei suoraa Entity/Property/Link-editointia, raahausta, rewirea tai Deleteä ==-kohteeseen; lähde-esitysten tiedot säilyvät. Ei kanonista mergeä.",
+        "acceptance_observation_as_recorded": "== tuottaa yhteisen luettavan esityksen, mutta ei CW-muutosta eikä rinnakkaista projektiota; yhdistetyn kohteen muokkauskäskyt eivät tee muutoksia.",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-06",
+        "classification": "CURRENT_IDENTITY_COLLAPSE_ALREADY_ALIGNED",
+        "current_documented_interpretation": "== yhdistää vain saman kanonisen identiteetin occurrence-esityksiä yhden projektion sisällä; read-only, ei CW-mutaatiota.",
+        "decision_provenance": "catalog Q53",
+        "open_issue": null
+      }
     },
     {
       "requirement_id": "SC-013",
@@ -457,7 +579,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käyttäjä valitsee == Selected",
+        "behavior_as_recorded": "== Selected yhdistää valinnan exact-identity-vastineet esityksellisesti.",
+        "constraints_as_recorded": "Vain identtiset canonical-refit; ==-yhdistelmä on read-only. Ei rinnakkaisia projektioinstansseja.",
+        "acceptance_observation_as_recorded": "Valittu exact-identity-joukko näkyy yhdistettynä, eikä yhdistelmästä voi käynnistää muokkausta.",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-014",
@@ -489,7 +620,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käyttäjä valitsee == All visible",
+        "behavior_as_recorded": "== All Visible yhdistää kaikkien näkyvien samaa canonical-refiä edustavien occurrencejen esitykset.",
+        "constraints_as_recorded": "Sama nimi ei riitä yhdistämiseen; read-only yhdistelmä, ei CW-muutosta eikä projektioiden duplikaatteja.",
+        "acceptance_observation_as_recorded": "Kaikki saman identiteetin vastaavat näkyvät esiintymät yhdistyvät; eri identiteetit eivät. Yhdistetty kohde ei ole muokattava.",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-015",
@@ -521,7 +661,23 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Useita esiintymiä collapse-tilassa",
+        "behavior_as_recorded": "Usean saman identiteetin occurrence-esityksen ==-sijainti johdetaan aiemmin määritellystä yhteisestä keskipisteestä.",
+        "constraints_as_recorded": "Keskipiste on vain johdettua geometriaa; alkuperäisten occurrencejen sijainnit säilyvät. Yhdistetty esitys on read-only.",
+        "acceptance_observation_as_recorded": "==-yhdistelmän sijainti on johdettu; purkamisen jälkeen alkuperäiset sijainnit säilyvät; CW muuttumaton.",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-06",
+        "classification": "CURRENT_IDENTITY_COLLAPSE_ALREADY_ALIGNED",
+        "current_documented_interpretation": "== centroid on johdettu esityssijainti; lähde-esitysten sijainnit säilyvät.",
+        "decision_provenance": "catalog Q53",
+        "open_issue": null
+      }
     },
     {
       "requirement_id": "SC-016",
@@ -553,7 +709,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "CW commit/instanssin siirto",
+        "behavior_as_recorded": "Muodosta geometria päivitetystä snapshotista",
+        "constraints_as_recorded": "Ei vanhan geometrian identiteettiä kanonisoida",
+        "acceptance_observation_as_recorded": "Muutokset näkyvät ilman kaksoislähdettä",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-017",
@@ -585,7 +750,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Saman abstraktin operaation 2D/3D gestuuri",
+        "behavior_as_recorded": "Adapteri tuottaa vastaavan intentin",
+        "constraints_as_recorded": "2D/3D-spesifinen hit-test saa olla erilainen",
+        "acceptance_observation_as_recorded": "EditorCommands saa samaan muotoon muunnetun intentin",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-018",
@@ -617,7 +791,16 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Piirrä tai editoi 2D-objektia",
+        "behavior_as_recorded": "Ele tapahtuu näkyvässä yhteisessä työtilassa",
+        "constraints_as_recorded": "Ei piilotettuun toiseen editoriin sidottu toteutus",
+        "acceptance_observation_as_recorded": "Node voidaan luoda näkyvän planar-projektion sisään",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "SC-019",
@@ -649,7 +832,23 @@
           "source": "Structure_Consolidated_Master_Handover_v1.0.0.json",
           "json_pointer": "/current_state/projection_and_scene/scene"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Vaihda lähde/projektio",
+        "behavior_as_recorded": "Päivitä vain tarvittavat instanssit",
+        "constraints_as_recorded": "Ei kahta täydellistä toolbaria/start-dialogia",
+        "acceptance_observation_as_recorded": "Työtila säilyy yksiselitteisenä",
+        "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-03",
+        "classification": "CURRENT_SCENE_RULE_ALREADY_ALIGNED",
+        "current_documented_interpretation": "Yksi scene; lähteen/projektion vaihto päivittää tarvittavat instanssit.",
+        "decision_provenance": "catalog current specification",
+        "open_issue": null
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -658,5 +857,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "3ddb002c46bf7ce30177fef933b9a21562351e0f",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

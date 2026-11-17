@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "TO",
   "title": "Topologiat, projektiokielet ja näkyvyys",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Topologiat, 2D/3D-projektiokielet ja näkyvyyden valinta.",
   "nonnormative_review_boundary": "Topologian vaihto ei luo uutta kanonista Entityä tai rinnakkaista samaa hierarkiaketjua.",
@@ -39,7 +39,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse structure_tree",
+        "behavior_as_recorded": "Näytä johdettu rakenne 3D:nä",
+        "constraints_as_recorded": "Ei ole uusi link_type_ref",
+        "acceptance_observation_as_recorded": "2D-pyyntö hylätään",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-002",
@@ -67,7 +76,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Topologiavalitsin",
+        "behavior_as_recorded": "Visualisoi haluttu eksplisiittinen relaatiotopologia",
+        "constraints_as_recorded": "LinkType-sanasto avoin",
+        "acceptance_observation_as_recorded": "Tuntematon sallittu type voidaan esittää ilman kovakoodattua kieltoa",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-003",
@@ -95,7 +113,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Hierarchy/Topology-valinta",
+        "behavior_as_recorded": "Näytä eksplisiittiset jäsenyydet",
+        "constraints_as_recorded": "Ei synteettistä kanonista parent-linkkiä",
+        "acceptance_observation_as_recorded": "Valitut jäsenyydet vastaavat CW:tä",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-004",
@@ -123,7 +150,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse model/inventory",
+        "behavior_as_recorded": "Näytä mallin Entity-luettelo esityksenä",
+        "constraints_as_recorded": "Ei kanoninen MEMBERS-linkki tai pakotettu 2D Tree",
+        "acceptance_observation_as_recorded": "Lista ei luo canonical Linkejä",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-005",
@@ -151,7 +187,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Layout-asetukset",
+        "behavior_as_recorded": "Määritä rakenteen järjestämisen ensisijainen topologia",
+        "constraints_as_recorded": "Ei flow-ohjausta LinkTypejen asemesta",
+        "acceptance_observation_as_recorded": "Järjestys voi vaihtua ilman CW-muutosta",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-006",
@@ -179,7 +224,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Navigointitopologian valinta",
+        "behavior_as_recorded": "Ohjaa nuolinäppäinkulku/topology traversal",
+        "constraints_as_recorded": "Historiallisesti suunniteltu; ei vahvistettu toteutus",
+        "acceptance_observation_as_recorded": "Ei muuta primary layout topologyä",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-007",
@@ -207,7 +261,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Visibility/layer-asetukset",
+        "behavior_as_recorded": "Näytä 0..N relaatio- tai linkkikerrosta rinnakkain",
+        "constraints_as_recorded": "Erillinen primary ja working topology",
+        "acceptance_observation_as_recorded": "Kerroksen piilotus ei poista Linkiä",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-008",
@@ -235,7 +298,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Visibility/Link types",
+        "behavior_as_recorded": "Yksittäisen LinkType-layerin on/off",
+        "constraints_as_recorded": "Ei vain all-links toggle tavoitetilassa",
+        "acceptance_observation_as_recorded": "Yhden tyypin piilotus ei piilota muita",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-009",
@@ -263,7 +335,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Links ON/OFF",
+        "behavior_as_recorded": "Ohita näkyvyyttä väliaikaisesti",
+        "constraints_as_recorded": "Ei korvaa per-type asetusta",
+        "acceptance_observation_as_recorded": "Palautus ei hukkaa aiempaa per-type konfiguraatiota",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-010",
@@ -291,7 +372,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Events",
+        "behavior_as_recorded": "Näytä Event Propertyt ja niiden viitteet valitun sovituksen mukaan",
+        "constraints_as_recorded": "Event ei ole pelkkä tavallinen funktio",
+        "acceptance_observation_as_recorded": "Kohteet eivät muutu kanonisiksi nodeiksi",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-011",
@@ -319,7 +409,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Detail",
+        "behavior_as_recorded": "Näytä sopivan tason Property-sisältö",
+        "constraints_as_recorded": "Propertyä ei irroteta omistajastaan",
+        "acceptance_observation_as_recorded": "Zoom tai visiblity näyttää oikean Propertyn",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-012",
@@ -347,7 +446,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Vertical sort",
+        "behavior_as_recorded": "Järjestä valitun semanttisen topologian mukaan",
+        "constraints_as_recorded": "Itsenäinen renderöityihin linkkityyppeihin nähden",
+        "acceptance_observation_as_recorded": "Järjestys muuttuu, näkyvät Link-tyypit eivät",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-013",
@@ -375,7 +483,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Layout",
+        "behavior_as_recorded": "Sovella hierarkkista esityskieltä 2D:ssä",
+        "constraints_as_recorded": "Grammar ei ole LinkType tai NodeType",
+        "acceptance_observation_as_recorded": "Kohteet ja Linkit säilyvät",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-014",
@@ -403,7 +520,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Layout",
+        "behavior_as_recorded": "Sovella flowchartin geometria/porttiprofiilia",
+        "constraints_as_recorded": "Käyttää yhteistä editointimekanismia",
+        "acceptance_observation_as_recorded": "Sama CW ei muutu kielen vaihdosta",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-015",
@@ -431,7 +557,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Layout",
+        "behavior_as_recorded": "Näytä matriisipohjainen geometria",
+        "constraints_as_recorded": "Ei 2D StructureTree -autopolku",
+        "acceptance_observation_as_recorded": "Matriisi on johdettu asettelu",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-016",
@@ -459,7 +594,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Layout",
+        "behavior_as_recorded": "Näytä Entity/Property-rowt skeemana",
+        "constraints_as_recorded": "Ei uusi semanttinen Propertytyyppi",
+        "acceptance_observation_as_recorded": "Property ja Link identity säilyvät",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-017",
@@ -487,7 +631,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/Layout",
+        "behavior_as_recorded": "Näytä aikajanageometria ja monen ankkurin elementit",
+        "constraints_as_recorded": "Ei päättelyä ajallisista suhteista pelkän x-koordinaatin perusteella",
+        "acceptance_observation_as_recorded": "Linkit noudattavat eksplisiittistä mallia",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-018",
@@ -515,7 +668,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Käyttäjä valitsee General",
+        "behavior_as_recorded": "Näytä General ilman mindmap-topologian luontia",
+        "constraints_as_recorded": "Mindmap obsolete nimitys, ei uusi layout eikä NodeType",
+        "acceptance_observation_as_recorded": "Valikossa ei uutena Mindmap layoutia",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-019",
@@ -543,7 +705,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Restore vanha id",
+        "behavior_as_recorded": "Tulkitaan vanhaksi esitystilan tunnisteeksi",
+        "constraints_as_recorded": "Ei automaattista General-semanttista muutosta",
+        "acceptance_observation_as_recorded": "Ei tiedon häviämistä tai semanttista arvausta",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-020",
@@ -571,7 +742,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Zoomaa/projection detail",
+        "behavior_as_recorded": "Näytä enemmän tai vähemmän eksplisiittisiä kohdepintoja",
+        "constraints_as_recorded": "Ei muuta canonical contentia",
+        "acceptance_observation_as_recorded": "Tarkat Property/Link-kohteet avautuvat valittaessa",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "TO-021",
@@ -599,7 +779,16 @@
           "source": "Structure_2D_CW_FloatType_handover_2026-10-12(1).json",
           "json_pointer": "/group_layout_settings"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "CW:ssä tunnistamaton esitysprofiili",
+        "behavior_as_recorded": "Näytä geneerinen kohde tai diagnostiikka",
+        "constraints_as_recorded": "Ei muunneta hiljaisesti toiseksi canonical typeksi",
+        "acceptance_observation_as_recorded": "Käyttäjä näkee olemassa olevan datan",
+        "ui_location_as_recorded": "Projection / View / Visibility / Layout",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -608,5 +797,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "d095baa16973cfa4b2fd240e5f8142d8ba24ece4",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }

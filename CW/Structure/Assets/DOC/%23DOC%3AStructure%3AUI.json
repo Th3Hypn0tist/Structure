@@ -1,9 +1,9 @@
 {
   "document_type": "StructureSubsystemDocumentation",
-  "document_version": "2.0.0",
+  "document_version": "2.1.0",
   "group": "UI",
   "title": "Käyttöliittymä, kontekstit ja asetukset",
-  "doc_status": "DRAFT_DOC_STAGE_NOT_APPROVED",
+  "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Käyttöliittymän kontekstit, Inspector ja asetukset.",
   "nonnormative_review_boundary": "Labelin kaksoisklikkaus keskittää; rename Inspectorissa; historiallisen UI-suunnitelman ehdotukset eivät ole automaattisesti lukittuja.",
@@ -43,7 +43,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Avaa Structure",
+        "behavior_as_recorded": "Näytä yksi yhteinen toolbar/Inspector",
+        "constraints_as_recorded": "Ei kahta täydellistä UIta 2D/3D:lle",
+        "acceptance_observation_as_recorded": "Käyttäjä ei näe kahden sovelluksen rinnakkaisia ohjaimia",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-002",
@@ -75,7 +84,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "File-konteksti",
+        "behavior_as_recorded": "Avaa/tallenna/lataa CW-dokumentti",
+        "constraints_as_recorded": "Erota Workspace/Projection persistence",
+        "acceptance_observation_as_recorded": "Käyttäjä tunnistaa lähdeoperaatiot",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-003",
@@ -107,7 +125,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/View-konteksti",
+        "behavior_as_recorded": "Luo/poista/valitse/siirrä/esitä instansseja",
+        "constraints_as_recorded": "Ei Entity Inspector -yleisohjaimiksi",
+        "acceptance_observation_as_recorded": "Projektioasetukset löytyvät yhdestä paikasta",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-004",
@@ -139,7 +166,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection/View",
+        "behavior_as_recorded": "Link layerit, events, detail, piilotus",
+        "constraints_as_recorded": "Ei muokkaa CW:tä",
+        "acceptance_observation_as_recorded": "Per-type näkyvyyssäätö saavutettavissa",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-005",
@@ -171,7 +207,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Projection + layout handle",
+        "behavior_as_recorded": "Sibling Auto Align, sort, mode, array width",
+        "constraints_as_recorded": "Useat entrypointit saavat käyttää yhtä ohjainkomponenttia",
+        "acceptance_observation_as_recorded": "Sama asetus tarkoittaa samaa funktiota",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-006",
@@ -203,7 +248,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Canvas/Header context",
+        "behavior_as_recorded": "Fit/Center, hierarchy nav, zoom",
+        "constraints_as_recorded": "Ei renderöijäkohtaisia duplicate-komentoja",
+        "acceptance_observation_as_recorded": "Sama ohjain toimii 2D/3D scenessä",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-007",
@@ -235,7 +289,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse Entity",
+        "behavior_as_recorded": "Näytä Entity edit/property/owned Linkit",
+        "constraints_as_recorded": "Ei yleisiä Projection-asetuksia",
+        "acceptance_observation_as_recorded": "Kohteen tiedot tarkat",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-008",
@@ -267,7 +330,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse Property",
+        "behavior_as_recorded": "Näytä edit/target/owner-kentät",
+        "constraints_as_recorded": "Owner-scoped identity",
+        "acceptance_observation_as_recorded": "Ei väärän Entityn Propertyä",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-009",
@@ -299,7 +371,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Valitse Link",
+        "behavior_as_recorded": "Näytä owner, type, direction, endpoint, delete, rewire",
+        "constraints_as_recorded": "Ei pelkän renderiviivan muokkausta",
+        "acceptance_observation_as_recorded": "Link identity säilyy",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-010",
@@ -331,7 +412,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Monivalinta",
+        "behavior_as_recorded": "Batch, merge ja soveltuvat operaatiot",
+        "constraints_as_recorded": "Ei yksittäisen kohteen toiminnon pakotusta valintajoukolle",
+        "acceptance_observation_as_recorded": "Soveltuvat batch-työkalut",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-011",
@@ -363,7 +453,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Sovelluksen asetukset",
+        "behavior_as_recorded": "Globaali käyttöliittymä- ja diagnostiikkaosasto",
+        "constraints_as_recorded": "Ei sekoiteta Projection-tasoon",
+        "acceptance_observation_as_recorded": "Tila ja vastuut selkeät",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-012",
@@ -395,7 +494,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Kontekstikohtainen menu-avausele (esim. right click); layout handlen double-click avaa sovitun settings context menun",
+        "behavior_as_recorded": "Yksi geneerinen component",
+        "constraints_as_recorded": "Yhteinen komponentti ei tunne Structure/CW/Flowchart-semantiikkaa. Noden double-click varattu Center-toiminnolle (Q55); ei yleistä node-doubleclick-menua.",
+        "acceptance_observation_as_recorded": "Sama menu API eri kohteissa",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-013",
@@ -427,7 +535,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Caller muodostaa menu contextin",
+        "behavior_as_recorded": "id,kind,title,position,choices,fields,values,enabledWhen,onSubmit/onChoose,data",
+        "constraints_as_recorded": "Ei dialogiin kovakoodattuja semantiikkoja",
+        "acceptance_observation_as_recorded": "Dynaamiset kentät toimivat",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-014",
@@ -459,7 +576,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Menu auki",
+        "behavior_as_recorded": "Komponentti omistaa focus/render/close",
+        "constraints_as_recorded": "Ei joka työkalulle oma lifecycle",
+        "acceptance_observation_as_recorded": "Esc/Cancel ei tee kirjoitusta",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-015",
@@ -491,7 +617,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inspector/context",
+        "behavior_as_recorded": "Edit kentät yhteisessä menussa",
+        "constraints_as_recorded": "Ei window.prompt legacyä",
+        "acceptance_observation_as_recorded": "Tallentuva muutos käyttää EditorCommandia",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-016",
@@ -523,7 +658,23 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Inspectorin nimen muokkauskenttä; noden labelin double-click ei avaa editoria",
+        "behavior_as_recorded": "Yhteinen nimen/labelin editointikomponentti käytettävissä Inspectorissa; hyväksytty nimen muutos kirjoitetaan CW:hen",
+        "constraints_as_recorded": "Noden kaksoisklikkaus, myös labelin päällä, tekee aina Centerin. Ei erillistä Flowchart/General-dialogia. Kanoninen identiteetti säilyy.",
+        "acceptance_observation_as_recorded": "Nimen muokkaus Inspectorissa päivittää näkyvän labelin; kaksoisklikkaus labeliin keskittää kameran avaamatta editoria.",
+        "ui_location_as_recorded": "Entity Inspector / name field",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "case_id": "D-07",
+        "classification": "CURRENT_NAME_EDIT_RULE_ALREADY_ALIGNED",
+        "current_documented_interpretation": "Nimen muokkaus Inspectorissa; labelin doubleclick tekee Centerin.",
+        "decision_provenance": "catalog Q55",
+        "open_issue": null
+      }
     },
     {
       "requirement_id": "UI-017",
@@ -555,7 +706,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Double click layout handle",
+        "behavior_as_recorded": "Näytä mode/array-width asetus",
+        "constraints_as_recorded": "Sama WebGUI context menu",
+        "acceptance_observation_as_recorded": "Group setting persistenssi oikea",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-018",
@@ -587,7 +747,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Canvas/Add",
+        "behavior_as_recorded": "Tarjoa eksplisiittiset node-profiilit",
+        "constraints_as_recorded": "Ei profile → NodeType inference",
+        "acceptance_observation_as_recorded": "Luonti tuottaa valitun tyypin",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-019",
@@ -619,7 +788,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Startup failure / action error",
+        "behavior_as_recorded": "Näytä hallittu virheraportti",
+        "constraints_as_recorded": "Älä väitä testejä läpäistyiksi",
+        "acceptance_observation_as_recorded": "Käyttäjä näkee ymmärrettävän virheen",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     },
     {
       "requirement_id": "UI-020",
@@ -651,7 +829,16 @@
           "source": "Structure_dc-temp_Clean_Rebuild_Plan_v1.1.0.json",
           "json_pointer": "/function_owner_acceptance_matrix_seed"
         }
-      ]
+      ],
+      "documentary_source_record": {
+        "source_class": "MIRROR_OF_EXISTING_UNAPPROVED_CTRCT_PROPERTY__NOT_ORIGINAL_SOURCE",
+        "trigger_as_recorded": "Settings / browser tests",
+        "behavior_as_recorded": "Näytä testitulos dialogissa mahdollisessa jatkototeutuksessa",
+        "constraints_as_recorded": "Historiallinen idea; ei P0 dc-temp -vaatimus",
+        "acceptance_observation_as_recorded": "UI-polku erotettu tuotantotoiminnoista",
+        "ui_location_as_recorded": "File/Source, Projection/View, Inspector, Selection context, Settings",
+        "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      }
     }
   ],
   "user_decision_reconciliation_review": [],
@@ -660,5 +847,12 @@
     "ctrct_approved": false,
     "code_tested": false
   },
-  "no_duplicate_normative_requirements": true
+  "no_duplicate_normative_requirements": true,
+  "source_snapshot": {
+    "existing_ctrct_blob_sha": "ae00d6925f54c3833b11d75e1b095311687ccd9e",
+    "source_branch": "structure-cw-doc-review-v2",
+    "source_class": "MIRROR_ONLY",
+    "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
+  },
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
 }
