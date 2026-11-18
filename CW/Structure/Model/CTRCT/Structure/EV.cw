@@ -907,13 +907,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "EV-019",
-          "name": "Function fold",
+          "name": "Function Propertyn taitto ilman suoritustoimintoa",
           "scope": "in_scope",
           "specification_status": "historical_visual_contract_preserve_subject_to_current_one_scene",
-          "trigger_or_input": "Aiempi execution-touch visualisointi",
-          "behavior_or_output": "Taitto oletuksena kiinni, avaus vain semanttiseen execution touchiin",
-          "critical_constraints": "Suoritustoiminta C-päätöksellä deferred",
-          "acceptance_observation": "Ei satunnaista hoveriin sidottua avautumista",
+          "trigger_or_input": "Käyttäjä avaa tai sulkee Function Propertyn yksityiskohtia sisältävän visuaalisen esityksen",
+          "behavior_or_output": "Näytä Function Property oletuksena tiivistettynä; käyttäjän eksplisiittinen esityksen avaaminen näyttää sen olemassa olevat kanoniset kentät ja viitteet. Esityksen taitto ei laukaise Eventiä, Functionia tai Effectiä.",
+          "critical_constraints": "Function on omistavan Entityn Property, ei itsenäinen FILE/Node. Historian execution-touch-käyttäytyminen on myöhemmäksi jätetty eikä kuulu nykyiseen Structure-standalone authoring -rajaukseen. Hover ei avaa suoritusta; visuaalinen avaus ei tulkitse tai aja Function.logic-sisältöä.",
+          "acceptance_observation": "Functionin taitto/avaus muuttaa vain näkyviä yksityiskohtia. CW:n kanoninen sisältö säilyy, eikä Event-, Function- tai Effect-suoritusta käynnistetä.",
           "functional_owner": "ProjectionDetail + GeometryAdapters + UIContextRouter",
           "ui_location": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
           "ui_location_status": "historical_approved_not_all_reconfirmed_after_one_scene",
@@ -942,7 +942,12 @@
             "doc_entity_ref": "#DOC:Structure:EV",
             "clause_id": "EV-019"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_STRUCTURE_AUTHORING_ONLY",
+            "review_basis": "EV-019 historical execution touch deferred; BD-011; PP-009/015",
+            "original_record_retained_in_DOC": true
+          }
         },
         "properties": {}
       }

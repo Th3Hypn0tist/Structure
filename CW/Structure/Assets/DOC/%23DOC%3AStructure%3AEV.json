@@ -733,6 +733,19 @@
         "ui_location_as_recorded": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
         "ui_location_status_as_recorded": "historical_approved_not_all_reconfirmed_after_one_scene",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_EV_019",
+        "previous_contract_clause": {
+          "name": "Function fold",
+          "trigger_or_input": "Aiempi execution-touch visualisointi",
+          "behavior_or_output": "Taitto oletuksena kiinni, avaus vain semanttiseen execution touchiin",
+          "critical_constraints": "Suoritustoiminta C-päätöksellä deferred",
+          "acceptance_observation": "Ei satunnaista hoveriin sidottua avautumista"
+        },
+        "basis": "BD-011 and prior explicit deferral of execution-touch",
+        "documentation_only": true
       }
     }
   ],
