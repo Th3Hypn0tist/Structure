@@ -48,6 +48,19 @@
         "acceptance_observation_as_recorded": "Oikea Entity näkyy ruudun omistajana",
         "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_ST_001",
+        "previous_contract_clause": {
+          "name": "Schema Entity -ruutu",
+          "trigger_or_input": "Schema projection",
+          "behavior_or_output": "Näytä kanonisen Entityn attribuuttirivit",
+          "critical_constraints": "Rowt eivät ole omia canonical Entityjä",
+          "acceptance_observation": "Oikea Entity näkyy ruudun omistajana"
+        },
+        "basis": "existing Schema owner-scoped identity and VALUE boundaries",
+        "documentation_only": true
       }
     },
     {
@@ -85,6 +98,19 @@
         "acceptance_observation_as_recorded": "Oikea attribuutti valitaan",
         "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_ST_002",
+        "previous_contract_clause": {
+          "name": "Schema Property row",
+          "trigger_or_input": "Click Schema row",
+          "behavior_or_output": "Palauta owner-scoped Property ref",
+          "critical_constraints": "Row ei ole uusi Property",
+          "acceptance_observation": "Oikea attribuutti valitaan"
+        },
+        "basis": "existing Schema owner-scoped identity and VALUE boundaries",
+        "documentation_only": true
       }
     },
     {
@@ -122,6 +148,19 @@
         "acceptance_observation_as_recorded": "Inspector erottaa VALUEn Propertyn semantiikasta",
         "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_ST_003",
+        "previous_contract_clause": {
+          "name": "Schema VALUE presentation",
+          "trigger_or_input": "Näytä VALUE-slot",
+          "behavior_or_output": "Näytä erillinen noncanonical target",
+          "critical_constraints": "Ei muuta canonical Property arvoa",
+          "acceptance_observation": "Inspector erottaa VALUEn Propertyn semantiikasta"
+        },
+        "basis": "existing Schema owner-scoped identity and VALUE boundaries",
+        "documentation_only": true
       }
     },
     {
@@ -159,6 +198,19 @@
         "acceptance_observation_as_recorded": "Link osoittaa riviin",
         "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_ST_004",
+        "previous_contract_clause": {
+          "name": "Schema row Relation endpoint",
+          "trigger_or_input": "Vedä row anchor",
+          "behavior_or_output": "Käytä canonical Property -targettia",
+          "critical_constraints": "Ei lähintä Entity-center-targettia",
+          "acceptance_observation": "Link osoittaa riviin"
+        },
+        "basis": "existing Schema owner-scoped identity and VALUE boundaries",
+        "documentation_only": true
       }
     },
     {
@@ -196,6 +248,19 @@
         "acceptance_observation_as_recorded": "Kohde ei hyppää row Relationiin",
         "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_ST_005",
+        "previous_contract_clause": {
+          "name": "Schema VALUE StateBind target",
+          "trigger_or_input": "Valitse VALUE-ankkuri",
+          "behavior_or_output": "Käytä eksplisiittistä VALUE-target intentiä",
+          "critical_constraints": "Linkin tallennettava endpoint silti omistavan Entityn Property",
+          "acceptance_observation": "Kohde ei hyppää row Relationiin"
+        },
+        "basis": "existing Schema owner-scoped identity and VALUE boundaries",
+        "documentation_only": true
       }
     },
     {
@@ -307,6 +372,19 @@
         "acceptance_observation_as_recorded": "Viiva seuraa oikeaa riviä",
         "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_ST_008",
+        "previous_contract_clause": {
+          "name": "Cross-Property Link",
+          "trigger_or_input": "Schema → toinen projektio",
+          "behavior_or_output": "Sama canonical Link esitetään molemmissa",
+          "critical_constraints": "Owner scope säilyy",
+          "acceptance_observation": "Viiva seuraa oikeaa riviä"
+        },
+        "basis": "existing Schema owner-scoped identity and VALUE boundaries",
+        "documentation_only": true
       }
     },
     {
@@ -344,6 +422,19 @@
         "acceptance_observation_as_recorded": "Ei luoda state-prosessia",
         "ui_location_as_recorded": "Schema/Timeline projection + Property Inspector",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_ST_009",
+        "previous_contract_clause": {
+          "name": "VALUE read-only in dc-temp runtime",
+          "trigger_or_input": "Käyttäjä valitsee VALUE",
+          "behavior_or_output": "Näyttö ja kohdistus, ei simulaatioajuria",
+          "critical_constraints": "Runtime VALUE authoring/simulation deferred",
+          "acceptance_observation": "Ei luoda state-prosessia"
+        },
+        "basis": "existing Schema owner-scoped identity and VALUE boundaries",
+        "documentation_only": true
       }
     }
   ],

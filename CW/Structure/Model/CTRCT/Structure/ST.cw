@@ -25,13 +25,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "ST-001",
-          "name": "Schema Entity -ruutu",
+          "name": "Schema-Entity-ruutu näyttää yhden kanonisen Entityn",
           "scope": "in_scope",
           "specification_status": "partial_locked_target_model_only",
-          "trigger_or_input": "Schema projection",
-          "behavior_or_output": "Näytä kanonisen Entityn attribuuttirivit",
-          "critical_constraints": "Rowt eivät ole omia canonical Entityjä",
-          "acceptance_observation": "Oikea Entity näkyy ruudun omistajana",
+          "trigger_or_input": "Schema-esitys renderöi CW:n Entityn Property-rivit",
+          "behavior_or_output": "Rakenna esitysruutu kanonisen Entity.id:n ja sen omistamien Propertyjen perusteella; näytä Propertyt riveinä ilman uusia kanonisia Entityjä.",
+          "critical_constraints": "Row on johdettu visualisointi eikä uusi FILE tai itsenäinen Entity; saman Entityn näyttäminen eri projektiossa ei monista kanonista identiteettiä.",
+          "acceptance_observation": "Schema-ruudun valinta normalisoituu oikeaan Entity.id:hen; Property-rivien luonti renderöintinä ei lisää Entityjä CW:hen.",
           "functional_owner": "ProjectionDetail + TargetResolver + UniversalAnchor",
           "ui_location": "Schema/Timeline projection + Property Inspector",
           "ui_location_status": "proposed_from_prior_W08",
@@ -60,7 +60,12 @@
             "doc_entity_ref": "#DOC:Structure:ST",
             "clause_id": "ST-001"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_SCHEMA_VISUAL_TARGET_RECONCILIATION",
+            "basis": "ST-001–009, PP-003, LK-007/008, FL-004, BD-003",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }
@@ -74,13 +79,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "ST-002",
-          "name": "Schema Property row",
+          "name": "Schema-rivin täsmällinen owner-scoped Property-target",
           "scope": "in_scope",
           "specification_status": "partial_locked_target_model_only",
-          "trigger_or_input": "Click Schema row",
-          "behavior_or_output": "Palauta owner-scoped Property ref",
-          "critical_constraints": "Row ei ole uusi Property",
-          "acceptance_observation": "Oikea attribuutti valitaan",
+          "trigger_or_input": "Käyttäjä valitsee Schema-esityksessä Property-rivin",
+          "behavior_or_output": "Palauta Inspectorille kanoninen Property-osoite (entity_ref, property_ref) rivin omistavan Entityn kautta.",
+          "critical_constraints": "Pelkkä Property.id ei riitä Cross-Entity-kontekstissa; rivi ei ole itsenäinen Property tai Entity eikä sen sijainti päätä semanttista osoitetta.",
+          "acceptance_observation": "Kaksi Entityä, joilla on saman paikallisen ID:n Property, avaavat eri Inspector-kohteet oikealla ownerilla.",
           "functional_owner": "ProjectionDetail + TargetResolver + UniversalAnchor",
           "ui_location": "Schema/Timeline projection + Property Inspector",
           "ui_location_status": "proposed_from_prior_W08",
@@ -109,7 +114,12 @@
             "doc_entity_ref": "#DOC:Structure:ST",
             "clause_id": "ST-002"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_SCHEMA_VISUAL_TARGET_RECONCILIATION",
+            "basis": "ST-001–009, PP-003, LK-007/008, FL-004, BD-003",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }
@@ -123,13 +133,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "ST-003",
-          "name": "Schema VALUE presentation",
+          "name": "Schema VALUE on ei-kanoninen esityskohde",
           "scope": "in_scope",
           "specification_status": "partial_locked_target_model_only",
-          "trigger_or_input": "Näytä VALUE-slot",
-          "behavior_or_output": "Näytä erillinen noncanonical target",
-          "critical_constraints": "Ei muuta canonical Property arvoa",
-          "acceptance_observation": "Inspector erottaa VALUEn Propertyn semantiikasta",
+          "trigger_or_input": "Käyttäjä tarkastelee tai valitsee Property-rivin VALUE-aluetta",
+          "behavior_or_output": "Tarjoa VALUE:n erillinen visuaalinen hit-target ja näytä tarvittaessa siihen liittyvä olemassa olevan Propertyn arvo tai esityskonteksti.",
+          "critical_constraints": "VALUE-alue ei synnytä uutta kanonista Propertyä, Entityä eikä rinnakkaista state-tallenninta. Sen valinta ei automaattisesti muuta kanonisen Propertyn arvoa eikä suorita StateBindia.",
+          "acceptance_observation": "VALUE-alue voidaan valita erikseen, mutta CW:n Propertyn sisältö säilyy eikä uusi Property synny.",
           "functional_owner": "ProjectionDetail + TargetResolver + UniversalAnchor",
           "ui_location": "Schema/Timeline projection + Property Inspector",
           "ui_location_status": "proposed_from_prior_W08",
@@ -158,7 +168,12 @@
             "doc_entity_ref": "#DOC:Structure:ST",
             "clause_id": "ST-003"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_SCHEMA_VISUAL_TARGET_RECONCILIATION",
+            "basis": "ST-001–009, PP-003, LK-007/008, FL-004, BD-003",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }
@@ -172,13 +187,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "ST-004",
-          "name": "Schema row Relation endpoint",
+          "name": "Schema Property -rivin Relation-endpoint",
           "scope": "in_scope",
           "specification_status": "partial_locked_target_model_only",
-          "trigger_or_input": "Vedä row anchor",
-          "behavior_or_output": "Käytä canonical Property -targettia",
-          "critical_constraints": "Ei lähintä Entity-center-targettia",
-          "acceptance_observation": "Link osoittaa riviin",
+          "trigger_or_input": "Käyttäjä aloittaa tai seuraa Relation-Linkin Schema Property -rivin ankkurista",
+          "behavior_or_output": "Resolvoi Linkin visuaalinen row-kohde täsmällisesti sen omistavan Entityn Property-osoitteeseen; kanoninen Link Property säilyy oikean ownerin alla.",
+          "critical_constraints": "Lähimmän Entity-keskipisteen tai row-geometrian perusteella ei vaihdeta Endpointin Entityä tai Propertyä. LinkType ja owner tulevat eksplisiittisestä CW:stä / soveltuvasta Rulesetistä.",
+          "acceptance_observation": "Schema Property -riviin kytkeytyvä Link osoittaa (entity_ref, property_ref) -osoitteeseen eikä samannimiseen toisen Entityn Propertyyn.",
           "functional_owner": "ProjectionDetail + TargetResolver + UniversalAnchor",
           "ui_location": "Schema/Timeline projection + Property Inspector",
           "ui_location_status": "proposed_from_prior_W08",
@@ -207,7 +222,12 @@
             "doc_entity_ref": "#DOC:Structure:ST",
             "clause_id": "ST-004"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_SCHEMA_VISUAL_TARGET_RECONCILIATION",
+            "basis": "ST-001–009, PP-003, LK-007/008, FL-004, BD-003",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }
@@ -221,13 +241,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "ST-005",
-          "name": "Schema VALUE StateBind target",
+          "name": "Schema VALUE StateBind -esityskohteena",
           "scope": "in_scope",
           "specification_status": "partial_locked_target_model_only",
-          "trigger_or_input": "Valitse VALUE-ankkuri",
-          "behavior_or_output": "Käytä eksplisiittistä VALUE-target intentiä",
-          "critical_constraints": "Linkin tallennettava endpoint silti omistavan Entityn Property",
-          "acceptance_observation": "Kohde ei hyppää row Relationiin",
+          "trigger_or_input": "Käyttäjä valitsee StateBind-linkityksessä Schema-rivin VALUE-ankkurin",
+          "behavior_or_output": "Erota visuaalinen VALUE-hit-target soveltuvan StateBind-Linkin kanonisesta endpointista, joka viittaa eksplisiittisesti omistavan Entityn Propertyyn.",
+          "critical_constraints": "VALUE ei uusi kanoninen Property. Esitysankkurin siirto ei muuta Linkin endpoint-viitettä; StateBindin käytös määräytyy soveltuvasta LinkType/Ruleset-määrityksestä, eikä Structure suorita runtime-statea.",
+          "acceptance_observation": "VALUE-ankkurin näyttö ja valinta kohdistuvat oikeaan Propertyyn ilman uutta kanonista VALUE-Propertyä tai simulaation käynnistymistä.",
           "functional_owner": "ProjectionDetail + TargetResolver + UniversalAnchor",
           "ui_location": "Schema/Timeline projection + Property Inspector",
           "ui_location_status": "proposed_from_prior_W08",
@@ -256,7 +276,12 @@
             "doc_entity_ref": "#DOC:Structure:ST",
             "clause_id": "ST-005"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_SCHEMA_VISUAL_TARGET_RECONCILIATION",
+            "basis": "ST-001–009, PP-003, LK-007/008, FL-004, BD-003",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }
@@ -368,13 +393,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "ST-008",
-          "name": "Cross-Property Link",
+          "name": "Cross-Property Linkin yksi kanoninen lähde",
           "scope": "in_scope",
           "specification_status": "partial_locked_target_model_only",
-          "trigger_or_input": "Schema → toinen projektio",
-          "behavior_or_output": "Sama canonical Link esitetään molemmissa",
-          "critical_constraints": "Owner scope säilyy",
-          "acceptance_observation": "Viiva seuraa oikeaa riviä",
+          "trigger_or_input": "Schema-rivin Property-endpoint yhdistetään toisen projektion Property-/Entity-esitykseen",
+          "behavior_or_output": "Näytä yksi omistajasidonnainen kanoninen Link Property useissa tarvittavissa renderöidyissä esityskiinnityksissä; geometria seuraa projektion ja rivin liikettä.",
+          "critical_constraints": "Projektioraja ei luo toista Link Propertyä, eikä kahden omistajan Property.id:tä tulkita globaaliksi identiteetiksi. Johdettu viiva ei ole erillinen kanoninen suhde.",
+          "acceptance_observation": "Schema-rivin ja muun projektion välinen Link näkyy oikeissa kohteissa; se on yksi kanoninen Link Property ja seuraa esitysgeometriaa.",
           "functional_owner": "ProjectionDetail + TargetResolver + UniversalAnchor",
           "ui_location": "Schema/Timeline projection + Property Inspector",
           "ui_location_status": "proposed_from_prior_W08",
@@ -403,7 +428,12 @@
             "doc_entity_ref": "#DOC:Structure:ST",
             "clause_id": "ST-008"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_SCHEMA_VISUAL_TARGET_RECONCILIATION",
+            "basis": "ST-001–009, PP-003, LK-007/008, FL-004, BD-003",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }
@@ -417,13 +447,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "ST-009",
-          "name": "VALUE read-only in dc-temp runtime",
+          "name": "Schema VALUE:n authoring-only-esitys ilman runtimea",
           "scope": "in_scope",
           "specification_status": "partial_locked_target_model_only",
-          "trigger_or_input": "Käyttäjä valitsee VALUE",
-          "behavior_or_output": "Näyttö ja kohdistus, ei simulaatioajuria",
-          "critical_constraints": "Runtime VALUE authoring/simulation deferred",
-          "acceptance_observation": "Ei luoda state-prosessia",
+          "trigger_or_input": "Käyttäjä avaa Schema VALUE -kohteen nykyisessä Structure-editorissa",
+          "behavior_or_output": "Tarjoa olemassa olevan Propertyn ja VALUE-esityksen näyttö sekä kohdistus ilman runtime-State-tilan injektointia, suoritusta tai simulaation ajamista.",
+          "critical_constraints": "Vanhan dc-temp-runtime-rajauksen read-only VALUE -käytös ei tarkoita uuden runtime-editorin tai ajurin toteuttamista. Jos kanonisen Property-arvon muokkaus on erikseen sallittu, se tapahtuu tavallisen Property-editorin eikä VALUE-simulaation kautta.",
+          "acceptance_observation": "VALUE voidaan näyttää tai kohdistaa, mutta se ei aktivoi simulaatiota, lisää runtime-Entityjä tai muuta kanonista dataa pelkän tarkastelun vuoksi.",
           "functional_owner": "ProjectionDetail + TargetResolver + UniversalAnchor",
           "ui_location": "Schema/Timeline projection + Property Inspector",
           "ui_location_status": "proposed_from_prior_W08",
@@ -452,7 +482,12 @@
             "doc_entity_ref": "#DOC:Structure:ST",
             "clause_id": "ST-009"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_SCHEMA_VISUAL_TARGET_RECONCILIATION",
+            "basis": "ST-001–009, PP-003, LK-007/008, FL-004, BD-003",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }
