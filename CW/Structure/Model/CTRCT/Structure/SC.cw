@@ -1116,6 +1116,78 @@
         },
         "properties": {}
       }
+    },
+    {
+      "id": "LINK_DEP_SC_001_TO_SC_004",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:SC",
+          "property_ref": "REQ_SC_001"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:SC",
+          "property_ref": "REQ_SC_004"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_SC_011_TO_SC_012",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:SC",
+          "property_ref": "REQ_SC_011"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:SC",
+          "property_ref": "REQ_SC_012"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_SC_012_TO_SC_015",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:SC",
+          "property_ref": "REQ_SC_012"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:SC",
+          "property_ref": "REQ_SC_015"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_SC_001_TO_SC_018",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:SC",
+          "property_ref": "REQ_SC_001"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:SC",
+          "property_ref": "REQ_SC_018"
+        },
+        "properties": {}
+      }
     }
   ]
 }
