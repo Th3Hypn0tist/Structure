@@ -78,13 +78,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FL-002",
-          "name": "Flow node visual profile",
+          "name": "Flow-nodejen eksplisiittiset visuaaliset profiilit",
           "scope": "in_scope",
           "specification_status": "partial_locked_visual_and_deferred_execution",
-          "trigger_or_input": "Luo tai valitse flow node",
-          "behavior_or_output": "Piirrä eksplisiittisen node_flow_type-arvon mukainen profiili",
-          "critical_constraints": "Ei päätellä tyyppejä muodon/nimen perusteella",
-          "acceptance_observation": "Profiili vastaa dataa",
+          "trigger_or_input": "Flowchart-projektiossa käsitellään kanonisen kohteen eksplisiittistä node_flow_type-profiilia",
+          "behavior_or_output": "Valitse Flowchart-geometria ja näkyvät portit vain eksplisiittisesti tallennetun profiilin tai sitä koskevan tunnetun esityssäännön perusteella; tue tuntematonta profiilia geneerisellä tai diagnostisella esityksellä.",
+          "critical_constraints": "Geometria, node label tai kuvion muoto ei määrää NodeTypeä, LinkTypeä tai suoritustoimintoa. Profiili on esityssemantiikan valinta eikä itsenäinen FILE-Entity. Käytettävän profiloidun mallin ulkopuolisia uusia NodeTypejä ei luoda.",
+          "acceptance_observation": "Kaksi eri profiloitua Entityä voidaan renderöidä eri Flow-geometrioina samoilla kanonisilla Entity-ID:illä; tuntematonta profiilia ei hiljaisesti uudelleentypitetä.",
           "functional_owner": "FlowchartLayoutAdapter + EditorCommands",
           "ui_location": "Flowchart projection + Node Inspector + universal anchors",
           "ui_location_status": "proposed_from_prior_W08",
@@ -117,7 +117,12 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-002"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_FLOW_PRESENTATION_ONLY_RECONCILIATION",
+            "basis": "FL-002/003/004/009/017/020; TO-001/014; ST-005; BD-011",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }
@@ -131,13 +136,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FL-003",
-          "name": "Flow Link",
+          "name": "Flowchartin Link on kanoninen Link Property",
           "scope": "in_scope",
           "specification_status": "partial_locked_visual_and_deferred_execution",
-          "trigger_or_input": "Yhdistä flow-nodeja",
-          "behavior_or_output": "Käytä kanonista Link Propertyä",
-          "critical_constraints": "Flow kuuluu eksplisiittisiin managed typeihin",
-          "acceptance_observation": "Viiva ja endpointit oikeat",
+          "trigger_or_input": "Käyttäjä yhdistää Flowchart-nodet tai muuttaa niiden viivageometriaa",
+          "behavior_or_output": "Käytä soveltuvan eksplisiittisen LinkType/Ruleset-mallin owner-scoped Link Propertyä. Johda Flowchartin viiva/nuoli/porttigeometria kyseisestä Linkistä ja sen esityskiinnityksistä.",
+          "critical_constraints": "Flowchart ei saa omia rinnakkaista Link-tallenninta, päätellä semanttista suuntaa portin sijainnista eikä luoda Link Propertyn kopiota projektion perusteella. 2D ja 3D käyttävät samoja kanonisia kirjoitusrajapintoja.",
+          "acceptance_observation": "Flowchartissa luotu hyväksytty Link löytyy oikean ownerin Entity.properties[]-joukosta ja näkyy toisessa soveltuvassa projektiossa samana Link-identiteettinä.",
           "functional_owner": "FlowchartLayoutAdapter + EditorCommands",
           "ui_location": "Flowchart projection + Node Inspector + universal anchors",
           "ui_location_status": "proposed_from_prior_W08",
@@ -170,7 +175,12 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-003"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_FLOW_PRESENTATION_ONLY_RECONCILIATION",
+            "basis": "FL-002/003/004/009/017/020; TO-001/014; ST-005; BD-011",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }
@@ -184,13 +194,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FL-004",
-          "name": "StateBind Link visual",
+          "name": "StateBindin VALUE on ei-kanoninen esityskohde",
           "scope": "in_scope",
           "specification_status": "partial_locked_visual_and_deferred_execution",
-          "trigger_or_input": "State-profiilien linkkien esitys",
-          "behavior_or_output": "Näytä erillisenä Link-tyyppinä",
-          "critical_constraints": "Ei VALUE:n kanonisointia",
-          "acceptance_observation": "Linkin Property-endpoint säilyy",
+          "trigger_or_input": "Flowchartin StateBind-tyyppinen Link piirretään tai kohdistetaan Schema/VALUE-ankkuriin",
+          "behavior_or_output": "Näytä StateBind eksplisiittisen soveltuvan Link Type -säännön mukaan; VALUE voi olla erillinen visuaalinen hit-target, mutta kanoninen endpoint ratkaistaan oikeaan omistavan Entityn Propertyyn.",
+          "critical_constraints": "VALUE-esityskohteesta ei muodosteta uutta Entityä tai Propertyä; StateBind ei ole geneerinen tavallinen Flow-Link, jos sen Ruleset asettaa erilliset ehdot. Esitys-ankkurin muutos ei ole endpointin semanttinen rewire.",
+          "acceptance_observation": "VALUE-ankkuri valitaan visuaalisesti, mutta CW:n Link Property endpointit kohdistuvat eksplisiittisiin Entity-/Property-osoitteisiin eikä synny VALUE-Propertyä.",
           "functional_owner": "FlowchartLayoutAdapter + EditorCommands",
           "ui_location": "Flowchart projection + Node Inspector + universal anchors",
           "ui_location_status": "proposed_from_prior_W08",
@@ -223,7 +233,12 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-004"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_FLOW_PRESENTATION_ONLY_RECONCILIATION",
+            "basis": "FL-002/003/004/009/017/020; TO-001/014; ST-005; BD-011",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }
@@ -449,13 +464,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FL-009",
-          "name": "Decision predicate metadata edit",
+          "name": "Decision-predikaatin metadata ilman suoritusta",
           "scope": "in_scope",
           "specification_status": "partial_locked_visual_and_deferred_execution",
-          "trigger_or_input": "Inspector / predicate",
-          "behavior_or_output": "Muokkaa olemassa olevaa eksplisiittistä kenttää",
-          "critical_constraints": "Ei suoritusta eikä epäselvää free-text inferenceä",
-          "acceptance_observation": "Tallentunut metadata vastaa inputtia",
+          "trigger_or_input": "Inspectorissa muutetaan eksplisiittisesti määriteltyä Decision-profiilin predikaattikenttää",
+          "behavior_or_output": "Näytä ja muokkaa vain olemassa olevan kanonisen profiloidun datan sallimaa predikaattimetadataa samalla yleisellä Property-editointipolulla.",
+          "critical_constraints": "Predicate-tietoa ei päätellä vapaasta tekstistä, visuaalisista haaranimistä tai node-koordinaateista. Structure ei suorita Decisionia tai käsittele runtime-tilaa; hyväksytty muokkaus noudattaa Property Ruleset-, owner- ja revisioesiehtoja.",
+          "acceptance_observation": "Hyväksytty metadata muuttuu täsmällisessä Propertyssä; Flow-viivan/haarageometrian muutos ei kirjoita predikaattia, eikä suoritusta käynnistetä.",
           "functional_owner": "FlowchartLayoutAdapter + EditorCommands",
           "ui_location": "Flowchart projection + Node Inspector + universal anchors",
           "ui_location_status": "proposed_from_prior_W08",
@@ -488,7 +503,12 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-009"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_FLOW_PRESENTATION_ONLY_RECONCILIATION",
+            "basis": "FL-002/003/004/009/017/020; TO-001/014; ST-005; BD-011",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }
@@ -873,13 +893,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FL-017",
-          "name": "Output-visual note",
+          "name": "Historiallinen Output-esitys ilman uutta execution-primitiveä",
           "scope": "historical_reference_only",
           "specification_status": "partial_locked_visual_and_deferred_execution",
-          "trigger_or_input": "Muokkaa outputin ulkoasua",
-          "behavior_or_output": "Näytä historiallista dataa lukukelpoisesti",
-          "critical_constraints": "Output erillisenä execution primitive -käsitteenä hylätty",
-          "acceptance_observation": "Ei generoida uutta mallityyppiä",
+          "trigger_or_input": "Vanhan Flowchart-aineiston Output-niminen profiili tai annotaatio näytetään",
+          "behavior_or_output": "Säilytä historiallisen Output-profiilin tai vastaavan datan luettava visuaalinen esitys ilman uuden Output-execution-primitiven, Entity NodeTypen tai suorituspolun luontia.",
+          "critical_constraints": "Historiallista Output-sanaa ei käytetä implisiittisenä suoritustyyppinä eikä sitä normalisoida kanoniseen uuteen NodeTypeen; alkuperäinen data säilyy. Uuden AIGMos-runner-/Flow-suoritusmoottorin rakentaminen ei kuulu Structureen.",
+          "acceptance_observation": "Vanha Output-annotaatio on nähtävissä eikä CW:hen synny uutta Output-execution-semanttista tyyppiä tai muutettua Link Propertyä.",
           "functional_owner": "FlowchartLayoutAdapter + EditorCommands",
           "ui_location": "Flowchart projection + Node Inspector + universal anchors",
           "ui_location_status": "proposed_from_prior_W08",
@@ -912,7 +932,12 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-017"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_FLOW_PRESENTATION_ONLY_RECONCILIATION",
+            "basis": "FL-002/003/004/009/017/020; TO-001/014; ST-005; BD-011",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }
@@ -1032,13 +1057,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "FL-020",
-          "name": "Flowchart 2D authoring",
+          "name": "Flowchart 2D käyttää yhteistä kanonista authoring-polkuа",
           "scope": "in_scope",
           "specification_status": "partial_locked_visual_and_deferred_execution",
-          "trigger_or_input": "2D planar-projektion ele",
-          "behavior_or_output": "Käytä yhteistä linkki/node-APIa",
-          "critical_constraints": "3D/2D eivät saa erota semanttisilta tuloksiltaan",
-          "acceptance_observation": "Samat propertyt ja Linkit tallentuvat",
+          "trigger_or_input": "Käyttäjä luo tai muokkaa Entityä, Propertyä tai Linkkiä Flowchartin 2D-esityksessä",
+          "behavior_or_output": "Normalisoi editointiele samaan kanoniseen Entity-/owner-scoped Property-/Link-operaatioon, jota 3D-esitys käyttää; erillinen 2D adapteri vastaa vain hit-test- ja reititysgeometriasta.",
+          "critical_constraints": "Ei erillistä 2D-flowchart-canonical storea eikä rendereristä suoraan tehtyjä CW-kirjoituksia. StructureTree pysyy 3D-only, vaikka Flowchart käyttää 2D:tä. Hyväksytty muutos kirjoitetaan yhteen aktiiviseen CW-lähteeseen.",
+          "acceptance_observation": "Tee sama Link-operaatio 2D Flowchartissa ja soveltuvassa 3D-näkymässä: syntyy vastaava kanoninen Link Property sekä identtiset owner-/endpoint-säännöt; eroa on vain geometrisessa esityksessä.",
           "functional_owner": "FlowchartLayoutAdapter + EditorCommands",
           "ui_location": "Flowchart projection + Node Inspector + universal anchors",
           "ui_location_status": "proposed_from_prior_W08",
@@ -1071,7 +1096,12 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-020"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_FLOW_PRESENTATION_ONLY_RECONCILIATION",
+            "basis": "FL-002/003/004/009/017/020; TO-001/014; ST-005; BD-011",
+            "documentary_record_retained": true
+          }
         },
         "properties": {}
       }

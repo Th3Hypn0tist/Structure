@@ -95,6 +95,19 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_FL_002",
+        "previous_contract_clause": {
+          "name": "Flow node visual profile",
+          "trigger_or_input": "Luo tai valitse flow node",
+          "behavior_or_output": "Piirrä eksplisiittisen node_flow_type-arvon mukainen profiili",
+          "critical_constraints": "Ei päätellä tyyppejä muodon/nimen perusteella",
+          "acceptance_observation": "Profiili vastaa dataa"
+        },
+        "basis": "existing Flowchart presentation-only boundaries",
+        "documentation_only": true
       }
     },
     {
@@ -137,6 +150,19 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_FL_003",
+        "previous_contract_clause": {
+          "name": "Flow Link",
+          "trigger_or_input": "Yhdistä flow-nodeja",
+          "behavior_or_output": "Käytä kanonista Link Propertyä",
+          "critical_constraints": "Flow kuuluu eksplisiittisiin managed typeihin",
+          "acceptance_observation": "Viiva ja endpointit oikeat"
+        },
+        "basis": "existing Flowchart presentation-only boundaries",
+        "documentation_only": true
       }
     },
     {
@@ -179,6 +205,19 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_FL_004",
+        "previous_contract_clause": {
+          "name": "StateBind Link visual",
+          "trigger_or_input": "State-profiilien linkkien esitys",
+          "behavior_or_output": "Näytä erillisenä Link-tyyppinä",
+          "critical_constraints": "Ei VALUE:n kanonisointia",
+          "acceptance_observation": "Linkin Property-endpoint säilyy"
+        },
+        "basis": "existing Flowchart presentation-only boundaries",
+        "documentation_only": true
       }
     },
     {
@@ -389,6 +428,19 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_FL_009",
+        "previous_contract_clause": {
+          "name": "Decision predicate metadata edit",
+          "trigger_or_input": "Inspector / predicate",
+          "behavior_or_output": "Muokkaa olemassa olevaa eksplisiittistä kenttää",
+          "critical_constraints": "Ei suoritusta eikä epäselvää free-text inferenceä",
+          "acceptance_observation": "Tallentunut metadata vastaa inputtia"
+        },
+        "basis": "existing Flowchart presentation-only boundaries",
+        "documentation_only": true
       }
     },
     {
@@ -725,6 +777,19 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_FL_017",
+        "previous_contract_clause": {
+          "name": "Output-visual note",
+          "trigger_or_input": "Muokkaa outputin ulkoasua",
+          "behavior_or_output": "Näytä historiallista dataa lukukelpoisesti",
+          "critical_constraints": "Output erillisenä execution primitive -käsitteenä hylätty",
+          "acceptance_observation": "Ei generoida uutta mallityyppiä"
+        },
+        "basis": "existing Flowchart presentation-only boundaries",
+        "documentation_only": true
       }
     },
     {
@@ -851,6 +916,19 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_FL_020",
+        "previous_contract_clause": {
+          "name": "Flowchart 2D authoring",
+          "trigger_or_input": "2D planar-projektion ele",
+          "behavior_or_output": "Käytä yhteistä linkki/node-APIa",
+          "critical_constraints": "3D/2D eivät saa erota semanttisilta tuloksiltaan",
+          "acceptance_observation": "Samat propertyt ja Linkit tallentuvat"
+        },
+        "basis": "existing Flowchart presentation-only boundaries",
+        "documentation_only": true
       }
     }
   ],
