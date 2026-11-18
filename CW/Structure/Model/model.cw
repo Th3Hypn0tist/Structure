@@ -11,7 +11,7 @@
   },
   "specification_ref": "LOCAL_FORMAT:Format",
   "status": "unlocked",
-  "purpose": "Canonical architecture, documentation, requirements and explicitly modeled Function.logic for the clean Structure rebuild; no application code or code-import authority.",
+  "purpose": "Canonical architecture, documentation and CTRCT requirements for the clean Structure rebuild; #LOGIC program semantics, dependencies and causalities are to be authored under the pinned CW Rulesets, not as a separate Function.logic phase.",
   "entities": [],
   "shards": [
     {
@@ -279,7 +279,7 @@
       },
       {
         "id": "LOGIC_AUTHORITY",
-        "rule": "Only Function.logic interpreted by the package-local Dependency Rules is canonical modeled operational logic; descriptive requirements do not imply executable code."
+        "rule": "#LOGIC is the CW Ruleset-governed program-semantic stage: model operative semantics, dependencies and causalities explicitly using the existing pinned CW Rulesets. Requirement-prerequisite dependency Links in #CTRCT are non-executable and cannot replace #LOGIC. No separate Function.logic phase, invented LOGIC NodeType or ad hoc Ruleset."
       }
     ]
   },
@@ -291,12 +291,12 @@
       "description": "During the build, run preflight validators and targeted acceptance tests as diagnostics. Final CW acceptance/approved is intentionally deferred until the new Structure implementation is complete, functional, and can load, interpret, project and validate this exact source CW using Structure itself. Self-validation plus explicit final review is required; preliminary package-validator success alone is not approval."
     },
     {
-      "id": "GAP_FUNCTION_LOGIC",
+      "id": "GAP_LOGIC_STAGE",
       "status": "intentional_incomplete",
-      "description": "Only two policy predicates are explicitly formalized as Function.logic; the other 351 catalog entries remain requirement Data until their execution semantics are specified."
+      "description": "#LOGIC has not yet been modeled for the Structure rebuild. After #CTRCT, model actual program semantics, dependencies and causalities using the pinned CW Rulesets. Never infer runtime from CTRCT requirement prose or its structural prerequisite Links. Final acceptance remains after working Structure self-validates its source CW."
     }
   ],
   "prose": {
-    "summary": "21 ABS, 21 CTRCT and 21 DOC Entities, with 351 once-owned structured requirements and two Function.logic primitive sequences. #LOGIC is a CW Ruleset primitive family, never an Entity identity family."
+    "summary": "21 ABS, 21 CTRCT and 21 DOC Entities and 351 once-owned structured requirements. The existing 43 CTRCT dependency Links describe requirement prerequisites, not program execution. #LOGIC is the next CW Ruleset-governed program-semantic stage and is not yet authored."
   }
 }
