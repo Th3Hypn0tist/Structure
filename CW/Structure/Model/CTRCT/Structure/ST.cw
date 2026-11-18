@@ -491,6 +491,42 @@
         },
         "properties": {}
       }
+    },
+    {
+      "id": "LINK_DEP_BD_003_TO_ST_002",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:BD",
+          "property_ref": "REQ_BD_003"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:ST",
+          "property_ref": "REQ_ST_002"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_ST_002_TO_ST_004",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:ST",
+          "property_ref": "REQ_ST_002"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:ST",
+          "property_ref": "REQ_ST_004"
+        },
+        "properties": {}
+      }
     }
   ]
 }
