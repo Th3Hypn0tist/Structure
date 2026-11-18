@@ -598,13 +598,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "EN-010",
-          "name": "Merge Entities: preflight",
+          "name": "Entity Merge — eksplisiittinen survivor ja ristiriitojen preflight",
           "scope": "in_scope",
           "specification_status": "mixed_locked_historical_requests",
-          "trigger_or_input": "Selection context / Merge",
-          "behavior_or_output": "Havaitse kenttien ja relation semanttiset konfliktit",
-          "critical_constraints": "Identtinen Link/Event ei automaattisesti konflikti",
-          "acceptance_observation": "Käyttäjälle näytetään erot ennen hyväksyntää",
+          "trigger_or_input": "Valitse vähintään kaksi kanonista Entityä ja käynnistä Merge",
+          "behavior_or_output": "Muodosta ennen hyväksyntää esikatselu valituista Entity-identiteeteistä, käyttäjän valitsemasta säilyvästä Entitystä, yhdistettävistä Propertyistä ja Linkeistä sekä kaikista viitteistä, joiden osoite tai kohde muuttuisi. Erottele identtiset ja ristiriitaiset semanttiset Link-/Event-sisällöt sekä owner-scoped Property-id -törmäykset.",
+          "critical_constraints": "Survivoria ei arvata nimestä, koordinaatista tai renderöinnistä. Täsmälleen identtinen Link tai Event ei ole automaattinen semanttinen konflikti, mutta omistajasidonnaisia Property-identiteettejä ei saa hiljaisesti sekoittaa tai hävittää. Pienikin semanttinen ero edellyttää eksplisiittistä ratkaisua ennen Mergeä. Ei CW-kirjoitusta preflightissä; unresolved owner-, endpoint-, required_link- tai referenssiristiriidalla ei saa hyväksyä osittaista yhdistämistä.",
+          "acceptance_observation": "Valitse A ja B, osoita A survivoriksi: preflight näyttää Property-id -törmäykset, erilliset Link/Event-erot, viittausten muutokset ja tarvittavat päätökset. Pelkkä identtinen Link/Event ei tuota virheellistä konfliktia; ratkaisematon aidosti eri Event tai owner-local id -ristiriita estää commitin.",
           "functional_owner": "EditorCommands + CWModelStore",
           "ui_location": "Canvas context menu + Entity Inspector",
           "ui_location_status": "proposed_from_prior_W08",
@@ -637,7 +637,12 @@
             "doc_entity_ref": "#DOC:Structure:EN",
             "clause_id": "EN-010"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_MERGE_AND_IDENTITY_REQUIREMENTS",
+            "review_basis": "EN-010, EN-011, BA-007, HG-015/016/017, BD-003/004, CCF Property owner-local identity.",
+            "previous_source_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -651,13 +656,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "EN-011",
-          "name": "Merge Entities: execute",
+          "name": "Entity Merge — atominen yhdistäminen ja kaikkien viitteiden kohdistus",
           "scope": "in_scope",
           "specification_status": "mixed_locked_historical_requests",
-          "trigger_or_input": "Hyväksy Merge",
-          "behavior_or_output": "Yhdistä määritelty data ja viitteet",
-          "critical_constraints": "Pieni ero Eventissä tai Linkissä voi vaatia ratkaisun",
-          "acceptance_observation": "Viitteet ja omistajuudet jäljitettävät",
+          "trigger_or_input": "Käyttäjä hyväksyy esikatsellun Entity Mergen ja on ratkaissut soveltuvat semanttiset sekä owner-local-ristiriidat",
+          "behavior_or_output": "Toteuta hyväksytty yhdistäminen yhtenä kanonisena CW-muutoksena: säilytä käyttäjän valitsema survivor-Entity ja sovita sovitut Propertyt, Linkit sekä Eventit siihen. Päivitä kaikki yhdistettäviin Entityihin ja niiden Propertyihin kohdistuvat kanoniset viitteet täsmällisiin hyväksyttyihin uusiin osoitteisiin. Johdetut projektiot muodostetaan hyväksytyn CW:n perusteella uudelleen.",
+          "critical_constraints": "Ei roikkuvia Entity- tai Property-viitteitä, hiljaisia omistajan siirtoja, päättelyä pelkän Link-suunnan perusteella, semanttisesti erilaisten Eventien/Linkkien vaivatonta yhdistämistä tai osittaista CW-committia. Link Propertyn owner/declarer on semanttinen; sen mahdollinen siirtyminen surivorille on eksplisiittisen Merge-hyväksynnän osa, ei automaattinen rewire. Yksi kanoninen survivor-ID; samannimiset Propertyt eri ownereilla ovat eri identiteettejä, kunnes hyväksytty Merge ratkaisee ne.",
+          "acceptance_observation": "Merge A+B → A: hyväksytty tulos sisältää yhden survivor-Entityn ja yhden CW-revision, kaikki vanhan B:n ulkoiset endpointit ja owner-local Property-osoitteet on sovitettu hyväksyttyihin kohteisiin, eikä dangling-refejä jää. Virheellinen ristiriita jättää CW:n ennalleen. Undo palauttaa koko yhdistämisen yhtenä käyttäjätoimintona.",
           "functional_owner": "EditorCommands + CWModelStore",
           "ui_location": "Canvas context menu + Entity Inspector",
           "ui_location_status": "proposed_from_prior_W08",
@@ -690,7 +695,12 @@
             "doc_entity_ref": "#DOC:Structure:EN",
             "clause_id": "EN-011"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_MERGE_AND_IDENTITY_REQUIREMENTS",
+            "review_basis": "EN-010/011, HG-015–017, RS-003/004/008, LK-011/013/014, CCF 2.5/DR 4.4 reference model.",
+            "previous_source_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }

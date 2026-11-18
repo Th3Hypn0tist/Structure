@@ -339,13 +339,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "BA-007",
-          "name": "Merge selection preflight",
+          "name": "Merge-joukon esikatselu ja omistajasidonnainen konfliktikartta",
           "scope": "in_scope",
           "specification_status": "mixed_locked_and_feature_concept",
-          "trigger_or_input": "Valitse 2+ kohdetta",
-          "behavior_or_output": "Valmistele union/konfliktilista",
-          "critical_constraints": "Sama Link Event -kaksoiskappale ei automaattisesti konflikti",
-          "acceptance_observation": "Käyttäjä näkee erot",
+          "trigger_or_input": "Useita kanonisia Entityjä valitaan Merge-toimintoon",
+          "behavior_or_output": "Näytä valintajoukon Entityt, eksplisiittisesti valittava survivor ja ennen hyväksyntää muodostettava union/konflikti-erittely. Erittely kattaa owner-scoped Propertyt, Link- ja Event-sisällöt, endpointit, required-link-bindingit sekä canonical referenssien uudelleenkohdistuksen.",
+          "critical_constraints": "Identtiset Link/Event-sisällöt eivät yksin ole konfliktit, mutta mahdollisia identtisten Propertyjen osoite- ja omistusvaikutuksia ei saa hävittää hiljaisesti. Eroava Event, Link, Property-tunniste- tai Required Link -sidonta pitää ratkaista eksplisiittisesti. Esikatselu ei muuta CW:tä eikä muuta read-only == -identity collapsea semanttiseksi Mergeksi.",
+          "acceptance_observation": "Valitse A, B ja C: käyttäjä näkee valitun survivorin, yhteensopivat Propertyt, todelliset identiteetti-/semantiikkaristiriidat ja muutettavat viitteet ennen kuin CW:hen tehdään yhtään kirjoitusta.",
           "functional_owner": "SelectionCommands + EditorCommands",
           "ui_location": "Selection context + Inspector bulk",
           "ui_location_status": "proposed_from_prior_W08",
@@ -374,7 +374,12 @@
             "doc_entity_ref": "#DOC:Structure:BA",
             "clause_id": "BA-007"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_MERGE_AND_IDENTITY_REQUIREMENTS",
+            "review_basis": "BA-007/008, EN-010/011, HG-015/016/017, CCF owner-scoped references.",
+            "previous_source_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }

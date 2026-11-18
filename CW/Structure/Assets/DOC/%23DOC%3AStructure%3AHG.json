@@ -581,6 +581,19 @@
         "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
         "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_HG_015",
+        "basis": "HG-015, EN-010/011, BA-007/008.",
+        "previous_contract_clause": {
+          "name": "Entity merge survivor choice",
+          "trigger_or_input": "2+ Entityä valittu",
+          "behavior_or_output": "Käyttäjä valitsee canonical survivorin",
+          "critical_constraints": "Ei päätetä nimen/koordinaatin perusteella",
+          "acceptance_observation": "Selkeä yksi selviytyvä ID"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -619,6 +632,19 @@
         "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
         "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_HG_016",
+        "basis": "HG-016, EN-010, BA-007, PP-004/005, LK-011, CCF property-address rule.",
+        "previous_contract_clause": {
+          "name": "Entity merge conflict reporting",
+          "trigger_or_input": "Merge preview",
+          "behavior_or_output": "Näytä ristiriitaiset Propertyt ja Linkit",
+          "critical_constraints": "Säilytä meaningful multiplicity ja required bindings",
+          "acceptance_observation": "Merge ei nielaise eroavaisuuksia"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -657,6 +683,19 @@
         "ui_location_as_recorded": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
         "ui_location_status_as_recorded": "historical_approved_with_current_conflict_flags",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_HG_017",
+        "basis": "HG-017, EN-011, LK-007/008/011, CCF property_address_model/DR reference_resolution.",
+        "previous_contract_clause": {
+          "name": "Entity merge rewrite references",
+          "trigger_or_input": "Hyväksy Merge",
+          "behavior_or_output": "Päivitä kaikki kanoniset refit valittuun survivoriin",
+          "critical_constraints": "Ei dangling refs",
+          "acceptance_observation": "Viittaukset säilyvät"
+        },
+        "documentation_only": true
       }
     },
     {

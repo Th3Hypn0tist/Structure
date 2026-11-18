@@ -332,6 +332,19 @@
         "ui_location_as_recorded": "Selection context + Inspector bulk",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_BA_007",
+        "basis": "BA-007/008, EN-010/011, HG-015/016/017, CCF owner-scoped references.",
+        "previous_contract_clause": {
+          "name": "Merge selection preflight",
+          "trigger_or_input": "Valitse 2+ kohdetta",
+          "behavior_or_output": "Valmistele union/konfliktilista",
+          "critical_constraints": "Sama Link Event -kaksoiskappale ei automaattisesti konflikti",
+          "acceptance_observation": "Käyttäjä näkee erot"
+        },
+        "documentation_only": true
       }
     },
     {

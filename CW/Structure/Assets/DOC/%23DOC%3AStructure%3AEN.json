@@ -550,6 +550,19 @@
         "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_EN_010",
+        "basis": "EN-010, EN-011, BA-007, HG-015/016/017, BD-003/004, CCF Property owner-local identity.",
+        "previous_contract_clause": {
+          "name": "Merge Entities: preflight",
+          "trigger_or_input": "Selection context / Merge",
+          "behavior_or_output": "Havaitse kenttien ja relation semanttiset konfliktit",
+          "critical_constraints": "Identtinen Link/Event ei automaattisesti konflikti",
+          "acceptance_observation": "Käyttäjälle näytetään erot ennen hyväksyntää"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -592,6 +605,19 @@
         "ui_location_as_recorded": "Canvas context menu + Entity Inspector",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_EN_011",
+        "basis": "EN-010/011, HG-015–017, RS-003/004/008, LK-011/013/014, CCF 2.5/DR 4.4 reference model.",
+        "previous_contract_clause": {
+          "name": "Merge Entities: execute",
+          "trigger_or_input": "Hyväksy Merge",
+          "behavior_or_output": "Yhdistä määritelty data ja viitteet",
+          "critical_constraints": "Pieni ero Eventissä tai Linkissä voi vaatia ratkaisun",
+          "acceptance_observation": "Viitteet ja omistajuudet jäljitettävät"
+        },
+        "documentation_only": true
       }
     },
     {

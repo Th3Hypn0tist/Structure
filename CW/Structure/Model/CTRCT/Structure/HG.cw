@@ -711,13 +711,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "HG-015",
-          "name": "Entity merge survivor choice",
+          "name": "Entity Merge — käyttäjän valitsema kanoninen survivor",
           "scope": "in_scope",
           "specification_status": "historical_approved_and_some_superseded_implementation_specific",
-          "trigger_or_input": "2+ Entityä valittu",
-          "behavior_or_output": "Käyttäjä valitsee canonical survivorin",
-          "critical_constraints": "Ei päätetä nimen/koordinaatin perusteella",
-          "acceptance_observation": "Selkeä yksi selviytyvä ID",
+          "trigger_or_input": "Merge-esikatselussa on vähintään kaksi valittua Entityä",
+          "behavior_or_output": "Pyydä käyttäjää osoittamaan valituista kanonisista Entityistä täsmälleen yksi selviytyvä Entity-identiteetti, johon hyväksytty yhdistäminen kohdistetaan.",
+          "critical_constraints": "Survivoria ei valita automaattisesti nimen, scene-koordinaatin, visuaalisen root-roolin tai viimeksi klikattuna olon perusteella. Survivor on kanoninen Entity, ei projektion occurrence tai ==-yhdistelmäesityksen read-only-id.",
+          "acceptance_observation": "A+B-esikatselu ei hyväksy Mergeä ennen kuin käyttäjä valitsee A:n tai B:n survivoriksi; valinta näkyy käyttäjälle täsmällisenä kanonisena Entity-ID:nä.",
           "functional_owner": "InteractionController + SelectionCommands + EntityCommands",
           "ui_location": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
           "ui_location_status": "historical_approved_with_current_conflict_flags",
@@ -746,7 +746,12 @@
             "doc_entity_ref": "#DOC:Structure:HG",
             "clause_id": "HG-015"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_MERGE_AND_IDENTITY_REQUIREMENTS",
+            "review_basis": "HG-015, EN-010/011, BA-007/008.",
+            "previous_source_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -760,13 +765,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "HG-016",
-          "name": "Entity merge conflict reporting",
+          "name": "Entity Merge — Property-, Link- ja Event-konfliktien näkyvyys",
           "scope": "in_scope",
           "specification_status": "historical_approved_and_some_superseded_implementation_specific",
-          "trigger_or_input": "Merge preview",
-          "behavior_or_output": "Näytä ristiriitaiset Propertyt ja Linkit",
-          "critical_constraints": "Säilytä meaningful multiplicity ja required bindings",
-          "acceptance_observation": "Merge ei nielaise eroavaisuuksia",
+          "trigger_or_input": "Entity Mergen preflight paljastaa erillisiä tai ristiriitaisia kanonisia Propertyjä, Linkkejä tai Eventtejä",
+          "behavior_or_output": "Näytä käyttäjälle semanttiset erot, samalle ownerille päätyvien Property-id:iden törmäykset, Linkin endpoint-/declarer-roolit, Eventien kohteet ja mahdolliset required-link-sidonnat niin, että käyttäjä voi ratkaista aidot ristiriidat ennen hyväksyntää.",
+          "critical_constraints": "Täsmälleen identtinen Link/Event ei automaattisesti ole konflikti; eroava Link/Event ei saa kadota hiljaa. Pelkkä sama paikallinen Property.id eri alkuperäisillä ownereilla ei ennen Mergeä ole identiteettien yhtäsuuruus. Preflight ei itsessään muuta yhtään kanonista Propertyä.",
+          "acceptance_observation": "Kahden Entityn saman nimiset mutta semanttisesti eri Eventit näkyvät ristiriitana; täsmälleen identtiset voidaan tunnistaa identtisiksi ilman perusteetonta konfliktia. Owner-id -törmäykset erotetaan sisällöllisestä yhtäläisyydestä.",
           "functional_owner": "InteractionController + SelectionCommands + EntityCommands",
           "ui_location": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
           "ui_location_status": "historical_approved_with_current_conflict_flags",
@@ -795,7 +800,12 @@
             "doc_entity_ref": "#DOC:Structure:HG",
             "clause_id": "HG-016"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_MERGE_AND_IDENTITY_REQUIREMENTS",
+            "review_basis": "HG-016, EN-010, BA-007, PP-004/005, LK-011, CCF property-address rule.",
+            "previous_source_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -809,13 +819,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "HG-017",
-          "name": "Entity merge rewrite references",
+          "name": "Entity Merge — kanonisten Entity- ja Property-viitteiden uudelleenosoitus",
           "scope": "in_scope",
           "specification_status": "historical_approved_and_some_superseded_implementation_specific",
-          "trigger_or_input": "Hyväksy Merge",
-          "behavior_or_output": "Päivitä kaikki kanoniset refit valittuun survivoriin",
-          "critical_constraints": "Ei dangling refs",
-          "acceptance_observation": "Viittaukset säilyvät",
+          "trigger_or_input": "Hyväksytty Entity Merge sisältää eksplisiittisen survivor-valinnan ja ratkaistut muutokset",
+          "behavior_or_output": "Kohdista yhdistettyjen Entityjen kaikki niihin viittaavat kanoniset Entity-referenssit selviytyvään Entity-ID:hen sekä niille omistettuihin Propertyihin viittaavat osoitteet hyväksyttyihin (entity_ref, property_ref) -pareihin yhtenä kanonisena operaationa.",
+          "critical_constraints": "Viitteiden uudelleenkohdistus ei saa jättää roikkuvia endpointteja, viitata sattumalta toisen Entityn samannimiseen Propertyyn tai hiljaisesti vaihtaa Linkin omistajaa/deklaroijaa. Jos tarvittava kohde ei ole yksiselitteinen tai hyväksytty, Merge ei kirjoita CW:tä. Ei model-wide Property.id -hakua.",
+          "acceptance_observation": "B:hen ja B:n Propertyyn osoittavat Linkit/viitteet kohdistuvat hyväksytyn Mergen jälkeen täsmällisesti A-survivoriin ja oikeaan A:n Propertyyn. Mikään endpoint ei jää B:hen; epäselvä viite estää Mergen ilman osittaista muutosta.",
           "functional_owner": "InteractionController + SelectionCommands + EntityCommands",
           "ui_location": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
           "ui_location_status": "historical_approved_with_current_conflict_flags",
@@ -844,7 +854,12 @@
             "doc_entity_ref": "#DOC:Structure:HG",
             "clause_id": "HG-017"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_MERGE_AND_IDENTITY_REQUIREMENTS",
+            "review_basis": "HG-017, EN-011, LK-007/008/011, CCF property_address_model/DR reference_resolution.",
+            "previous_source_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
