@@ -635,13 +635,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "LK-011",
-          "name": "Linkin omistajuus",
+          "name": "Link Propertyn omistajuus ja endpointtien erillisyys",
           "scope": "in_scope",
           "specification_status": "locked_editor_link_semantics",
-          "trigger_or_input": "Valitse Linkin owner",
-          "behavior_or_output": "Määritä owner soveltuvan Rulesetin mukaan",
-          "critical_constraints": "parent_ref tai child_ref eivät yksin päätä owneria",
-          "acceptance_observation": "tallennettu Link löytyy oikean Entityn Property-listasta",
+          "trigger_or_input": "Link luodaan, rewirointia valmistellaan tai Link Property kohdistetaan Inspectoriin",
+          "behavior_or_output": "Ratkaise Linkin omistava Entity valitusta soveltuvasta Link Rulesetistä tai eksplisiittisestä kanonisesta määrityksestä. Tallenna Link yhden Entityn omistamana Propertynä; parent_ref ja child_ref ilmaisevat semanttiset endpointit erillään omistajan roolista.",
+          "critical_constraints": "Propertyn kanoninen osoite on (owner Entity id, paikallinen Property id). Pelkkä parent_ref tai child_ref ei päätä Propertyn owneria. Linkin endpointtien rewirointi ei itsessään oikeuta siirtämään Propertyä toisen Entityn omistukseen: omistuksen vaihto muuttaa deklaroijan ja on erillinen semanttinen toimi. Ei renderöintiviivan tai occurrence-ID:n päättelyä owneriksi.",
+          "acceptance_observation": "Link löytyy yhdestä omistavan Entityn properties[]-joukosta, ja endpointit ratkaistaan omista Entity-/owner-scoped Property -viitteistään. Endpointin muutos ei hiljaisesti siirrä Link Propertyä toiselle ownerille.",
           "functional_owner": "CanonicalLinkCommands + EndpointResolver + LinkGesture + LinkGeometryAdapter",
           "ui_location": "Canvas anchors / Link Inspector / Selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -678,7 +678,12 @@
             "doc_entity_ref": "#DOC:Structure:LK",
             "clause_id": "LK-011"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS_AND_PINNED_CCF_DR",
+            "review_basis": "CCF 2.5.0 link_model/property_address_model; DR 4.4.0-reference link_property_model; LK-011",
+            "previous_wording_retained_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -692,13 +697,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "LK-012",
-          "name": "Linkin poistaminen",
+          "name": "Kanonisen Link Propertyn poisto ja hierarkiaketjun projektioroolin päivitys",
           "scope": "in_scope",
           "specification_status": "locked_editor_link_semantics",
-          "trigger_or_input": "Link Inspector / Delete",
-          "behavior_or_output": "Poista kanoninen Link Property",
-          "critical_constraints": "Ei vain viivan hide",
-          "acceptance_observation": "Kaikki instanssit poistavat sen visualisoinnin",
+          "trigger_or_input": "Valitse täsmällinen Link Property Inspectorissa ja hyväksy Delete",
+          "behavior_or_output": "Poista valitun Linkin kanoninen Property sen omistavan Entityn properties[]-joukosta yhdessä CW-operaatiossa. Jos poistettu Link määräsi hierarkian parent-suhteen, irronneen parentittoman ketjun ylin jo näkyvä node saa projektiojuuren roolin ja projektiolistamerkinnän samassa käyttäjäoperaatiossa.",
+          "critical_constraints": "Ei pelkkää renderöintiviivan piilottamista, ei toisen samannimisen Link Propertyn poistoa eikä muissa Link-luokissa automaattista parent-tulkintaa. Poistettu Link lakkaa näkymästä kaikissa saman CW:n projektioissa. Hierarkian irtoaminen ei luo Entityä, scene-kopiota tai uutta kanonista #-root-ID:tä. Yhdellä parentittomalla ketjulla yksi projektio.",
+          "acceptance_observation": "Poista yksi hierarkiaa määräävä Link: sen Property poistuu ja ketjun ylin olemassa oleva node ilmestyy projektiolistaan nykyisellä sijainnillaan. Yksi Undo palauttaa Linkin ja projektioroolin; muun Link-luokan poistaminen ei muuta parent-rakennetta.",
           "functional_owner": "CanonicalLinkCommands + EndpointResolver + LinkGesture + LinkGeometryAdapter",
           "ui_location": "Canvas anchors / Link Inspector / Selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -735,7 +740,12 @@
             "doc_entity_ref": "#DOC:Structure:LK",
             "clause_id": "LK-012"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS_AND_PINNED_CCF_DR",
+            "review_basis": "LK-011/012; PR-001/005; HG-018; RS-008; Q49/Q50",
+            "previous_wording_retained_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -749,13 +759,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "LK-013",
-          "name": "Linkin rewire: lähde",
+          "name": "Linkin lähde-endpointin rewire ilman omistuksen hiljaista vaihtoa",
           "scope": "in_scope",
           "specification_status": "user_confirmed_2026_11_15_relink_tie_last",
-          "trigger_or_input": "Vedä endpoint handle",
-          "behavior_or_output": "Muuta valittua endpointia säilyttäen Property identity",
-          "critical_constraints": "Auto Align ei poista handlea Hierarkian parent-vaihto tapahtuu vain eksplisiittisen hierarkialinkin Link-muokkauksen kautta, ei node-dragin osumatestin perusteella. Tämä ei anna kaikille Link-luokille parent-merkitystä. Parentin vaihto hierarkia-Linkillä: Auto Align ON → node relative position nollataan, Auto Align sijoittaa sen uuden parentin lähimmälle sivulle; Auto Align OFF / puuttuu → vain relink, noden authored relative position ja muu asettelu säilyvät. Jälkeläisten suhteelliset sijainnit eivät muutu. Auto Align ON -noden parent-relinkissä lähin sivu valitaan noden senhetkisen visuaalisen sijainnin perusteella suhteessa uuteen parentiin ennen relative positionin nollaamista. Pelkkä Linkin kohdeankkuri ei määrää sivua. Auto Align ON -parent-relinkissä node sijoitetaan uuden parentin jo valitun lähimmän sivun sisarusjonon ENSIMMÄISEKSI tai VIIMEISEKSI sen mukaan, kumpaa jonon päätä noden lähtösijainti on lähempänä (käyttäjän päätös kysymykseen 20). Tämä parent-relinkin päätyvalinta ei korvaa node-dragin vapaata väliin sijoittamista. Täsmälleen tasan yhtä lähellä molempia päitä: sijoitetaan VIIMEISEKSI (käyttäjän päätös kysymykseen 21).",
-          "acceptance_observation": "Kanoninen Link ref ennallaan",
+          "trigger_or_input": "Vedä Linkin lähde-endpointin kahvaa ja hyväksy toinen eksplisiittinen kanoninen kohde",
+          "behavior_or_output": "Muuta saman kanonisen Link Propertyn sovellettavaa lähde-endpoint-viitettä vain hyväksytyssä rewire-operaatiossa. Säilytä Linkin omistava Entity ja owner-local Property id, ellei erillistä eksplisiittistä omistuksen vaihtoa ole määritelty. Jos nimenomaan hierarkia-Linkin muutos vaihtaa parentin, sovella siirtyvän noden Auto Align ON/OFF -ehtoja.",
+          "critical_constraints": "Endpoint on Entity tai täsmällisesti (entity_ref, property_ref); ei occurrencea, pelkkää property_refiä cross-Entity-kohteeseen eikä renderöidyn viivan suuntaa. Hierarkian parent muuttuu vain asianmukaisen hierarkia-Linkin muutoksella, ei node-dragilla tai muiden Link-luokkien muutoksella. Auto Align ON: valitse lähin uuden parentin sivu noden vanhasta visuaalisesta sijainnista suhteessa uuteen parentiin ENNEN relative positionin nollausta; lisää uuden sivun sisarusjonon alkuun tai loppuun läheisemmän pään mukaan, tasan → loppuun. Auto Align OFF tai puuttuu: vain Link-rewire, ei noden relative position-, side- tai order-kenttien automaattista nollausta. Jälkeläisten local Transformit säilyvät. Invalid Ruleset/owner-endpoint-yhdistelmää ei saa korjata hiljaisella omistussiirrolla.",
+          "acceptance_observation": "Saman ownerin Link-rewire säilyttää (owner Entity id, Property id) -osoitteen ja muuttaa vain hyväksytyt endpoint-/hierarkiaseuraukset. Auto Align ON -parent-vaihdossa lähin sivu ja lähin jonon pää määräytyvät vanhasta sijainnista; tasatilanne valitsee viimeisen. OFF-tilassa authored relative position säilyy. Ei toista CW-committia projektioroolille.",
           "functional_owner": "CanonicalLinkCommands + EndpointResolver + LinkGesture + LinkGeometryAdapter",
           "ui_location": "Canvas anchors / Link Inspector / Selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -817,7 +827,12 @@
             "doc_entity_ref": "#DOC:Structure:LK",
             "clause_id": "LK-013"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS_AND_PINNED_CCF_DR",
+            "review_basis": "CCF/DR owner-declarer semantics; LK-013/014; Q17–Q21, Q49/Q50",
+            "previous_wording_retained_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -831,13 +846,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "LK-014",
-          "name": "Linkin rewire: kohde",
+          "name": "Linkin kohde-endpointin rewire ja parentittoman ketjun liittäminen",
           "scope": "in_scope",
           "specification_status": "user_confirmed_q49",
-          "trigger_or_input": "Vedä target endpoint",
-          "behavior_or_output": "Päivitä target täsmällisesti",
-          "critical_constraints": "Ei delete+create identiteetin vaihtumisella Hierarkian parent-vaihto tapahtuu vain eksplisiittisen hierarkialinkin Link-muokkauksen kautta, ei node-dragin osumatestin perusteella. Tämä ei anna kaikille Link-luokille parent-merkitystä. Parentin vaihto hierarkia-Linkillä: Auto Align ON → node relative position nollataan, Auto Align sijoittaa sen uuden parentin lähimmälle sivulle; Auto Align OFF / puuttuu → vain relink, noden authored relative position ja muu asettelu säilyvät. Jälkeläisten suhteelliset sijainnit eivät muutu. Auto Align ON -noden parent-relinkissä lähin sivu valitaan noden senhetkisen visuaalisen sijainnin perusteella suhteessa uuteen parentiin ennen relative positionin nollaamista. Pelkkä Linkin kohdeankkuri ei määrää sivua. Auto Align ON -parent-relinkissä node sijoitetaan uuden parentin jo valitun lähimmän sivun sisarusjonon ENSIMMÄISEKSI tai VIIMEISEKSI sen mukaan, kumpaa jonon päätä noden lähtösijainti on lähempänä (käyttäjän päätös kysymykseen 20). Tämä parent-relinkin päätyvalinta ei korvaa node-dragin vapaata väliin sijoittamista. Täsmälleen tasan yhtä lähellä molempia päitä: sijoitetaan VIIMEISEKSI (käyttäjän päätös kysymykseen 21). Q49: jos relink antaa uuden parentin aiemmin parentittoman ketjun ylimmälle nodelle, sen parentittomuudesta johtuva automaattinen projektiojuurirooli/listamerkintä poistuu ja ketju liittyy uuden parentin projektioon. Muut Auto Align -säännöt säilyvät. Q50: irtoketjun uuden parentin Link poistaa sen ainoan projektiojuuriroolin ja projektiolistan merkinnän, kun ketju liitetään uuden parentin projektioon; ei ylimääräisiä saman ketjun projektioinstansseja.",
-          "acceptance_observation": "Linkin Property ID sama",
+          "trigger_or_input": "Vedä Linkin target endpointin kahvaa ja hyväksy eksplisiittinen uusi kohde",
+          "behavior_or_output": "Päivitä valitun Link Propertyn target-endpoint samassa owner-scoped identiteetissä. Jos kyseinen Link Ruleset määrittää parentin muutoksen, liitä koko ketju uuden parentin projektion hierarkiaan. Jos tähän asti parentittoman ketjun ylimmälle nodelle syntyy parent, poista sen aiempi automaattinen projektiojuurirooli ja projektiolistamerkintä tämän saman hyväksytyn operaation seurauksena.",
+          "critical_constraints": "Ei delete+create-oikopolkua, joka vaihtaisi Link Propertyn identiteetin; ei endpointin tai ownerin arvausta geometriasta. Auto Align ON: valitse suhteessa uuteen parentiin lähin sivu ENNEN relative positionin nollausta, sitten ensimmäinen/viimeinen sisaruspaikka vanhan sijainnin läheisyyden mukaan, tasan → viimeinen. Auto Align OFF / ei saatavilla: vain rewire; authored relative position, side ja order säilyvät. Jälkeläisten local Transformit säilyvät. Samaa ketjua ei jätetä kahteen projektioon eikä ketjusta tehdä uutta scene-kopiota.",
+          "acceptance_observation": "Rewire liittää aiemmin parentittoman B-ketjun C:n projektioon: B:n aiempi projektio/listamerkintä poistuu, B ja jälkeläiset pysyvät kanonisina samoina Entityinä. Yksi Undo palauttaa alkuperäisen Link-kohteen ja ketjun yhden projektiojuuren. Auto Align OFF -noden authored relative position säilyy.",
           "functional_owner": "CanonicalLinkCommands + EndpointResolver + LinkGesture + LinkGeometryAdapter",
           "ui_location": "Canvas anchors / Link Inspector / Selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -899,7 +914,12 @@
             "doc_entity_ref": "#DOC:Structure:LK",
             "clause_id": "LK-014"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS_AND_PINNED_CCF_DR",
+            "review_basis": "LK-014; PR-001/005; HG-018; Q17–Q21, Q49/Q50",
+            "previous_wording_retained_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -1027,13 +1047,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "LK-017",
-          "name": "Link batch create",
+          "name": "Usean Link Propertyn atominen yhteisluonti",
           "scope": "in_scope",
           "specification_status": "locked_editor_link_semantics",
-          "trigger_or_input": "Valitse monta lähdettä/kohdetta",
-          "behavior_or_output": "Luo kanoniset Linkit yhtenä operationa",
-          "critical_constraints": "Esivaihe ei tee osittaisia kirjoituksia",
-          "acceptance_observation": "Kaikki tai ei mitään",
+          "trigger_or_input": "Käyttäjä hyväksyy yhden batch-operaation useista eksplisiittisesti valituista Link-lähteistä ja -kohteista",
+          "behavior_or_output": "Muodosta kullekin hyväksytylle suhteelle sen oman soveltuvan Link Rulesetin ja ownerin mukainen kanoninen Link Property. Julkaise kaikki Linkit saman hyväksytyn CW-operaation yhtenä revisiona tai jätä koko erä tekemättä.",
+          "critical_constraints": "Jokaisella Linkillä on täsmällinen owner-scoped Property-identiteetti ja soveltuvat endpointit. Ei osittaisia Linkkejä, automaattisia implisiittisiä kohteita, suunnan arvauksia, ylimääräisiä Entity-kopioita tai toista renderöijäkohtaista kirjoituspolkua. Ehdolliset required-link-binding-valinnat ratkaistaan eksplisiittisten sääntöjen mukaan ennen koko erän hyväksyntää.",
+          "acceptance_observation": "Kolmen Linkin hyväksytty batch lisää täsmälleen kolme oikean ownerin Link Propertyä yhdessä CW-revisiossa. Jos yksi Link ei voi täyttää soveltuvia endpoint-/binding-ehtoja, mitään kolmesta ei julkaista.",
           "functional_owner": "CanonicalLinkCommands + EndpointResolver + LinkGesture + LinkGeometryAdapter",
           "ui_location": "Canvas anchors / Link Inspector / Selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -1070,7 +1090,12 @@
             "doc_entity_ref": "#DOC:Structure:LK",
             "clause_id": "LK-017"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS_AND_PINNED_CCF_DR",
+            "review_basis": "LK-017/019/020; HG-006/007/008; RS-004; BA-004",
+            "previous_wording_retained_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -1084,13 +1109,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "LK-018",
-          "name": "Batch dependency reassignment",
+          "name": "Valitun joukon riippuvuuksien atominen uudelleenkohdistus",
           "scope": "in_scope",
           "specification_status": "locked_editor_link_semantics",
-          "trigger_or_input": "Valitse useita nodeja ja uusi dependency",
-          "behavior_or_output": "Muuta jokaisen valitun riippuvuus eksplisiittisesti",
-          "critical_constraints": "Dependency suunta aina canonical",
-          "acceptance_observation": "Tuloksena odotetut Linkit",
+          "trigger_or_input": "Valitse joukko riippuvuus-Linkkejä tai niihin täsmällisesti kohdistettuja Entityjä ja uusi eksplisiittinen dependency-kohde",
+          "behavior_or_output": "Korvaa vain käyttäjän valitsemien riippuvuus-Linkkien sovitut endpointit tai suhteet yhtenä CW-operaationa. Säilytä soveltuvan dependency Rulesetin kanoninen dependency-provider → consumer -semantiikka ja Linkien omistajasidonnaiset osoitteet.",
+          "critical_constraints": "Ei satunnaista ensimmäistä yhteensopivaa Required Link -bindingia, ei näkyvän viivansuunnan päättelyä kanoniseksi dependency-suunnaksi, ei valintajoukon ulkopuolisten Linkkien muutosta eikä osittaista commitia. Owner ei muutu pelkän endpointin vaihtamisen sivuvaikutuksena.",
+          "acceptance_observation": "N valitun riippuvuuden endpointit korvautuvat tarkoitetulla suunnalla yhtenä hyväksyttynä muutoksena, muut Linkit eivät muutu. Jos yksikin valittu Link ei täytä sääntöjä, erää ei osittain julkaista.",
           "functional_owner": "CanonicalLinkCommands + EndpointResolver + LinkGesture + LinkGeometryAdapter",
           "ui_location": "Canvas anchors / Link Inspector / Selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -1127,7 +1152,12 @@
             "doc_entity_ref": "#DOC:Structure:LK",
             "clause_id": "LK-018"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS_AND_PINNED_CCF_DR",
+            "review_basis": "LK-009/010/011/018; HG-006–008; BA-005; RS-004",
+            "previous_wording_retained_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -1255,13 +1285,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "LK-021",
-          "name": "Cross-projection Link create",
+          "name": "Projektioiden välisen Linkin yksi kanoninen identiteetti",
           "scope": "in_scope",
           "specification_status": "locked_editor_link_semantics",
-          "trigger_or_input": "Lähde- ja kohdeinstanssit eri",
-          "behavior_or_output": "Luo yksi canonical Link, useat esitysliitteet",
-          "critical_constraints": "Projektion raja ei tee uusia Linkejä",
-          "acceptance_observation": "Uusi linkki näkyy instanssien välissä",
+          "trigger_or_input": "Luo Link saman CW:n kahdessa erillisessä hierarkiaketjuprojektiossa näkyvien kanonisten kohteiden välille",
+          "behavior_or_output": "Luo yksi kanoninen Link Property sen oikean omistavan Entityn alle ja muodosta sille tarvittavat johdetut esityskiinnitykset yhteiseen sceneen. Linkin endpointit osoittavat kanonisia Entity-/Property-osoitteita, eivät projektion occurrence-identiteettejä.",
+          "critical_constraints": "Projektioiden raja ei muodosta uusia Entityjä, kopioita Link Propertyistä eikä automaattista parent-suhdetta, ellei valittu Link nimenomaisesti ole hierarkian parent-suhteen määräävä Link. Yksi projektio per parentiton hierarkiaketju säilyy; omistus määrittyy Rulesetistä.",
+          "acceptance_observation": "Kahdessa projektiossa näkyvien Entityjen välinen tavallinen Link tuottaa yhden owner-scoped Link Propertyn ja näkyy oikeissa kiinnityksissä; projektioiden lukumäärä ja kanoninen Entityjen määrä eivät kasva.",
           "functional_owner": "CanonicalLinkCommands + EndpointResolver + LinkGesture + LinkGeometryAdapter",
           "ui_location": "Canvas anchors / Link Inspector / Selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -1298,7 +1328,12 @@
             "doc_entity_ref": "#DOC:Structure:LK",
             "clause_id": "LK-021"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS_AND_PINNED_CCF_DR",
+            "review_basis": "LK-006/007/008/011/021/030; PR-001/005; SC-010",
+            "previous_wording_retained_in_DOC_asset": true
+          }
         },
         "properties": {}
       }
@@ -1773,13 +1808,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "LK-030",
-          "name": "Per-projection Link attachment",
+          "name": "ProjectionSpaceen kuuluva Linkin esityskiinnitys",
           "scope": "in_scope",
           "specification_status": "locked_editor_link_semantics",
-          "trigger_or_input": "Anchor-pisteen vaihtaminen",
-          "behavior_or_output": "Tallentaa projection attachment -tilaa",
-          "critical_constraints": "Anchorin siirto ei rewire",
-          "acceptance_observation": "CW Link unchanged",
+          "trigger_or_input": "Käyttäjä siirtää yhden projektion renderöidyn Linkin esitysankkuria ilman kanonisen endpointin rewire-operaatiota",
+          "behavior_or_output": "Päivitä yhden käyttäjän ProjectionSpaceen kuuluvaa Linkin esityskiinnitystä ja siitä johdettua reititysgeometriaa. Kanonisen Link Propertyn owner, endpointit, direction ja identiteetti säilyvät.",
+          "critical_constraints": "Esitysankkurin valinta ei ole semanttinen rewire eikä uusi Link Property. Tallennettavan esityskentän fyysistä skeemaa ei päätellä tästä sopimuksesta. Sama kanoninen Link voi saada eri johdettuja kiinnityksiä eri projektioissa; renderöijät eivät omista kilpailevaa pysyvää tilaa.",
+          "acceptance_observation": "Siirrä Linkin visuaalista ankkuria yhdessä projektiossa: reititys muuttuu, mutta kanonisen CW:n Link Property -sisältö ja muiden projektioiden esitysomistus pysyvät ennallaan.",
           "functional_owner": "CanonicalLinkCommands + EndpointResolver + LinkGesture + LinkGeometryAdapter",
           "ui_location": "Canvas anchors / Link Inspector / Selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -1816,7 +1851,12 @@
             "doc_entity_ref": "#DOC:Structure:LK",
             "clause_id": "LK-030"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS_AND_PINNED_CCF_DR",
+            "review_basis": "LK-030; FI-009; PR-019; RS-014; CCF 2.5/DR 4.4 presentation vs declarer split",
+            "previous_wording_retained_in_DOC_asset": true
+          }
         },
         "properties": {}
       }

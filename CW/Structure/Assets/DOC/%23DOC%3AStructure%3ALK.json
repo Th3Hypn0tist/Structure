@@ -557,6 +557,19 @@
         "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LK_011",
+        "basis": "CCF 2.5.0 link_model/property_address_model; DR 4.4.0-reference link_property_model; LK-011",
+        "previous_contract_clause": {
+          "name": "Linkin omistajuus",
+          "trigger_or_input": "Valitse Linkin owner",
+          "behavior_or_output": "Määritä owner soveltuvan Rulesetin mukaan",
+          "critical_constraints": "parent_ref tai child_ref eivät yksin päätä owneria",
+          "acceptance_observation": "tallennettu Link löytyy oikean Entityn Property-listasta"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -603,6 +616,19 @@
         "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LK_012",
+        "basis": "LK-011/012; PR-001/005; HG-018; RS-008; Q49/Q50",
+        "previous_contract_clause": {
+          "name": "Linkin poistaminen",
+          "trigger_or_input": "Link Inspector / Delete",
+          "behavior_or_output": "Poista kanoninen Link Property",
+          "critical_constraints": "Ei vain viivan hide",
+          "acceptance_observation": "Kaikki instanssit poistavat sen visualisoinnin"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -674,6 +700,19 @@
         "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LK_013",
+        "basis": "CCF/DR owner-declarer semantics; LK-013/014; Q17–Q21, Q49/Q50",
+        "previous_contract_clause": {
+          "name": "Linkin rewire: lähde",
+          "trigger_or_input": "Vedä endpoint handle",
+          "behavior_or_output": "Muuta valittua endpointia säilyttäen Property identity",
+          "critical_constraints": "Auto Align ei poista handlea Hierarkian parent-vaihto tapahtuu vain eksplisiittisen hierarkialinkin Link-muokkauksen kautta, ei node-dragin osumatestin perusteella. Tämä ei anna kaikille Link-luokille parent-merkitystä. Parentin vaihto hierarkia-Linkillä: Auto Align ON → node relative position nollataan, Auto Align sijoittaa sen uuden parentin lähimmälle sivulle; Auto Align OFF / puuttuu → vain relink, noden authored relative position ja muu asettelu säilyvät. Jälkeläisten suhteelliset sijainnit eivät muutu. Auto Align ON -noden parent-relinkissä lähin sivu valitaan noden senhetkisen visuaalisen sijainnin perusteella suhteessa uuteen parentiin ennen relative positionin nollaamista. Pelkkä Linkin kohdeankkuri ei määrää sivua. Auto Align ON -parent-relinkissä node sijoitetaan uuden parentin jo valitun lähimmän sivun sisarusjonon ENSIMMÄISEKSI tai VIIMEISEKSI sen mukaan, kumpaa jonon päätä noden lähtösijainti on lähempänä (käyttäjän päätös kysymykseen 20). Tämä parent-relinkin päätyvalinta ei korvaa node-dragin vapaata väliin sijoittamista. Täsmälleen tasan yhtä lähellä molempia päitä: sijoitetaan VIIMEISEKSI (käyttäjän päätös kysymykseen 21).",
+          "acceptance_observation": "Kanoninen Link ref ennallaan"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -745,6 +784,19 @@
         "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LK_014",
+        "basis": "LK-014; PR-001/005; HG-018; Q17–Q21, Q49/Q50",
+        "previous_contract_clause": {
+          "name": "Linkin rewire: kohde",
+          "trigger_or_input": "Vedä target endpoint",
+          "behavior_or_output": "Päivitä target täsmällisesti",
+          "critical_constraints": "Ei delete+create identiteetin vaihtumisella Hierarkian parent-vaihto tapahtuu vain eksplisiittisen hierarkialinkin Link-muokkauksen kautta, ei node-dragin osumatestin perusteella. Tämä ei anna kaikille Link-luokille parent-merkitystä. Parentin vaihto hierarkia-Linkillä: Auto Align ON → node relative position nollataan, Auto Align sijoittaa sen uuden parentin lähimmälle sivulle; Auto Align OFF / puuttuu → vain relink, noden authored relative position ja muu asettelu säilyvät. Jälkeläisten suhteelliset sijainnit eivät muutu. Auto Align ON -noden parent-relinkissä lähin sivu valitaan noden senhetkisen visuaalisen sijainnin perusteella suhteessa uuteen parentiin ennen relative positionin nollaamista. Pelkkä Linkin kohdeankkuri ei määrää sivua. Auto Align ON -parent-relinkissä node sijoitetaan uuden parentin jo valitun lähimmän sivun sisarusjonon ENSIMMÄISEKSI tai VIIMEISEKSI sen mukaan, kumpaa jonon päätä noden lähtösijainti on lähempänä (käyttäjän päätös kysymykseen 20). Tämä parent-relinkin päätyvalinta ei korvaa node-dragin vapaata väliin sijoittamista. Täsmälleen tasan yhtä lähellä molempia päitä: sijoitetaan VIIMEISEKSI (käyttäjän päätös kysymykseen 21). Q49: jos relink antaa uuden parentin aiemmin parentittoman ketjun ylimmälle nodelle, sen parentittomuudesta johtuva automaattinen projektiojuurirooli/listamerkintä poistuu ja ketju liittyy uuden parentin projektioon. Muut Auto Align -säännöt säilyvät. Q50: irtoketjun uuden parentin Link poistaa sen ainoan projektiojuuriroolin ja projektiolistan merkinnän, kun ketju liitetään uuden parentin projektioon; ei ylimääräisiä saman ketjun projektioinstansseja.",
+          "acceptance_observation": "Linkin Property ID sama"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -883,6 +935,19 @@
         "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LK_017",
+        "basis": "LK-017/019/020; HG-006/007/008; RS-004; BA-004",
+        "previous_contract_clause": {
+          "name": "Link batch create",
+          "trigger_or_input": "Valitse monta lähdettä/kohdetta",
+          "behavior_or_output": "Luo kanoniset Linkit yhtenä operationa",
+          "critical_constraints": "Esivaihe ei tee osittaisia kirjoituksia",
+          "acceptance_observation": "Kaikki tai ei mitään"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -929,6 +994,19 @@
         "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LK_018",
+        "basis": "LK-009/010/011/018; HG-006–008; BA-005; RS-004",
+        "previous_contract_clause": {
+          "name": "Batch dependency reassignment",
+          "trigger_or_input": "Valitse useita nodeja ja uusi dependency",
+          "behavior_or_output": "Muuta jokaisen valitun riippuvuus eksplisiittisesti",
+          "critical_constraints": "Dependency suunta aina canonical",
+          "acceptance_observation": "Tuloksena odotetut Linkit"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -1067,6 +1145,19 @@
         "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LK_021",
+        "basis": "LK-006/007/008/011/021/030; PR-001/005; SC-010",
+        "previous_contract_clause": {
+          "name": "Cross-projection Link create",
+          "trigger_or_input": "Lähde- ja kohdeinstanssit eri",
+          "behavior_or_output": "Luo yksi canonical Link, useat esitysliitteet",
+          "critical_constraints": "Projektion raja ei tee uusia Linkejä",
+          "acceptance_observation": "Uusi linkki näkyy instanssien välissä"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -1494,6 +1585,19 @@
         "ui_location_as_recorded": "Canvas anchors / Link Inspector / Selection context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LK_030",
+        "basis": "LK-030; FI-009; PR-019; RS-014; CCF 2.5/DR 4.4 presentation vs declarer split",
+        "previous_contract_clause": {
+          "name": "Per-projection Link attachment",
+          "trigger_or_input": "Anchor-pisteen vaihtaminen",
+          "behavior_or_output": "Tallentaa projection attachment -tilaa",
+          "critical_constraints": "Anchorin siirto ei rewire",
+          "acceptance_observation": "CW Link unchanged"
+        },
+        "documentation_only": true
       }
     },
     {
