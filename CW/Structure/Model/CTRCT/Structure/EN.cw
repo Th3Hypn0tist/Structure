@@ -921,6 +921,78 @@
         },
         "properties": {}
       }
+    },
+    {
+      "id": "LINK_DEP_EN_010_TO_EN_011",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:EN",
+          "property_ref": "REQ_EN_010"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EN",
+          "property_ref": "REQ_EN_011"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_RS_004_TO_EN_011",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:RS",
+          "property_ref": "REQ_RS_004"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EN",
+          "property_ref": "REQ_EN_011"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_EN_008_TO_EN_007",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:EN",
+          "property_ref": "REQ_EN_008"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EN",
+          "property_ref": "REQ_EN_007"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_RS_004_TO_EN_007",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:RS",
+          "property_ref": "REQ_RS_004"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EN",
+          "property_ref": "REQ_EN_007"
+        },
+        "properties": {}
+      }
     }
   ]
 }
