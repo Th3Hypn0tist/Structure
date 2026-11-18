@@ -15,7 +15,7 @@
     "endpoint_address": "{entity_ref, property_ref}",
     "does_not_model": [
       "execution order",
-      "Function.logic",
+      "#LOGIC program semantics, dependencies or causalities",
       "Event dispatch",
       "runtime calling",
       "duplicate requirement records",
@@ -325,6 +325,6 @@
     "Continue reviewing remaining candidate prerequisites explicitly; do not convert every documentary reference into a Link.",
     "Flowchart / StateBind / node_flow_type semantic specification remains unresolved in the pinned package.",
     "Write-lock terminal lifecycle and combined Undo/Redo persistence remain explicitly open.",
-    "Run the authoritative CW package validator and acceptance tests before READY/locked claims."
+    "Run the authoritative CW package validator and acceptance tests before READY/locked claims. Note: final approval is only after completed Structure self-validates source CW."
   ]
 }
