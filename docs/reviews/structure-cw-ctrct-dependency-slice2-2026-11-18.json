@@ -1,0 +1,316 @@
+{
+  "artifact_type": "NON_NORMATIVE_STRUCTURE_CTRCT_DEPENDENCY_SLICE",
+  "version": "2.0.0",
+  "date": "2026-11-18",
+  "branch": "structure-cw-ctrct-v1",
+  "status": "development_draft",
+  "scope": "Second explicitly reviewed prerequisite slice; the graph is not exhaustive.",
+  "summary": {
+    "requirements": 351,
+    "total_links_after_slice": 43,
+    "new_links_in_slice": 21,
+    "cycle_check": "0 cycles across 43 dependency Links",
+    "exact_address_check": "43/43 source and destination Property addresses resolve within 20 CTRCT Entity shards",
+    "unique_property_ids": "passed",
+    "contract_approval": "not approved",
+    "final_acceptance": "After working Structure interprets and validates this exact construction CW with Structure itself."
+  },
+  "link_semantics": {
+    "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+    "link_type_ref": "dependency",
+    "orientation": "provider -> consumer",
+    "declarer": "consumer group CTRCT Entity",
+    "execution_semantics": false
+  },
+  "records": [
+    {
+      "link_id": "LINK_DEP_RS_002_TO_FI_004",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_002"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_004"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "evidence": "Autocommit requires approved canonical write semantics."
+    },
+    {
+      "link_id": "LINK_DEP_PR_001_TO_FI_008",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_001"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_008"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "evidence": "Opening CW derives exactly one projection per parentless chain."
+    },
+    {
+      "link_id": "LINK_DEP_PR_001_TO_FI_006",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_001"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_006"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "evidence": "Reload reconstructs projection roots from current hierarchy chains."
+    },
+    {
+      "link_id": "LINK_DEP_PR_022_TO_FI_006",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_022"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_006"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "evidence": "Reload also reconstructs session-only removed projections."
+    },
+    {
+      "link_id": "LINK_DEP_RS_003_TO_FI_007",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_003"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_007"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "evidence": "Reload invalidates stale uncommitted edit intents."
+    },
+    {
+      "link_id": "LINK_DEP_FI_009_TO_PR_019",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_009"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_019"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:PR",
+      "evidence": "Persistent ProjectionSpace must remain separate from canonical CW."
+    },
+    {
+      "link_id": "LINK_DEP_NV_008_TO_PR_010",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_008"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_010"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:PR",
+      "evidence": "Set as root uses the same view-root transition as navigation."
+    },
+    {
+      "link_id": "LINK_DEP_FI_009_TO_LY_009",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_009"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_009"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:LY",
+      "evidence": "Layout handle writes user ProjectionSpace state rather than canonical CW."
+    },
+    {
+      "link_id": "LINK_DEP_PR_019_TO_LY_019",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_019"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_019"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:LY",
+      "evidence": "Per-side layout persistence belongs to the user's ProjectionSpace."
+    },
+    {
+      "link_id": "LINK_DEP_LY_009_TO_LY_019",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_009"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_019"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:LY",
+      "evidence": "Persisted per-side layout state includes child-group presentation offset."
+    },
+    {
+      "link_id": "LINK_DEP_LY_002_TO_LY_006",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_002"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_006"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:LY",
+      "evidence": "Auto Align drag follows node-local Auto Align semantics."
+    },
+    {
+      "link_id": "LINK_DEP_LY_006_TO_LY_007",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_006"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_007"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:LY",
+      "evidence": "Sibling collision/spacing preview follows active Auto Align drag insertion."
+    },
+    {
+      "link_id": "LINK_DEP_NV_013_TO_NV_009",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_013"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_009"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:NV",
+      "evidence": "Parent navigation preserves the active multi-parent route."
+    },
+    {
+      "link_id": "LINK_DEP_NV_013_TO_NV_010",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_013"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_010"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:NV",
+      "evidence": "Child navigation uses an explicit active route, not rendered geometry."
+    },
+    {
+      "link_id": "LINK_DEP_TO_008_TO_TO_009",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_008"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_009"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:TO",
+      "evidence": "All Links override retains each LinkType's previous visibility setting."
+    },
+    {
+      "link_id": "LINK_DEP_SC_001_TO_SC_004",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_001"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_004"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:SC",
+      "evidence": "Simultaneous 2D/3D rendering uses the single shared scene."
+    },
+    {
+      "link_id": "LINK_DEP_SC_011_TO_SC_012",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_011"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_012"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:SC",
+      "evidence": "Exact identity occurrence collapse needs multiple canonical-identity occurrences."
+    },
+    {
+      "link_id": "LINK_DEP_SC_012_TO_SC_015",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_012"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_015"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:SC",
+      "evidence": "Collapsed occurrence centroid is derived from read-only == occurrences."
+    },
+    {
+      "link_id": "LINK_DEP_SC_001_TO_SC_018",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_001"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_018"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:SC",
+      "evidence": "2D editing occurs in the one shared scene, not a second canvas."
+    },
+    {
+      "link_id": "LINK_DEP_FI_009_TO_RS_013",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_009"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_013"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:RS",
+      "evidence": "ProjectionSpace restoration cannot mutate canonical CW."
+    },
+    {
+      "link_id": "LINK_DEP_TO_001_TO_PR_008",
+      "provider": {
+        "entity_ref": "#CTRCT:Structure:TO",
+        "property_ref": "REQ_TO_001"
+      },
+      "consumer": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_008"
+      },
+      "declarer_entity_ref": "#CTRCT:Structure:PR",
+      "evidence": "StructureTree's projection dimension is limited to 3D."
+    }
+  ],
+  "validation_scope": {
+    "performed": [
+      "Enumerated all 20 functional CTRCT shards",
+      "Confirmed original 351 requirement identities remain unique",
+      "Resolved every endpoint from the 43 canonical dependency Link Properties",
+      "Checked owner-scoped link ID uniqueness and each Link declarer",
+      "Checked DAG cycles: none"
+    ],
+    "not_performed": [
+      "Full external CW package-validator execution",
+      "Runtime/GUI conformance",
+      "Finished Structure self-hosted validation",
+      "Full semantic dependency closure"
+    ],
+    "follow_up": "Continue selective evidence-based dependency modeling; begin explicit Function.logic modeling without prematurely granting approved status."
+  }
+}
