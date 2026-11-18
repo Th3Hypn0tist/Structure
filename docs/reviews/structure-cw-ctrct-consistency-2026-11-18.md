@@ -66,7 +66,7 @@ The package declares 63 Entities (21 ABS / 21 CTRCT / 21 DOC), CCF **2.5.0**, DR
 1. Resolve or explicitly defer F-01 and F-02, without guessing new requirements or changing historical source intent.
 2. Keep F-03/F-04 as named, testable open contract boundaries until an actual design decision exists; do not silently fill them.
 3. Resolve provenance and acceptance evidence separately from structural data completeness.
-4. Run the authoritative package validator (`python /path/to/CW/linter/cw_package_validate.py CW/Structure --json`) and then targeted cross-requirement tests before changing status from `unlocked`.
-5. Only after a validated and approved CTRCT basis, expand the two existing `Function.logic` examples into necessary structured operational logic; **do not** create a `#LOGIC` Entity family.
+4. Run available package validators and targeted checks iteratively as **development diagnostics**, not as final CW approval gates. The user clarified on 2026-11-18 that the final CW acceptance happens only **after the new Structure implementation is complete, operational, and able to validate the exact CW it was built from itself**. Keep the design CW `unlocked` until this end-to-end self-validation and explicit approval.
+5. Continue expanding required `Function.logic` from this still-unlocked CTRCT basis and build Structure iteratively; **do not** create a `#LOGIC` Entity family. Structural preflights are useful but are neither final approval nor prerequisites requiring the implementation to already exist.
 
 **No requirements added, removed, renumbered, silently rewritten, or approved in this review.**
