@@ -93,6 +93,19 @@
         "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LY_001",
+        "basis": "17.11 catalog Q13–Q17; LY-001/002/006/007, HG-019, EN-013, RS-012, FI-009.",
+        "previous_contract_clause": {
+          "name": "Node drag — move projected subtree",
+          "trigger_or_input": "Raahaa projektiosolmua; hyväksy siirto raahauseleen päättyessä.",
+          "behavior_or_output": "Raahauksen ajan subtree liikkuu reaaliaikaisena geometriana. Pudotuksessa kirjoitetaan yksi CW-muutos vain vedetyn noden omiin esitystilakenttiin (normaalisti parent-relative position); jälkeläisten paikallisia positioita ei muuteta. Auto Align ON -solmu on raahauksen ajan vapaa ja palautuu pudotuksessa Auto Align -asemointiin. Jos se pudotetaan parentin toiselle sivulle, kyseisen noden eksplisiittisesti muutetut side-/order-tiedot sisältyvät samaan muutokseen. Auto Align ON -noden raahaus näyttää lisäksi reaaliaikaisen insertion-preview:n: sisarusjono tekee tilaa kursorin mukaiseen pudotuskohtaan jo ennen pudotusta. Esc ennen pudotusta peruuttaa koko eleen: palauttaa noden ja sen alihierarkian sekä sisarusten preview-asettelun; CW:hen ei kirjoiteta.",
+          "critical_constraints": "Yksi CW-commit vasta eleen lopussa, ei välipisteistä. Jälkeläiset seuraavat parent-transformia. Normaali siirto ei muuta parentia, owneria tai Link-identiteettejä. Sivun vaihto ON-solmun vapaalla dragilla on eksplisiittinen erikoistapaus: se voi muuttaa vain vedetyn noden side/output_anchor- ja mahdollisesti sibling-order-kenttiä; tätä ei saa sekoittaa reparentointiin. 3D CW NodeTypellä ei ole Auto Alignia. Parentittoman root-projektion offsetin tarkka tallennuskenttä edelleen avoin. Insertion-preview ei tee ylimääräisiä CW-kirjoituksia; varsinainen sibling order määräytyy pudotuskohdan mukaan. Esc-keskeytys ei ole hyväksytty muokkaus eikä siten Undo-askel. Parent ei koskaan vaihdu node-dragilla, vaikka node pudotetaan toisen noden päälle; parentin muutos tapahtuu vain eksplisiittisellä hierarkiaa muuttavalla Link-operaatiolla. Parentin vaihdon Auto Align -ehdollinen nollaus/sijoittelu koskee vain eksplisiittistä Link-relink-toimintoa, ei node-dragia. Auto Align ON -noden parent-relinkissä lähin sivu valitaan noden senhetkisen visuaalisen sijainnin perusteella suhteessa uuteen parentiin ennen relative positionin nollaamista. Pelkkä Linkin kohdeankkuri ei määrää sivua. Auto Align ON -parent-relinkissä node sijoitetaan uuden parentin jo valitun lähimmän sivun sisarusjonon ENSIMMÄISEKSI tai VIIMEISEKSI sen mukaan, kumpaa jonon päätä noden lähtösijainti on lähempänä (käyttäjän päätös kysymykseen 20). Tämä parent-relinkin päätyvalinta ei korvaa node-dragin vapaata väliin sijoittamista. Täsmälleen tasan yhtä lähellä molempia päitä: sijoitetaan VIIMEISEKSI (käyttäjän päätös kysymykseen 21).",
+          "acceptance_observation": "B ja jälkeläiset liikkuvat drag-previewssä. Pudotuksessa vain B:n oman esitystilan tarvittavat kentät muuttuvat yhdellä CW-revisiolla, D/E local position säilyy. Align ON -solmu snäppää pudotuksen jälkeen oikean sivun align-järjestykseen ja yksi Undo kumoaa koko eleen. Jos ON-node viedään sisarusten väliin, sisarukset väistävät drag-previewssä heti."
+        },
+        "documentation_only": true
       }
     },
     {
@@ -150,6 +163,19 @@
         "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LY_002",
+        "basis": "Q14–Q17; LY-001/002/006/007; Core LAYOUT_PROJECTION_ONLY.",
+        "previous_contract_clause": {
+          "name": "Sisarusakselin Auto Align ON",
+          "trigger_or_input": "Node-local toggle",
+          "behavior_or_output": "Node-local Auto Align on ON normaalissa asettelussa: ratkaistaan vain ryhmän sisarusakseli. Käsinraahauksen ajaksi solverin paikkaohjaus väistyy vedetyltä nodelta; pudotuksessa ON-tilainen Auto Align asemoittaa sen uudelleen muiden kohdesivun ON-solmujen joukkoon. Raahattaessa kohderivin sisarusjärjestystä esikatsellaan reaaliaikaisesti ja muut solmut tekevät tilaa kursorin kohdalle; pudotuksen jälkeen ratkaistaan uusi järjestys. Auto Alignin tilapäinen raahausvapautus puretaan Escissä ja alkuperäinen Auto Align ON -asettelu palautuu.",
+          "critical_constraints": "Auto Align ei ole projektio-global-toiminto eikä drag automaattisesti kytke ON:ia OFF:ksi. Vain Auto Alignin sisältävät solmut: nykyisessä 3D CW NodeTypessä Auto Alignia ei ole. Ei side-, järjestys- tai positio-committia peruutuksesta. Uuden Auto Align -kykyisen noden oletusarvo on OFF; tämä ON-käytös alkaa vasta kun ON on nodelle erikseen asetettu.",
+          "acceptance_observation": "Muut node-paikat pysyvät"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -358,6 +384,19 @@
         "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LY_006",
+        "basis": "Q14–Q17, Q20–Q21; LY-002/006/007; LK-013/014.",
+        "previous_contract_clause": {
+          "name": "Drag Align ON — vapaa siirto ja uudelleenasettelu",
+          "trigger_or_input": "Raahaa Auto Align ON -tilassa olevaa 2D/editorin FloatType-nodea; pudota tarvittaessa parentin toiselle sivulle.",
+          "behavior_or_output": "Raahauksen ajaksi valittu node vapautuu Auto Align -asettelun ohjauksesta ja sitä voi liikuttaa vapaasti, myös eri sivulle. Pudotuksessa Auto Align aktivoituu jälleen, lippu pysyy ON-tilassa ja node asemoidaan kohdesivun muiden Auto Align -nodejen kanssa. Yksi hyväksytty CW-kirjoitus tehdään pudotuksessa, ei siirron aikana. Pudotuspaikka määrittää sisarusjärjestyksen; kohdesivun rivissä olevat sisarukset väistävät reaaliaikaisesti raahauspreviewssä. Siirrettävä node voidaan sijoittaa myös keskelle olemassa olevaa sisarusjonoa. Live insertion -preview ja rivin väistäminen palautetaan Escissä raahausta edeltävään järjestykseen.",
+          "critical_constraints": "Raahauksen aikainen vapaus ei vaihda Auto Alignia OFF-tilaan. Pelkkä node-drag ei muokkaa jälkeläisten paikallispositioita eikä kanonista parent-/owner-identiteettiä. Sivun vaihtuessa vain vedetyn noden tarpeelliset side/output_anchor-/order-/relative-position-esitystilan attribuutit voivat muuttua, yhtenä commitina. Tämä ei koske nykyistä 3D CW NodeTypeä, jolla ei ole Auto Alignia. Sisarusten tilan tekeminen on johdettua asettelugeometriaa, eikä raahausaikana synny CW-committeja. Auto Align OFF -kiinteiden ankkureiden omia authored-koordinaatteja ei siirretä automaattisesti. Preview ei saa muuttaa pysyviä sibling order -arvoja. Parent ei koskaan vaihdu node-dragilla, vaikka node pudotetaan toisen noden päälle; parentin muutos tapahtuu vain eksplisiittisellä hierarkiaa muuttavalla Link-operaatiolla.",
+          "acceptance_observation": "Sisarukset tekevät tilaa jo raahauksen aikana, ja pudotuksen jälkeinen järjestys vastaa previewtä. Auto Align pysyy ON; yksi commit lopussa."
+        },
+        "documentation_only": true
       }
     },
     {
@@ -410,6 +449,19 @@
         "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LY_007",
+        "basis": "Q15–Q16; LY-002/005/006/007.",
+        "previous_contract_clause": {
+          "name": "No-overlap spacing",
+          "trigger_or_input": "Lisää/sijoita sibling",
+          "behavior_or_output": "Vältä solmujen päällekkäisyys määritellyssä ratkaisuakselissa Auto Align ON -noden insertion-preview tuottaa rivin väistämisanimaation/siirtymän niin, että tulossijainnille on tilaa jo vedon aikana. Esc palauttaa siblingien raahauksen aikaiset väistämissijainnit alkuperäiseen näkymään.",
+          "critical_constraints": "Fixed anchor -node huomioitava. Ei siblingien sijaintiarvojen kirjoituksia.",
+          "acceptance_observation": "Solmut eivät törmää päällekkäin"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -454,11 +506,17 @@
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
       },
       "decision_reconciliation_review": {
-        "case_id": "D-08",
-        "classification": "EXISTING_LAYOUT_SEMANTICS",
-        "current_documented_interpretation": "Layout handle kohdistuu yhteen parent_ref + side -ryhmään; nykyinen projektiokäsite child_group_position(parent_ref,side).",
-        "decision_provenance": "Structure_2D_Editor_CW_v1.7.0, Structure_Interaction_CW_v1.16.0",
-        "open_issue": "Tarkka fyysinen tallennuskenttä ei seuraa yksin toiminnallisesta määrittelystä."
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LY_008",
+        "basis": "LY-008/009/010; 2D Editor CW 1.7.0 / Interaction CW 1.16.0; ProjectionSpace correction.",
+        "previous_contract_clause": {
+          "name": "Layout handle per parent side",
+          "trigger_or_input": "Parentin lapsijoukko",
+          "behavior_or_output": "Näytä yksi kahva jokaiselle parent+side -joukolle",
+          "critical_constraints": "Identiteetti projection_ref + parent_ref + side",
+          "acceptance_observation": "Kahva kohdistuu oikeaan lapsijoukkoon"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -503,11 +561,17 @@
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
       },
       "decision_reconciliation_review": {
-        "case_id": "D-08",
-        "classification": "EXISTING_LAYOUT_SEMANTICS",
-        "current_documented_interpretation": "Layout handle siirtää lapsiryhmän descendantteineen; ei muuta kanonista Link-topologiaa.",
-        "decision_provenance": "Structure_2D_Editor_CW_v1.7.0; existing requirement",
-        "open_issue": "Tallennusomistajan eksplisiittinen varmistus."
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LY_009",
+        "basis": "LY-008/009/019, Core LAYOUT_PROJECTION_ONLY, FI-009, PR-019.",
+        "previous_contract_clause": {
+          "name": "Layout handle drag",
+          "trigger_or_input": "Vedä kahvaa",
+          "behavior_or_output": "Siirrä koko child group descendantteineen",
+          "critical_constraints": "Muutos child_group_position, ei CW",
+          "acceptance_observation": "Kaikki lapset liikkuvat yhdessä"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -802,6 +866,19 @@
         "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LY_016",
+        "basis": "LY-005/007/016, Q13–Q17.",
+        "previous_contract_clause": {
+          "name": "Fixed Anchor spacing",
+          "trigger_or_input": "Auto Align/joukko muutos",
+          "behavior_or_output": "Pidä OFF-ankkurit kiinteinä spacingissä",
+          "critical_constraints": "Ei irroteta sisarusjärjestyksestä",
+          "acceptance_observation": "Fixed node ei liiku itsestään"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -844,6 +921,19 @@
         "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LY_017",
+        "basis": "LY-017, EN-012, LK-011/021, PR-001, Q50.",
+        "previous_contract_clause": {
+          "name": "Spanning forest layout ownership",
+          "trigger_or_input": "DAG/multi-parent",
+          "behavior_or_output": "Määritä asettelun omistus ilman kaikkien Linkien poistamista",
+          "critical_constraints": "Route edelleen kaikki primary Linkit",
+          "acceptance_observation": "Many-to-one reitit säilyvät"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -886,6 +976,19 @@
         "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LY_018",
+        "basis": "LY-018, LK-012/030, SC link routing, FI-009.",
+        "previous_contract_clause": {
+          "name": "Anchor geometry updates",
+          "trigger_or_input": "Node drag/sibling align",
+          "behavior_or_output": "Päivitä kytkentäpisteet lähimpään soveltuvaan paikkaan",
+          "critical_constraints": "Ei semantic rewire",
+          "acceptance_observation": "Viivat seuraavat geometriaa"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -928,6 +1031,19 @@
         "ui_location_as_recorded": "Canvas layout handles / Projection layout settings",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_LY_019",
+        "basis": "LY-008/009/011–015/019; PR-019; Core PROJECTIONSPACE_KEY.",
+        "previous_contract_clause": {
+          "name": "Group layout preset persistenssi",
+          "trigger_or_input": "Tallenna/avaa työtila",
+          "behavior_or_output": "Palauta per parent side asetukset",
+          "critical_constraints": "Ei muokkaa Entityn Prop:tä",
+          "acceptance_observation": "Samat sijainnit palautuvat"
+        },
+        "documentation_only": true
       }
     },
     {
