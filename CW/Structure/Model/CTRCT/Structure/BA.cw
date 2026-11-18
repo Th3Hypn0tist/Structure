@@ -177,13 +177,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "BA-004",
-          "name": "Batch Link creation",
+          "name": "Batch Link creation: owner-scoped ja atominen hyväksyntä",
           "scope": "in_scope",
           "specification_status": "mixed_locked_and_feature_concept",
-          "trigger_or_input": "Multi-link valinta",
-          "behavior_or_output": "Luo useita Link Propertyjä",
-          "critical_constraints": "Atominen hyväksyntä",
-          "acceptance_observation": "Ei puolivalmista settiä",
+          "trigger_or_input": "Käyttäjä valitsee useita Link-lähteitä/kohteita ja hyväksyy yhden eräoperaation",
+          "behavior_or_output": "Muodosta jokaiselle erän Linkille oma täsmällinen omistava Entity, paikallinen Property-tunniste, Link Ruleset sekä kanoniset endpointit. Hyväksy kaikki Link Propertyt yhtenä CW-revisiona tai hylkää koko erä muuttamatta CW:tä.",
+          "critical_constraints": "Ei ownerin arvausta Linkin viivan suunnasta eikä parent_ref/child_ref-kentistä. Ei rinnakkaisia Link Property -kopioita eri projektioihin. Required-link-sidonta ratkaistaan HG-006–008-määrittelyiden mukaan ennen yhteistä hyväksyntää: ei automaattisesti sattumanvaraista valintaa useista yhteensopivista sloteista. Vanhentunut lähderevisio estää koko erän commitin.",
+          "acceptance_observation": "Erä, jossa on kolme hyväksyttyä Linkkiä, tuottaa yhden CW-commitin ja täsmälleen kolme owner-scoped Propertyä. Yhden Linkin virheellinen endpoint tai monitulkintainen vaadittu sidonta ilman käyttäjän valintaa hylkää koko erän ilman osittaista muutosta.",
           "functional_owner": "SelectionCommands + EditorCommands",
           "ui_location": "Selection context + Inspector bulk",
           "ui_location_status": "proposed_from_prior_W08",
@@ -212,7 +212,12 @@
             "doc_entity_ref": "#DOC:Structure:BA",
             "clause_id": "BA-004"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS",
+            "review_basis": "BA-004, LK-011/017/019/020, HG-006–008, RS-003/004",
+            "previous_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -226,13 +231,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "BA-005",
-          "name": "Batch Dependency replacement",
+          "name": "Batch Dependency replacement: kanoninen suunta ja atomisuus",
           "scope": "in_scope",
           "specification_status": "mixed_locked_and_feature_concept",
-          "trigger_or_input": "Valitut lähteet + uusi dependency",
-          "behavior_or_output": "Korvaa sovitut riippuvuudet",
-          "critical_constraints": "Canonical direction säilyy",
-          "acceptance_observation": "Kaikki valitut kohteet saavat uuden suhteen",
+          "trigger_or_input": "Valituille riippuvuus-Linkeille annetaan eksplisiittinen uusi riippuvuuskohde",
+          "behavior_or_output": "Määritä jokaisen valitun dependency-Linkin muutettava endpoint tai eksplisiittinen suhde sen soveltuvan Rulesetin perusteella ja hyväksy koko uudelleenkohdistus yhtenä atomisena CW-muutoksena.",
+          "critical_constraints": "Kanoninen dependency-provider → consumer -suunta ei muutu renderöintiviivan, eleen tai valinnan suunnan perusteella. Link Propertyn owner ei vaihdu hiljaisesti endpointin muuttuessa; valintajoukon ulkopuoliset Linkit säilyvät. Vain täsmällisesti ratkaistut required-link-bindingit kelpaavat; epäonnistunut erän osa estää koko commitin.",
+          "acceptance_observation": "N valitun riippuvuuden hyväksytty uudelleenkohdistus tuottaa yhden revision ja tarkoitetut Link-muutokset. Virheellinen yksittäinen dependency-suhde ei jätä muita muutoksia CW:hen.",
           "functional_owner": "SelectionCommands + EditorCommands",
           "ui_location": "Selection context + Inspector bulk",
           "ui_location_status": "proposed_from_prior_W08",
@@ -261,7 +266,12 @@
             "doc_entity_ref": "#DOC:Structure:BA",
             "clause_id": "BA-005"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS",
+            "review_basis": "BA-005, LK-009–011/018, RS-004, HG-006–008",
+            "previous_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -275,13 +285,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "BA-006",
-          "name": "Batch Property update",
+          "name": "Batch Property update: täsmälliset omistajasidonnaiset osoitteet",
           "scope": "in_scope",
           "specification_status": "mixed_locked_and_feature_concept",
-          "trigger_or_input": "Valitse useita Entityjä/Propertyjä",
-          "behavior_or_output": "Päivitä kenttiä täsmällisin ownerein",
-          "critical_constraints": "Ei globaalin property_refin moniosumaa",
-          "acceptance_observation": "Muutokset näkyvät oikein",
+          "trigger_or_input": "Käyttäjä valitsee useiden Entityjen yhden tai useamman Propertyn ja hyväksyy yhteisen kenttämuutoksen",
+          "behavior_or_output": "Kohdista kunkin Propertyn muutos täsmällisesti pariin (owner_entity_ref, property_ref). Hyväksy kaikki soveltuvat muutokset yhtenä CW-operaationa vain, jos jokaisen kohteen tyyppi-, Ruleset-, omistaja- ja revisioesiehdot täyttyvät.",
+          "critical_constraints": "Property.id ei ole globaali identiteetti. Eri Entityjen samannimisiä Propertyjä ei yhdistetä, käsitellä väärällä ownerilla tai päivitetä pelkällä property_refillä. Ei hiljaisia osittaisia muutoksia, canonical Property-identiteetin muutoksia tai kirjoitusvarauksen ohitusta.",
+          "acceptance_observation": "Kahden Entityn samalla paikallisella Property ID:llä varustetut Propertyt päivitetään vain täsmällisillä Entity-osoitteilla. Jos yksi valittu kohde on virheellinen, koko erä hylätään eikä kumpikaan muutu.",
           "functional_owner": "SelectionCommands + EditorCommands",
           "ui_location": "Selection context + Inspector bulk",
           "ui_location_status": "proposed_from_prior_W08",
@@ -310,7 +320,12 @@
             "doc_entity_ref": "#DOC:Structure:BA",
             "clause_id": "BA-006"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS",
+            "review_basis": "BA-006, BD-003, PP owner-local Property, CCF property_address_model, RS-004",
+            "previous_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -422,13 +437,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "BA-009",
-          "name": "Delete selected Links",
+          "name": "Valittujen Link Propertyjen atominen poisto",
           "scope": "in_scope",
           "specification_status": "mixed_locked_and_feature_concept",
-          "trigger_or_input": "Multi-select Linkit",
-          "behavior_or_output": "Poista täsmälliset canonical Link Propertyt",
-          "critical_constraints": "Ei aggregate edge -oikopolku",
-          "acceptance_observation": "Kaikki tarkoitetut poistuvat",
+          "trigger_or_input": "Valitse useita yksittäisiä kanonisia Link Propertyjä ja hyväksy Delete",
+          "behavior_or_output": "Poista täsmällisesti valittujen Link Property -osoitteiden joukko yhden CW-revision kautta. Mikäli poistettava Link on hierarkiaa määräävä parent-Link, muodosta irrotetulle parentittomalle ketjulle johdettu projektiojuurirooli ja sen projektiolistamerkintä hyväksytyn muutoksen seurauksena.",
+          "critical_constraints": "Aggregate edge tai visuaalisesti päällekkäinen viiva ei ole uusi kanoninen Link. Ei muiden Linkien, Entityjen tai rinnakkaisten projektiokopioiden poistoa. Sama Property-osoite poistetaan vain kerran; koko erä on atominen ja Undo palauttaa Linkit sekä tarvittavat projektioroolit yhtenä kokonaisuutena.",
+          "acceptance_observation": "Kolmen omistajasidonnaisen Linkin valinta ja Delete poistaa vain nuo kolme kanonista Propertyä yhdessä CW-commitissa; hierarchy-Linkin irtoaminen synnyttää yhden uuden projektiojuuren oikeaan ketjuun ilman Entity-kopiota. Undo palauttaa yhdellä askeleella.",
           "functional_owner": "SelectionCommands + EditorCommands",
           "ui_location": "Selection context + Inspector bulk",
           "ui_location_status": "proposed_from_prior_W08",
@@ -457,7 +472,12 @@
             "doc_entity_ref": "#DOC:Structure:BA",
             "clause_id": "BA-009"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS",
+            "review_basis": "BA-009, LK-011/012, PR-001, RS-004/008",
+            "previous_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -471,13 +491,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "BA-010",
-          "name": "Selection persistence policy",
+          "name": "Valintajoukon revision ja lähteen mukainen käsittely",
           "scope": "in_scope",
           "specification_status": "mixed_locked_and_feature_concept",
-          "trigger_or_input": "Reload/snapshot",
-          "behavior_or_output": "Valinta sovitetaan tai tyhjennetään",
-          "critical_constraints": "Selection ei ole kanoninen CW data",
-          "acceptance_observation": "Ei stale selectionia",
+          "trigger_or_input": "CW:n Reload, Source-vaihto, revision päivitys tai projektiokohtaisen näkymän vaihto",
+          "behavior_or_output": "Sovita valintajoukon kanoniset Entity- ja owner-scoped Property-/Link-osoitteet nykyiseen CW-lähteeseen ja sen hyväksyttyyn revisioon; poista valinnasta viitteet, joiden kanoninen kohde ei enää ole nykyisessä lähteessä.",
+          "critical_constraints": "Selection on käyttöliittymän esitystila, ei kanoninen CW-Property. Valinta ei saa viitata vanhan lähteen poistettuun tai uudelleenosoitettuun Propertyyn eikä muuttaa Identity Collapse == -esitystä muokattavaksi. Näkymä-occurrencejen monistuminen ei monista valinnan kanonista identiteettiä.",
+          "acceptance_observation": "Valitse vanhasta CW:stä Link, vaihda lähde tai Reload poiston jälkeen: valinta ei kohdistu väärään uuteen Propertyyn. Identtisen Entityn usea occurrence tuottaa vain yhden kanonisen valintakohteen.",
           "functional_owner": "SelectionCommands + EditorCommands",
           "ui_location": "Selection context + Inspector bulk",
           "ui_location_status": "proposed_from_prior_W08",
@@ -506,7 +526,12 @@
             "doc_entity_ref": "#DOC:Structure:BA",
             "clause_id": "BA-010"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS",
+            "review_basis": "BA-001/010, BD-003, SC-012, RS-006/007, FI-011",
+            "previous_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }

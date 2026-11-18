@@ -179,6 +179,19 @@
         "ui_location_as_recorded": "Selection context + Inspector bulk",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_BA_004",
+        "basis": "BA-004, LK-011/017/019/020, HG-006–008, RS-003/004",
+        "previous_contract_clause": {
+          "name": "Batch Link creation",
+          "trigger_or_input": "Multi-link valinta",
+          "behavior_or_output": "Luo useita Link Propertyjä",
+          "critical_constraints": "Atominen hyväksyntä",
+          "acceptance_observation": "Ei puolivalmista settiä"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -217,6 +230,19 @@
         "ui_location_as_recorded": "Selection context + Inspector bulk",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_BA_005",
+        "basis": "BA-005, LK-009–011/018, RS-004, HG-006–008",
+        "previous_contract_clause": {
+          "name": "Batch Dependency replacement",
+          "trigger_or_input": "Valitut lähteet + uusi dependency",
+          "behavior_or_output": "Korvaa sovitut riippuvuudet",
+          "critical_constraints": "Canonical direction säilyy",
+          "acceptance_observation": "Kaikki valitut kohteet saavat uuden suhteen"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -255,6 +281,19 @@
         "ui_location_as_recorded": "Selection context + Inspector bulk",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_BA_006",
+        "basis": "BA-006, BD-003, PP owner-local Property, CCF property_address_model, RS-004",
+        "previous_contract_clause": {
+          "name": "Batch Property update",
+          "trigger_or_input": "Valitse useita Entityjä/Propertyjä",
+          "behavior_or_output": "Päivitä kenttiä täsmällisin ownerein",
+          "critical_constraints": "Ei globaalin property_refin moniosumaa",
+          "acceptance_observation": "Muutokset näkyvät oikein"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -369,6 +408,19 @@
         "ui_location_as_recorded": "Selection context + Inspector bulk",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_BA_009",
+        "basis": "BA-009, LK-011/012, PR-001, RS-004/008",
+        "previous_contract_clause": {
+          "name": "Delete selected Links",
+          "trigger_or_input": "Multi-select Linkit",
+          "behavior_or_output": "Poista täsmälliset canonical Link Propertyt",
+          "critical_constraints": "Ei aggregate edge -oikopolku",
+          "acceptance_observation": "Kaikki tarkoitetut poistuvat"
+        },
+        "documentation_only": true
       }
     },
     {
@@ -407,6 +459,19 @@
         "ui_location_as_recorded": "Selection context + Inspector bulk",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_BA_010",
+        "basis": "BA-001/010, BD-003, SC-012, RS-006/007, FI-011",
+        "previous_contract_clause": {
+          "name": "Selection persistence policy",
+          "trigger_or_input": "Reload/snapshot",
+          "behavior_or_output": "Valinta sovitetaan tai tyhjennetään",
+          "critical_constraints": "Selection ei ole kanoninen CW data",
+          "acceptance_observation": "Ei stale selectionia"
+        },
+        "documentation_only": true
       }
     }
   ],
