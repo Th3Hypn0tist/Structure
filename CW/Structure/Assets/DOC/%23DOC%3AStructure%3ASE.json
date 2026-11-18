@@ -428,6 +428,19 @@
         "acceptance_observation_as_recorded": "Esiintymät tunnistuvat samaksi",
         "ui_location_as_recorded": "Canvas + Inspector / selection context",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_SE_011",
+        "previous_contract_clause": {
+          "name": "Selection across projections",
+          "trigger_or_input": "Valitse sama Entity 2D:ssä",
+          "behavior_or_output": "Korosta täsmälleen sama canonical ID 3D:ssä",
+          "critical_constraints": "Identity ei perustu labeliin",
+          "acceptance_observation": "Esiintymät tunnistuvat samaksi"
+        },
+        "basis": "SE-011/012, SC-011/012, BA-001/008, Q53.",
+        "documentation_only": true
       }
     },
     {
@@ -465,6 +478,19 @@
         "acceptance_observation_as_recorded": "Semanttinen komento osuu oikeaan omistajaan",
         "ui_location_as_recorded": "Canvas + Inspector / selection context",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_SE_012",
+        "previous_contract_clause": {
+          "name": "Selection vs occurrence",
+          "trigger_or_input": "Valitse occurrence",
+          "behavior_or_output": "Tallenna canonical ref + valinnainen occurrence context",
+          "critical_constraints": "Projection instance ei uusi Entity",
+          "acceptance_observation": "Semanttinen komento osuu oikeaan omistajaan"
+        },
+        "basis": "SE-001/002/003/004/012, BD-003, SC-012, ST-002/003.",
+        "documentation_only": true
       }
     },
     {
@@ -650,6 +676,19 @@
         "acceptance_observation_as_recorded": "Vain hyväksytyn revision intent vaikuttaa",
         "ui_location_as_recorded": "Canvas + Inspector / selection context",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_SE_017",
+        "previous_contract_clause": {
+          "name": "Stale selection intent",
+          "trigger_or_input": "Eri source_revision viesti",
+          "behavior_or_output": "Hylkää tai sovita täsmällisesti",
+          "critical_constraints": "Vanha intent ei kirjoita uuden revision yli",
+          "acceptance_observation": "Vain hyväksytyn revision intent vaikuttaa"
+        },
+        "basis": "SE-013/017, RS-003/007/011, FI-011, BA-010.",
+        "documentation_only": true
       }
     },
     {
@@ -687,6 +726,19 @@
         "acceptance_observation_as_recorded": "Inspector kohdistuu identiteetin mukaisesti",
         "ui_location_as_recorded": "Canvas + Inspector / selection context",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_SE_018",
+        "previous_contract_clause": {
+          "name": "Inspector exact-target",
+          "trigger_or_input": "Valittu Entity/Property/Link/VALUE",
+          "behavior_or_output": "Renderöi oikeat kentät kyseiselle kohdeluokalle",
+          "critical_constraints": "Ei Link Propertyn rinnastamista Entityyn",
+          "acceptance_observation": "Inspector kohdistuu identiteetin mukaisesti"
+        },
+        "basis": "SE-018, BD-002/003/004, PP-008, ST-002–005, SC-012.",
+        "documentation_only": true
       }
     }
   ],

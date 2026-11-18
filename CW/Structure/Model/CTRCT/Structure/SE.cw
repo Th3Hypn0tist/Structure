@@ -525,13 +525,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "SE-011",
-          "name": "Selection across projections",
+          "name": "Valinnan kanoninen identiteetti eri esityskerrostumissa",
           "scope": "in_scope",
           "specification_status": "current_locked_and_committed_parts",
-          "trigger_or_input": "Valitse sama Entity 2D:ssä",
-          "behavior_or_output": "Korosta täsmälleen sama canonical ID 3D:ssä",
-          "critical_constraints": "Identity ei perustu labeliin",
-          "acceptance_observation": "Esiintymät tunnistuvat samaksi",
+          "trigger_or_input": "Sama kanoninen Entity valitaan jostakin näkyvästä 2D-/3D- tai topologia-occurrencesta",
+          "behavior_or_output": "Tallenna valinnaksi kanoninen Entity.id ja korosta saman identiteetin muut soveltuvat näkyvät occurrence-esitykset; säilytä tarvittaessa erillinen occurrence-konteksti UI-vuorovaikutukselle.",
+          "critical_constraints": "Valinnan identiteetti ei perustu labeliin, maailmakoordinaattiin tai samankaltaisuuteen. Occurrence-konteksti ei luo Entity-kopiota eikä ohita ==-yhdistelmän read-only-rajaa. Aktiivinen projektio ja yhteinen kamera ovat erillisiä selectionista.",
+          "acceptance_observation": "Valitse Entity A 2D:ssä: A:n 3D-/toisen topologian occurrence korostuu. Samanniminen toinen Entity B ei tule valituksi; ==-esityksen edit-komennot estetään.",
           "functional_owner": "SelectionIdentity + InteractionController + SpatialHitTest",
           "ui_location": "Canvas + Inspector / selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -560,7 +560,12 @@
             "doc_entity_ref": "#DOC:Structure:SE",
             "clause_id": "SE-011"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_SCENE_SELECTION_DECISIONS",
+            "review_basis": "SE-011/012, SC-011/012, BA-001/008, Q53.",
+            "original_source_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -574,13 +579,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "SE-012",
-          "name": "Selection vs occurrence",
+          "name": "Kanoninen selection-target ja valinnainen occurrence-konteksti",
           "scope": "in_scope",
           "specification_status": "current_locked_and_committed_parts",
-          "trigger_or_input": "Valitse occurrence",
-          "behavior_or_output": "Tallenna canonical ref + valinnainen occurrence context",
-          "critical_constraints": "Projection instance ei uusi Entity",
-          "acceptance_observation": "Semanttinen komento osuu oikeaan omistajaan",
+          "trigger_or_input": "Käyttäjä valitsee Entityn, owner-scoped Propertyn, Linkin tai johdetun occurrence-esityksen",
+          "behavior_or_output": "Erota valinnan kanoninen kohdeosoite ja tarvittaessa sen projektion/topologian occurrence-konteksti. Entity valitaan Entity.id:llä, Property ja Link täsmällisellä (entity_ref, property_ref) -osoitteella; VALUE on erotettu ei-kanoninen visual target.",
+          "critical_constraints": "Occurrence-id tai projection-id ei korvaa kanonista identityä. Read-only ==-yhdistelmää ei saa tulkita muokattavaksi kanoniseksi kohteeksi; samannimiset Propertyt eri ownereilla eivät sekoitu. Valinta ei itsessään muuta CW:tä.",
+          "acceptance_observation": "Valitse Link-viiva ja Property-row: Inspector avaa oikean omistavan Entityn Propertyn. Valitse saman Entityn toinen occurrence: kanoninen identity sama, UI-occurrence-konteksti voi vaihtua ilman CW-committia.",
           "functional_owner": "SelectionIdentity + InteractionController + SpatialHitTest",
           "ui_location": "Canvas + Inspector / selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -609,7 +614,12 @@
             "doc_entity_ref": "#DOC:Structure:SE",
             "clause_id": "SE-012"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_SCENE_SELECTION_DECISIONS",
+            "review_basis": "SE-001/002/003/004/012, BD-003, SC-012, ST-002/003.",
+            "original_source_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -819,13 +829,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "SE-017",
-          "name": "Stale selection intent",
+          "name": "Stale selection- ja editor-intenttien revision erottelu",
           "scope": "in_scope",
           "specification_status": "current_locked_and_committed_parts",
-          "trigger_or_input": "Eri source_revision viesti",
-          "behavior_or_output": "Hylkää tai sovita täsmällisesti",
-          "critical_constraints": "Vanha intent ei kirjoita uuden revision yli",
-          "acceptance_observation": "Vain hyväksytyn revision intent vaikuttaa",
+          "trigger_or_input": "Valinta- tai editor-intentti saapuu vanhalta CW-lähteeltä tai revisionäkymältä",
+          "behavior_or_output": "Vertaa kohteen CW-identiteettiä ja tarvittaessa revision preconditionia aktiiviseen hyväksyttyyn tilaan. Älä hyväksy vanhentunutta semanttista editointia; sovita vain edelleen yksikäsitteiset selection-kontekstit näyttöä varten tai hylkää ne.",
+          "critical_constraints": "Selection/focus voi säilyä ei-mutatoivana esitystilana, jos kanoninen kohde on yhä olemassa. Vanhentuneesta intentistä ei saa kirjoittaa CW:tä eikä tulkita toisen lähteen samannimistä Entityä/Propertyä samaksi. Editorin revisiokonflikti ei saa peittyä hiljaisella UI-vastausten reorderoinnilla.",
+          "acceptance_observation": "Vaihda CW A → B ennen vanhan valintavasteen valmistumista: vanha A:n intentti ei korvaa B:n valintaa. Vanhan revision Link-edit yrittää committia: hylätään muuttamatta CW:tä.",
           "functional_owner": "SelectionIdentity + InteractionController + SpatialHitTest",
           "ui_location": "Canvas + Inspector / selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -854,7 +864,12 @@
             "doc_entity_ref": "#DOC:Structure:SE",
             "clause_id": "SE-017"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_SCENE_SELECTION_DECISIONS",
+            "review_basis": "SE-013/017, RS-003/007/011, FI-011, BA-010.",
+            "original_source_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -868,13 +883,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "SE-018",
-          "name": "Inspector exact-target",
+          "name": "Inspectorin kohdeosoite määräytyy kanonisesta valintaluokasta",
           "scope": "in_scope",
           "specification_status": "current_locked_and_committed_parts",
-          "trigger_or_input": "Valittu Entity/Property/Link/VALUE",
-          "behavior_or_output": "Renderöi oikeat kentät kyseiselle kohdeluokalle",
-          "critical_constraints": "Ei Link Propertyn rinnastamista Entityyn",
-          "acceptance_observation": "Inspector kohdistuu identiteetin mukaisesti",
+          "trigger_or_input": "Valinta kohdistuu Entityyn, Propertyyn, Linkkiin tai schema/VALUE-visual targetiin",
+          "behavior_or_output": "Näytä Entityn kentät kanonisen Entity.id:n perusteella; Propertyn tai Linkin kentät owner-scoped (entity_ref, property_ref) -osoitteella. Erota ei-kanoninen VALUE-esityskohde ilman uuden Entityn tai Propertyn luomista.",
+          "critical_constraints": "Link on omistavan Entityn Property eikä uusi Entity. UI:n viiva-, rivin tai socketin sijainti ei saa muuttaa osoitetta, owneria tai LinkTypeä. Read-only ==-yhdistelmä voi näyttää tietoja mutta ei käynnistää suoria muokkausoperaatioita.",
+          "acceptance_observation": "Eri Entityjen samannimiset Propertyt avaavat eri Inspector-kohteet. Link-viivan Inspector näyttää sen oman ownerin ja endpointit. VALUE-kohteen näyttö ei tuota kanonista Propertyä.",
           "functional_owner": "SelectionIdentity + InteractionController + SpatialHitTest",
           "ui_location": "Canvas + Inspector / selection context",
           "ui_location_status": "proposed_from_prior_W08",
@@ -903,7 +918,12 @@
             "doc_entity_ref": "#DOC:Structure:SE",
             "clause_id": "SE-018"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_SCENE_SELECTION_DECISIONS",
+            "review_basis": "SE-018, BD-002/003/004, PP-008, ST-002–005, SC-012.",
+            "original_source_retained_in_DOC": true
+          }
         },
         "properties": {}
       }

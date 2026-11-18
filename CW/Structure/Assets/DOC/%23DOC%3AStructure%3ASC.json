@@ -253,6 +253,19 @@
         "acceptance_observation_as_recorded": "Hit-test toimii transformin jälkeen",
         "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_SC_005",
+        "previous_contract_clause": {
+          "name": "Projection-local/world transform",
+          "trigger_or_input": "Siirrä, kierrä tai skaalaa instanssia",
+          "behavior_or_output": "Käytä paikallisesta maailmaan -transformaatiota",
+          "critical_constraints": "Linkin canonical endpoint pysyy",
+          "acceptance_observation": "Hit-test toimii transformin jälkeen"
+        },
+        "basis": "SC-005, FI-009, PR-013–016, EN-013, LK-030.",
+        "documentation_only": true
       }
     },
     {
@@ -458,6 +471,19 @@
         "acceptance_observation_as_recorded": "Liikutettujen instanssien viiva päivittyy",
         "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_SC_010",
+        "previous_contract_clause": {
+          "name": "Cross-projection Link",
+          "trigger_or_input": "Kohteet eri instansseissa",
+          "behavior_or_output": "Piirrä yksi kanonisen Linkin esitysmuoto instanssien väliin",
+          "critical_constraints": "Link identity yksi, useita esityskiinnityksiä",
+          "acceptance_observation": "Liikutettujen instanssien viiva päivittyy"
+        },
+        "basis": "SC-010, LK-011/021/022/030, PR-001/005, LY-018.",
+        "documentation_only": true
       }
     },
     {
@@ -499,6 +525,19 @@
         "acceptance_observation_as_recorded": "Sama canonical_ref esiintyy eri topologioissa samassa projektiossa; == yhdistää nämä ilman Entity- tai projektioinstanssikopioita.",
         "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_SC_011",
+        "previous_contract_clause": {
+          "name": "Sama Entity useissa instansseissa",
+          "trigger_or_input": "Lähteessä sama canonical_ref",
+          "behavior_or_output": "Yhden projektion eri topologiaesityksissä voi olla saman kanonisen Entityn erillisiä occurrence-esityksiä.",
+          "critical_constraints": "Occurrence on johdettu näkymä, ei toinen Entity eikä toinen saman ketjun projektio. ==-yhdistelmä on read-only.",
+          "acceptance_observation": "Sama canonical_ref esiintyy eri topologioissa samassa projektiossa; == yhdistää nämä ilman Entity- tai projektioinstanssikopioita."
+        },
+        "basis": "SC-011/012/015, EN-012, SE-011/012, Q50/Q53.",
+        "documentation_only": true
       }
     },
     {
@@ -718,6 +757,19 @@
         "acceptance_observation_as_recorded": "Muutokset näkyvät ilman kaksoislähdettä",
         "ui_location_as_recorded": "Yksi spatiaalinen työskentelycanvas",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_SC_016",
+        "previous_contract_clause": {
+          "name": "Geometrian päivitys editin jälkeen",
+          "trigger_or_input": "CW commit/instanssin siirto",
+          "behavior_or_output": "Muodosta geometria päivitetystä snapshotista",
+          "critical_constraints": "Ei vanhan geometrian identiteettiä kanonisoida",
+          "acceptance_observation": "Muutokset näkyvät ilman kaksoislähdettä"
+        },
+        "basis": "SC-016/019, FI-009, RS-006/007/014, PR-019, Q54.",
+        "documentation_only": true
       }
     },
     {
@@ -843,11 +895,17 @@
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
       },
       "decision_reconciliation_review": {
-        "case_id": "D-03",
-        "classification": "CURRENT_SCENE_RULE_ALREADY_ALIGNED",
-        "current_documented_interpretation": "Yksi scene; lähteen/projektion vaihto päivittää tarvittavat instanssit.",
-        "decision_provenance": "catalog current specification",
-        "open_issue": null
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_SC_019",
+        "previous_contract_clause": {
+          "name": "Scene-elinkaari",
+          "trigger_or_input": "Vaihda lähde/projektio",
+          "behavior_or_output": "Päivitä vain tarvittavat instanssit",
+          "critical_constraints": "Ei kahta täydellistä toolbaria/start-dialogia",
+          "acceptance_observation": "Työtila säilyy yksiselitteisenä"
+        },
+        "basis": "SC-001/004/019, PR-001/002/017/022, NV-016, UI-001, Q50/Q52/Q54.",
+        "documentation_only": true
       }
     }
   ],

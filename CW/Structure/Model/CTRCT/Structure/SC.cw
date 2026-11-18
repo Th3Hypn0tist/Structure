@@ -273,13 +273,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "SC-005",
-          "name": "Projection-local/world transform",
+          "name": "Projection-local → world: kanoninen Transform ja esitys-Transform erikseen",
           "scope": "in_scope",
           "specification_status": "locked_target_and_design_decomposition",
-          "trigger_or_input": "Siirrä, kierrä tai skaalaa instanssia",
-          "behavior_or_output": "Käytä paikallisesta maailmaan -transformaatiota",
-          "critical_constraints": "Linkin canonical endpoint pysyy",
-          "acceptance_observation": "Hit-test toimii transformin jälkeen",
+          "trigger_or_input": "Kanonista Nodea tai ProjectionSpacen projektioesitystä siirretään, kierretään, skaalataan tai poimitaan",
+          "behavior_or_output": "Johda scenen world-geometria kanonisista Entity Transformeista sekä käyttäjän ProjectionSpaceen kuuluvista erillisistä projektioesityksen transformaatioista. Käytä samaa world-sijoittelua näkyvien Link-kiinnitysten ja hit-testien laskentaan.",
+          "critical_constraints": "Kanoninen Entityn parent-relative Transform on CW:n omistama; esityskohtainen projection-offset/rotation/scale kuuluu ProjectionSpaceen. Esitystilan world-muunnos ei muuta Linkin kanonista owneria, endpointteja tai directionia. Muunnoksen täsmällinen matriisijärjestys ei ole tämän yleisen toimintovaatimuksen päätös.",
+          "acceptance_observation": "Projektioesityksen esitys-Transformin muutos siirtää renderöinnin, Link-ankkurit ja hit-testit johdonmukaisesti mutta ei tuota CW-diffiä. Kanoninen Node Drag kirjoittaa hyväksytyssä Dropissa CW:n Node Transformin.",
           "functional_owner": "SceneComposer + GeometryAdapters (2D/3D)",
           "ui_location": "Yksi spatiaalinen työskentelycanvas",
           "ui_location_status": "locked_spatial_requirement",
@@ -312,7 +312,12 @@
             "doc_entity_ref": "#DOC:Structure:SC",
             "clause_id": "SC-005"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_SCENE_SELECTION_DECISIONS",
+            "review_basis": "SC-005, FI-009, PR-013–016, EN-013, LK-030.",
+            "original_source_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -538,13 +543,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "SC-010",
-          "name": "Cross-projection Link",
+          "name": "Projektioiden väliset Linkit yhteisessä scenessä",
           "scope": "in_scope",
           "specification_status": "locked_target_and_design_decomposition",
-          "trigger_or_input": "Kohteet eri instansseissa",
-          "behavior_or_output": "Piirrä yksi kanonisen Linkin esitysmuoto instanssien väliin",
-          "critical_constraints": "Link identity yksi, useita esityskiinnityksiä",
-          "acceptance_observation": "Liikutettujen instanssien viiva päivittyy",
+          "trigger_or_input": "Saman CW:n Linkin päätepisteiden näkyvät esitykset sijaitsevat eri parentittomissa hierarkiaketjuprojektioissa",
+          "behavior_or_output": "Muodosta yhteiseen sceneen kanonisen Link Propertyn johdettu viivageometria oikeiden Entity-/Property-endpointtien ja niiden näkyvien esityskiinnitysten perusteella. Päivitä viiva, kun kumman tahansa projektioesityksen geometry muuttuu.",
+          "critical_constraints": "Link on yksi kanoninen owner-scoped Property, vaikka sillä voi olla useita näkymäkiinnityksiä. Rendering ei synnytä uutta Entityä, Linkkiä, parent-suhdetta eikä rinnakkaista projektiota samalle ketjulle. Endpointin muutos vaatii eksplisiittisen Link-editin.",
+          "acceptance_observation": "Liikuta eri hierarkiaketjuissa näkyviä Linkin päätepisteitä: viiva seuraa niitä. CW:n Link Propertyn identity ja endpointit säilyvät; samaa ketjua ei monisteta.",
           "functional_owner": "SceneComposer + GeometryAdapters (2D/3D)",
           "ui_location": "Yksi spatiaalinen työskentelycanvas",
           "ui_location_status": "locked_spatial_requirement",
@@ -577,7 +582,12 @@
             "doc_entity_ref": "#DOC:Structure:SC",
             "clause_id": "SC-010"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_SCENE_SELECTION_DECISIONS",
+            "review_basis": "SC-010, LK-011/021/022/030, PR-001/005, LY-018.",
+            "original_source_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -591,13 +601,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "SC-011",
-          "name": "Sama Entity useissa instansseissa",
+          "name": "Sama kanoninen Entity useina topologia-occurrenceina",
           "scope": "in_scope",
           "specification_status": "user_confirmed_q53_exact_identity_collapse_read_only",
-          "trigger_or_input": "Lähteessä sama canonical_ref",
-          "behavior_or_output": "Yhden projektion eri topologiaesityksissä voi olla saman kanonisen Entityn erillisiä occurrence-esityksiä.",
-          "critical_constraints": "Occurrence on johdettu näkymä, ei toinen Entity eikä toinen saman ketjun projektio. ==-yhdistelmä on read-only.",
-          "acceptance_observation": "Sama canonical_ref esiintyy eri topologioissa samassa projektiossa; == yhdistää nämä ilman Entity- tai projektioinstanssikopioita.",
+          "trigger_or_input": "Yhdessä projektiossa esitetään samaa Entityä useassa valitussa topologia- tai reittiesityksessä",
+          "behavior_or_output": "Näytä tarvittavat johdetut occurrence-esitykset samasta kanonisesta Entity-identiteetistä. Niiden valinta normalisoituu samaan kanoniseen Entityyn; ==-toiminto voi yhdistää täsmälleen saman identiteetin occurrenceja johdetuksi read-only-esitykseksi.",
+          "critical_constraints": "Occurrence ei ole uusi kanoninen Entity, FILE, Link eikä toinen saman parentittoman ketjun projektio. Eri Entityjä ei yhdistetä nimen tai visuaalisen läheisyyden perusteella. == ei ole Entity Merge eikä muokattava occurrence.",
+          "acceptance_observation": "Sama Entity näkyy kahdessa saman projektion esityskerroksessa: sillä on yksi kanoninen ID. == yhdistää vain näiden täsmällisten identiteettien johdetut esitykset muuttamatta CW:tä tai projektiomäärää.",
           "functional_owner": "SceneComposer + GeometryAdapters (2D/3D)",
           "ui_location": "Yksi spatiaalinen työskentelycanvas",
           "ui_location_status": "locked_spatial_requirement",
@@ -630,7 +640,12 @@
             "doc_entity_ref": "#DOC:Structure:SC",
             "clause_id": "SC-011"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_SCENE_SELECTION_DECISIONS",
+            "review_basis": "SC-011/012/015, EN-012, SE-011/012, Q50/Q53.",
+            "original_source_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -868,13 +883,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "SC-016",
-          "name": "Geometrian päivitys editin jälkeen",
+          "name": "Scenen geometrian päivitys hyväksytystä CW-revisiosta ja ProjectionSpacesta",
           "scope": "in_scope",
           "specification_status": "locked_target_and_design_decomposition",
-          "trigger_or_input": "CW commit/instanssin siirto",
-          "behavior_or_output": "Muodosta geometria päivitetystä snapshotista",
-          "critical_constraints": "Ei vanhan geometrian identiteettiä kanonisoida",
-          "acceptance_observation": "Muutokset näkyvät ilman kaksoislähdettä",
+          "trigger_or_input": "CW-commit julkaisee uuden revision tai käyttäjä muuttaa ProjectionSpace-esitystilaa",
+          "behavior_or_output": "Päivitä yhteisen scenen johdettu geometria aktiivisen CW-identiteetin viimeisimmästä hyväksytystä revisiosta ja kyseisen käyttäjän PresentationSpace-omistajuuden mukaisesta ProjectionSpace-tilasta. Päivitä muuttuneiden kohteiden Link-kiinnitykset sekä näkymät tarvitsematta toista kanonista mallia.",
+          "critical_constraints": "CW:n revision ja ProjectionSpacen esitysmuutoksen tilat ovat erilliset. Stale CW-vastetta tai vanhaa occurrencea ei saa kirjoittaa takaisin kanoniseksi Entityksi. 2D/3D ovat sama scene, eivät rinnakkaisia auktoriteetteja.",
+          "acceptance_observation": "Hyväksy CW:n kanoninen Link-muutos: molempien geometriaesitysten viitteet päivittyvät samaan revisioon. Muuta vain ProjectionSpace-offsetia: scenen geometry muuttuu ilman CW-commitia.",
           "functional_owner": "SceneComposer + GeometryAdapters (2D/3D)",
           "ui_location": "Yksi spatiaalinen työskentelycanvas",
           "ui_location_status": "locked_spatial_requirement",
@@ -907,7 +922,12 @@
             "doc_entity_ref": "#DOC:Structure:SC",
             "clause_id": "SC-016"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_RECONCILED_TO_EXISTING_SCENE_SELECTION_DECISIONS",
+            "review_basis": "SC-016/019, FI-009, RS-006/007/014, PR-019, Q54.",
+            "original_source_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -1027,13 +1047,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "SC-019",
-          "name": "Scene-elinkaari",
+          "name": "Yhden yhteisen scenen elinkaari ilman rinnakkaista UI- tai mallikerrosta",
           "scope": "in_scope",
           "specification_status": "locked_target_and_design_decomposition",
-          "trigger_or_input": "Vaihda lähde/projektio",
-          "behavior_or_output": "Päivitä vain tarvittavat instanssit",
-          "critical_constraints": "Ei kahta täydellistä toolbaria/start-dialogia",
-          "acceptance_observation": "Työtila säilyy yksiselitteisenä",
+          "trigger_or_input": "Vaihda CW-lähde, aktiivinen projektio, esityksen topologia tai hyväksy CW-/ProjectionSpace-muutos",
+          "behavior_or_output": "Ylläpidä yhtä sceneä, yhtä aktiivista kameraa, ja yhden CW-lähteen johdettuja parentittomien hierarkiaketjujen projektioita. Päivitä vain toiminnon kohteena oleva geometry ja siihen liittyvät esitysliitteet; lähteen vaihto muodostaa sen ketjujen yhden projektioesityksen oikeasta CW-snapshotista ja käyttäjän ProjectionSpacesta.",
+          "critical_constraints": "Ei kahta rinnakkaista 2D/3D-sceneä, erillistä 2D/3D-semanttista editoria, duplikoitua toolbaria eikä saman ketjun toista projektiota. Projektioselect ei automaattisesti liikuta yhteistä kameraa. Sessionin projection-only Remove ei poista CW:tä eikä luo pysyvää piilomerkintää.",
+          "acceptance_observation": "Vaihda 2D/3D-esitysten tai eri hierarkiaketjujen välillä: scene ja kamera pysyvät yhteisinä. Projektion valinta ei liikuta kameraa; Reload rekonstruoi parentittomat ketjut oikean lähteen CW:stä ilman kopioita.",
           "functional_owner": "SceneComposer + GeometryAdapters (2D/3D)",
           "ui_location": "Yksi spatiaalinen työskentelycanvas",
           "ui_location_status": "locked_spatial_requirement",
@@ -1066,12 +1086,14 @@
             "doc_entity_ref": "#DOC:Structure:SC",
             "clause_id": "SC-019"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
           "contract_decision_reconciliation": {
             "case": "D-03",
-            "status": "aligned_with_current_decision",
+            "status": "DRAFT_RECONCILED_TO_EXISTING_SCENE_SELECTION_DECISIONS",
             "source": "current unified-scene specification",
-            "remark": "Projection change updates needed instances within one scene."
+            "remark": "Projection change updates needed instances within one scene.",
+            "review_basis": "SC-001/004/019, PR-001/002/017/022, NV-016, UI-001, Q50/Q52/Q54.",
+            "original_source_retained_in_DOC": true
           }
         },
         "properties": {}
