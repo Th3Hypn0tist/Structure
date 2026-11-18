@@ -982,6 +982,24 @@
         },
         "properties": {}
       }
+    },
+    {
+      "id": "LINK_DEP_FI_009_TO_RS_013",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:FI",
+          "property_ref": "REQ_FI_009"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:RS",
+          "property_ref": "REQ_RS_013"
+        },
+        "properties": {}
+      }
     }
   ]
 }
