@@ -288,7 +288,7 @@
     {
       "id": "GAP_FORMAL_VALIDATION",
       "status": "pending",
-      "description": "Run the authoritative CW package validator before changing status to locked or claiming READY."
+      "description": "During the build, run preflight validators and targeted acceptance tests as diagnostics. Final CW acceptance/approved is intentionally deferred until the new Structure implementation is complete, functional, and can load, interpret, project and validate this exact source CW using Structure itself. Self-validation plus explicit final review is required; preliminary package-validator success alone is not approval."
     },
     {
       "id": "GAP_FUNCTION_LOGIC",
