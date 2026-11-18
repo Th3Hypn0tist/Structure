@@ -402,13 +402,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "NV-008",
-          "name": "Rootin vaihto — sama toiminto nuolinäppäimillä ja Set as root -komennolla",
+          "name": "Tarkastelujuuren vaihto samassa projektiossa",
           "scope": "in_scope",
           "specification_status": "user_confirmed_2026_11_15",
-          "trigger_or_input": "Navigoi haluttuun Nodeen nuolinäppäimillä TAI valitse sen context menusta Set as root",
-          "behavior_or_output": "Molemmat syöttötavat asettavat saman projektion root-refin ja laskevat generaatiorajauksen siitä alaspäin. Molemmat käyttävät samaa root-vaihtomekanismia.",
-          "critical_constraints": "Navigation/focus/root ovat esitystilaa; kanoninen parent, Entity ja Link eivät muutu. Noden valinta ei itsessään tarkoita uutta projektion instanssia.",
-          "acceptance_observation": "Nuolinäppäimillä B:hen navigoinnin ja B:n Set as root -valinnan jälkeen projektion root ja näkyvät generaatiot ovat samat.",
+          "trigger_or_input": "Nuolinäppäimillä navigointi haluttuun nodeen tai Node context → Set as root",
+          "behavior_or_output": "Kumpikin käyttöliittymäpolku asettaa saman olemassa olevan projektion tarkastelujuuren valittuun kanoniseen Entityyn ja laskee Generations/Depth-rajan tästä näkymäjuuresta. Aktiivisen hierarkiaketjun projektioiden lukumäärä ei muutu.",
+          "critical_constraints": "Tarkastelujuuri ei ole kanonisen Entityn parent- eikä #-root-identiteetin muutos. Näkymäjuuren vaihtuminen kuuluu esitystilaan, ei CW-committiin. Selection, focus ja yksi yhteinen kamera säilyvät erillisinä; Set as root ei automaattisesti liikuta kameraa.",
+          "acceptance_observation": "Navigoi B:hen nuolinäppäimillä ja valitse B Set as root -toiminnolla: sama näkymäjuuri ja generaatiot. CW Entity/Link-diff tyhjä, projektiomäärä ennallaan.",
           "functional_owner": "InteractionController + NavigationState (syötteet) -> ProjectionState (rootin omistus)",
           "ui_location": "Yhteinen scene: näppäimistönavigointi; Noden context menu: Set as root",
           "ui_location_status": "user_confirmed_2026_11_15",
@@ -441,7 +441,12 @@
             "doc_entity_ref": "#DOC:Structure:NV",
             "clause_id": "NV-008"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_NAVIGATION_VIEW_ROOT_RECONCILIATION",
+            "basis": "Q50/Q54; NV-008–013/016; TO-006; PR-010/017",
+            "historical_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -455,13 +460,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "NV-009",
-          "name": "Parent/up",
+          "name": "Parent/up nykyisen navigointipolun mukaan",
           "scope": "in_scope",
           "specification_status": "mixed_locked_and_planned",
-          "trigger_or_input": "Hierarkianavigointi",
-          "behavior_or_output": "Siirry yksi taso ylöspäin",
-          "critical_constraints": "Multi-parent tapauksessa polkuvalinta täsmällinen",
-          "acceptance_observation": "Paluu oikealle yläsolmulle",
+          "trigger_or_input": "Navigointikontekstin Parent/up-toiminto",
+          "behavior_or_output": "Siirrä navigointia valitun työtopologian kulkureitin edelliseen parent-kohteeseen, säilyttäen täsmällinen kanoninen Entity-ID ja mahdollinen multi-parent-reittikonteksti.",
+          "critical_constraints": "Jos Entityllä on useita sallittuja parent-polkuja, parentia ei arvata nimen, geometrian tai viimeksi piirretyn viivan perusteella. Näkymäjuuren vaihto seuraa samaa mekanismia kuin Set as root, ei kanonista reparentointia.",
+          "acceptance_observation": "Monivanhempaiselta B:ltä Parent/up palauttaa aktivoinnissa käytetyn parentin; CW:n Link-suhteet ja yhteinen kamera eivät muutu.",
           "functional_owner": "InteractionController + CameraState + NavigationState",
           "ui_location": "Yhteinen canvas + Navigation / Projection -ohjaimet",
           "ui_location_status": "proposed_from_prior_W08",
@@ -494,7 +499,12 @@
             "doc_entity_ref": "#DOC:Structure:NV",
             "clause_id": "NV-009"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_NAVIGATION_VIEW_ROOT_RECONCILIATION",
+            "basis": "Q50/Q54; NV-008–013/016; TO-006; PR-010/017",
+            "historical_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -508,13 +518,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "NV-010",
-          "name": "Child/down",
+          "name": "Child/down eksplisiittisellä hierarkiareitillä",
           "scope": "in_scope",
           "specification_status": "mixed_locked_and_planned",
-          "trigger_or_input": "Hierarkianavigointi",
-          "behavior_or_output": "Siirry lapsikohteeseen",
-          "critical_constraints": "Käytä valittua working topologyä jos se toteutetaan",
-          "acceptance_observation": "Lapsikohde vastaa relaatioita",
+          "trigger_or_input": "Navigointikontekstin Child/down-toiminto",
+          "behavior_or_output": "Siirrä valitun navigointireitin soveltuvaan eksplisiittiseen lapsikohteeseen ja käytä samaa tarkastelujuuren vaihtomekanismia kuin Set as root, kun navigointi muuttaa näkymäjuurta.",
+          "critical_constraints": "Working Topology on suunniteltu erillinen ohjaus (TO-006), eikä tämä ehto väitä sitä jo toteutetuksi. Lapsi valitaan kanonisesta relaatiosta, ei renderöintigeometriasta; ei Entity- tai Link-muutosta.",
+          "acceptance_observation": "Child/down siirtyy nykyisen reitin eksplisiittiseen lapseen. Tarkastelujuuri ja Depth käyttäytyvät kuin vastaava Set as root; CW muuttumaton.",
           "functional_owner": "InteractionController + CameraState + NavigationState",
           "ui_location": "Yhteinen canvas + Navigation / Projection -ohjaimet",
           "ui_location_status": "proposed_from_prior_W08",
@@ -547,7 +557,12 @@
             "doc_entity_ref": "#DOC:Structure:NV",
             "clause_id": "NV-010"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_NAVIGATION_VIEW_ROOT_RECONCILIATION",
+            "basis": "Q50/Q54; NV-008–013/016; TO-006; PR-010/017",
+            "historical_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -561,13 +576,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "NV-011",
-          "name": "Sivusuuntainen sibling navigation",
+          "name": "Sibling-navigointi ilman geometriapohjaista semantiikkaa",
           "scope": "in_scope",
           "specification_status": "mixed_locked_and_planned",
-          "trigger_or_input": "Nuolinäppäimet / navigointipainikkeet",
-          "behavior_or_output": "Siirry valitussa järjestyksessä",
-          "critical_constraints": "Ei päätä semantiikkaa ruudun x-arvosta",
-          "acceptance_observation": "Sibling-järjestys toistettava",
+          "trigger_or_input": "Navigoinnin left/right-sisarustoiminto tai vastaava näkyvä ohjain",
+          "behavior_or_output": "Siirrä aktiivista navigointikontekstia saman parent-reitin sisarukseen olemassa olevan valitun järjestyksen mukaan ja säilytä aktivoitu parent-polku.",
+          "critical_constraints": "Sisaruutta ei päätellä world-x/world-y-koordinaatista, renderöityjen viivojen läheisyydestä eikä samaa Entityä esiintyvän occurrence-esityksen sijainnista. Navigointi ei tee Link-rewirea tai kameran automaattista Centeriä.",
+          "acceptance_observation": "A:n sisaruksen valinta seuraa eksplisiittistä sibling-järjestystä; sama kanoninen Entity ja path ovat käytettävissä seuraavassa Parent/up-operaatiossa ilman CW-diffiä.",
           "functional_owner": "InteractionController + CameraState + NavigationState",
           "ui_location": "Yhteinen canvas + Navigation / Projection -ohjaimet",
           "ui_location_status": "proposed_from_prior_W08",
@@ -600,7 +615,12 @@
             "doc_entity_ref": "#DOC:Structure:NV",
             "clause_id": "NV-011"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_NAVIGATION_VIEW_ROOT_RECONCILIATION",
+            "basis": "Q50/Q54; NV-008–013/016; TO-006; PR-010/017",
+            "historical_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -667,13 +687,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "NV-013",
-          "name": "Monivanhempaisen kulkureitin muisti",
+          "name": "Monivanhempaisen aktiivisen navigointipolun säilyttäminen",
           "scope": "in_scope",
           "specification_status": "mixed_locked_and_planned",
-          "trigger_or_input": "Saman Entityn monta parent-polkua",
-          "behavior_or_output": "Säilytä aktivoitu polku",
-          "critical_constraints": "Entityä ei monisteta",
-          "acceptance_observation": "Up palaa käyttäjän kulkeman polun mukaan",
+          "trigger_or_input": "Sama kanoninen Entity näkyy vähintään kahdessa hierarkiareitissä ja käyttäjä navigoi jompaakumpaa",
+          "behavior_or_output": "Säilytä käyttäjän aktivoima esiintymä-/reittikonteksti erillään kanonisesta Entity-identiteetistä, jotta Parent/up ja muut suhteelliset navigointitoimet kohdistuvat siihen kulkureittiin, jota käyttäjä käytti.",
+          "critical_constraints": "Multi-parent-konteksti on näkymä- ja navigointitilaa, ei uusi Entity tai Link. Reittiä ei rekonstruoida sattumanvaraisesta renderijärjestyksestä; yhden projektion useat topologia-occurrencet eivät luo rinnakkaista projektiota.",
+          "acceptance_observation": "Navigoi reittiä A→C→D ja sitten B→C→D: sama D:n kanoninen Entity-ID säilyy; Parent/up palauttaa kumpaankin reittiin kuuluvan oikean predecessor-kohteen.",
           "functional_owner": "InteractionController + CameraState + NavigationState",
           "ui_location": "Yhteinen canvas + Navigation / Projection -ohjaimet",
           "ui_location_status": "proposed_from_prior_W08",
@@ -706,7 +726,12 @@
             "doc_entity_ref": "#DOC:Structure:NV",
             "clause_id": "NV-013"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_NAVIGATION_VIEW_ROOT_RECONCILIATION",
+            "basis": "Q50/Q54; NV-008–013/016; TO-006; PR-010/017",
+            "historical_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }
@@ -826,13 +851,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "NV-016",
-          "name": "Projektiokohtainen navigointiscope",
+          "name": "Projektion valinta vaihtaa navigointiscopea, ei yhteistä kameraa",
           "scope": "in_scope",
           "specification_status": "user_confirmed_q54_project_select_without_camera_jump",
-          "trigger_or_input": "Valitse projektio",
-          "behavior_or_output": "Vaihtaa aktiivisen projektion navigointikontekstin muuttamatta kameran nykyistä posea.",
-          "critical_constraints": "Toisen projektion valinta ei liikuta kameraa eikä muokkaa muiden projektioiden layoutia. Focus/selection ja camera ovat erillisiä.",
-          "acceptance_observation": "Projektio A → projektio B: valinta/scope vaihtuu, kamera pysyy paikallaan; Fit/Center toimii vasta eksplisiittisestä käskystä.",
+          "trigger_or_input": "Käyttäjä valitsee toisen parentittoman hierarkiaketjun projektion",
+          "behavior_or_output": "Vaihda aktiivinen projektio- ja navigointikonteksti uuteen ketjuun säilyttäen yhteisen scenen kameran senhetkinen pose. Fit ja Center ovat erillisiä eksplisiittisiä kameratoimia.",
+          "critical_constraints": "Yhdellä hierarkiaketjulla on yksi projektio. Projektioselect ei muuta toisen projektion Layoutia, kanonista CW:tä tai valitun kameran posea. Focus/selection/root käsitellään erikseen; kameran muutosta ei piiloteta navigointitoimintoon.",
+          "acceptance_observation": "A→B-projektiovalinta: aktiivinen navigointikonteksti vaihtuu, mutta kamera ei liiku. Vasta eksplisiittinen Fit/Center muuttaa kameraa.",
           "functional_owner": "InteractionController + CameraState + NavigationState",
           "ui_location": "Yhteinen canvas + Navigation / Projection -ohjaimet",
           "ui_location_status": "proposed_from_prior_W08",
@@ -865,7 +890,12 @@
             "doc_entity_ref": "#DOC:Structure:NV",
             "clause_id": "NV-016"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_NAVIGATION_VIEW_ROOT_RECONCILIATION",
+            "basis": "Q50/Q54; NV-008–013/016; TO-006; PR-010/017",
+            "historical_wording_retained_in_DOC": true
+          }
         },
         "properties": {}
       }

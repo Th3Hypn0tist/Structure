@@ -354,6 +354,19 @@
         "ui_location_as_recorded": "Yhteinen scene: näppäimistönavigointi; Noden context menu: Set as root",
         "ui_location_status_as_recorded": "user_confirmed_2026_11_15",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_NV_008",
+        "previous_contract_clause": {
+          "name": "Rootin vaihto — sama toiminto nuolinäppäimillä ja Set as root -komennolla",
+          "trigger_or_input": "Navigoi haluttuun Nodeen nuolinäppäimillä TAI valitse sen context menusta Set as root",
+          "behavior_or_output": "Molemmat syöttötavat asettavat saman projektion root-refin ja laskevat generaatiorajauksen siitä alaspäin. Molemmat käyttävät samaa root-vaihtomekanismia.",
+          "critical_constraints": "Navigation/focus/root ovat esitystilaa; kanoninen parent, Entity ja Link eivät muutu. Noden valinta ei itsessään tarkoita uutta projektion instanssia.",
+          "acceptance_observation": "Nuolinäppäimillä B:hen navigoinnin ja B:n Set as root -valinnan jälkeen projektion root ja näkyvät generaatiot ovat samat."
+        },
+        "basis": "Q50/Q54; NV/TO/PR existing decisions",
+        "documentation_only": true
       }
     },
     {
@@ -396,6 +409,19 @@
         "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_NV_009",
+        "previous_contract_clause": {
+          "name": "Parent/up",
+          "trigger_or_input": "Hierarkianavigointi",
+          "behavior_or_output": "Siirry yksi taso ylöspäin",
+          "critical_constraints": "Multi-parent tapauksessa polkuvalinta täsmällinen",
+          "acceptance_observation": "Paluu oikealle yläsolmulle"
+        },
+        "basis": "Q50/Q54; NV/TO/PR existing decisions",
+        "documentation_only": true
       }
     },
     {
@@ -438,6 +464,19 @@
         "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_NV_010",
+        "previous_contract_clause": {
+          "name": "Child/down",
+          "trigger_or_input": "Hierarkianavigointi",
+          "behavior_or_output": "Siirry lapsikohteeseen",
+          "critical_constraints": "Käytä valittua working topologyä jos se toteutetaan",
+          "acceptance_observation": "Lapsikohde vastaa relaatioita"
+        },
+        "basis": "Q50/Q54; NV/TO/PR existing decisions",
+        "documentation_only": true
       }
     },
     {
@@ -480,6 +519,19 @@
         "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_NV_011",
+        "previous_contract_clause": {
+          "name": "Sivusuuntainen sibling navigation",
+          "trigger_or_input": "Nuolinäppäimet / navigointipainikkeet",
+          "behavior_or_output": "Siirry valitussa järjestyksessä",
+          "critical_constraints": "Ei päätä semantiikkaa ruudun x-arvosta",
+          "acceptance_observation": "Sibling-järjestys toistettava"
+        },
+        "basis": "Q50/Q54; NV/TO/PR existing decisions",
+        "documentation_only": true
       }
     },
     {
@@ -564,6 +616,19 @@
         "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_NV_013",
+        "previous_contract_clause": {
+          "name": "Monivanhempaisen kulkureitin muisti",
+          "trigger_or_input": "Saman Entityn monta parent-polkua",
+          "behavior_or_output": "Säilytä aktivoitu polku",
+          "critical_constraints": "Entityä ei monisteta",
+          "acceptance_observation": "Up palaa käyttäjän kulkeman polun mukaan"
+        },
+        "basis": "Q50/Q54; NV/TO/PR existing decisions",
+        "documentation_only": true
       }
     },
     {
@@ -690,6 +755,19 @@
         "ui_location_as_recorded": "Yhteinen canvas + Navigation / Projection -ohjaimet",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_NV_016",
+        "previous_contract_clause": {
+          "name": "Projektiokohtainen navigointiscope",
+          "trigger_or_input": "Valitse projektio",
+          "behavior_or_output": "Vaihtaa aktiivisen projektion navigointikontekstin muuttamatta kameran nykyistä posea.",
+          "critical_constraints": "Toisen projektion valinta ei liikuta kameraa eikä muokkaa muiden projektioiden layoutia. Focus/selection ja camera ovat erillisiä.",
+          "acceptance_observation": "Projektio A → projektio B: valinta/scope vaihtuu, kamera pysyy paikallaan; Fit/Center toimii vasta eksplisiittisestä käskystä."
+        },
+        "basis": "Q50/Q54; NV/TO/PR existing decisions",
+        "documentation_only": true
       }
     }
   ],
