@@ -912,7 +912,7 @@
           "specification_status": "historical_visual_contract_preserve_subject_to_current_one_scene",
           "trigger_or_input": "Käyttäjä avaa tai sulkee Function Propertyn yksityiskohtia sisältävän visuaalisen esityksen",
           "behavior_or_output": "Näytä Function Property oletuksena tiivistettynä; käyttäjän eksplisiittinen esityksen avaaminen näyttää sen olemassa olevat kanoniset kentät ja viitteet. Esityksen taitto ei laukaise Eventiä, Functionia tai Effectiä.",
-          "critical_constraints": "Function on omistavan Entityn Property, ei itsenäinen FILE/Node. Historian execution-touch-käyttäytyminen on myöhemmäksi jätetty eikä kuulu nykyiseen Structure-standalone authoring -rajaukseen. Hover ei avaa suoritusta; visuaalinen avaus ei tulkitse tai aja Function.logic-sisältöä.",
+          "critical_constraints": "Function on omistavan Entityn Property, ei itsenäinen FILE/Node. Historian execution-touch-käyttäytyminen on myöhemmäksi jätetty eikä kuulu nykyiseen Structure-standalone authoring -rajaukseen. Hover ei avaa suoritusta; visuaalinen avaus ei tulkitse tai aja CW:n #LOGIC-ohjelmasemantiikkaa.",
           "acceptance_observation": "Functionin taitto/avaus muuttaa vain näkyviä yksityiskohtia. CW:n kanoninen sisältö säilyy, eikä Event-, Function- tai Effect-suoritusta käynnistetä.",
           "functional_owner": "ProjectionDetail + GeometryAdapters + UIContextRouter",
           "ui_location": "Valitun Entityn kortti, Property/Event-luettelot, socketit",
