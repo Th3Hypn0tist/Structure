@@ -311,6 +311,6 @@
       "Finished Structure self-hosted validation",
       "Full semantic dependency closure"
     ],
-    "follow_up": "Continue selective evidence-based dependency modeling; begin explicit Function.logic modeling without prematurely granting approved status."
+    "follow_up": "Continue selective evidence-based CTRCT dependency modeling; proceed next to #LOGIC, where actual program semantics, dependencies and causalities are modeled with existing CW Rulesets. No separate Function.logic phase. Final approval only after self-validation by working Structure."
   }
 }
