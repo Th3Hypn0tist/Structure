@@ -16,7 +16,7 @@ Format/ is copied from the public CW project's self-contained reference package 
 
 ### Conformance status
 
-The model is **unlocked** and has passed a structural preflight (manifest closure, local Property uniqueness, exact member references, requirement coverage). Do not call it READY or locked until the authoritative CW package-validator succeeds. The separate operation catalog remains traceable via each requirement's source_references.
+The model is **unlocked** and has passed preliminary structural inventory checks (manifest closure, local Property uniqueness, exact member references, requirement coverage). This is a design-and-implementation source, **not** a pre-approved contract. The final acceptance gate is intentionally **self-hosted**: after Structure is implemented and works, Structure must load, interpret, project and verify the same CW package from which its implementation was derived. Only then may the canonical CW be considered for `approved` status. Preliminary external package checks and tests can be run throughout development, but **cannot** confer final approval or block proceeding to `Function.logic` and implementation merely for lack of post-implementation self-validation. The separate operation catalog remains traceable via each requirement's source_references.
 
 To validate with a local checkout of `Th3Hypn0tist/CW`:
 
@@ -24,4 +24,4 @@ To validate with a local checkout of `Th3Hypn0tist/CW`:
 python /path/to/CW/linter/cw_package_validate.py CW/Structure --json
 ```
 
-**Important:** This is a new model artifact only. No dc-temp runtime/application code belongs here.
+**Important:** The CW remains the canonical design source during implementation. Historical dc-temp runtime/application code does not become semantic authority. The new Structure implementation is developed separately and then tested against this exact CW; `approved` is reserved for the completed, working, self-validating Structure.
