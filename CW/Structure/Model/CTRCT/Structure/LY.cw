@@ -1236,6 +1236,96 @@
         },
         "properties": {}
       }
+    },
+    {
+      "id": "LINK_DEP_FI_009_TO_LY_009",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:FI",
+          "property_ref": "REQ_FI_009"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:LY",
+          "property_ref": "REQ_LY_009"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_PR_019_TO_LY_019",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:PR",
+          "property_ref": "REQ_PR_019"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:LY",
+          "property_ref": "REQ_LY_019"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_LY_009_TO_LY_019",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:LY",
+          "property_ref": "REQ_LY_009"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:LY",
+          "property_ref": "REQ_LY_019"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_LY_002_TO_LY_006",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:LY",
+          "property_ref": "REQ_LY_002"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:LY",
+          "property_ref": "REQ_LY_006"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_LY_006_TO_LY_007",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:LY",
+          "property_ref": "REQ_LY_006"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:LY",
+          "property_ref": "REQ_LY_007"
+        },
+        "properties": {}
+      }
     }
   ]
 }
