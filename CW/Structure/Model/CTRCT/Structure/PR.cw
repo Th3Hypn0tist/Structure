@@ -1167,6 +1167,42 @@
         },
         "properties": {}
       }
+    },
+    {
+      "id": "LINK_DEP_FI_009_TO_PR_019",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:FI",
+          "property_ref": "REQ_FI_009"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:PR",
+          "property_ref": "REQ_PR_019"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_NV_008_TO_PR_010",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:NV",
+          "property_ref": "REQ_NV_008"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:PR",
+          "property_ref": "REQ_PR_010"
+        },
+        "properties": {}
+      }
     }
   ]
 }
