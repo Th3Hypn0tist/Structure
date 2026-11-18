@@ -1105,6 +1105,24 @@
         },
         "properties": {}
       }
+    },
+    {
+      "id": "LINK_DEP_LK_011_TO_FL_003",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:LK",
+          "property_ref": "REQ_LK_011"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:FL",
+          "property_ref": "REQ_FL_003"
+        },
+        "properties": {}
+      }
     }
   ]
 }
