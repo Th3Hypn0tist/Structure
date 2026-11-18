@@ -48,6 +48,19 @@
         "acceptance_observation_as_recorded": "2D-pyyntö hylätään",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_001",
+        "previous_contract_clause": {
+          "name": "StructureTree-topologia",
+          "trigger_or_input": "Valitse structure_tree",
+          "behavior_or_output": "Näytä johdettu rakenne 3D:nä",
+          "critical_constraints": "Ei ole uusi link_type_ref",
+          "acceptance_observation": "2D-pyyntö hylätään"
+        },
+        "basis": "TO-001, PR-007/008/009, NF-001, SC-001, Q50.",
+        "documentation_only": true
       }
     },
     {
@@ -122,6 +135,19 @@
         "acceptance_observation_as_recorded": "Valitut jäsenyydet vastaavat CW:tä",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_003",
+        "previous_contract_clause": {
+          "name": "MEMBERS-hierarkia",
+          "trigger_or_input": "Hierarchy/Topology-valinta",
+          "behavior_or_output": "Näytä eksplisiittiset jäsenyydet",
+          "critical_constraints": "Ei synteettistä kanonista parent-linkkiä",
+          "acceptance_observation": "Valitut jäsenyydet vastaavat CW:tä"
+        },
+        "basis": "TO-003, CCF structure_tree/model, DR RULESET_MEMBERS, BD-001/005.",
+        "documentation_only": true
       }
     },
     {
@@ -159,6 +185,19 @@
         "acceptance_observation_as_recorded": "Lista ei luo canonical Linkejä",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_004",
+        "previous_contract_clause": {
+          "name": "Model / all_entities -inventaario",
+          "trigger_or_input": "Valitse model/inventory",
+          "behavior_or_output": "Näytä mallin Entity-luettelo esityksenä",
+          "critical_constraints": "Ei kanoninen MEMBERS-linkki tai pakotettu 2D Tree",
+          "acceptance_observation": "Lista ei luo canonical Linkejä"
+        },
+        "basis": "TO-004, NF-001, BD-001/002, PR-008.",
+        "documentation_only": true
       }
     },
     {
@@ -196,6 +235,19 @@
         "acceptance_observation_as_recorded": "Järjestys voi vaihtua ilman CW-muutosta",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_005",
+        "previous_contract_clause": {
+          "name": "Primary Layout Topology",
+          "trigger_or_input": "Layout-asetukset",
+          "behavior_or_output": "Määritä rakenteen järjestämisen ensisijainen topologia",
+          "critical_constraints": "Ei flow-ohjausta LinkTypejen asemesta",
+          "acceptance_observation": "Järjestys voi vaihtua ilman CW-muutosta"
+        },
+        "basis": "TO-005/006/007, PR-012/019, FI-009, LY-017.",
+        "documentation_only": true
       }
     },
     {
@@ -233,6 +285,19 @@
         "acceptance_observation_as_recorded": "Ei muuta primary layout topologyä",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_006",
+        "previous_contract_clause": {
+          "name": "Working Topology",
+          "trigger_or_input": "Navigointitopologian valinta",
+          "behavior_or_output": "Ohjaa nuolinäppäinkulku/topology traversal",
+          "critical_constraints": "Historiallisesti suunniteltu; ei vahvistettu toteutus",
+          "acceptance_observation": "Ei muuta primary layout topologyä"
+        },
+        "basis": "TO-006 mixed planned; TO-005/007, NV-009/010/011/013.",
+        "documentation_only": true
       }
     },
     {
@@ -270,6 +335,19 @@
         "acceptance_observation_as_recorded": "Kerroksen piilotus ei poista Linkiä",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_007",
+        "previous_contract_clause": {
+          "name": "Rendered Topology Layers",
+          "trigger_or_input": "Visibility/layer-asetukset",
+          "behavior_or_output": "Näytä 0..N relaatio- tai linkkikerrosta rinnakkain",
+          "critical_constraints": "Erillinen primary ja working topology",
+          "acceptance_observation": "Kerroksen piilotus ei poista Linkiä"
+        },
+        "basis": "TO-007/008/009, LK-021, PR-005, SC-011.",
+        "documentation_only": true
       }
     },
     {
@@ -307,6 +385,19 @@
         "acceptance_observation_as_recorded": "Yhden tyypin piilotus ei piilota muita",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_008",
+        "previous_contract_clause": {
+          "name": "LinkType-kohtainen näkyvyys",
+          "trigger_or_input": "Visibility/Link types",
+          "behavior_or_output": "Yksittäisen LinkType-layerin on/off",
+          "critical_constraints": "Ei vain all-links toggle tavoitetilassa",
+          "acceptance_observation": "Yhden tyypin piilotus ei piilota muita"
+        },
+        "basis": "TO-002/007/008/009, PR-019, CCF link_model.",
+        "documentation_only": true
       }
     },
     {
@@ -344,6 +435,19 @@
         "acceptance_observation_as_recorded": "Palautus ei hukkaa aiempaa per-type konfiguraatiota",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_009",
+        "previous_contract_clause": {
+          "name": "Näytä/peitä kaikki linkit",
+          "trigger_or_input": "Links ON/OFF",
+          "behavior_or_output": "Ohita näkyvyyttä väliaikaisesti",
+          "critical_constraints": "Ei korvaa per-type asetusta",
+          "acceptance_observation": "Palautus ei hukkaa aiempaa per-type konfiguraatiota"
+        },
+        "basis": "TO-007/008/009, FI-009, PR-019.",
+        "documentation_only": true
       }
     },
     {
@@ -381,6 +485,19 @@
         "acceptance_observation_as_recorded": "Kohteet eivät muutu kanonisiksi nodeiksi",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_010",
+        "previous_contract_clause": {
+          "name": "Events-overlay",
+          "trigger_or_input": "Projection/Events",
+          "behavior_or_output": "Näytä Event Propertyt ja niiden viitteet valitun sovituksen mukaan",
+          "critical_constraints": "Event ei ole pelkkä tavallinen funktio",
+          "acceptance_observation": "Kohteet eivät muutu kanonisiksi nodeiksi"
+        },
+        "basis": "TO-010, PP-010/011/012, CCF event_model/effect_model, BD-011.",
+        "documentation_only": true
       }
     },
     {
@@ -492,6 +609,19 @@
         "acceptance_observation_as_recorded": "Kohteet ja Linkit säilyvät",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_013",
+        "previous_contract_clause": {
+          "name": "Layout Grammar: Hierarchy",
+          "trigger_or_input": "Projection/Layout",
+          "behavior_or_output": "Sovella hierarkkista esityskieltä 2D:ssä",
+          "critical_constraints": "Grammar ei ole LinkType tai NodeType",
+          "acceptance_observation": "Kohteet ja Linkit säilyvät"
+        },
+        "basis": "TO-001/013, PR-007/008, FL-001, BD-005.",
+        "documentation_only": true
       }
     },
     {
@@ -677,6 +807,19 @@
         "acceptance_observation_as_recorded": "Valikossa ei uutena Mindmap layoutia",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_018",
+        "previous_contract_clause": {
+          "name": "General korvaa Mindmap-nimityksen",
+          "trigger_or_input": "Käyttäjä valitsee General",
+          "behavior_or_output": "Näytä General ilman mindmap-topologian luontia",
+          "critical_constraints": "Mindmap obsolete nimitys, ei uusi layout eikä NodeType",
+          "acceptance_observation": "Valikossa ei uutena Mindmap layoutia"
+        },
+        "basis": "TO-018/019, FL-014/019, BD-005.",
+        "documentation_only": true
       }
     },
     {
@@ -714,6 +857,19 @@
         "acceptance_observation_as_recorded": "Ei tiedon häviämistä tai semanttista arvausta",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_019",
+        "previous_contract_clause": {
+          "name": "Vanhan mindmap-id:n lukuyhteensopivuus",
+          "trigger_or_input": "Restore vanha id",
+          "behavior_or_output": "Tulkitaan vanhaksi esitystilan tunnisteeksi",
+          "critical_constraints": "Ei automaattista General-semanttista muutosta",
+          "acceptance_observation": "Ei tiedon häviämistä tai semanttista arvausta"
+        },
+        "basis": "TO-018/019/021, FI-009, PR-019.",
+        "documentation_only": true
       }
     },
     {
@@ -788,6 +944,19 @@
         "acceptance_observation_as_recorded": "Käyttäjä näkee olemassa olevan datan",
         "ui_location_as_recorded": "Projection / View / Visibility / Layout",
         "ui_location_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_TO_021",
+        "previous_contract_clause": {
+          "name": "Fallback tuntemattomalle graafiprofiilille",
+          "trigger_or_input": "CW:ssä tunnistamaton esitysprofiili",
+          "behavior_or_output": "Näytä geneerinen kohde tai diagnostiikka",
+          "critical_constraints": "Ei muunneta hiljaisesti toiseksi canonical typeksi",
+          "acceptance_observation": "Käyttäjä näkee olemassa olevan datan"
+        },
+        "basis": "TO-021, BD-005/009, FL-002, PR-019.",
+        "documentation_only": true
       }
     }
   ],
