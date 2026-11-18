@@ -137,6 +137,19 @@
         "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_PP_003",
+        "previous_contract_clause": {
+          "name": "Muokkaa Propertyä",
+          "trigger_or_input": "Inspector / Edit",
+          "behavior_or_output": "Päivitä sallittu Property-metadata",
+          "critical_constraints": "Omistava Entity määrää ref-resolution",
+          "acceptance_observation": "Muutos osuu oikeaan Propertyyn"
+        },
+        "basis": "CCF 2.5.0 / DR 4.4.0-reference + existing PP requirements",
+        "documentation_only": true
       }
     },
     {
@@ -179,6 +192,19 @@
         "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_PP_004",
+        "previous_contract_clause": {
+          "name": "Nimeä Property",
+          "trigger_or_input": "Inline editor",
+          "behavior_or_output": "Päivitä property name/id sovittujen reunaehtojen mukaan",
+          "critical_constraints": "Link endpointit eivät saa muuttua vahingossa",
+          "acceptance_observation": "Viitteet pysyvät oikein"
+        },
+        "basis": "CCF 2.5.0 / DR 4.4.0-reference + existing PP requirements",
+        "documentation_only": true
       }
     },
     {
@@ -221,6 +247,19 @@
         "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_PP_005",
+        "previous_contract_clause": {
+          "name": "Poista Property",
+          "trigger_or_input": "Property context / Delete",
+          "behavior_or_output": "Poista ja käsittele viittaukset eksplisiittisesti",
+          "critical_constraints": "Ei poisteta vain render-riviä",
+          "acceptance_observation": "Ei roikkuvia viitteitä huomaamatta"
+        },
+        "basis": "CCF 2.5.0 / DR 4.4.0-reference + existing PP requirements",
+        "documentation_only": true
       }
     },
     {
@@ -305,6 +344,19 @@
         "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_PP_007",
+        "previous_contract_clause": {
+          "name": "Batch Property edit",
+          "trigger_or_input": "Multi-select + Property action",
+          "behavior_or_output": "Sama muutos valittuihin täsmällisiin omistajiin",
+          "critical_constraints": "Ei globaalia Property.id-hakua",
+          "acceptance_observation": "Kunkin omistajan muutos osoitettavissa"
+        },
+        "basis": "CCF 2.5.0 / DR 4.4.0-reference + existing PP requirements",
+        "documentation_only": true
       }
     },
     {
@@ -431,6 +483,19 @@
         "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_PP_010",
+        "previous_contract_clause": {
+          "name": "Event Property",
+          "trigger_or_input": "Inspector/Event-lista",
+          "behavior_or_output": "Näytä erikseen ulkoisesti laukaistava Event Property",
+          "critical_constraints": "Ei promotoida kaikkia Functioneita Eventeiksi",
+          "acceptance_observation": "Vain eksplisiittiset Eventit näkyvät Event-listana"
+        },
+        "basis": "CCF 2.5.0 / DR 4.4.0-reference + existing PP requirements",
+        "documentation_only": true
       }
     },
     {
@@ -473,6 +538,19 @@
         "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_PP_011",
+        "previous_contract_clause": {
+          "name": "Event target",
+          "trigger_or_input": "Event Inspector",
+          "behavior_or_output": "Näytä/editoi eksplisiittinen target, kun sopimus sallii",
+          "critical_constraints": "Eventillä on kohde; ei inferred targettia",
+          "acceptance_observation": "Tallennettu Event viittaa oikeaan kohteeseen"
+        },
+        "basis": "CCF 2.5.0 / DR 4.4.0-reference + existing PP requirements",
+        "documentation_only": true
       }
     },
     {
@@ -515,6 +593,19 @@
         "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_PP_012",
+        "previous_contract_clause": {
+          "name": "Event/Effect esitys",
+          "trigger_or_input": "Näytä tapahtumakausaliteetti",
+          "behavior_or_output": "Visualisoi eksplisiittiset kausaali-linkit",
+          "critical_constraints": "Älä korvaa monivaiheista Event→Effect-rakennetta suoralla viivalla",
+          "acceptance_observation": "Näkymä vastaa olemassa olevaa mallia"
+        },
+        "basis": "CCF 2.5.0 / DR 4.4.0-reference + existing PP requirements",
+        "documentation_only": true
       }
     },
     {
@@ -557,6 +648,19 @@
         "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_PP_013",
+        "previous_contract_clause": {
+          "name": "Event delete",
+          "trigger_or_input": "Event context / Delete",
+          "behavior_or_output": "Poista omistavan Entityn Event Property",
+          "critical_constraints": "Ei poista samaa nimeä eri ownerilta",
+          "acceptance_observation": "Näkymä päivittyy"
+        },
+        "basis": "CCF 2.5.0 / DR 4.4.0-reference + existing PP requirements",
+        "documentation_only": true
       }
     },
     {
@@ -683,6 +787,19 @@
         "ui_location_as_recorded": "Entity Inspector / Property section + row-context",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "current_property_ref": "REQ_PP_016",
+        "previous_contract_clause": {
+          "name": "Ownerin vaihto vain eksplisiittisesti",
+          "trigger_or_input": "Muokkaa ownershipia, jos sallittu",
+          "behavior_or_output": "Korvaa tai päivitä määritelty owner",
+          "critical_constraints": "Ei implisiittistä multiple-owner muodostumista",
+          "acceptance_observation": "Lopputilassa oikea eksplisiittinen owner"
+        },
+        "basis": "CCF 2.5.0 / DR 4.4.0-reference + existing PP requirements",
+        "documentation_only": true
       }
     }
   ],
