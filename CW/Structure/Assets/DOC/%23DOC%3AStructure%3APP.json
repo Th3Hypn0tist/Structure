@@ -6,7 +6,7 @@
   "doc_status": "DRAFT_DOC_SOURCE_MIRROR_NOT_APPROVED",
   "semantic_authority": false,
   "context_summary": "Property-, Event- ja Function-rakenteiden tarkastelu ja authoring.",
-  "nonnormative_review_boundary": "Function.logic-Property ei yksin ole erillisen #LOGIC-työvaiheen hyväksyntä.",
+  "nonnormative_review_boundary": "#LOGIC is the distinct CW Ruleset-governed program-semantic stage containing dependencies and causalities; a Function Property's presentation is not that stage or its approval.",
   "source_catalog_title": "Structure_dc-temp_Functional_Catalog_v1.0.59_351.json",
   "external_source_note": "Source file names and JSON pointers are historical citations, not embedded source contents or proof of source inspection.",
   "doc_entity_ref": "#DOC:Structure:PP",
