@@ -59,7 +59,7 @@ The package declares 63 Entities (21 ABS / 21 CTRCT / 21 DOC), CCF **2.5.0**, DR
 - `BD-003/004` + `LK-011/013` + `PP-003/016` + `ST-002/004/008`: Property addresses are owner-scoped, Link declarer differs from endpoint orientation, and VALUE visual targets are not additional canonical identities.
 - `TO-001/013` + `PR-007/008/009`: StructureTree remains 3D-only, while other 2D layout grammars do not redefine StructureTree.
 - `SC-004/012/015` + `SE-011/012` + `PR-005`: a shared scene, explicit 3D pick priority and read-only exact-identity occurrence collapse preserve canonical identity.
-- `FL-003/009/017` + `EV-019` + root `LOGIC_AUTHORITY`: Flowchart is presentation/authoring, not a new runtime. Actual modeled operations require explicitly structured `Function.logic` and must not be inferred from diagram geometry.
+- `FL-003/009/017` + `EV-019` + root `LOGIC_AUTHORITY`: Flowchart is presentation/authoring, not a new runtime. Actual program semantics, dependencies and causalities belong to the CW Ruleset-governed `#LOGIC` stage; they must not be inferred from diagram geometry.
 
 ### Gate to the next phase
 
@@ -67,6 +67,10 @@ The package declares 63 Entities (21 ABS / 21 CTRCT / 21 DOC), CCF **2.5.0**, DR
 2. Keep F-03/F-04 as named, testable open contract boundaries until an actual design decision exists; do not silently fill them.
 3. Resolve provenance and acceptance evidence separately from structural data completeness.
 4. Run available package validators and targeted checks iteratively as **development diagnostics**, not as final CW approval gates. The user clarified on 2026-11-18 that the final CW acceptance happens only **after the new Structure implementation is complete, operational, and able to validate the exact CW it was built from itself**. Keep the design CW `unlocked` until this end-to-end self-validation and explicit approval.
-5. Continue expanding required `Function.logic` from this still-unlocked CTRCT basis and build Structure iteratively; **do not** create a `#LOGIC` Entity family. Structural preflights are useful but are neither final approval nor prerequisites requiring the implementation to already exist.
+5. Proceed from the unlocked CTRCT into `#LOGIC`: explicitly model program semantics, dependencies and causalities with the pinned CW Rulesets, then build Structure iteratively. `Function.logic` is NOT an independent mandatory phase, nor a substitute for `#LOGIC`. Do not invent a new NodeType, Ruleset or implementation semantics. Structural preflights are useful but are not final approval.
 
 **No requirements added, removed, renumbered, silently rewritten, or approved in this review.**
+
+### Correction recorded 2026-11-18
+
+The earlier report's use of `Function.logic` as the next stage or sole authority was incorrect and superseded by the author's correction: **`#DOC → #CTRCT → #LOGIC → CODE → working Structure → Structure loads/validates its source CW → final approval → approved`**. `#LOGIC` is specified by the existing CW Rulesets and contains actual program semantics, dependencies and causalities. Existing CTRCT structural dependency Links describe requirement prerequisites only. The two demonstration `Function.logic` predicates that were added under ABS/PR and ABS/RS have been removed; they were not user-authorized replacements for `#LOGIC`.
