@@ -1109,6 +1109,24 @@
         },
         "properties": {}
       }
+    },
+    {
+      "id": "LINK_DEP_TO_008_TO_TO_009",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:TO",
+          "property_ref": "REQ_TO_008"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:TO",
+          "property_ref": "REQ_TO_009"
+        },
+        "properties": {}
+      }
     }
   ]
 }
