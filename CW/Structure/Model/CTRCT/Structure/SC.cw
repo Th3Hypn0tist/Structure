@@ -1098,6 +1098,24 @@
         },
         "properties": {}
       }
+    },
+    {
+      "id": "LINK_DEP_RS_006_TO_SC_016",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:RS",
+          "property_ref": "REQ_RS_006"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:SC",
+          "property_ref": "REQ_SC_016"
+        },
+        "properties": {}
+      }
     }
   ]
 }
