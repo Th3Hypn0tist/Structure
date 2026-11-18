@@ -123,13 +123,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "BA-003",
-          "name": "Selection group action menu",
+          "name": "Valintajoukon Delete ja projektiojuuren vahvistusraja",
           "scope": "in_scope",
           "specification_status": "user_confirmed_q48",
-          "trigger_or_input": "Useita kohteita valittu",
-          "behavior_or_output": "Näytä valintaan soveltuvat erätoimet. Monivalinnan Delete poistaa kaikki valitut Entityt ja niiden incident Linkit yhdessä CW-operaatiossa. Jos valintaan kuuluu aktiivisen projektion tarkastelujuuri, näytä ensin vahvistusdialogi.",
-          "critical_constraints": "Valitut Entityt ja incident Linkit poistetaan atomisesti; valitsemattomia jälkeläisiä ei poisteta. Jos joukossa on aktiivisen projektion root, vaaditaan vahvistus. Q47–Q48: irronneet ketjut jäävät ennestään oleville canvas-sijainneilleen, niiden ylimmät olemassa olevat solmut muuttuvat projektionodeiksi ja ilmestyvät projektiolistaan, eivät uudelleen sceneen. Poistetun juuren aiemmat instanssit jäävät rootittomiksi. Q49: sääntö koskee kaikkia monipoiston seurauksena parentittomaksi jääviä ketjuja, ei vain root-Entityn poistosta irronneita.",
-          "acceptance_observation": "Kaksi tavallista Entityä: välitön yhteispoisto. Tarkastelujuuri + toinen Entity: vahvistus, Confirm poistaa molemmat Linkkeineen, Cancel säilyttää kaiken; yksi Undo palauttaa vahvistetun poiston.",
+          "trigger_or_input": "Usean kanonisen Entityn valinta ja Delete; aktiivisen tarkastelujuuren mukanaolo valinnassa",
+          "behavior_or_output": "Poista kaikki valitut kanoniset Entityt sekä niiden incident Linkien unioni yhtenä CW-muutoksena. Jos valintajoukkoon kuuluu aktiivisen projektion tarkastelujuuri, pyydä ennen kanonista poistoa vahvistus. Muutoin tavallinen monivalinnan Delete suoritetaan ilman erillistä vahvistusta.",
+          "critical_constraints": "Yhden aktiivisen tarkastelujuuren Delete käsitellään PR-002:n projection-only-poistona, ei tämän monivalinnan kanonisena poistona. Valitsemattomat jälkeläiset säilyvät; parentittomat ketjut saavat yhden projektiojuuren samaan sceneen. Ei useita CW-committeja, tuplana poistettuja Linkkejä, uusiin sijainteihin projisoituja näkyviä ketjuja tai samaa ketjua esittäviä rinnakkaisprojektioita.",
+          "acceptance_observation": "Kaksi muuta Entityä → yksi atominen CW-poisto ilman root-vahvistusta. Root + muu Entity → Confirm poistaa koko valintajoukon ja incident Linkit yhdessä revisiossa; Cancel ei muuta mitään. Irtoketjut jäävät paikoilleen ja löytyvät projektiolistasta; yksi Undo palauttaa kokonaisuuden.",
           "functional_owner": "SelectionCommands + EditorCommands",
           "ui_location": "Selection context + Inspector bulk",
           "ui_location_status": "proposed_from_prior_W08",
@@ -158,7 +158,12 @@
             "doc_entity_ref": "#DOC:Structure:BA",
             "clause_id": "BA-003"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_CURRENT_USER_DECISIONS",
+            "basis": "BA-003, EN-007/008, PR-001/002, RS-004/008, Q46–Q52",
+            "historical_wording_preserved_in_doc": true
+          }
         },
         "properties": {}
       }

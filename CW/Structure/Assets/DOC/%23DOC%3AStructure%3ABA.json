@@ -125,6 +125,22 @@
         "ui_location_as_recorded": "Selection context + Inspector bulk",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "decision_reconciliation_review": {
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:BA",
+          "property_ref": "REQ_BA_003"
+        },
+        "basis": "BA-003, EN-007/008, PR-001/002, RS-004/008, Q46–Q52",
+        "previous_contract_clause": {
+          "name": "Selection group action menu",
+          "trigger_or_input": "Useita kohteita valittu",
+          "behavior_or_output": "Näytä valintaan soveltuvat erätoimet. Monivalinnan Delete poistaa kaikki valitut Entityt ja niiden incident Linkit yhdessä CW-operaatiossa. Jos valintaan kuuluu aktiivisen projektion tarkastelujuuri, näytä ensin vahvistusdialogi.",
+          "critical_constraints": "Valitut Entityt ja incident Linkit poistetaan atomisesti; valitsemattomia jälkeläisiä ei poisteta. Jos joukossa on aktiivisen projektion root, vaaditaan vahvistus. Q47–Q48: irronneet ketjut jäävät ennestään oleville canvas-sijainneilleen, niiden ylimmät olemassa olevat solmut muuttuvat projektionodeiksi ja ilmestyvät projektiolistaan, eivät uudelleen sceneen. Poistetun juuren aiemmat instanssit jäävät rootittomiksi. Q49: sääntö koskee kaikkia monipoiston seurauksena parentittomaksi jääviä ketjuja, ei vain root-Entityn poistosta irronneita.",
+          "acceptance_observation": "Kaksi tavallista Entityä: välitön yhteispoisto. Tarkastelujuuri + toinen Entity: vahvistus, Confirm poistaa molemmat Linkkeineen, Cancel säilyttää kaiken; yksi Undo palauttaa vahvistetun poiston."
+        },
+        "documentation_only": true
       }
     },
     {

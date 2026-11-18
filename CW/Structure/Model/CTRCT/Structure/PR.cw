@@ -74,13 +74,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "PR-002",
-          "name": "Poista projektioinstanssi (myös tarkastelujuuren Delete)",
+          "name": "Projection-only Remove ja root-monivalinnan kanoninen poisto",
           "scope": "in_scope",
           "specification_status": "user_confirmed_q44_q45_single_root_with_q46_multiselect_exception",
-          "trigger_or_input": "Projection/Remove tai yksin valitun aktiivisen projektion tarkastelujuuren Delete",
-          "behavior_or_output": "Projektion oma Remove tai yksin valitun aktiivisen tarkastelujuuren Delete: vahvistus ja vain projektioinstanssin poisto (ei kanonista Entity/Link-muutosta); Undo palauttaa instanssin. Poikkeus: jos tarkastelujuuri kuuluu usean Entityn Delete-valintaan, vahvistuksen jälkeen kaikki valitut kanoniset Entityt ja niiden incident Linkit poistetaan yhtenä CW-muutoksena (Q46).",
-          "critical_constraints": "Projektioinstanssin poisto ei koske kanonisiin Entityihin eikä Linkkeihin. Vahvistus ja Undo/Redo kuten Q44–Q45. Q46: root + muita valittuja Entityjä = vahvistettava CW-muutos, ei projection-only delete. Q47–Q48: jos kanoninen poisto irrottaa ketjuja, vanha projektio jää rootittomaksi; ketjujen ylimmistä olemassa olevista canvas-nodeista tulee projektionodeja, jotka lisätään projektiolistaan. Sceneen ei synnytetä uusia ketjuja. Q49: parentittomuudesta automaattisesti syntyneen projektioroolin purku uuden parentin hierarkialinkissä ei poista Entityä eikä ketjua; se on eri toiminto kuin käyttäjän vahvistettava erillinen projection Remove. Q50: hierarkiaketjulla voi olla vain yksi projektio. Aiempaa Q44:n projektion poistamista ilman CW-muutosta on tarkennettava tämän invariantin osalta; älä oleta uutta poistosemantiikkaa ennen Q51:tä. Q52: projection-only Delete on työtilassa väliaikainen esitystoimi; Open/Reload muodostaa parentittomien ketjujen projektiot takaisin CW:stä. Ei pysyvää piilomerkintää tai CW:n Entity/Link-muutosta.",
-          "acceptance_observation": "Tarkastelujuuri + Delete -> vahvistus -> vain aktiivinen projektiotaulu/instanssi poistuu; CW ja muut projektiot ennallaan. Cancel -> kaikki ennallaan. Confirm -> projektion poisto. Undo -> sama projektioinstanssi tiloineen palautuu, muu CW-data muuttumaton. Redo -> projektio poistuu uudelleen. Monivalinta: root + toinen Entity -> vahvistus -> Confirm poistaa molemmat Entityt incident Linkkeineen CW:stä; Cancel ei muuta mitään. Root-Entityn kanoninen poisto jättää vanhan instanssin ilman rootia ja muodostaa irtoketjuille uudet projektiot.",
+          "trigger_or_input": "Projection/Remove tai yksin valitun aktiivisen tarkastelujuuren Delete; erikseen root mukana monivalinnan Delete-toiminnossa",
+          "behavior_or_output": "Yksin valitun aktiivisen tarkastelujuuren Delete tai Projection/Remove pyytää vahvistuksen ja poistaa vain kyseisen projektioesityksen nykyisestä session-näkymästä muuttamatta CW:n Entityjä tai Linkkejä. Undo palauttaa saman esityksen, Redo poistaa sen uudelleen. Jos root kuuluu useamman Entityn Delete-valintaan, Confirm poistaa valitut kanoniset Entityt ja niiden incident Linkit yhtenä CW-muutoksena.",
+          "critical_constraints": "Q50: kullakin parentittomalla hierarkiaketjulla on yksi projektio eikä projection-only-poisto luo toista instanssia. Q52: sessionin projektio-only-poisto ei tee pysyvää piilomerkintää; Open/Reload rekonstruoi ketjujen projektiot. Monivalinnan root-vahvistus koskee koko CW-poistoa. Kanonisen Entityn poisto voi jättää aiemman view-root-paikan ilman poistettua Entityä ja nostaa selviytyneet parentittomat ketjut projektiorooleihin, mutta ei luo sceneen uusia ketju- tai Entity-kopioita.",
+          "acceptance_observation": "Projection-only Remove → Cancel säilyttää kaiken; Confirm poistaa vain esityksen Sessionista → Undo palauttaa → Redo poistaa uudelleen; CW-diff tyhjä. Open/Reload palauttaa parentittoman ketjun projektion. Root + muu Entity -monivalinta → Cancel säilyttää CW:n, Confirm poistaa molemmat valitut Entityt ja incident Linkit yhdellä CW-revisiolla.",
           "functional_owner": "ProjectionRegistry + ProjectionState",
           "ui_location": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
           "ui_location_status": "proposed_from_prior_W08",
@@ -109,12 +109,14 @@
             "doc_entity_ref": "#DOC:Structure:PR",
             "clause_id": "PR-002"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
           "contract_decision_reconciliation": {
             "case": "D-05",
-            "status": "current_Q52_with_historical_Q51_residue",
+            "status": "DRAFT_ALIGNED_TO_CURRENT_USER_DECISIONS",
             "source": "Q44-Q52",
-            "remark": "Projection-only Delete is temporary session projection removal; Reload reconstructs parentless chains, Undo restores projection without canonical mutation."
+            "remark": "Projection-only Delete is temporary session projection removal; Reload reconstructs parentless chains, Undo restores projection without canonical mutation.",
+            "basis": "PR-002/022, EN-007, BA-003, Q44–Q52",
+            "historical_wording_preserved_in_doc": true
           }
         },
         "properties": {}

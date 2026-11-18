@@ -429,13 +429,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "EN-007",
-          "name": "Poista Entity",
+          "name": "Kanonisen Entityn poisto sekä irtoketjujen projektioroolit",
           "scope": "in_scope",
           "specification_status": "user_confirmed_q49",
-          "trigger_or_input": "Entity context / Delete; usean Entityn Selection + Delete",
-          "behavior_or_output": "Yksi Entity: poista se ja siihen liittyvät incident Linkit; valitsemattomat lapset säilyvät parentittomina. Usean Entityn valinta: poista kaikki valitut Entityt ja Linkit yhtenä operaationa; aktiivisen projektion rootin mukanaolo edellyttää vahvistusta. Yksin valitun tarkastelujuuren Delete on erillinen projektio-only poisto. Q47–Q48: irronneen ketjun jo canvaksella olevasta ylimmästä solmusta tulee projektionode; ketju pysyy paikallaan ja listamerkintä lisätään. Vanhat poistetun Entityn root-instanssit säilyvät rootittomina. Q49: jokainen parentittomaksi jäänyt hierarkiaketju saa automaattisesti projektion juuriroolin riippumatta siitä, oliko poistettava Entity projektiojuuri vai ei.",
-          "critical_constraints": "Ei rekursiivista valitsemattomien Entityjen poistoa, ei automaattista #-root-uudelleennimeämistä, ei roikkuvia incident Linkkejä. Monivalinnan operaatio on yksi atominen CW-muutos, Undo palauttaa kokonaisuuden. Vahvistuskäytös: 1) tavallinen Entity Delete ilman vahvistusta; 2) monivalinta ilman aktiivisen projektion rootia ilman vahvistusta; 3) root yksin = vahvistettava projection-only-poisto, ei CW-kirjoitusta; 4) root + muita Entityjä = vahvistettava kaikkien valittujen kanoninen poisto (Q46). Q40 säilyy: jäljelle jääneiden Entityjen tunnisteita ei muuteta #-alkuisiksi; projektiojuuri ei ole uusi kanoninen root. Kaikilla jäljelle jäävillä näkyvillä nodeilla on projektioon johtava hierarkiareitti; parentittoman ketjun ylin node toimii projektiojuurena, muttei muutu kanoniseksi #-root-Entityksi.",
-          "acceptance_observation": "Monivalinnalla poistettu root R ja toinen Entity: Confirm poistaa valitut sekä incident Linkit atomisesti; aiemmat root-projektiot jäävät rootittomiksi. Irronneet säilyvät ketjut pysyvät paikoillaan ja kunkin ylimmästä säilyneestä nodesta tulee listattu projektionode. Undo palauttaa sekä CW- että projektioroolien muutoksen.",
+          "trigger_or_input": "Entity Delete tai usean Entityn Delete; aktiivisen projektion tarkastelujuuren poisto tulkitaan valintatilanteen mukaan",
+          "behavior_or_output": "Tavallinen Entity Delete poistaa valitun kanonisen Entityn ja sen incident Linkit. Usean Entityn Delete poistaa koko valitun joukon ja sen incident Linkien unionin yhtenä CW-muutoksena. Valitsemattomat jälkeläiset säilyvät; parentin poistosta irronneet parentittomat hierarkiaketjut saavat ylimmistä säilyneistä nodeistaan projektiojuuret samaan sceneen ja projektiolistaan. Yksin valitun aktiivisen tarkastelujuuren Delete on vahvistettava projection-only-poisto, ei kanoninen Entity Delete. Jos tarkastelujuuri on mukana monivalinnassa, Confirm tekee kanonisen koko joukon poiston.",
+          "critical_constraints": "Tavallinen Entity Delete ja monivalinta ilman aktiivista tarkastelujuurta eivät vaadi erillistä vahvistusta. Monivalinta, jossa on aktiivinen tarkastelujuuri, vaatii yhden vahvistuksen. Ei valitsemattomien Entityjen rekursiivista poistoa, #-alkuisten kanonisten root-ID:iden automaattista nimeämistä, toista CW-committia incident Linkeille tai toista projektiota samalle säilyvälle ketjulle. Q47–Q49:n vanha rootitonta esitystä koskeva havainto ei anna lupaa luoda näkyvästä ketjusta toista projektiokopiota.",
+          "acceptance_observation": "Poista tavallinen parent-Entity: kaikki sen incident Linkit poistuvat atomisesti, jäljelle jäävien irtoketjujen ylimmät näkyvät nodet saavat projektiolistamerkinnän muuttamatta sijaintia tai Entity-ID:tä. Valitse aktiivinen tarkastelujuuri yksin + Delete: Confirm poistaa vain projektioesityksen session ajaksi. Valitse root ja toinen Entity + Delete: Cancel ei muuta mitään, Confirm poistaa valitut Entityt ja incident Linkit yhtenä CW-revisiona; yksi Undo palauttaa kokonaisuuden.",
           "functional_owner": "EditorCommands + CWModelStore",
           "ui_location": "Canvas context menu + Entity Inspector",
           "ui_location_status": "proposed_from_prior_W08",
@@ -468,7 +468,12 @@
             "doc_entity_ref": "#DOC:Structure:EN",
             "clause_id": "EN-007"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_CURRENT_USER_DECISIONS",
+            "basis": "EN-007/008, BA-003, PR-001/002, Q40–Q52",
+            "historical_wording_preserved_in_doc": true
+          }
         },
         "properties": {}
       }
@@ -482,13 +487,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "EN-008",
-          "name": "Poista Incident Links",
+          "name": "Entity-poiston incident Linkien atominen unioni",
           "scope": "in_scope",
           "specification_status": "user_confirmed_q41_q43_q46",
-          "trigger_or_input": "Entity Delete -komennon osana",
-          "behavior_or_output": "Poista samalla operaatiolla kaikki kanoniset Linkit, joiden endpoint osoittaa poistettavaan Entityyn: hierarkia-/parent-viittaukset ja muut Link-luokat kuten Relation, Dependency ja Event. Muut Entityt eivät poistu. Kun useita Entityjä poistetaan, käsitellään niiden incident Linkien unioni yhtenä atomisena muutoksena.",
-          "critical_constraints": "Ei dangling Link -viitteitä poistettuun Entityyn; ei alihierarkian cascading deleteä; ei automaattisia uusia #-rooteja; ei toista erillistä commitia. Linkkien poistosta ei synny Entityn Delete-komennon yhteydessä erillistä vahvistusdialogia. Samaa Linkkiä ei poisteta kahdesti, vaikka molemmat päät kuuluvat poistettaviin Entityihin. Q46: monivalinnassa, jossa mukana aktiivisen projektion root, incident Linkit poistetaan vasta vahvistetun koko valintajoukon CW-poiston yhteydessä; ei erillistä lisävahvistusta Linkeille.",
-          "acceptance_observation": "Poistetulla Entityllä ei ole jäljelle jääviä incident Linkkejä missään projektiossa. Kaikki muut Entityt säilyvät ja lapsien parent-viittaukset poistuvat. Koko toiminto palautuu yhdellä Undolla. Incident Linkit poistuvat ilman lisävahvistusta. Root + toinen Entity monivalinnassa: Confirm poistaa kaikkien valittujen incident Linkit; Cancel säilyttää ne. Hierarkia-Linkin poiston jälkeen parentittoman ketjun huippu on projektiolistassa myös silloin, kun poistettava ei ollut projection root.",
+          "trigger_or_input": "Yhden tai useamman kanonisen Entityn hyväksytty Delete",
+          "behavior_or_output": "Muodosta kaikkien poistettavien Entityjen incident kanonisten Link Propertyjen unioni ja poista se samassa atomisessa CW-operaatiossa valittujen Entityjen kanssa. Huomioi Endpoint-viittaukset myös owner-scoped Property-kohteisiin silloin, kun niiden omistava Entity poistuu.",
+          "critical_constraints": "Samaa Link Propertyä ei poisteta kahdesti, vaikka sen molemmat päät kuuluvat poistettaviin Entityihin. Ei roikkuvia endpoint-viitteitä, valitsemattomien Entityjen cascading deleteä, ylimääräistä Link-kohtaista vahvistusta, erillistä Link-committia tai automaattista Entityn kanonisen ID:n uudelleennimeämistä. Jos root kuuluu monivalintaan, koko operaation hyväksyntä edellyttää yhtä vahvistusta.",
+          "acceptance_observation": "Kahden valitun Entityn välinen yksi Link poistetaan vain kerran. Kaikki valittuihin Entityihin tai niiden omistamiin poistuneisiin Propertyihin päättyvät incident Linkit poistuvat; muut Entityt säilyvät. Vahvistuksen Cancel säilyttää koko CW:n; Confirm tuottaa yhden revision ja Undo palauttaa sen yhdellä askeleella.",
           "functional_owner": "EditorCommands + CWModelStore",
           "ui_location": "Canvas context menu + Entity Inspector",
           "ui_location_status": "proposed_from_prior_W08",
@@ -521,7 +526,12 @@
             "doc_entity_ref": "#DOC:Structure:EN",
             "clause_id": "EN-008"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_CURRENT_USER_DECISIONS",
+            "basis": "EN-007, LK-007/008/012, BA-003/009, RS-004, Q40–Q49",
+            "historical_wording_preserved_in_doc": true
+          }
         },
         "properties": {}
       }
@@ -747,13 +757,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "EN-013",
-          "name": "Entityn sijoittaminen",
+          "name": "Kanonisen Entityn Node Drag ja erillinen esitysasettelu",
           "scope": "in_scope",
           "specification_status": "mixed_locked_historical_requests",
-          "trigger_or_input": "Drag node geometrisesti",
-          "behavior_or_output": "Päivitä instanssin layout",
-          "critical_constraints": "Ei muuta Linkin suuntaa tai owneria",
-          "acceptance_observation": "Siirtely ei muuta CW:n semantiikkaa",
+          "trigger_or_input": "Käyttäjä raahaa kanonista Node-occurrencea tai muuttaa erillistä projektioesityksen layoutia",
+          "behavior_or_output": "Kanonisen noden drag liikuttaa siihen liittyvää näkyvää subtree-geometriaa esikatselussa; hyväksytty Drop päivittää yhden raahatun Entityn parent-relative Transformin yhdessä CW-revisiossa. ProjectionSpaceen kuuluva esityskohtainen sijoittelu kohdistuu erilliseen esitystilaan, ei kanoniseen Entityyn.",
+          "critical_constraints": "Node drag ei päättele parentia osumasta toiseen nodeen, muuta Linkin directionia/owneria eikä kirjoita jälkeläisten paikallisia Transformeja. Esc peruu previewn ilman CW-committia ja Undo-askelta. Kanoninen Node Transform ja ProjectionSpace-offset eivät ole sama tallennuskohde.",
+          "acceptance_observation": "Raahaa sisäistä nodea: sen näkyvä subtree liikkuu; Drop tuottaa yhden CW-revision raahatulle Entitylle, ja jälkeläisten paikalliset Transformit säilyvät. Esc ei kirjoita CW:tä. Projektioesityksen offsetin muutos ei ole kanoninen node-drag.",
           "functional_owner": "EditorCommands + CWModelStore",
           "ui_location": "Canvas context menu + Entity Inspector",
           "ui_location_status": "proposed_from_prior_W08",
@@ -786,7 +796,12 @@
             "doc_entity_ref": "#DOC:Structure:EN",
             "clause_id": "EN-013"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_CURRENT_USER_DECISIONS",
+            "basis": "LY-001, HG-019, PR-013/016, RS-012, Q13/Q16",
+            "historical_wording_preserved_in_doc": true
+          }
         },
         "properties": {}
       }

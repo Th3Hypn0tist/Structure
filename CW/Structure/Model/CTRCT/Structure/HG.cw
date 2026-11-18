@@ -858,13 +858,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "HG-018",
-          "name": "Detach projection",
+          "name": "Hierarkiaketjun irrotus Linkin kautta ilman rinnakkaisprojektiota",
           "scope": "historical_reference_only",
           "specification_status": "historical_approved_and_some_superseded_implementation_specific",
-          "trigger_or_input": "Detach selected member",
-          "behavior_or_output": "Luo uuden projektioinstanssin perien source/hierarchy/selected root/view/dimension/rotation; depth=1 ja offset",
-          "critical_constraints": "Historiallinen päätös; yhteensopivuus uusimman 3D-only Tree kanssa",
-          "acceptance_observation": "Uusi projektio on riippumaton",
+          "trigger_or_input": "Käyttäjä poistaa tai muuttaa eksplisiittistä parent-hierarkia-Linkkiä siten, että olemassa oleva ketju jää parentittomaksi",
+          "behavior_or_output": "Irrotetun ketjun ylimmästä olemassa olevasta Nodesta tulee saman scenen uusi projektiojuuri, ja se lisätään projektiolistaan. Kaikki ketjun Entityt ja niiden authored Transformit pysyvät samoina; muita linkkisuhteita ei päätellä geometriasta.",
+          "critical_constraints": "Aiempi Detach projection -toiminto, joka monisti saman hierarkiaketjun uudeksi näyttöinstanssiksi, on Q50:n perusteella superseded. Irrotus tehdään kanonisen hierarkia-Linkin eksplisiittisenä muutoksena, ei vain visualisointikopiona. Yksi projektio per parentiton hierarkiaketju; ei Entity- tai Scene-kopioita. Irrottaminen ei muuta kanonisia ID:itä #-alkuisiksi.",
+          "acceptance_observation": "Poista B:n parent-hierarkia-Link: B:n näkyvä ketju pysyy paikallaan ja B ilmestyy uutena projektiolistamerkintänä. Uusi parent-Link samaan ketjuun poistaa sen erillisen projektioroolin. Saman ketjun rinnakkaista projektiota ei synny.",
           "functional_owner": "InteractionController + SelectionCommands + EntityCommands",
           "ui_location": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
           "ui_location_status": "historical_approved_with_current_conflict_flags",
@@ -893,7 +893,12 @@
             "doc_entity_ref": "#DOC:Structure:HG",
             "clause_id": "HG-018"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_CURRENT_USER_DECISIONS",
+            "basis": "HG-018 historical clause superseded by PR-001/005, Q47–Q52",
+            "historical_wording_preserved_in_doc": true
+          }
         },
         "properties": {}
       }
@@ -907,13 +912,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "HG-019",
-          "name": "Projected node drag — subtree scope (historical root behavior preserved)",
+          "name": "Hierarkkinen Node Drag – subtree-esikatselu ja yksi CW-commit",
           "scope": "in_scope",
           "specification_status": "user_confirmed_2026_11_15_relink_tie_last",
-          "trigger_or_input": "Vedä projisoitua solmua; valitun solmun sijainti hierarkiassa määrää siirrettävän joukon",
-          "behavior_or_output": "Sama hierarkkinen raahaus: valittu node ja johdetusti kaikki jälkeläiset liikkuvat näkyvästi. Pudotuksessa yhden CW-commitin kohteena ovat vain vedetyn noden omat esitystilakentät. Auto Align ON -node on raahauksen ajan vapaa ja asettuu pudotuksessa takaisin Auto Align -järjestykseen; myös eri parent-side on sallittu. Auto Align ON -tilassa kohdesivun sisarusjono reflowaa jo raahattaessa ja muodostaa pudotuskohdan mukaisen välin; tämä ei kirjoita muiden nodien local-position-arvoja. Esc palauttaa raahatun noden koko johdetun subtree-preview-geometrian alkuperäiseen tilaan.",
-          "critical_constraints": "Ei jatkuvia CW-kirjoituksia; ei jälkeläisten local-position-muutoksia. Side/output_anchor ja sibling order muuttuvat vain, jos pudotus eksplisiittisesti muuttaa vedetyn noden sivua/järjestystä. Auto Align ei siirry OFF:ksi. Sama operaatio kuin LY-001 eikä koske nykyisen 3D CW NodeTypen Auto Alignia. Ei noden tai jälkeläisten CW-muutoksia. Parent ei koskaan vaihdu node-dragilla, vaikka node pudotetaan toisen noden päälle; parentin muutos tapahtuu vain eksplisiittisellä hierarkiaa muuttavalla Link-operaatiolla. Parentin vaihdon Auto Align -ehdollinen nollaus/sijoittelu koskee vain eksplisiittistä Link-relink-toimintoa, ei node-dragia. Auto Align ON -noden parent-relinkissä lähin sivu valitaan noden senhetkisen visuaalisen sijainnin perusteella suhteessa uuteen parentiin ennen relative positionin nollaamista. Pelkkä Linkin kohdeankkuri ei määrää sivua. Auto Align ON -parent-relinkissä node sijoitetaan uuden parentin jo valitun lähimmän sivun sisarusjonon ENSIMMÄISEKSI tai VIIMEISEKSI sen mukaan, kumpaa jonon päätä noden lähtösijainti on lähempänä (käyttäjän päätös kysymykseen 20). Tämä parent-relinkin päätyvalinta ei korvaa node-dragin vapaata väliin sijoittamista. Täsmälleen tasan yhtä lähellä molempia päitä: sijoitetaan VIIMEISEKSI (käyttäjän päätös kysymykseen 21).",
-          "acceptance_observation": "Nodeen rajattu liike noudattaa hierarkiaa: root = whole; väli-Node = subtree; lehti = single node.",
+          "trigger_or_input": "Vedä kanonisen Entityn Node-occurrencea tai keskeytä drag Escillä",
+          "behavior_or_output": "Näytössä raahattu node ja kaikki sen johdetut jälkeläiset liikkuvat yhdessä: root siirtää koko ketjun, välinode subtreeen ja lehti vain itseään. Drop tekee yhden CW-commitin vain vedetyn noden parent-relative Transformille sekä Auto Align ON -tapauksessa sen eksplisiittisesti muutetuille side/order-arvoille. Auto Align ON säilyy ON-tilassa; insertion-preview väistättää sisaruksia vain esityksellisesti. Esc palauttaa koko previewn.",
+          "critical_constraints": "Ei CW-kirjoituksia dragin välipisteistä eikä muiden Entityjen/jälkeläisten local Transformien massamuutoksia. Esc ei tuota CW-revisiota eikä Undo-askelta. Parentin muutos tapahtuu vain eksplisiittisellä hierarkia-Linkillä, ei node-dragilla eikä pudotuksella toisen noden päälle. 3D CW NodeTypellä ei ole Auto Align -toimintoa. Parent-relinkin Auto Align -päätökset kuuluvat LK-013/014:ään, eivät tähän gestureen.",
+          "acceptance_observation": "Root drag liikuttaa näkyvää ketjua, välinoden drag subtreeen, lehden drag vain lehteä. Drop päivittää vain raahatun Entityn authored kentät yhdellä CW-revisiolla, jälkeläisten local Transformit säilyvät. Esc ei muuta CW:tä tai Undo-historiaa.",
           "functional_owner": "InteractionController + SelectionCommands + EntityCommands",
           "ui_location": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
           "ui_location_status": "locked_behavior_location_shared_scene",
@@ -982,7 +987,12 @@
             "doc_entity_ref": "#DOC:Structure:HG",
             "clause_id": "HG-019"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_CURRENT_USER_DECISIONS",
+            "basis": "LY-001/002/006, RS-012, Q13/Q16/Q20/Q21",
+            "historical_wording_preserved_in_doc": true
+          }
         },
         "properties": {}
       }
@@ -1094,13 +1104,13 @@
         "data_type_ref": "structure_requirement",
         "value": {
           "id": "HG-022",
-          "name": "Gizmo source projection offset",
+          "name": "ProjectionSpace-esityksen Gizmo-offset",
           "scope": "in_scope",
           "specification_status": "historical_approved_and_some_superseded_implementation_specific",
-          "trigger_or_input": "Valitse lähdeprojisoitu node ja manipulaattori",
-          "behavior_or_output": "Muuta projection-only offset",
-          "critical_constraints": "Vanhan mounted source -polun spesifi; CIC rajattu pois",
-          "acceptance_observation": "CW säilyy",
+          "trigger_or_input": "Käyttäjä muuttaa yksittäisen projektioesityksen offsetia Gizmo-ohjaimella",
+          "behavior_or_output": "Päivitä käyttäjän ProjectionSpaceen kuuluvaa esityskohtaista offsetia. Näkymän geometria muuttuu, mutta CW:n kanoniset Entity-, Link- ja authored Node Transform -tiedot pysyvät ennallaan.",
+          "critical_constraints": "Gizmo on esitystilatoiminto vain silloin, kun se kohdistuu eksplisiittisesti projektio-offsetiin; kanonisen noden drag on eri operaatio. Historiallista mounted source -tallennuspolkua ei käytetä nykyisen ProjectionSpace-omistajuuden perusteena. CIC ei kuulu Structureen.",
+          "acceptance_observation": "Muuta projektioesityksen Gizmo-offsetia: kyseinen näkymä siirtyy ilman CW-revisiota, muiden hierarkiaketjujen projektiot ja kanoninen CW-sisältö pysyvät ennallaan.",
           "functional_owner": "InteractionController + SelectionCommands + EntityCommands",
           "ui_location": "Scene, vasemman laidan Link/Event-listat, Settings ja projektiokontrollit",
           "ui_location_status": "historical_approved_with_current_conflict_flags",
@@ -1129,7 +1139,12 @@
             "doc_entity_ref": "#DOC:Structure:HG",
             "clause_id": "HG-022"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_RECONCILIATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "DRAFT_ALIGNED_TO_CURRENT_USER_DECISIONS",
+            "basis": "FI-009, PR-013/016, RS-014, 17.11 ProjectionSpace correction",
+            "historical_wording_preserved_in_doc": true
+          }
         },
         "properties": {}
       }

@@ -89,11 +89,20 @@
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
       },
       "decision_reconciliation_review": {
-        "case_id": "D-05",
-        "classification": "CURRENT_DECISION_WITH_HISTORICAL_RESIDUE",
-        "current_documented_interpretation": "Projection-only Delete vahvistuksella, Undo/Redo; väliaikainen Session-toimi ilman CW Entity/Link-mutaatiota. Open/Reload muodostaa parentittomat ketjut uudelleen.",
-        "decision_provenance": "catalog Q44–Q52",
-        "open_issue": "Vanha Q51-kysymys mainittu historiallisessa tekstissä, vaikka Q52 määrää Reload-käyttäytymisen."
+        "status": "CTRCT_RECONCILIATION_DRAFT",
+        "new_ctrct_address": {
+          "entity_ref": "#CTRCT:Structure:PR",
+          "property_ref": "REQ_PR_002"
+        },
+        "basis": "PR-002/022, EN-007, BA-003, Q44–Q52",
+        "previous_contract_clause": {
+          "name": "Poista projektioinstanssi (myös tarkastelujuuren Delete)",
+          "trigger_or_input": "Projection/Remove tai yksin valitun aktiivisen projektion tarkastelujuuren Delete",
+          "behavior_or_output": "Projektion oma Remove tai yksin valitun aktiivisen tarkastelujuuren Delete: vahvistus ja vain projektioinstanssin poisto (ei kanonista Entity/Link-muutosta); Undo palauttaa instanssin. Poikkeus: jos tarkastelujuuri kuuluu usean Entityn Delete-valintaan, vahvistuksen jälkeen kaikki valitut kanoniset Entityt ja niiden incident Linkit poistetaan yhtenä CW-muutoksena (Q46).",
+          "critical_constraints": "Projektioinstanssin poisto ei koske kanonisiin Entityihin eikä Linkkeihin. Vahvistus ja Undo/Redo kuten Q44–Q45. Q46: root + muita valittuja Entityjä = vahvistettava CW-muutos, ei projection-only delete. Q47–Q48: jos kanoninen poisto irrottaa ketjuja, vanha projektio jää rootittomaksi; ketjujen ylimmistä olemassa olevista canvas-nodeista tulee projektionodeja, jotka lisätään projektiolistaan. Sceneen ei synnytetä uusia ketjuja. Q49: parentittomuudesta automaattisesti syntyneen projektioroolin purku uuden parentin hierarkialinkissä ei poista Entityä eikä ketjua; se on eri toiminto kuin käyttäjän vahvistettava erillinen projection Remove. Q50: hierarkiaketjulla voi olla vain yksi projektio. Aiempaa Q44:n projektion poistamista ilman CW-muutosta on tarkennettava tämän invariantin osalta; älä oleta uutta poistosemantiikkaa ennen Q51:tä. Q52: projection-only Delete on työtilassa väliaikainen esitystoimi; Open/Reload muodostaa parentittomien ketjujen projektiot takaisin CW:stä. Ei pysyvää piilomerkintää tai CW:n Entity/Link-muutosta.",
+          "acceptance_observation": "Tarkastelujuuri + Delete -> vahvistus -> vain aktiivinen projektiotaulu/instanssi poistuu; CW ja muut projektiot ennallaan. Cancel -> kaikki ennallaan. Confirm -> projektion poisto. Undo -> sama projektioinstanssi tiloineen palautuu, muu CW-data muuttumaton. Redo -> projektio poistuu uudelleen. Monivalinta: root + toinen Entity -> vahvistus -> Confirm poistaa molemmat Entityt incident Linkkeineen CW:stä; Cancel ei muuta mitään. Root-Entityn kanoninen poisto jättää vanhan instanssin ilman rootia ja muodostaa irtoketjuille uudet projektiot."
+        },
+        "documentation_only": true
       }
     },
     {
