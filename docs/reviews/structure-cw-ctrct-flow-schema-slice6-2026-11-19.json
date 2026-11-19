@@ -1,6 +1,6 @@
 {
   "kind": "STRUCTURE_CTRCT_FLOW_SCHEMA_SPECIFICATION_AUTHORITY_REVIEW",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "date": "2026-11-19",
   "branch": "structure-cw-ctrct-v1",
   "status": "UNLOCKED_REVIEW_NOT_APPROVED",
@@ -36,8 +36,8 @@
   "provenance_findings": [
     {
       "id": "FLOW-AUTH-01",
-      "status": "HISTORICAL_PROFILE_CONTRACT_FOUND_NOT_PINNED",
-      "finding": "2026-10-14 handover explicitly records node_flow_type as managed Flowchart compatibility authority, independent from master/primary hierarchy links and geometry; an old source branch includes node_flow_compatibility.js. This is evidence of historical design, not evidence of authority in the new pinned package.",
+      "status": "HISTORICAL_FLOWCHART_RULESET_USAGE_FOUND",
+      "finding": "2026-10-14 handover and the old node_flow_compatibility.js document how earlier Structure used Flowchart profile typing and managed Link compatibility. This is useful historical evidence for Flowchart's own Ruleset, but the historical JS file is not the authoritative Ruleset artifact.",
       "historic_profile_path": "metadata.structure.node_flow_type_ref",
       "path_classification": "HISTORICAL_IMPLEMENTATION_CHOICE_NOT_CANONICAL_SCIHEMA_AUTHORITY",
       "constraints": [
@@ -49,12 +49,12 @@
     },
     {
       "id": "FLOW-AUTH-02",
-      "status": "PINNED_RULESET_CLOSURE_GAP",
-      "finding": "The new Structure package Format/DR.json link_types are dependency,event_input,event_output,event_handler,event_cause,event_dispatch,event_condition,event_effect,effect_target,function_call. No flow/state_bind LinkType Ruleset, no named node_flow_type Ruleset or profile is declared by this package-local format. Applicable LinkType vocabulary is open; a historical name may not be treated as a currently resolved Ruleset. Without an explicit applicable governing source, conditional authoring must remain unavailable/diagnostic rather than inferred.",
+      "status": "EXISTING_FLOWCHART_RULESET_REFERENCE_NOT_YET_RESOLVED",
+      "finding": "The author confirms that Flowchart has its own Ruleset. The package-local CW Core DR.json contains generic dependency/event/function Link Rulesets, not Flowchart's specialized flow/state_bind and node_flow_type definitions, as expected for a separate Ruleset. This is a missing verified immutable reference/specification-closure binding to the existing Flowchart Ruleset, NOT a missing CW Core Ruleset and NOT an instruction to design new Flowchart semantics.",
       "do_not_do": [
-        "Do not add flow or state_bind as a magic string treated as a resolved built-in Ruleset.",
-        "Do not build a new runtime execution engine from this presentation-only contract.",
-        "Do not rewrite package-pinned Rulesets or NodeTypes without an explicit specification decision."
+        "Do not add Flowchart-specific types to generic CW Core DR.json as if they were built-in semantics.",
+        "Do not create a competing Flowchart Ruleset or infer compatibility from geometry.",
+        "Do not change the package's pinned specification closure without verifying the actual Flowchart Ruleset identity and version."
       ]
     },
     {
@@ -84,8 +84,8 @@
     },
     {
       "id": "FLOW-AUTH-05",
-      "status": "EXTRA_RULESET_REVIEWED_NO_MATCH",
-      "finding": "Public CW ExtraRulesets/UML_Depency_rules_v1.0.1.json and current public DR v4.2.0 were inspected. Neither provides an applicable StateBind/node_flow_type definition; presence of similarly named historical concepts is not an interpretation closure."
+      "status": "WRONG_SEARCH_SCOPE_FOR_FLOWCHART_RULESET",
+      "finding": "Searching CW Core DR and the unrelated UML extra Ruleset cannot establish whether Flowchart's separate Ruleset exists. The author has explicitly confirmed it does. Locate the authoritative Flowchart Ruleset artifact and link/pin its specification closure instead of treating CW Core omission as absence."
     }
   ],
   "canonical_links_added": [
@@ -396,10 +396,18 @@
     }
   ],
   "open_questions": [
-    "What precise existing or future explicitly selected specification set governs managed flow/state_bind compatibility for the new Structure package?",
-    "Where is the canonical (not historical implementation-only) node_flow_type/profile value declared?",
+    "Which verified immutable Flowchart Ruleset artifact, version and specification_ref bind to this Structure CW package?",
+    "Where does the Flowchart Ruleset define node_flow_type profiles and managed flow/state_bind compatibility, and how are they bound without copying definitions into Structure Core?",
     "How should the package-local FILE-vs-current-CW-LOGIC family difference be reconciled without creating a second semantic authority?",
-    "Are any authoring-only specialized flow profiles available in the selected closure? If not, retain diagnostic/generic fallback and no semantic guessing."
+    "Which authoring-only specialized Flowchart profiles are enabled by the selected Flowchart Ruleset version? Unresolved binding must remain diagnostic rather than guessed."
   ],
-  "integrity_statement": "Each of 18 new Link Properties declares structural prerequisites between existing CTRCT requirements. No causal runtime/execution semantics, NodeTypes, Rulesets, Property value schemas or requirement identities were added or changed. Final CW approved only after working Structure self-validates its source model."
+  "integrity_statement": "Each of 18 new Link Properties declares structural prerequisites between existing CTRCT requirements. No causal runtime/execution semantics, NodeTypes, Rulesets, Property value schemas or requirement identities were added or changed. Final CW approved only after working Structure self-validates its source model. Author correction: Flowchart has its own Ruleset; missing current-package reference is an integration issue rather than a mandate to add rules to CW Core.",
+  "correction_2026_11_19": {
+    "source": "Explicit author clarification in current Structure CTRCT review",
+    "statement": "Flowchart is its own Ruleset.",
+    "authority": "Flowchart-specific typing, managed flow/state_bind compatibility and port semantics belong to the Flowchart Ruleset. They must not be redefined by Structure or assumed to be part of the generic CW Core dependency/event Rulesets.",
+    "relationship_to_cw": "Flowchart Ruleset is a specialized interpretation under the canonical CW model, not a second semantic source of truth.",
+    "source_resolution": "Exact immutable Flowchart Ruleset artifact/path/version and package specification_ref binding have not been verified here. This is a reference/integration step, not evidence that the Ruleset needs inventing.",
+    "canonical_changes": "No new NodeType, Ruleset, requirement or Link is introduced by this correction."
+  }
 }
