@@ -1,0 +1,454 @@
+{
+  "kind": "STRUCTURE_CTRCT_DEPENDENCY_SLICE_REVIEW",
+  "version": "3.0.0",
+  "status": "NON_NORMATIVE_UNLOCKED",
+  "repo": "Th3Hypn0tist/Structure",
+  "branch": "structure-cw-ctrct-v1",
+  "scope": "CW source lifecycle, revision/commit, Link authoring, and inspector selection; explicit prerequisite links, not executable causality.",
+  "counts": {
+    "requirement_properties": 351,
+    "dependencies_before": 43,
+    "dependencies_added": 34,
+    "dependencies_after": 77,
+    "affected_ctrct_entities": 4,
+    "added_requirement_properties": 0
+  },
+  "verification": {
+    "full_20_group_inventory": true,
+    "all_77_link_endpoints_resolved": true,
+    "owner_local_property_ids_unique": true,
+    "requirement_ids_unique": true,
+    "cycles_detected": 0,
+    "authoritative_package_validation": "NOT_RUN",
+    "self_hosted_acceptance": "DEFERRED_UNTIL_WORKING_STRUCTURE"
+  },
+  "edges": [
+    {
+      "link_id": "LINK_DEP_BD_012_TO_FI_001",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_012"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_001"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_BD_013_TO_FI_001",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_013"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_001"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_BD_012_TO_FI_015",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_012"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_015"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_BD_013_TO_FI_015",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_013"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_015"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_BD_014_TO_FI_011",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_014"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_011"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_011_TO_FI_011",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_011"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_011"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_BD_013_TO_FI_011",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_013"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_011"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_002_TO_FI_013",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_002"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_013"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_003_TO_FI_013",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_003"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_013"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_004_TO_FI_013",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_004"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_013"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_FI_004_TO_FI_006",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_004"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_006"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_FI_009_TO_FI_015",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_009"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_015"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_FI_001_TO_FI_012",
+      "declarer_entity_ref": "#CTRCT:Structure:FI",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_001"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_012"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_001_TO_RS_002",
+      "declarer_entity_ref": "#CTRCT:Structure:RS",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_001"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_002"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_002_TO_RS_006",
+      "declarer_entity_ref": "#CTRCT:Structure:RS",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_002"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_006"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_BD_001_TO_RS_006",
+      "declarer_entity_ref": "#CTRCT:Structure:RS",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_001"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_006"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_003_TO_RS_005",
+      "declarer_entity_ref": "#CTRCT:Structure:RS",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_003"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_005"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_004_TO_RS_005",
+      "declarer_entity_ref": "#CTRCT:Structure:RS",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_004"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_005"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_002_TO_RS_008",
+      "declarer_entity_ref": "#CTRCT:Structure:RS",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_002"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_008"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_002_TO_RS_009",
+      "declarer_entity_ref": "#CTRCT:Structure:RS",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_002"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_009"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_FI_010_TO_RS_015",
+      "declarer_entity_ref": "#CTRCT:Structure:RS",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:FI",
+        "property_ref": "REQ_FI_010"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_015"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_003_TO_LK_027",
+      "declarer_entity_ref": "#CTRCT:Structure:LK",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_003"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_027"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_011_TO_LK_027",
+      "declarer_entity_ref": "#CTRCT:Structure:LK",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_011"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_027"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_LK_011_TO_LK_012",
+      "declarer_entity_ref": "#CTRCT:Structure:LK",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_011"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_012"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_PR_001_TO_LK_012",
+      "declarer_entity_ref": "#CTRCT:Structure:LK",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_001"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_012"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_LK_011_TO_LK_013",
+      "declarer_entity_ref": "#CTRCT:Structure:LK",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_011"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_013"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_LK_011_TO_LK_014",
+      "declarer_entity_ref": "#CTRCT:Structure:LK",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_011"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_014"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_PR_001_TO_LK_014",
+      "declarer_entity_ref": "#CTRCT:Structure:LK",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_001"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_014"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_LK_010_TO_LK_018",
+      "declarer_entity_ref": "#CTRCT:Structure:LK",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_010"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_018"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_004_TO_LK_018",
+      "declarer_entity_ref": "#CTRCT:Structure:LK",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_004"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_018"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_LK_011_TO_LK_021",
+      "declarer_entity_ref": "#CTRCT:Structure:LK",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_011"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_021"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_SE_012_TO_SE_018",
+      "declarer_entity_ref": "#CTRCT:Structure:SE",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_012"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_018"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_BD_004_TO_SE_018",
+      "declarer_entity_ref": "#CTRCT:Structure:SE",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_004"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_018"
+      }
+    },
+    {
+      "link_id": "LINK_DEP_RS_007_TO_SE_017",
+      "declarer_entity_ref": "#CTRCT:Structure:SE",
+      "provider_address": {
+        "entity_ref": "#CTRCT:Structure:RS",
+        "property_ref": "REQ_RS_007"
+      },
+      "dependent_address": {
+        "entity_ref": "#CTRCT:Structure:SE",
+        "property_ref": "REQ_SE_017"
+      }
+    }
+  ],
+  "known_open_items": [
+    {
+      "id": "FI-001/FI-002",
+      "description": "The .cwpgk/.cwpkg filename-extension wording appears unusual; intentionally preserved pending provenance confirmation. No speculative normalization."
+    },
+    {
+      "id": "BD-014/FI-011",
+      "description": "Lock release on close/shutdown/crash and failed source-switch recovery remain unresolved by contracts."
+    },
+    {
+      "id": "RS-010",
+      "description": "Persistence of unified Undo/Redo across Reload remains undefined."
+    },
+    {
+      "id": "FULL_DEPENDENCY_CLOSURE",
+      "description": "These 77 explicit prerequisites are not asserted to be an exhaustive semantic graph."
+    }
+  ],
+  "boundary": "CW Constitution and pinned Rulesets remain governing. #ABS clarifies abstractions; #CTRCT contractual prerequisites do not replace #LOGIC program semantics. No final approved status until Structure validates the CW used to build it."
+}
