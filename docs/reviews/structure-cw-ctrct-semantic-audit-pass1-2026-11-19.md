@@ -23,12 +23,12 @@ Of 351 requirements, **141** currently participate in at least one explicitly mo
 - **Do not silently rewrite `HG-021`, reverse a key map, or add causal dependencies to imply a key choice.** DOC/HG and DOC/NV preserve different historical source contexts.
 - Acceptance evidence later: with active route `A→C→D`, actual Up/Down bindings execute only the selected map; the parent action returns `C` from `D` while retaining route context; editing a text field does not steal arrow keys (`NV-015`).
 
-### S-02 — Flowchart/StateBind profile authority unresolved (HIGH, explicit capability prerequisite)
+### S-02 — Existing Flowchart Ruleset: package reference unresolved (HIGH, integration prerequisite; corrected 2026-11-19)
 
 - `FL-002/004/005`, `ST-003/005`, `LK-016`, and related Flowchart/port clauses require explicit `node_flow_type` / StateBind / compatible profile meaning.
-- The pinned package-local `Format/CCF.json`, `Format/DR.json` and `Format/CW.json` do not define named `node_flow_type` or `StateBind` authority. DR's `link_types` has no dedicated `flow` / `state_bind` entry.
-- These requirements are often *conditional on an explicit applicable profile/Ruleset*, so this is **not** proof that their current contracts are invalid or permission to invent a new Ruleset.
-- Before asserting complete authoring conformance, specify/pin the actual governing existing compatible specification or record a genuine capability gap. A flowchart presentation cannot infer execution semantics from its shape. The CW Rulesets and CW Constitution remain authoritative.
+- **Author correction (2026-11-19): Flowchart has its own Ruleset.** Flowchart profile, port and managed `flow` / `state_bind` compatibility semantics belong to that Ruleset. Their absence from the pinned package-local generic CW Core `Format/DR.json` does **not** imply the Flowchart Ruleset is missing or must be newly invented.
+- The actual **Flowchart Ruleset artifact, immutable version and binding in the Structure package's specification closure have not yet been verified**. This is a reference/integration issue. The historical Flowchart compatibility helper is not normative authority.
+- Before claiming complete authoring conformance, resolve and pin the actual existing Flowchart Ruleset without duplicating its rules in CW Core or Structure. A flowchart presentation cannot infer execution semantics from its shape. CW Constitution and the selected, pinned Flowchart Ruleset remain authoritative.
 - Acceptance evidence later: an explicit compatible profile yields deterministically allowed ports/targets; without one, Structure does **not** guess a semantic type from shape, label or geometry.
 
 ### S-03 — Unbound Entity type at creation (MEDIUM, format-readiness question)
