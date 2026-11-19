@@ -1,0 +1,314 @@
+{
+  "kind": "STRUCTURE_CTRCT_NAVIGATION_RECONCILIATION_REVIEW",
+  "version": "1.0.0",
+  "date": "2026-11-19",
+  "branch": "structure-cw-ctrct-v1",
+  "base_head_before_changes": "da90e502d87932feb911cbeac1a19fdb7b379675",
+  "status": "NON_NORMATIVE_UNLOCKED",
+  "authority": "CW Constitution and pinned CW specification; this file records cross-contract evidence only and is NOT a new Ruleset, NodeType, #LOGIC implementation, approval, or user decision.",
+  "focus": [
+    "S-01 historical hardware-key directional map vs abstract navigation actions",
+    "S-04 overlapping parentless hierarchy chain projection coverage",
+    "S-05 conditional Working Topology scope"
+  ],
+  "structural_checks": {
+    "functional_ctrct_entities": 20,
+    "unique_requirement_ids": 351,
+    "existing_link_count_before": 132,
+    "new_links": 10,
+    "total_link_count": 142,
+    "participant_requirements": 147,
+    "unlinked_requirements": 204,
+    "endpoint_addresses_resolved": true,
+    "property_ids_owner_scoped_unique": true,
+    "dependency_pairs_unique": true,
+    "dependency_cycles": 0,
+    "authoritative_validator": "NOT_RUN",
+    "runtime_tests": "NOT_RUN",
+    "final_self_validation": "DEFERRED"
+  },
+  "canonical_links_added": [
+    {
+      "id": "LINK_DEP_PR_001_TO_NV_008",
+      "declarer_entity_ref": "#CTRCT:Structure:NV",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_001"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_008"
+      },
+      "evidence": "View root belongs to existing one-per-hierarchy-chain projection, not a new canonical root or projection instance."
+    },
+    {
+      "id": "LINK_DEP_PR_011_TO_NV_008",
+      "declarer_entity_ref": "#CTRCT:Structure:NV",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_011"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_008"
+      },
+      "evidence": "View root is the reference from which the visible Generations/Depth setting is evaluated."
+    },
+    {
+      "id": "LINK_DEP_NV_008_TO_NV_009",
+      "declarer_entity_ref": "#CTRCT:Structure:NV",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_008"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_009"
+      },
+      "evidence": "Parent/up navigation reuses the presentation-only view-root change when navigation changes that root."
+    },
+    {
+      "id": "LINK_DEP_NV_008_TO_NV_010",
+      "declarer_entity_ref": "#CTRCT:Structure:NV",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_008"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_010"
+      },
+      "evidence": "Child/down navigation reuses the presentation-only view-root change when navigation changes that root."
+    },
+    {
+      "id": "LINK_DEP_NV_013_TO_NV_011",
+      "declarer_entity_ref": "#CTRCT:Structure:NV",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_013"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_011"
+      },
+      "evidence": "Sibling traversal keeps the activated multi-parent route instead of inferring one from geometry."
+    },
+    {
+      "id": "LINK_DEP_NV_015_TO_HG_020",
+      "declarer_entity_ref": "#CTRCT:Structure:HG",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_015"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_020"
+      },
+      "evidence": "Historical left/right hardware-key sibling gesture respects canvas focus; cannot intercept active text editor."
+    },
+    {
+      "id": "LINK_DEP_NV_015_TO_HG_021",
+      "declarer_entity_ref": "#CTRCT:Structure:HG",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_015"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_021"
+      },
+      "evidence": "Historical physical Up/Down bindings respect active canvas navigation focus; this Link does NOT resolve directional mapping."
+    },
+    {
+      "id": "LINK_DEP_NV_011_TO_HG_020",
+      "declarer_entity_ref": "#CTRCT:Structure:HG",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_011"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:HG",
+        "property_ref": "REQ_HG_020"
+      },
+      "evidence": "Left/right sibling-key behavior depends on canonical-route sibling traversal."
+    },
+    {
+      "id": "LINK_DEP_PR_001_TO_NV_016",
+      "declarer_entity_ref": "#CTRCT:Structure:NV",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:PR",
+        "property_ref": "REQ_PR_001"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:NV",
+        "property_ref": "REQ_NV_016"
+      },
+      "evidence": "Selecting an existing hierarchy-chain projection changes navigation scope without moving the single shared camera."
+    },
+    {
+      "id": "LINK_DEP_SC_011_TO_LY_017",
+      "declarer_entity_ref": "#CTRCT:Structure:LY",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:SC",
+        "property_ref": "REQ_SC_011"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:LY",
+        "property_ref": "REQ_LY_017"
+      },
+      "evidence": "DAG/multi-parent layout preserves a single canonical Entity despite multiple derived topology occurrences."
+    }
+  ],
+  "open_boundaries": [
+    {
+      "id": "S-01",
+      "classification": "potential_binding_conflict_not_proven_contradiction",
+      "evidence": "HG-021 explicitly maps physical Up to child and Down to parent. NV-009/NV-010 describe abstract Parent/up and Child/down; their triggers do not establish actual physical key binding.",
+      "do_not_infer": "Do not choose the current keyboard map from wording, add a fake causality, or rewrite a historical requirement without an explicit source-backed decision."
+    },
+    {
+      "id": "S-04",
+      "classification": "unresolved_derived_occurrence_algorithm",
+      "evidence": "PR-001/005 enforce one projection per parentless chain, SC-011 permits derived occurrences, NV-013 retains active path and LY-017 separates layout ownership from canonical Link ownership.",
+      "do_not_infer": "Do not turn a derived occurrence into a second canonical Entity or give a spanning forest independent semantic authority."
+    },
+    {
+      "id": "S-05",
+      "classification": "conditional_control_scope",
+      "evidence": "TO-006 explicitly says the Working Topology selector is an historically planned optional control. It is not a confirmed existing runtime selector.",
+      "do_not_infer": "Do not treat 'in_scope' by itself as a signed-off implementation of the selector."
+    }
+  ],
+  "acceptance_scenarios_not_executed": [
+    {
+      "id": "NAV_SCOPE_001",
+      "title": "Projection selection leaves shared camera pose unchanged",
+      "requirements": [
+        "PR-001",
+        "NV-016"
+      ],
+      "setup": "CW has two distinct parentless hierarchy-chain projections, one shared scene and camera.",
+      "action": "Select the other projection, without invoking Fit or Center.",
+      "expected": [
+        "Active navigation/projection scope changes.",
+        "Shared camera pose stays unchanged.",
+        "No CW revision or Entity/Link modification.",
+        "No extra projection is created."
+      ]
+    },
+    {
+      "id": "NAV_ROOT_002",
+      "title": "Set as root is not canonical reparenting",
+      "requirements": [
+        "NV-008",
+        "PR-010",
+        "PR-011"
+      ],
+      "setup": "One projection with explicit hierarchy A→C→D and a known Generations/Depth setting.",
+      "action": "In the same projection select node C and invoke Set as root.",
+      "expected": [
+        "The same projection shows C as presentation view root.",
+        "Generations/Depth is evaluated from C.",
+        "A,C,D and hierarchy Links keep their canonical identities.",
+        "No CW revision, hierarchy reparent, second projection, or automatic camera motion."
+      ]
+    },
+    {
+      "id": "NAV_ROUTE_003",
+      "title": "Multi-parent Parent/up retains chosen predecessor",
+      "requirements": [
+        "NV-009",
+        "NV-013",
+        "SC-011",
+        "LY-017"
+      ],
+      "setup": "Canonical hierarchy A→C→D and B→C→D with one canonical C and D each; both explicit parent routes are selectable.",
+      "action": "Activate D through A→C→D then Parent/up; activate D through B→C→D then Parent/up.",
+      "expected": [
+        "Each traversal follows its activated path instead of arbitrary geometry.",
+        "Every canonical Entity ID is unchanged.",
+        "Additional route occurrences, if shown, are noncanonical views.",
+        "No Link is synthesized, removed or rewired."
+      ]
+    },
+    {
+      "id": "NAV_KEYS_004",
+      "title": "Physical Up/Down key mapping is a blocked acceptance case",
+      "requirements": [
+        "HG-021",
+        "NV-009",
+        "NV-010",
+        "NV-015"
+      ],
+      "setup": "Historical HG-021 says hardware Up→child and Down→parent; NV-009/010 name abstract Parent/up and Child/down.",
+      "action": "Attempt to map physical keypresses to abstract navigation actions.",
+      "expected": [
+        "No mapping may be inferred from naming alone.",
+        "The hardware-to-action binding must be explicitly reconciled before this case is asserted PASS.",
+        "An active text input must retain keyboard input."
+      ],
+      "state": "OPEN_DECISION_NOT_RUN"
+    },
+    {
+      "id": "NAV_VIEW_005",
+      "title": "Projection overlap must not duplicate canonical entities",
+      "requirements": [
+        "PR-001",
+        "PR-005",
+        "PR-022",
+        "SC-011",
+        "LY-017"
+      ],
+      "setup": "Two parentless roots A and B share downstream canonical C via two explicit hierarchy relationships.",
+      "action": "Open/reload and inspect chain coverage and occurrence routing.",
+      "expected": [
+        "Canonical C remains one entity and both explicit Link identities remain.",
+        "No whole-chain duplicate projection may be invented solely to display a second path.",
+        "Projection-root coverage is derived from explicit canonical hierarchy.",
+        "An exact deterministic overlap/occurrence layout algorithm is still unspecified; do not claim FULL PASS."
+      ],
+      "state": "ALGORITHM_NOT_FULLY_SPECIFIED_NOT_RUN"
+    },
+    {
+      "id": "NAV_INPUT_006",
+      "title": "Canvas focus does not capture text input",
+      "requirements": [
+        "NV-015",
+        "HG-020",
+        "HG-021"
+      ],
+      "setup": "Inspector text field focused inside a shared Structure UI.",
+      "action": "Press keyboard arrow keys in the text field.",
+      "expected": [
+        "Text editor receives relevant navigation/editing keys.",
+        "Canvas navigation bindings do not steal the event.",
+        "No canonical CW edit occurs merely from canvas navigation."
+      ]
+    },
+    {
+      "id": "NAV_GEOMETRY_007",
+      "title": "Layout routing never establishes parent or ownership",
+      "requirements": [
+        "NV-011",
+        "NV-013",
+        "LY-017",
+        "SC-011"
+      ],
+      "setup": "An Entity is represented by several topological routes in a DAG.",
+      "action": "Change derived layout or screen coordinates without editing CW.",
+      "expected": [
+        "Sibling and parent traversal continue from the explicit relation/path context.",
+        "Canonical Entity, Property and Link ownership is unchanged.",
+        "No new hierarchy relation is inferred from geometry."
+      ]
+    }
+  ],
+  "scope_guards": [
+    "No new requirement ID.",
+    "No modification to source requirement wording or to DOC mirroring.",
+    "No user approval or final model lock.",
+    "Dependency Links are structural requirements prerequisites, not #LOGIC causal/event execution.",
+    "#ABS remains clarifying abstractions as defined by CW Constitution."
+  ],
+  "next": "Continue remaining S-02/03/06/07/08 source-grounded contract reconciliation; keep unresolved decisions visibly unresolved."
+}
