@@ -1,0 +1,778 @@
+{
+  "kind": "STRUCTURE_CTRCT_DEPENDENCY_REVIEW",
+  "version": "4.0.0",
+  "date": "2026-11-19",
+  "status": "NON_NORMATIVE_UNLOCKED",
+  "repository": "Th3Hypn0tist/Structure",
+  "branch": "structure-cw-ctrct-v1",
+  "scope": "Explicitly selected structural contract prerequisites across AN, EV, HG, NF and UI; no execution or #LOGIC causal semantics",
+  "counts": {
+    "requirements": 351,
+    "previous_dependency_links": 77,
+    "new_dependency_links": 55,
+    "total_dependency_links": 132,
+    "added_requirements": 0,
+    "affected_entities": 5
+  },
+  "validation": {
+    "all_20_CTRCT_groups_read": true,
+    "all_132_dependency_endpoints_resolved": true,
+    "duplicate_requirement_ids": 0,
+    "duplicate_owner_local_property_ids": 0,
+    "duplicate_endpoint_pairs": 0,
+    "dependency_cycles": 0,
+    "authoritative_CW_validator": "NOT_RUN",
+    "implementation_acceptance": "NOT_RUN",
+    "final_approval": "DEFERRED_UNTIL_WORKING_STRUCTURE_SELF_VALIDATES"
+  },
+  "reviewed_groups": [
+    {
+      "group": "AN",
+      "links": [
+        {
+          "id": "LINK_DEP_AN_001_TO_AN_002",
+          "owner": "#CTRCT:Structure:AN",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_001"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_002"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_BD_003_TO_AN_002",
+          "owner": "#CTRCT:Structure:AN",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:BD",
+            "property_ref": "REQ_BD_003"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_002"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_AN_001_TO_AN_003",
+          "owner": "#CTRCT:Structure:AN",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_001"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_003"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_AN_001_TO_AN_004",
+          "owner": "#CTRCT:Structure:AN",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_001"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_004"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_AN_001_TO_AN_005",
+          "owner": "#CTRCT:Structure:AN",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_001"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_005"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_AN_001_TO_AN_006",
+          "owner": "#CTRCT:Structure:AN",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_001"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_006"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_AN_001_TO_AN_007",
+          "owner": "#CTRCT:Structure:AN",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_001"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_007"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_BD_005_TO_AN_015",
+          "owner": "#CTRCT:Structure:AN",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:BD",
+            "property_ref": "REQ_BD_005"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_015"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_AN_001_TO_AN_016",
+          "owner": "#CTRCT:Structure:AN",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_001"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_016"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        }
+      ]
+    },
+    {
+      "group": "EV",
+      "links": [
+        {
+          "id": "LINK_DEP_BD_002_TO_EV_001",
+          "owner": "#CTRCT:Structure:EV",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:BD",
+            "property_ref": "REQ_BD_002"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:EV",
+            "property_ref": "REQ_EV_001"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_BD_003_TO_EV_002",
+          "owner": "#CTRCT:Structure:EV",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:BD",
+            "property_ref": "REQ_BD_003"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:EV",
+            "property_ref": "REQ_EV_002"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_BD_003_TO_EV_003",
+          "owner": "#CTRCT:Structure:EV",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:BD",
+            "property_ref": "REQ_BD_003"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:EV",
+            "property_ref": "REQ_EV_003"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_EV_010_TO_EV_011",
+          "owner": "#CTRCT:Structure:EV",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:EV",
+            "property_ref": "REQ_EV_010"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:EV",
+            "property_ref": "REQ_EV_011"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_EV_010_TO_EV_012",
+          "owner": "#CTRCT:Structure:EV",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:EV",
+            "property_ref": "REQ_EV_010"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:EV",
+            "property_ref": "REQ_EV_012"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_PR_001_TO_EV_017",
+          "owner": "#CTRCT:Structure:EV",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:PR",
+            "property_ref": "REQ_PR_001"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:EV",
+            "property_ref": "REQ_EV_017"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_PR_011_TO_EV_018",
+          "owner": "#CTRCT:Structure:EV",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:PR",
+            "property_ref": "REQ_PR_011"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:EV",
+            "property_ref": "REQ_EV_018"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_PP_009_TO_EV_019",
+          "owner": "#CTRCT:Structure:EV",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:PP",
+            "property_ref": "REQ_PP_009"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:EV",
+            "property_ref": "REQ_EV_019"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_BD_011_TO_EV_019",
+          "owner": "#CTRCT:Structure:EV",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:BD",
+            "property_ref": "REQ_BD_011"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:EV",
+            "property_ref": "REQ_EV_019"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        }
+      ]
+    },
+    {
+      "group": "HG",
+      "links": [
+        {
+          "id": "LINK_DEP_SE_012_TO_HG_001",
+          "owner": "#CTRCT:Structure:HG",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:SE",
+            "property_ref": "REQ_SE_012"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_001"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_SE_012_TO_HG_002",
+          "owner": "#CTRCT:Structure:HG",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:SE",
+            "property_ref": "REQ_SE_012"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_002"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_SE_012_TO_HG_004",
+          "owner": "#CTRCT:Structure:HG",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:SE",
+            "property_ref": "REQ_SE_012"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_004"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_LK_004_TO_HG_005",
+          "owner": "#CTRCT:Structure:HG",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:LK",
+            "property_ref": "REQ_LK_004"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_005"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_BD_004_TO_HG_009",
+          "owner": "#CTRCT:Structure:HG",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:BD",
+            "property_ref": "REQ_BD_004"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_009"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_HG_010_TO_HG_011",
+          "owner": "#CTRCT:Structure:HG",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_010"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_011"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_RS_004_TO_HG_011",
+          "owner": "#CTRCT:Structure:HG",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:RS",
+            "property_ref": "REQ_RS_004"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_011"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_HG_012_TO_HG_013",
+          "owner": "#CTRCT:Structure:HG",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_012"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_013"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_HG_015_TO_HG_017",
+          "owner": "#CTRCT:Structure:HG",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_015"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_017"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_HG_016_TO_HG_017",
+          "owner": "#CTRCT:Structure:HG",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_016"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_017"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_LY_001_TO_HG_019",
+          "owner": "#CTRCT:Structure:HG",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:LY",
+            "property_ref": "REQ_LY_001"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_019"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_PR_019_TO_HG_022",
+          "owner": "#CTRCT:Structure:HG",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:PR",
+            "property_ref": "REQ_PR_019"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_022"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        }
+      ]
+    },
+    {
+      "group": "NF",
+      "links": [
+        {
+          "id": "LINK_DEP_FI_012_TO_NF_001",
+          "owner": "#CTRCT:Structure:NF",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:FI",
+            "property_ref": "REQ_FI_012"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:NF",
+            "property_ref": "REQ_NF_001"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_RS_006_TO_NF_002",
+          "owner": "#CTRCT:Structure:NF",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:RS",
+            "property_ref": "REQ_RS_006"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:NF",
+            "property_ref": "REQ_NF_002"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_NV_004_TO_NF_003",
+          "owner": "#CTRCT:Structure:NF",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:NV",
+            "property_ref": "REQ_NV_004"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:NF",
+            "property_ref": "REQ_NF_003"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_AN_012_TO_NF_005",
+          "owner": "#CTRCT:Structure:NF",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:AN",
+            "property_ref": "REQ_AN_012"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:NF",
+            "property_ref": "REQ_NF_005"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_RS_007_TO_NF_006",
+          "owner": "#CTRCT:Structure:NF",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:RS",
+            "property_ref": "REQ_RS_007"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:NF",
+            "property_ref": "REQ_NF_006"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_LK_021_TO_NF_007",
+          "owner": "#CTRCT:Structure:NF",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:LK",
+            "property_ref": "REQ_LK_021"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:NF",
+            "property_ref": "REQ_NF_007"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_FI_010_TO_NF_007",
+          "owner": "#CTRCT:Structure:NF",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:FI",
+            "property_ref": "REQ_FI_010"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:NF",
+            "property_ref": "REQ_NF_007"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_FI_009_TO_NF_009",
+          "owner": "#CTRCT:Structure:NF",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:FI",
+            "property_ref": "REQ_FI_009"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:NF",
+            "property_ref": "REQ_NF_009"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        }
+      ]
+    },
+    {
+      "group": "UI",
+      "links": [
+        {
+          "id": "LINK_DEP_FI_004_TO_UI_002",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:FI",
+            "property_ref": "REQ_FI_004"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_002"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_FI_005_TO_UI_002",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:FI",
+            "property_ref": "REQ_FI_005"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_002"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_FI_015_TO_UI_002",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:FI",
+            "property_ref": "REQ_FI_015"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_002"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_PR_001_TO_UI_003",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:PR",
+            "property_ref": "REQ_PR_001"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_003"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_PR_022_TO_UI_003",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:PR",
+            "property_ref": "REQ_PR_022"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_003"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_TO_008_TO_UI_004",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:TO",
+            "property_ref": "REQ_TO_008"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_004"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_LY_019_TO_UI_005",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:LY",
+            "property_ref": "REQ_LY_019"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_005"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_NV_004_TO_UI_006",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:NV",
+            "property_ref": "REQ_NV_004"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_006"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_SE_018_TO_UI_008",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:SE",
+            "property_ref": "REQ_SE_018"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_008"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_SE_018_TO_UI_009",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:SE",
+            "property_ref": "REQ_SE_018"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_009"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_LK_011_TO_UI_009",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:LK",
+            "property_ref": "REQ_LK_011"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_009"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_HG_004_TO_UI_010",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:HG",
+            "property_ref": "REQ_HG_004"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_010"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_UI_012_TO_UI_013",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_012"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_013"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_UI_012_TO_UI_014",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_012"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_014"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_UI_012_TO_UI_017",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_012"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_017"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_UI_013_TO_UI_015",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_013"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_015"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        },
+        {
+          "id": "LINK_DEP_NF_010_TO_UI_019",
+          "owner": "#CTRCT:Structure:UI",
+          "parent_ref": {
+            "entity_ref": "#CTRCT:Structure:NF",
+            "property_ref": "REQ_NF_010"
+          },
+          "child_ref": {
+            "entity_ref": "#CTRCT:Structure:UI",
+            "property_ref": "REQ_UI_019"
+          },
+          "ruleset_ref": "RULESET_LINK_DEPENDENCY"
+        }
+      ]
+    }
+  ],
+  "remaining_notes": [
+    "A canonical requirement Link represents a structural prerequisite, not order of execution.",
+    "The recorded 132 links are evidence-selected and not asserted as exhaustive dependency closure for 351 requirements.",
+    "BD, FI, and the CW constitution retain their stated separate authorities; #ABS contains clarifying abstractions.",
+    "#LOGIC is the later CW Ruleset-governed stage containing actual software semantics, dependencies and causalities.",
+    "Open contract issues such as lock recovery, Reload history persistence and Flowchart/StateBind profile authority remain open.",
+    "No requirement was renumbered, duplicated, or approved."
+  ]
+}
