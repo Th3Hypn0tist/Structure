@@ -609,7 +609,7 @@
         "value": {
           "id": "AN-012",
           "name": "Flowchart 90° routing",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "locked_anchor_principles",
           "trigger_or_input": "Flow Link on flowchart-profiili",
           "behavior_or_output": "Ortogonaalinen reitti",
@@ -647,7 +647,16 @@
             "doc_entity_ref": "#DOC:Structure:AN",
             "clause_id": "AN-012"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -662,7 +671,7 @@
         "value": {
           "id": "AN-013",
           "name": "Flowchart target arrow",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "locked_anchor_principles",
           "trigger_or_input": "Flow Link renderöinti",
           "behavior_or_output": "Nuolimerkki kohdepäässä",
@@ -700,7 +709,16 @@
             "doc_entity_ref": "#DOC:Structure:AN",
             "clause_id": "AN-013"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
