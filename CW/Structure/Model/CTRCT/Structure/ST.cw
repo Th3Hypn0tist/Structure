@@ -242,7 +242,7 @@
         "value": {
           "id": "ST-005",
           "name": "Schema VALUE StateBind -esityskohteena",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_target_model_only",
           "trigger_or_input": "Käyttäjä valitsee StateBind-linkityksessä Schema-rivin VALUE-ankkurin",
           "behavior_or_output": "Erota visuaalinen VALUE-hit-target soveltuvan StateBind-Linkin kanonisesta endpointista, joka viittaa eksplisiittisesti omistavan Entityn Propertyyn.",
@@ -281,6 +281,15 @@
             "status": "DRAFT_SCHEMA_VISUAL_TARGET_RECONCILIATION",
             "basis": "ST-001–009, PP-003, LK-007/008, FL-004, BD-003",
             "documentary_record_retained": true
+          },
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
           }
         },
         "properties": {}
