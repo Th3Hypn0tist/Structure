@@ -951,6 +951,168 @@
         },
         "properties": {}
       }
+    },
+    {
+      "id": "LINK_DEP_BD_002_TO_EV_001",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:BD",
+          "property_ref": "REQ_BD_002"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EV",
+          "property_ref": "REQ_EV_001"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_BD_003_TO_EV_002",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:BD",
+          "property_ref": "REQ_BD_003"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EV",
+          "property_ref": "REQ_EV_002"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_BD_003_TO_EV_003",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:BD",
+          "property_ref": "REQ_BD_003"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EV",
+          "property_ref": "REQ_EV_003"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_EV_010_TO_EV_011",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:EV",
+          "property_ref": "REQ_EV_010"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EV",
+          "property_ref": "REQ_EV_011"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_EV_010_TO_EV_012",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:EV",
+          "property_ref": "REQ_EV_010"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EV",
+          "property_ref": "REQ_EV_012"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_PR_001_TO_EV_017",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:PR",
+          "property_ref": "REQ_PR_001"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EV",
+          "property_ref": "REQ_EV_017"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_PR_011_TO_EV_018",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:PR",
+          "property_ref": "REQ_PR_011"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EV",
+          "property_ref": "REQ_EV_018"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_PP_009_TO_EV_019",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:PP",
+          "property_ref": "REQ_PP_009"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EV",
+          "property_ref": "REQ_EV_019"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_BD_011_TO_EV_019",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:BD",
+          "property_ref": "REQ_BD_011"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:EV",
+          "property_ref": "REQ_EV_019"
+        },
+        "properties": {}
+      }
     }
   ]
 }
