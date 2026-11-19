@@ -1,0 +1,405 @@
+{
+  "kind": "STRUCTURE_CTRCT_FLOW_SCHEMA_SPECIFICATION_AUTHORITY_REVIEW",
+  "version": "1.0.0",
+  "date": "2026-11-19",
+  "branch": "structure-cw-ctrct-v1",
+  "status": "UNLOCKED_REVIEW_NOT_APPROVED",
+  "basis": {
+    "structure_head_before_edits": "9af0827022b100baaed2fe8420c3041a10ea154a",
+    "canonical_package": "CW/Structure",
+    "local_ccf": "2.5.0",
+    "local_dr": "4.4.0-reference",
+    "local_cw": "2.1.0-reference",
+    "external_cw_constitution": "Th3Hypn0tist/CW/docs/CW_CONSTITUTION.md",
+    "historical_handover_refs": [
+      "Structure_handover_2026-10-14_primary-routing(1).json",
+      "Structure_Flow_State_2D_handover_2026-10-30(1).json"
+    ],
+    "historical_code_ref": "Th3Hypn0tist/Structure@agent/structure-ssvg-5-projections:static/ssvg/core/node_flow_compatibility.js",
+    "source_authority_hierarchy": "CW Constitution plus pinned CCF/DR/CW semantic closure are normative; historical handovers/code are provenance only."
+  },
+  "inventory": {
+    "requirements_before": 351,
+    "requirements_after": 351,
+    "existing_contract_links_before": 142,
+    "new_contract_links": 18,
+    "total_contract_links_after": 160,
+    "modified_ctrct_entities": [
+      "FL",
+      "ST"
+    ],
+    "added_requirements": 0,
+    "approval_status": "unlocked",
+    "runtime_acceptance": "NOT_RUN",
+    "authoritative_cw_package_validation": "NOT_RUN"
+  },
+  "provenance_findings": [
+    {
+      "id": "FLOW-AUTH-01",
+      "status": "HISTORICAL_PROFILE_CONTRACT_FOUND_NOT_PINNED",
+      "finding": "2026-10-14 handover explicitly records node_flow_type as managed Flowchart compatibility authority, independent from master/primary hierarchy links and geometry; an old source branch includes node_flow_compatibility.js. This is evidence of historical design, not evidence of authority in the new pinned package.",
+      "historic_profile_path": "metadata.structure.node_flow_type_ref",
+      "path_classification": "HISTORICAL_IMPLEMENTATION_CHOICE_NOT_CANONICAL_SCIHEMA_AUTHORITY",
+      "constraints": [
+        "Flow profile and canonical Entity NodeType are separate authorities.",
+        "No inference from geometry, labels, or primary/master hierarchy.",
+        "General profile is excluded from managed flow/state_bind Links.",
+        "Historical node-flow types flow and state_bind are distinct managed relations."
+      ]
+    },
+    {
+      "id": "FLOW-AUTH-02",
+      "status": "PINNED_RULESET_CLOSURE_GAP",
+      "finding": "The new Structure package Format/DR.json link_types are dependency,event_input,event_output,event_handler,event_cause,event_dispatch,event_condition,event_effect,effect_target,function_call. No flow/state_bind LinkType Ruleset, no named node_flow_type Ruleset or profile is declared by this package-local format. Applicable LinkType vocabulary is open; a historical name may not be treated as a currently resolved Ruleset. Without an explicit applicable governing source, conditional authoring must remain unavailable/diagnostic rather than inferred.",
+      "do_not_do": [
+        "Do not add flow or state_bind as a magic string treated as a resolved built-in Ruleset.",
+        "Do not build a new runtime execution engine from this presentation-only contract.",
+        "Do not rewrite package-pinned Rulesets or NodeTypes without an explicit specification decision."
+      ]
+    },
+    {
+      "id": "FLOW-AUTH-03",
+      "status": "VISUAL_TARGET_SEMANTICS_SUPPORTED",
+      "finding": "FL-004, ST-003/005/009, LK-011, and the CW Constitution support distinguishing a noncanonical Schema VALUE visual hit target from the canonical owner-scoped Property address and Link owner. These visual semantics are supported independently of whether a specialized StateBind LinkType is installed.",
+      "do_not_do": [
+        "Do not create VALUE as a second Entity or Property.",
+        "Do not treat a visual anchor move as canonical endpoint rewire.",
+        "Do not simulate or inject runtime state on visual selection."
+      ]
+    },
+    {
+      "id": "FLOW-AUTH-04",
+      "status": "HISTORICAL_RUNTIME_MODEL_SEPARATE_FROM_STANDALONE_EDITOR",
+      "finding": "2026-10-30 handover describes a proposed/partially locked active JSON state model, Input/Mutation/Decision/Math/Action profiles and explicitly unfinalized execution details. Current FL-009/013/017 and BD-011 deliberately define authoring/presentation boundaries. Historical flow execution records cannot silently expand standalone Structure scope."
+    },
+    {
+      "id": "CW-FAMILY-01",
+      "status": "FORMAT_VERSION_CLOSURE_RECONCILIATION_REQUIRED",
+      "finding": "Current CW Constitution declares #LOGIC master logic topology and current reference example has Format/NodeTypes/LOGIC/index.cwn. Structure pinned Format/NodeTypes currently has ABS, CTRCT, DOC and FILE, but no LOGIC directory. The core's pinned namespace/identity-family correspondence therefore requires an explicit compatibility/migration review before constructing #LOGIC records. This review does not change the namespace or package format.",
+      "do_not_do": [
+        "Do not invent a new NodeType.",
+        "Do not silently map #LOGIC to FILE or upgrade/downgrade the pinned spec.",
+        "Do not claim #LOGIC impossible or replace it with Function.logic."
+      ]
+    },
+    {
+      "id": "FLOW-AUTH-05",
+      "status": "EXTRA_RULESET_REVIEWED_NO_MATCH",
+      "finding": "Public CW ExtraRulesets/UML_Depency_rules_v1.0.1.json and current public DR v4.2.0 were inspected. Neither provides an applicable StateBind/node_flow_type definition; presence of similarly named historical concepts is not an interpretation closure."
+    }
+  ],
+  "canonical_links_added": [
+    {
+      "link_property_id": "LINK_DEP_AN_006_TO_FL_005",
+      "declaring_entity_ref": "#CTRCT:Structure:FL",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_006"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_005"
+      },
+      "decision_basis": "Compatible target selection uses explicitly declared anchor capabilities."
+    },
+    {
+      "link_property_id": "LINK_DEP_FL_002_TO_FL_005",
+      "declaring_entity_ref": "#CTRCT:Structure:FL",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_002"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_005"
+      },
+      "decision_basis": "Known explicit node_flow_type profile is a prerequisite for profile-filtered candidates."
+    },
+    {
+      "link_property_id": "LINK_DEP_FL_002_TO_FL_006",
+      "declaring_entity_ref": "#CTRCT:Structure:FL",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_002"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_006"
+      },
+      "decision_basis": "Decision branch ports require an explicitly identified visual profile."
+    },
+    {
+      "link_property_id": "LINK_DEP_FL_006_TO_FL_007",
+      "declaring_entity_ref": "#CTRCT:Structure:FL",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_006"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_007"
+      },
+      "decision_basis": "Editing a Decision branch name requires an already explicit named branch target."
+    },
+    {
+      "link_property_id": "LINK_DEP_FL_006_TO_FL_008",
+      "declaring_entity_ref": "#CTRCT:Structure:FL",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_006"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_008"
+      },
+      "decision_basis": "Orientation of Decision output ports preserves their already explicit branch identities."
+    },
+    {
+      "link_property_id": "LINK_DEP_ST_003_TO_ST_005",
+      "declaring_entity_ref": "#CTRCT:Structure:ST",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:ST",
+        "property_ref": "REQ_ST_003"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:ST",
+        "property_ref": "REQ_ST_005"
+      },
+      "decision_basis": "StateBind-style VALUE target must remain a noncanonical visual hit target."
+    },
+    {
+      "link_property_id": "LINK_DEP_ST_002_TO_ST_005",
+      "declaring_entity_ref": "#CTRCT:Structure:ST",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:ST",
+        "property_ref": "REQ_ST_002"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:ST",
+        "property_ref": "REQ_ST_005"
+      },
+      "decision_basis": "StateBind-style VALUE targeting resolves the exact owner-scoped Property."
+    },
+    {
+      "link_property_id": "LINK_DEP_LK_011_TO_ST_005",
+      "declaring_entity_ref": "#CTRCT:Structure:ST",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_011"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:ST",
+        "property_ref": "REQ_ST_005"
+      },
+      "decision_basis": "Link declarer remains independent from visual VALUE position and Link endpoint."
+    },
+    {
+      "link_property_id": "LINK_DEP_ST_005_TO_FL_004",
+      "declaring_entity_ref": "#CTRCT:Structure:FL",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:ST",
+        "property_ref": "REQ_ST_005"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_004"
+      },
+      "decision_basis": "Flowchart StateBind-style target reuses Schema VALUE visual target contract, only if an applicable LinkType Ruleset is explicitly available."
+    },
+    {
+      "link_property_id": "LINK_DEP_LK_004_TO_FL_003",
+      "declaring_entity_ref": "#CTRCT:Structure:FL",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_004"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_003"
+      },
+      "decision_basis": "Flowchart Link authoring requires an explicit applicable canonical LinkType and Ruleset."
+    },
+    {
+      "link_property_id": "LINK_DEP_PP_003_TO_FL_009",
+      "declaring_entity_ref": "#CTRCT:Structure:FL",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:PP",
+        "property_ref": "REQ_PP_003"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_009"
+      },
+      "decision_basis": "Decision predicate metadata editing uses the common owner-scoped Property commit."
+    },
+    {
+      "link_property_id": "LINK_DEP_BD_011_TO_FL_009",
+      "declaring_entity_ref": "#CTRCT:Structure:FL",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:BD",
+        "property_ref": "REQ_BD_011"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_009"
+      },
+      "decision_basis": "Inspector editing of a Decision does not execute runtime semantics."
+    },
+    {
+      "link_property_id": "LINK_DEP_AN_012_TO_FL_018",
+      "declaring_entity_ref": "#CTRCT:Structure:FL",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_012"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_018"
+      },
+      "decision_basis": "Flowchart orthogonal routing follows the shared 90-degree Anchor routing requirement."
+    },
+    {
+      "link_property_id": "LINK_DEP_AN_013_TO_FL_018",
+      "declaring_entity_ref": "#CTRCT:Structure:FL",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:AN",
+        "property_ref": "REQ_AN_013"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_018"
+      },
+      "decision_basis": "Target arrow direction derives from the canonical Link endpoint, not placement."
+    },
+    {
+      "link_property_id": "LINK_DEP_FL_003_TO_FL_020",
+      "declaring_entity_ref": "#CTRCT:Structure:FL",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_003"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:FL",
+        "property_ref": "REQ_FL_020"
+      },
+      "decision_basis": "Flowchart 2D edits use exactly the same canonical Link authoring path as 3D."
+    },
+    {
+      "link_property_id": "LINK_DEP_ST_003_TO_ST_009",
+      "declaring_entity_ref": "#CTRCT:Structure:ST",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:ST",
+        "property_ref": "REQ_ST_003"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:ST",
+        "property_ref": "REQ_ST_009"
+      },
+      "decision_basis": "Schema VALUE authoring-only presentation does not create runtime state or canonical VALUE properties."
+    },
+    {
+      "link_property_id": "LINK_DEP_ST_002_TO_ST_008",
+      "declaring_entity_ref": "#CTRCT:Structure:ST",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:ST",
+        "property_ref": "REQ_ST_002"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:ST",
+        "property_ref": "REQ_ST_008"
+      },
+      "decision_basis": "Cross-Property Link rendering retains exact owner-scoped Property endpoint."
+    },
+    {
+      "link_property_id": "LINK_DEP_LK_021_TO_ST_008",
+      "declaring_entity_ref": "#CTRCT:Structure:ST",
+      "parent_ref": {
+        "entity_ref": "#CTRCT:Structure:LK",
+        "property_ref": "REQ_LK_021"
+      },
+      "child_ref": {
+        "entity_ref": "#CTRCT:Structure:ST",
+        "property_ref": "REQ_ST_008"
+      },
+      "decision_basis": "Cross-projection Schema Link is still one canonically owned Link Property."
+    }
+  ],
+  "acceptance_scenarios_not_executed": [
+    {
+      "id": "FLOW_VISUAL_001",
+      "status": "SPECIFIED_NOT_EXECUTED",
+      "setup": "Two canonical Entities with different explicit supported node_flow_type metadata and unchanged Entity IDs.",
+      "action": "Open the Flowchart projection.",
+      "expected": [
+        "Each explicit profile selects its own visual geometry and available visual port set.",
+        "The same canonical Entity IDs remain.",
+        "No independent Flowchart Entity or Link store appears."
+      ]
+    },
+    {
+      "id": "FLOW_UNKNOWN_002",
+      "status": "SPECIFIED_NOT_EXECUTED",
+      "setup": "An Entity with an unknown or missing flow profile, or a profile lacking an applicable resolved specification.",
+      "action": "Open the Flowchart projection and attempt a managed flow Link.",
+      "expected": [
+        "Unknown profile uses generic/diagnostic presentation as required by FL-002.",
+        "No semantic type is guessed from label or geometry.",
+        "An unsupported managed-link compatibility check must not silently succeed.",
+        "No CW mutation is made merely to repair a missing profile."
+      ]
+    },
+    {
+      "id": "FLOW_LINK_003",
+      "status": "SPECIFIED_NOT_EXECUTED",
+      "setup": "Explicit LinkType and Ruleset selected; a compatible source and target have been resolved.",
+      "action": "Author a Link in Flowchart 2D, inspect it in an applicable 3D projection.",
+      "expected": [
+        "Exactly one canonical Link Property is committed.",
+        "Owner Entity and endpoint pairs match the applicable Ruleset.",
+        "No duplicate Link or separate 2D semantic copy is created."
+      ]
+    },
+    {
+      "id": "SCHEMA_VALUE_004",
+      "status": "SPECIFIED_NOT_EXECUTED",
+      "setup": "Schema contains a Property with a VALUE visual hit target.",
+      "action": "Select the VALUE region; use StateBind-style targeting only if a compatible recognized LinkType/Ruleset is available.",
+      "expected": [
+        "VALUE is a noncanonical visual target.",
+        "The canonical endpoint resolves to the owned Property address.",
+        "No extra VALUE Entity or Property is created.",
+        "No runtime state is injected or simulated."
+      ]
+    },
+    {
+      "id": "DECISION_PORTS_005",
+      "status": "SPECIFIED_NOT_EXECUTED",
+      "setup": "Existing Decision profile defines explicit branch identities and visible output ports.",
+      "action": "Change geometry/orientation and modify branch label through Inspector.",
+      "expected": [
+        "Branch identity stays stable across geometry changes.",
+        "Canonical predicate/branch semantics are not inferred from geometry or free text.",
+        "Only the explicitly targeted allowable Property is written upon accepted edit.",
+        "No Decision execution is triggered."
+      ]
+    },
+    {
+      "id": "FLOW_ROUTE_006",
+      "status": "SPECIFIED_NOT_EXECUTED",
+      "setup": "Two linked ports are close enough that naive fixed orthogonal stubs would backtrack.",
+      "action": "Render and move the Flowchart connection.",
+      "expected": [
+        "Orthogonal routing remains readable without close-port backtracking.",
+        "The target arrow follows the canonical target endpoint.",
+        "A cosmetic anchor/route change never rewires a canonical Link."
+      ]
+    }
+  ],
+  "open_questions": [
+    "What precise existing or future explicitly selected specification set governs managed flow/state_bind compatibility for the new Structure package?",
+    "Where is the canonical (not historical implementation-only) node_flow_type/profile value declared?",
+    "How should the package-local FILE-vs-current-CW-LOGIC family difference be reconciled without creating a second semantic authority?",
+    "Are any authoring-only specialized flow profiles available in the selected closure? If not, retain diagnostic/generic fallback and no semantic guessing."
+  ],
+  "integrity_statement": "Each of 18 new Link Properties declares structural prerequisites between existing CTRCT requirements. No causal runtime/execution semantics, NodeTypes, Rulesets, Property value schemas or requirement identities were added or changed. Final CW approved only after working Structure self-validates its source model."
+}
