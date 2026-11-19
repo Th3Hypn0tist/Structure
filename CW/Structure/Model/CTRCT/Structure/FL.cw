@@ -26,7 +26,7 @@
         "value": {
           "id": "FL-001",
           "name": "Flowchart grammar",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Valitse Flowchart topologia/layout",
           "behavior_or_output": "Näytä flowchart-tyylinen geometria",
@@ -64,7 +64,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-001"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -79,7 +88,7 @@
         "value": {
           "id": "FL-002",
           "name": "Flow-nodejen eksplisiittiset visuaaliset profiilit",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Flowchart-projektiossa käsitellään kanonisen kohteen eksplisiittistä node_flow_type-profiilia",
           "behavior_or_output": "Valitse Flowchart-geometria ja näkyvät portit vain eksplisiittisesti tallennetun profiilin tai sitä koskevan tunnetun esityssäännön perusteella; tue tuntematonta profiilia geneerisellä tai diagnostisella esityksellä.",
@@ -122,6 +131,15 @@
             "status": "DRAFT_FLOW_PRESENTATION_ONLY_RECONCILIATION",
             "basis": "FL-002/003/004/009/017/020; TO-001/014; ST-005; BD-011",
             "documentary_record_retained": true
+          },
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
           }
         },
         "properties": {}
@@ -137,7 +155,7 @@
         "value": {
           "id": "FL-003",
           "name": "Flowchartin Link on kanoninen Link Property",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Käyttäjä yhdistää Flowchart-nodet tai muuttaa niiden viivageometriaa",
           "behavior_or_output": "Käytä soveltuvan eksplisiittisen LinkType/Ruleset-mallin owner-scoped Link Propertyä. Johda Flowchartin viiva/nuoli/porttigeometria kyseisestä Linkistä ja sen esityskiinnityksistä.",
@@ -180,6 +198,15 @@
             "status": "DRAFT_FLOW_PRESENTATION_ONLY_RECONCILIATION",
             "basis": "FL-002/003/004/009/017/020; TO-001/014; ST-005; BD-011",
             "documentary_record_retained": true
+          },
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
           }
         },
         "properties": {}
@@ -195,7 +222,7 @@
         "value": {
           "id": "FL-004",
           "name": "StateBindin VALUE on ei-kanoninen esityskohde",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Flowchartin StateBind-tyyppinen Link piirretään tai kohdistetaan Schema/VALUE-ankkuriin",
           "behavior_or_output": "Näytä StateBind eksplisiittisen soveltuvan Link Type -säännön mukaan; VALUE voi olla erillinen visuaalinen hit-target, mutta kanoninen endpoint ratkaistaan oikeaan omistavan Entityn Propertyyn.",
@@ -238,6 +265,15 @@
             "status": "DRAFT_FLOW_PRESENTATION_ONLY_RECONCILIATION",
             "basis": "FL-002/003/004/009/017/020; TO-001/014; ST-005; BD-011",
             "documentary_record_retained": true
+          },
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
           }
         },
         "properties": {}
@@ -253,7 +289,7 @@
         "value": {
           "id": "FL-005",
           "name": "Node candidate compatibility",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Drag Add Link",
           "behavior_or_output": "Näytä eksplisiittisen node_flow_type:n kanssa sopivat ehdokkaat",
@@ -291,7 +327,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-005"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -306,7 +351,7 @@
         "value": {
           "id": "FL-006",
           "name": "Decision-porttien näkyvyys",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Valitse Decision-node",
           "behavior_or_output": "Näytä named branch output anchor -setit",
@@ -344,7 +389,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-006"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -359,7 +413,7 @@
         "value": {
           "id": "FL-007",
           "name": "Decision branch name edit",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Inspector / branch label",
           "behavior_or_output": "Muokkaa nimettyä haaraa eksplisiittisesti",
@@ -397,7 +451,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-007"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -412,7 +475,7 @@
         "value": {
           "id": "FL-008",
           "name": "Decision branch orientation",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Kierrä/siirrä Decision",
           "behavior_or_output": "Sijoita portit valitun orientationin mukaan",
@@ -450,7 +513,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-008"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -465,7 +537,7 @@
         "value": {
           "id": "FL-009",
           "name": "Decision-predikaatin metadata ilman suoritusta",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Inspectorissa muutetaan eksplisiittisesti määriteltyä Decision-profiilin predikaattikenttää",
           "behavior_or_output": "Näytä ja muokkaa vain olemassa olevan kanonisen profiloidun datan sallimaa predikaattimetadataa samalla yleisellä Property-editointipolulla.",
@@ -508,6 +580,15 @@
             "status": "DRAFT_FLOW_PRESENTATION_ONLY_RECONCILIATION",
             "basis": "FL-002/003/004/009/017/020; TO-001/014; ST-005; BD-011",
             "documentary_record_retained": true
+          },
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
           }
         },
         "properties": {}
@@ -523,7 +604,7 @@
         "value": {
           "id": "FL-010",
           "name": "Input-node profiili",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Node palette",
           "behavior_or_output": "Näytä Input tunnistettavana profilina",
@@ -561,7 +642,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-010"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -576,7 +666,7 @@
         "value": {
           "id": "FL-011",
           "name": "Mutation-node profiili",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Node palette",
           "behavior_or_output": "Näytä Mutationin visuaalinen merkitys",
@@ -614,7 +704,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-011"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -629,7 +728,7 @@
         "value": {
           "id": "FL-012",
           "name": "Math-node profiili",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Node palette",
           "behavior_or_output": "Näytä Math sisältöriveineen tarvittaessa",
@@ -667,7 +766,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-012"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -682,7 +790,7 @@
         "value": {
           "id": "FL-013",
           "name": "Action-node profiili",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Node palette",
           "behavior_or_output": "Näytä Action",
@@ -720,7 +828,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-013"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -735,7 +852,7 @@
         "value": {
           "id": "FL-014",
           "name": "General-annotaatio",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "General Node",
           "behavior_or_output": "Näytä kommentti/annotaatio",
@@ -773,7 +890,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-014"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -788,7 +914,7 @@
         "value": {
           "id": "FL-015",
           "name": "General text visibility",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "General node Settings",
           "behavior_or_output": "Toggle tekstin jatkuva näkyvyys",
@@ -826,7 +952,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-015"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -841,7 +976,7 @@
         "value": {
           "id": "FL-016",
           "name": "Start-visual profile",
-          "scope": "historical_optional_not_p0",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Flowchart aloitussolmu",
           "behavior_or_output": "Mahdollinen erillinen visuaalinen profiili",
@@ -879,7 +1014,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-016"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "historical_optional_not_p0",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": true
+          }
         },
         "properties": {}
       }
@@ -894,7 +1038,7 @@
         "value": {
           "id": "FL-017",
           "name": "Historiallinen Output-esitys ilman uutta execution-primitiveä",
-          "scope": "historical_reference_only",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Vanhan Flowchart-aineiston Output-niminen profiili tai annotaatio näytetään",
           "behavior_or_output": "Säilytä historiallisen Output-profiilin tai vastaavan datan luettava visuaalinen esitys ilman uuden Output-execution-primitiven, Entity NodeTypen tai suorituspolun luontia.",
@@ -937,6 +1081,15 @@
             "status": "DRAFT_FLOW_PRESENTATION_ONLY_RECONCILIATION",
             "basis": "FL-002/003/004/009/017/020; TO-001/014; ST-005; BD-011",
             "documentary_record_retained": true
+          },
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "historical_reference_only",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": true
           }
         },
         "properties": {}
@@ -952,7 +1105,7 @@
         "value": {
           "id": "FL-018",
           "name": "Flow orthogonal Link rendering",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Flowchart Link",
           "behavior_or_output": "90 asteen reitit nuolimerkkeineen",
@@ -990,7 +1143,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-018"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -1005,7 +1167,7 @@
         "value": {
           "id": "FL-019",
           "name": "Node free text annotation",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Inspector / note",
           "behavior_or_output": "Vapaamuotoinen dokumentointiteksti",
@@ -1043,7 +1205,16 @@
             "doc_entity_ref": "#DOC:Structure:FL",
             "clause_id": "FL-019"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
@@ -1058,7 +1229,7 @@
         "value": {
           "id": "FL-020",
           "name": "Flowchart 2D käyttää yhteistä kanonista authoring-polkuа",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "partial_locked_visual_and_deferred_execution",
           "trigger_or_input": "Käyttäjä luo tai muokkaa Entityä, Propertyä tai Linkkiä Flowchartin 2D-esityksessä",
           "behavior_or_output": "Normalisoi editointiele samaan kanoniseen Entity-/owner-scoped Property-/Link-operaatioon, jota 3D-esitys käyttää; erillinen 2D adapteri vastaa vain hit-test- ja reititysgeometriasta.",
@@ -1101,6 +1272,15 @@
             "status": "DRAFT_FLOW_PRESENTATION_ONLY_RECONCILIATION",
             "basis": "FL-002/003/004/009/017/020; TO-001/014; ST-005; BD-011",
             "documentary_record_retained": true
+          },
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
           }
         },
         "properties": {}
