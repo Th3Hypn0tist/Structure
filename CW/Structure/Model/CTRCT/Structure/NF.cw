@@ -238,7 +238,7 @@
         "value": {
           "id": "NF-005",
           "name": "Flow close-port backtrack",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "acceptance_targets_not_verification",
           "trigger_or_input": "Kohteet lähes päällekkäin",
           "behavior_or_output": "Orthogonal link ei edestakaisin sahaavaa 90° reittiä",
@@ -276,7 +276,16 @@
             "doc_entity_ref": "#DOC:Structure:NF",
             "clause_id": "NF-005"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart-specific close-port orthogonal routing regression depends on deferred AN-012 and on the unpinned Flowchart Ruleset. Preserve the acceptance requirement for the next version.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
