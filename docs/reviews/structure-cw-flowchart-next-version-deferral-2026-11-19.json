@@ -1,0 +1,124 @@
+{
+  "artifact_type": "STRUCTURE_CW_RELEASE_SCOPE_DECISION",
+  "version": "1.0.0",
+  "date": "2026-11-19",
+  "status": "UNLOCKED_DOCUMENTED_SCOPE_DECISION",
+  "decision_source": "user_direction_2026-11-19",
+  "decision": "The Flowchart feature, its specialized Ruleset integration, and all Flowchart-specific nodes and interactions are deferred as one coherent unit to the next Structure version if the Ruleset does not fit the present contract structure. Existing verified context cannot establish an immutable Flowchart Ruleset version and pinned package reference, so defer without redesigning or silently guessing semantics.",
+  "target_version": "next_version_not_yet_numbered",
+  "assessment": {
+    "current_pinned_structure_format": "CCF 2.5.0 / DR 4.4.0-reference / CW 2.1.0-reference",
+    "flowchart_ruleset_is_separate": true,
+    "flowchart_ruleset_exact_immutable_identity_verified": false,
+    "flowchart_ruleset_specification_binding_verified": false,
+    "current_version_implementation_decision": "skip entire Flowchart rather than introduce ad hoc semantics"
+  },
+  "scope": {
+    "canonical_requirement_count": 351,
+    "requirements_deferred_by_this_decision": 26,
+    "deferred_groups": {
+      "FL": [
+        "FL-001",
+        "FL-002",
+        "FL-003",
+        "FL-004",
+        "FL-005",
+        "FL-006",
+        "FL-007",
+        "FL-008",
+        "FL-009",
+        "FL-010",
+        "FL-011",
+        "FL-012",
+        "FL-013",
+        "FL-014",
+        "FL-015",
+        "FL-016",
+        "FL-017",
+        "FL-018",
+        "FL-019",
+        "FL-020"
+      ],
+      "AN": [
+        "AN-012",
+        "AN-013"
+      ],
+      "LK": [
+        "LK-016"
+      ],
+      "ST": [
+        "ST-005"
+      ],
+      "TO": [
+        "TO-014"
+      ],
+      "NF": [
+        "NF-005"
+      ]
+    },
+    "prior_release_scopes_preserved_inside_each_requirement": true,
+    "all_FL_nodes_deferred": [
+      "Input",
+      "Mutation",
+      "Math",
+      "Action",
+      "Decision",
+      "General",
+      "Start",
+      "Output (historical presentation)"
+    ],
+    "flowchart_specific_behaviors_deferred": [
+      "Flowchart grammar and layout",
+      "Flowchart managed flow/state_bind compatibility",
+      "Flowchart node profiles and branch/decision ports",
+      "Flowchart orthogonal port routing and Flowchart arrows",
+      "Flowchart 2D authoring adapter",
+      "StateBind-specific VALUE and Link target/rewire",
+      "Flowchart-specific close-port regression"
+    ],
+    "current_version_still_in_scope": [
+      "Universal canonical CW Entities, Properties and Links",
+      "Generic Schema row and VALUE visual targeting ST-001/002/003/004/006/007/008/009",
+      "Generic Link authoring, rewiring, ownership and user-selected LinkTypes outside StateBind",
+      "Generic Anchor and layout routing outside Flowchart-specific AN-012/013",
+      "Generic 2D/3D scene/projection and current user UI contracts",
+      "Other unaffected contract requirements"
+    ],
+    "preexisting_deferred_requirements": [
+      "UI-020"
+    ],
+    "release_counts_after_decision": {
+      "in_scope": 321,
+      "deferred": 27,
+      "ingress_compatibility_only": 2,
+      "historical_reference_only": 1,
+      "historical_optional_not_p0": 0,
+      "total": 351
+    }
+  },
+  "identity_and_links": {
+    "original_requirements_preserved": true,
+    "original_doc_provenance_preserved": true,
+    "existing_dependency_links_retained": 160,
+    "dependency_link_status": "unlocked",
+    "dependency_links_are_architectural_prerequisites_not_runtime_causality": true,
+    "no_duplicate_requirement_ids_introduced": true,
+    "no_flowchart_ruleset_created": true,
+    "no_nodes_created": true,
+    "no_approval_status_changed": true,
+    "scope_filter_rule": "The next-version Flowchart requirements and their dependency edges stay in the canonical authoring model for traceability but do not activate Flowchart work in current implementation or #LOGIC. Do not interpret a retained Link as a demand to implement the deferred feature now."
+  },
+  "dependency_closure_review": {
+    "initial_issue": "AN-012 (Flowchart 90-degree routing) was deferred but NF-005 (Flowchart close-port regression) depended on it; NF-005 was consequently moved to the same next-version scope.",
+    "remaining_active_consumers_depending_on_deferred_provider": "none detected in the reviewed 160 canonical Link graph",
+    "note": "This is a scope-directed dependency check, not an authoritative CW package validator or semantic implementation proof."
+  },
+  "future_reentry_gate": [
+    "Locate and verify the canonical Flowchart Ruleset artifact and immutable version.",
+    "Bind the compatible Flowchart Ruleset in the selected Structure CW specification closure.",
+    "Verify specialized LinkType compatibility, node_flow_type, Decision branches and StateBind endpoints under that Ruleset.",
+    "Enable the complete deferred requirement set together, without changing historical identities or duplicating CW semantic objects.",
+    "Run Flowchart-specific tests; final CW approved remains deferred until a finished Structure self-validates the CW it was built from."
+  ],
+  "ruleset_authority": "CW Constitution + verified pinned specification; Flowchart-specific semantics remain with its own Ruleset, never in Structure Core."
+}
