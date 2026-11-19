@@ -53,6 +53,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_001",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -108,6 +116,14 @@
         },
         "basis": "existing Flowchart presentation-only boundaries",
         "documentation_only": true
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_002",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -163,6 +179,14 @@
         },
         "basis": "existing Flowchart presentation-only boundaries",
         "documentation_only": true
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_003",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -218,6 +242,14 @@
         },
         "basis": "existing Flowchart presentation-only boundaries",
         "documentation_only": true
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_004",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -260,6 +292,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_005",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -302,6 +342,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_006",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -344,6 +392,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_007",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -386,6 +442,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_008",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -441,6 +505,14 @@
         },
         "basis": "existing Flowchart presentation-only boundaries",
         "documentation_only": true
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_009",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -483,6 +555,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_010",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -525,6 +605,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_011",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -567,6 +655,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_012",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -609,6 +705,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_013",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -651,6 +755,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_014",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -693,6 +805,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_015",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -735,6 +855,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_016",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "historical_optional_not_p0"
       }
     },
     {
@@ -790,6 +918,14 @@
         },
         "basis": "existing Flowchart presentation-only boundaries",
         "documentation_only": true
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_017",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "historical_reference_only"
       }
     },
     {
@@ -832,6 +968,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_018",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -874,6 +1018,14 @@
         "ui_location_as_recorded": "Flowchart projection + Node Inspector + universal anchors",
         "ui_location_status_as_recorded": "proposed_from_prior_W08",
         "implementation_status_as_recorded": "not_reverified_for_dc_temp"
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_019",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     },
     {
@@ -929,6 +1081,14 @@
         },
         "basis": "existing Flowchart presentation-only boundaries",
         "documentation_only": true
+      },
+      "release_scope_disposition": {
+        "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+        "recorded_on": "2026-11-19",
+        "target": "next_version_not_yet_numbered",
+        "canonical_ctrct_property_ref": "REQ_FL_020",
+        "implementation_status": "excluded_from_current_version",
+        "source_catalog_scope_retained": "in_scope"
       }
     }
   ],
@@ -945,5 +1105,11 @@
     "source_class": "MIRROR_ONLY",
     "original_source_verification": "NOT_INDEPENDENTLY_PROVEN_BY_THIS_GITHUB_MIRROR"
   },
-  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim."
+  "non_normative_note": "The documentary_source_record fields are verbatim transcriptions of existing unlocked requirement Properties for review. They introduce no new normative source, approved CTRCT, or implementation conformance claim.",
+  "release_scope_review": {
+    "status": "DRAFT_DOCUMENTATION_ONLY_NOT_APPROVED",
+    "source": "user_direction_2026-11-19",
+    "description": "Flowchart's own Ruleset needs precise verified binding; defer complete Flowchart functionality and all Flowchart-specific node profiles to subsequent release. Preserve every original requirement, DOC provenance and identity. Cross-scope canonical Schema, Link, Property, Anchor and projection mechanisms remain in current version.",
+    "affected_clauses": 20
+  }
 }
