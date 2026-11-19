@@ -713,7 +713,7 @@
         "value": {
           "id": "TO-014",
           "name": "Layout Grammar: Flowchart",
-          "scope": "in_scope",
+          "scope": "deferred",
           "specification_status": "mixed_locked_and_explicit_view_catalog",
           "trigger_or_input": "Projection/Layout",
           "behavior_or_output": "Sovella flowchartin geometria/porttiprofiilia",
@@ -747,7 +747,16 @@
             "doc_entity_ref": "#DOC:Structure:TO",
             "clause_id": "TO-014"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "release_scope_resolution": {
+            "decision": "DEFER_FLOWCHART_TO_NEXT_VERSION",
+            "source": "user_direction_2026-11-19",
+            "scope_before": "in_scope",
+            "scope_after": "deferred",
+            "target_version": "next_version_not_yet_numbered",
+            "reason": "Flowchart is its own Ruleset; exact applicable Ruleset version, compatibility contract and canonical package binding are not resolved for Structure v0.1.0. The entire Flowchart feature, including visual node profiles and Flowchart-specific interactions, is excluded from current implementation and #LOGIC.",
+            "historic_scope_preserved": false
+          }
         },
         "properties": {}
       }
