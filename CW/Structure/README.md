@@ -4,7 +4,7 @@ This is the **canonical design model** for Structure's clean rebuild, not an imp
 
 - **63 canonical Entities**: 21 `#ABS`, 21 `#CTRCT`, and 21 `#DOC`.
 - **351 structured operation requirements**, stored as owner-local Data Properties exactly once, in corresponding `#CTRCT` Entities.
-- **142 canonical structural `dependency` Links between existing CTRCT requirements** (reviewed subset; these are requirement prerequisites, **not** executable dependencies or causalities).
+- **160 canonical structural `dependency` Links between existing CTRCT requirements** (reviewed subset; these are requirement prerequisites, **not** executable dependencies or causalities).
 - **`#LOGIC` is the next semantic stage**, governed by the existing CW Rulesets. It carries actual program semantics, dependencies and causalities; it is **not** a stage named `Function.logic`. Do not invent a separate LOGIC NodeType or Ruleset.
 - `#ABS` contains **clarifying abstractions** (*selventävät abstraktiot*), not merely grouping containers. They clarify the modeled structure without duplicating canonical requirements, program semantics, or documentation.
 - No invented `#FILE` implementation identities before code exists.
