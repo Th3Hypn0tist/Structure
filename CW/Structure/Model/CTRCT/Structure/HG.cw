@@ -1261,6 +1261,222 @@
         },
         "properties": {}
       }
+    },
+    {
+      "id": "LINK_DEP_SE_012_TO_HG_001",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:SE",
+          "property_ref": "REQ_SE_012"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_001"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_SE_012_TO_HG_002",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:SE",
+          "property_ref": "REQ_SE_012"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_002"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_SE_012_TO_HG_004",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:SE",
+          "property_ref": "REQ_SE_012"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_004"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_LK_004_TO_HG_005",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:LK",
+          "property_ref": "REQ_LK_004"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_005"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_BD_004_TO_HG_009",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:BD",
+          "property_ref": "REQ_BD_004"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_009"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_HG_010_TO_HG_011",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_010"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_011"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_RS_004_TO_HG_011",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:RS",
+          "property_ref": "REQ_RS_004"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_011"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_HG_012_TO_HG_013",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_012"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_013"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_HG_015_TO_HG_017",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_015"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_017"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_HG_016_TO_HG_017",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_016"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_017"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_LY_001_TO_HG_019",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:LY",
+          "property_ref": "REQ_LY_001"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_019"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_PR_019_TO_HG_022",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:PR",
+          "property_ref": "REQ_PR_019"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:HG",
+          "property_ref": "REQ_HG_022"
+        },
+        "properties": {}
+      }
     }
   ]
 }
