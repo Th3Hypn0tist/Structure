@@ -598,6 +598,150 @@
         },
         "properties": {}
       }
+    },
+    {
+      "id": "LINK_DEP_FI_012_TO_NF_001",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:FI",
+          "property_ref": "REQ_FI_012"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:NF",
+          "property_ref": "REQ_NF_001"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_RS_006_TO_NF_002",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:RS",
+          "property_ref": "REQ_RS_006"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:NF",
+          "property_ref": "REQ_NF_002"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_NV_004_TO_NF_003",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:NV",
+          "property_ref": "REQ_NV_004"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:NF",
+          "property_ref": "REQ_NF_003"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_AN_012_TO_NF_005",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:AN",
+          "property_ref": "REQ_AN_012"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:NF",
+          "property_ref": "REQ_NF_005"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_RS_007_TO_NF_006",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:RS",
+          "property_ref": "REQ_RS_007"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:NF",
+          "property_ref": "REQ_NF_006"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_LK_021_TO_NF_007",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:LK",
+          "property_ref": "REQ_LK_021"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:NF",
+          "property_ref": "REQ_NF_007"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_FI_010_TO_NF_007",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:FI",
+          "property_ref": "REQ_FI_010"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:NF",
+          "property_ref": "REQ_NF_007"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "id": "LINK_DEP_FI_009_TO_NF_009",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK_DEPENDENCY",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "dependency",
+        "parent_ref": {
+          "entity_ref": "#CTRCT:Structure:FI",
+          "property_ref": "REQ_FI_009"
+        },
+        "child_ref": {
+          "entity_ref": "#CTRCT:Structure:NF",
+          "property_ref": "REQ_NF_009"
+        },
+        "properties": {}
+      }
     }
   ]
 }
