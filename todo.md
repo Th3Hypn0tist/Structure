@@ -3,7 +3,7 @@
 **Release scope:** [goals.md](goals.md)  
 **Working branch:** `structure-cw-ctrct-v1`  
 **Implementation sequence:** **`#DOC → #CTRCT → #LOGIC → Code`**  
-**Current work stage:** **`#CTRCT` — limited contract reconciliation before `#LOGIC`**
+**Current work stage:** **`#LOGIC` — canonical program semantics authoring; Code follows**
 
 ## Tracking rules
 
@@ -31,8 +31,8 @@
 - [x] **C-05** — Classify `TO-006` as **conditional**: no separate Working Topology selector is mandatory or approved solely by `in_scope`. Primary Layout, Working Traversal and rendered Link layers stay distinct. Evidence: `TO.cw` TO-006 `contract_decision_reconciliation` and the current-scope triage.
 - [x] **C-06** — Decide only genuinely required **writer lock terminal lifecycle** behavior beyond the already-defined open/read-only/successful source-switch cases: close/shutdown/crash and failed switch (BD-012/013/014, FI-011). Record explicit decisions rather than silently implementing a policy. Evidence: BD-014/FI-011 release reconciliations and resolution review; specific lock technology and crash simulation remain for #LOGIC/Code.
 - [x] **C-07** — Set the necessary **Undo/Redo ownership and Reload boundary** for RS-008/009/010 and FI-006. Distinguish canonical CW revisions from projection-only session history; do not invent persistence behavior without a decision. Evidence: RS-008/009/010/FI-006 release reconciliations and resolution review; runtime verification remains in K-03/K-06.
-- [ ] **C-08** — Recheck changed current-scope CTRCT addresses, dependencies, source traceability and Flowchart exclusion after reconciliation; keep all canonical IDs and historical evidence intact. Diagnostics only, not a new approval stage.
-- [ ] **C-09** — Record the **#CTRCT → #LOGIC handoff**: settled current-scope contracts, conditional choices and explicitly deferred *implementation evidence*. No standalone `approved` status or self-validation gate.
+- [x] **C-08** — Rechecked all 20 CTRCT shards and matching 20 DOC mirrors, 351 unique requirements, 160 canonical prerequisite Links, all endpoints, acyclic graph and deferred isolation; no unsupported Flowchart activation. Evidence: `docs/reviews/structure-cw-ctrct-handoff-2026-11-20.md` (diagnostic, not package validator).
+- [x] **C-09** — Recorded #CTRCT → #LOGIC handoff, current-release decisions, remaining implementation policy boundaries and tracked runtime acceptance. Evidence: `docs/reviews/structure-cw-ctrct-handoff-2026-11-20.md`; CW remains unlocked, with no extra approval phase.
 
 ## Next — #LOGIC (not started)
 
@@ -63,6 +63,7 @@
 | 2026-11-20 | G-01 | Root `goals.md` established. | `5fba1153` |
 | 2026-11-20 | G-02, G-03 | README/model/overview alignment and LOGIC family template. | `4795824e` |
 | 2026-11-20 | C-01, C-02, C-03, C-05 | Scoped S-01…S-08; source-grounded key binding, draft/commit typing, conditional Working Topology. | `433b9a4b` |
-| 2026-11-20 | C-04, C-06, C-07 | Explicit overlapping route membership; lock failure/recovery; Reload Undo/Redo boundary. | See `docs/reviews/structure-cw-ctrct-current-resolution-2026-11-20.md` and this change. |
+| 2026-11-20 | C-04, C-06, C-07 | Explicit overlapping route membership; lock failure/recovery; Reload Undo/Redo boundary. | `1b94667f` |
+| 2026-11-20 | C-08, C-09 | Completed targeted structural checks and issued #CTRCT → #LOGIC handoff. | See `docs/reviews/structure-cw-ctrct-handoff-2026-11-20.md` and this change. |
 
-**Next task: C-08.** Check all canonical addresses, scope isolation and DOC provenance after C-04/C-06/C-07; then write C-09 #CTRCT → #LOGIC handoff. S-08 roundtrip runtime evidence belongs to Code.
+**Next task: L-01.** Create the first #LOGIC canonical Entity shards using the package-pinned NodeTypes and Rulesets. Do not derive functionality from CTRCT dependency Links; Code-stage runtime evidence stays open.
