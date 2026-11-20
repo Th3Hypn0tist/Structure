@@ -436,8 +436,8 @@
           "specification_status": "user_confirmed_q48",
           "trigger_or_input": "Käyttäjä peruu hyväksytyn muokkauksen",
           "behavior_or_output": "Undo peruu viimeisimmän hyväksytyn toiminnon yhteisestä historiasta. Kanonisen CW-muutoksen peruminen kirjoittaa uuden CW-revision suoraan symboliin; projektioinstanssin poiston peruminen palauttaa projektion mutta ei muuta CW:n Entity- tai Link-sisältöä.",
-          "critical_constraints": "Yksi yhteinen Undo/Redo-polku. Kanonisen Entity-poiston Undo palauttaa CW:n Entityt/Linkit sekä siihen liittyvän projektioroolien ja -listan muutoksen yhtenä askeleena. Q48: Undo ei saa luoda uusia scene-kopioita; roolit ja alkuperäinen näkyvä sijoittelu palautuvat johdonmukaisesti. Projektion projection-only poiston Undo palauttaa instanssin ilman kanonisen CW-datan muutosta. Q49: relinkissä automaattisen projektion purku sekä hierarkia-Linkin muutos perutaan yhdessä; Undo palauttaa parentittoman ketjun automaattisen projektiolistamerkinnän. Q50: parent-Linkin relinkin vaikutus aiemman ketjun ainoaan projektiojuureen ja projektiolistaan kuuluu samaan Undo/Redo-askeleeseen. Q52: Undo palauttaa projection-only Delete -toiminnon työtilassa; Open/Reload rekonstruoi projektiot CW:stä. Undo-historian säilymistä Reloadin yli ei ole määritelty.",
-          "acceptance_observation": "Poista projektio vahvistuksen jälkeen: yksi Undo palauttaa projektion ja sen tilan ilman muutoksia kanonisiin Entityihin/Linkkeihin. Kanonisen Entity-poiston Undo kirjoittaa palauttavan muutoksen CW:hen. Monivalinnan root+muut Entityt vahvistettu poisto palautuu yhtenä Undo-askelena kanoniseen CW:hen. Undo root-Entityn kanonisesta poistosta palauttaa Entityt, Linkit sekä poiston yhteydessä muuttuneen projektioinstanssitilan.",
+          "critical_constraints": "Yksi yhteinen Undo/Redo-polku. Kanonisen Entity-poiston Undo palauttaa CW:n Entityt/Linkit sekä siihen liittyvän projektioroolien ja -listan muutoksen yhtenä askeleena. Q48: Undo ei saa luoda uusia scene-kopioita; roolit ja alkuperäinen näkyvä sijoittelu palautuvat johdonmukaisesti. Projektion projection-only poiston Undo palauttaa instanssin ilman kanonisen CW-datan muutosta. Q49: relinkissä automaattisen projektion purku sekä hierarkia-Linkin muutos perutaan yhdessä; Undo palauttaa parentittoman ketjun automaattisen projektiolistamerkinnän. Q50: parent-Linkin relinkin vaikutus aiemman ketjun ainoaan projektiojuureen ja projektiolistaan kuuluu samaan Undo/Redo-askeleeseen. Q52: Undo palauttaa projection-only Delete -toiminnon työtilassa; Open/Reload rekonstruoi projektiot CW:stä. Yhteinen Undo/Redo-historia on tämän istunnon ja aktiivisen lähderevision kontekstiin sidottu; onnistunut Reload tai lähdevaihto tyhjentää komennon Undo/Redo-historian. Jo kirjoitetut kanoniset CW-revisiot säilyvät CW:ssä.",
+          "acceptance_observation": "Poista projektio vahvistuksen jälkeen: yksi Undo palauttaa projektion ja sen tilan ilman muutoksia kanonisiin Entityihin/Linkkeihin. Kanonisen Entity-poiston Undo kirjoittaa palauttavan muutoksen CW:hen. Monivalinnan root+muut Entityt vahvistettu poisto palautuu yhtenä Undo-askelena kanoniseen CW:hen. Undo root-Entityn kanonisesta poistosta palauttaa Entityt, Linkit sekä poiston yhteydessä muuttuneen projektioinstanssitilan. Onnistuneen Reloadin jälkeen vanhan revision Undo ei ole käytettävissä; ladatut CW-muutokset eivät katoa.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -480,7 +480,21 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-008"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "current_release_2026_11_20": {
+              "task": "C-07",
+              "status": "ENGINEERING_CONTRACT_RESOLUTION_FOR_CURRENT_RELEASE",
+              "decision_basis": "Source-grounded in existing current-scope CTRCT requirements; no new Ruleset, identity or Link",
+              "summary": "Safe history reset on successful source reload/switch",
+              "rationale": "Prevent stale source-revision- or session-projection-bound Undo intents from mutating a newly loaded CW revision.",
+              "scope": "One user-visible ordered history exists while the current editing session/source revision context remains valid.",
+              "preserves": "Previously committed CW revisions are not undone by clearing undo history; persistent ProjectionSpace is unaffected.",
+              "note": "This explicitly resolves a formerly unspecified boundary; it is an engineering policy for this release, not a quotation from historical handover.",
+              "historical_requirement_evidence_preserved_in_DOC": true,
+              "runtime_acceptance": "NOT_RUN"
+            }
+          }
         },
         "properties": {}
       }
@@ -499,8 +513,8 @@
           "specification_status": "user_confirmed_2026_11_16_q45_with_q44_exception",
           "trigger_or_input": "Käyttäjä uusii perutun muokkauksen",
           "behavior_or_output": "Redo toteuttaa uudelleen viimeksi perutun toiminnon samasta historiasta. CW-muutokset kirjoitetaan symboliin; projektioinstanssin poiston Redo poistaa kyseisen instanssin muuttamatta CW:n Entity-/Link-sisältöä.",
-          "critical_constraints": "Yksi yhteinen Undo/Redo-käyttöpolku. Ei erillistä Saveä. Projektiokohtaisen tilan säilytysratkaisu jää myöhempään arkkitehtuurivaiheeseen; CW:n kanonista dataa ei kirjoiteta projektioinstanssin poistossa.",
-          "acceptance_observation": "Projektion poisto -> Undo palauttaa -> Redo poistaa uudelleen; CW:n Entityt/Linkit ja muut projektiot eivät muutu.",
+          "critical_constraints": "Yksi yhteinen Undo/Redo-käyttöpolku. Ei erillistä Saveä. Projektiokohtaisen tilan säilytysratkaisu jää myöhempään arkkitehtuurivaiheeseen; CW:n kanonista dataa ei kirjoiteta projektioinstanssin poistossa. Onnistunut Reload tai lähteen vaihto tyhjentää myös Redo-pinon; stale Redo ei saa kirjoittaa vanhan revision tai eri CW-lähteen kohteisiin.",
+          "acceptance_observation": "Projektion poisto -> Undo palauttaa -> Redo poistaa uudelleen; CW:n Entityt/Linkit ja muut projektiot eivät muutu. Reloadin jälkeen ennen Reloadia perutun toiminnon Redo ei ole tarjolla.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -538,7 +552,18 @@
             "doc_entity_ref": "#DOC:Structure:RS",
             "clause_id": "RS-009"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "current_release_2026_11_20": {
+              "task": "C-07",
+              "status": "ENGINEERING_CONTRACT_RESOLUTION_FOR_CURRENT_RELEASE",
+              "decision_basis": "Source-grounded in existing current-scope CTRCT requirements; no new Ruleset, identity or Link",
+              "summary": "Redo is invalidated together with Undo after a successful source reload/switch",
+              "history_owner": "Shared session-level ordered action history; canonical replay still needs a fresh accepted CW revision.",
+              "historical_requirement_evidence_preserved_in_DOC": true,
+              "runtime_acceptance": "NOT_RUN"
+            }
+          }
         },
         "properties": {}
       }
@@ -557,8 +582,8 @@
           "specification_status": "user_confirmed_2026_11_16_q45_unified_history_storage_open",
           "trigger_or_input": "Käyttäjä peruu tai uusii hyväksytyn toiminnon",
           "behavior_or_output": "Kanoniset CW-muutokset ja projektioinstanssin elinkaaritoimet näkyvät yhdessä Undo/Redo-käyttöhistoriassa. CW-muutoksen Undo/Redo kirjoittaa uuden CW-revision; projection-only Delete/Undo/Redo muuttaa Session-esitystä ilman kanonista Entity/Link-muutosta.",
-          "critical_constraints": "Yhteinen käyttäjähistoria ei tee ProjectionSpacesta CW:tä eikä pakota yhtä fyysistä revisiontallenninta. Projection-only Delete ei tuota pysyvää piilomerkintää; Reload rekonstruoi parentittomat ketjut (Q52). Undo-historian Reloadin yli säilymistä tai fyysistä revision skeemaa ei tässä päätetä.",
-          "acceptance_observation": "Projektioesityksen Remove → Undo palauttaa → Redo poistaa, kanoniset Entityt/Linkit säilyvät. Kanonisen muutoksen Undo muuttaa CW:tä. Molemmat näkyvät samassa käyttäjän historiassa.",
+          "critical_constraints": "Yhteinen käyttäjähistoria ei tee ProjectionSpacesta CW:tä eikä pakota yhtä fyysistä revisiontallenninta. Projection-only Delete ei tuota pysyvää piilomerkintää; Reload rekonstruoi parentittomat ketjut (Q52). Onnistunut Reload/Open/lähdevaihto aloittaa uuden tyhjän istuntokohtaisen Undo/Redo-jakson. Fyysinen esitystilapersistenssi pysyy erillisenä ProjectionSpace-omistajuutena eikä ole tämän komento-historian pysyvä journal.",
+          "acceptance_observation": "Projektioesityksen Remove → Undo palauttaa → Redo poistaa, kanoniset Entityt/Linkit säilyvät. Kanonisen muutoksen Undo muuttaa CW:tä. Molemmat näkyvät samassa käyttäjän historiassa. Epäonnistunut/keskeytetty Reload ei tyhjennä toimivaa historiaa; onnistunut Reload rekonstruoi session-projektiot ja nollaa molemmat historian suunnat ilman CW-mutaatiota.",
           "functional_owner": "EditorStore + History + RevisionCoordinator",
           "ui_location": "Kaikki authoring-kontekstit + File/Source",
           "ui_location_status": "proposed_from_prior_W08",
@@ -601,7 +626,21 @@
             "status": "DRAFT_CLAUSE_RECONCILED_TO_PRIOR_USER_DECISIONS",
             "decision_source_summary": "Q44–Q52 unified history; 17.11 ProjectionSpace correction",
             "doc_evidence_ref": "#DOC:Structure:RS/RS-010",
-            "previous_wording_preserved_in_DOC_asset": true
+            "previous_wording_preserved_in_DOC_asset": true,
+            "current_release_2026_11_20": {
+              "task": "C-07",
+              "status": "ENGINEERING_CONTRACT_RESOLUTION_FOR_CURRENT_RELEASE",
+              "decision_basis": "Source-grounded in existing current-scope CTRCT requirements; no new Ruleset, identity or Link",
+              "summary": "One visible undo timeline with separate state owners and explicit reset boundary",
+              "timeline": "Ordered accepted actions within the active source's current session epoch; entries hold owner kind CW_REVISION or SESSION_PROJECTION, never a second canonical source.",
+              "on_successful_reload_or_switch": "Invalidate pending uncommitted intents, discard stale history and Redo cursor, regenerate session projection membership from accepted CW; persistent user ProjectionSpace remains separately owned.",
+              "on_failed_or_canceled_reload": "Keep active CW, current projections and history unchanged; no phantom undo step.",
+              "cw_undo": "May create one new CW revision only through the normal single-writer, expected-revision, atomic commit path.",
+              "session_undo": "Projection-only Remove/Undo/Redo modifies only session projection visibility; no lasting hidden-chain flag and no CW revision.",
+              "physical_storage": "Ephemeral session action history; not a durable command log. Persistent ProjectionSpace choices remain handled by PR-019 and FI-009.",
+              "historical_requirement_evidence_preserved_in_DOC": true,
+              "runtime_acceptance": "NOT_RUN"
+            }
           }
         },
         "properties": {}

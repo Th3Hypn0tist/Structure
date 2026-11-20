@@ -1062,7 +1062,17 @@
           "contract_decision_reconciliation": {
             "status": "DRAFT_ALIGNED_TO_EXISTING_USER_DECISIONS",
             "review_basis": "LY-017, EN-012, LK-011/021, PR-001, Q50.",
-            "original_record_retained_in_DOC": true
+            "original_record_retained_in_DOC": true,
+            "current_release_2026_11_20": {
+              "task": "C-04",
+              "status": "ENGINEERING_CONTRACT_RESOLUTION_FOR_CURRENT_RELEASE",
+              "decision_basis": "Source-grounded in existing current-scope CTRCT requirements; no new Ruleset, identity or Link",
+              "summary": "Layout ownership stays derived and separate from route membership",
+              "constraint": "An implementation may use a spanning forest only to organize derived layout geometry; it must retain/render all explicitly eligible hierarchy Links and must not change canonical parent ownership or active route semantics.",
+              "open_detail": "The precise geometric placement policy does not have to be fixed during CTRCT. It can be defined within #LOGIC as presentation behavior so long as the above invariants hold.",
+              "historical_requirement_evidence_preserved_in_DOC": true,
+              "runtime_acceptance": "NOT_RUN"
+            }
           }
         },
         "properties": {}

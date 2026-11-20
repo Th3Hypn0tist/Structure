@@ -629,10 +629,10 @@
           "name": "Kirjoitussuojan vapautus",
           "scope": "in_scope",
           "specification_status": "user_confirmed_switch_release_other_lifecycle_open",
-          "trigger_or_input": "Aktiivisesta editoitavasta CW:stä vaihdetaan toiseen CW:hen; muu vapautus elinkaaressa käsitellään erikseen.",
-          "behavior_or_output": "Vapauta edellisen CW:n kirjoitusvaraus heti aktiivisen CW:n vaihdossa. Vapautetun CW:n saavat muut kirjoittajat varata omien sääntöjensä mukaan.",
-          "critical_constraints": "Lukijayhteyksiä ei estetä. Ei vapauteta toisten omistamia varauksia. Close/shutdown/crash ja epäonnistunut vaihto eivät ole vielä päätettyjä. Hyväksytyt muutokset on jo kirjoitettu CW:hen, joten manuaalista Saveä ei tarvita.",
-          "acceptance_observation": "CW A editointilukossa → vaihdetaan CW B:hen → Structuren kirjoitusvaraus CW A:han vapautuu heti; A:n muokkaus ei edellytä Saveä eikä B:n avaaminen jätä A:ta Structuren lukitsemaksi.",
+          "trigger_or_input": "Aktiivisen kirjoitusvaratun CW-lähteen onnistunut vaihto, eksplisiittinen sulkeminen tai hallittu sammutus; virheellinen lähteen vaihto ja keskeytynyt prosessi käsitellään erikseen.",
+          "behavior_or_output": "Vapauta edellisen CW:n kirjoitusvaraus heti aktiivisen CW:n vaihdossa. Vapautetun CW:n saavat muut kirjoittajat varata omien sääntöjensä mukaan. Suljettaessa editoitava CW tai lopetettaessa istunto hallitusti vapautetaan vain kyseisen istunnon omistama kirjoitusvaraus. Jos vaihtoyritys epäonnistuu, alkuperäinen CW A pysyy aktiivisena ja sen kirjoitusvaraus säilyy; mahdollinen tilapäisesti hankittu B-varaus puretaan vain oman omistajuuden perusteella. Prosessin äkillisen kuoleman jälkeen vanhan varauksen turvallinen palautuminen edellyttää todennettua vanhentumista/omistajan poistumista ja atomista uutta varausoikeutta.",
+          "critical_constraints": "Lukeminen säilyy mahdollisena muiden kirjoittajien varauksesta huolimatta. Omaa vanhaa varausta ei vapauteta epäonnistuneen vaihtoyrityksen vuoksi, eikä toisen istunnon varausta koskaan vapauteta. Ei rinnakkaisia live-writereita: crash recovery ei saa pakottaa lukkoa vapaaksi ilman luotettavaa omistajuuden ja vanhentumisen todennusta. Fyysinen lukitustekniikka (lease/OS lock/palvelinvaraus) valitaan myöhemmin tämän invariantin puitteissa; kaikki CW-committien odotettu revisio ja kirjoitusvaraus tarkistetaan edelleen.",
+          "acceptance_observation": "CW A editointilukossa → vaihdetaan CW B:hen → Structuren kirjoitusvaraus CW A:han vapautuu heti; A:n muokkaus ei edellytä Saveä eikä B:n avaaminen jätä A:ta Structuren lukitsemaksi. Epäonnistunut vaihto A→B jättää A:n aktiiviseksi ja kirjoitettavaksi alkuperäiselle omistajalle; graceful Close/shutdown vapauttaa omistetun varauksen. Simuloidun kaatumisen jälkeinen uusi kirjoittaja pääsee kirjoittamaan vasta, kun vanha varaus on luotettavasti todettu rauenneeksi eikä edellinen voi enää commitata.",
           "functional_owner": "CW-symbolin kirjoitusoikeusraja (looginen vastuu; fyysinen omistaja avoin)",
           "ui_location": "Ei lukittua UI-sijoittelua; käyttöliittymävaikutukset tarkennetaan erikseen",
           "ui_location_status": "not_decided",
@@ -660,7 +660,26 @@
             "doc_entity_ref": "#DOC:Structure:BD",
             "clause_id": "BD-014"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "current_release_2026_11_20": {
+              "task": "C-06",
+              "status": "ENGINEERING_CONTRACT_RESOLUTION_FOR_CURRENT_RELEASE",
+              "decision_basis": "Source-grounded in existing current-scope CTRCT requirements; no new Ruleset, identity or Link",
+              "summary": "Explicit exclusive-writer terminal state and failure recovery contract",
+              "transitions": {
+                "OPEN_EDIT": "acquire own exclusive reservation before accepted edits, or open read-only",
+                "SWITCH_SUCCESS": "activate parsed/readable new source B (editable only if B reservation owned; otherwise read-only), invalidate old source intents, release only own A reservation",
+                "SWITCH_FAILURE": "roll back tentative B reservation and transient state; keep A active and its reservation; do not invalidate valid A intents merely because switch failed",
+                "CLOSE_OR_GRACEFUL_SHUTDOWN": "invalidate current edit intents and release only own reservation; approved CW edits already committed",
+                "PROCESS_CRASH": "no release-of-other-owner; stale reservation can be recovered only after verified expiry/death and fencing against stale writer"
+              },
+              "invariant": "At most one authorized live writer per CW identity at a time; atomic revision precondition remains mandatory.",
+              "implementation_open": "Choose physical lock mechanism and exact timeout/recovery strategy during #LOGIC/Code, subject to exclusivity.",
+              "historical_requirement_evidence_preserved_in_DOC": true,
+              "runtime_acceptance": "NOT_RUN"
+            }
+          }
         },
         "properties": {}
       }

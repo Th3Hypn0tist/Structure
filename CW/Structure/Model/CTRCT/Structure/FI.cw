@@ -296,8 +296,8 @@
           "specification_status": "user_confirmed_2026_11_15_autocommit",
           "trigger_or_input": "File → Reload aktiiviselle CW-lähteelle",
           "behavior_or_output": "Lue viimeisin hyväksytty CW-revisio samasta lähteestä. Päivitä johdetut näkymät lähteen uuteen revisionäkymään ja muodosta yksi projektio jokaiselle parentittomalle hierarkiaketjulle. Reload ei peru hyväksyttyjä CW-muutoksia.",
-          "critical_constraints": "Normaali CW-editointi kirjoittaa hyväksytyt muutokset heti. Vain sitoutumattomat keskeneräiset eleet voivat vaatia ehdollisen varoituksen; niiden vanhentuneita intenttejä ei saa päästää uuden revision kirjoitukseksi. Sessionin projection-only Delete ei synnytä pysyvää piilomerkintää (Q52). Ei uutta kanonista Entityä eikä toista projektiota samalle ketjulle.",
-          "acceptance_observation": "Hyväksy CW-muutos → Reload: muutos säilyy. Poista projektio session-esityksestä → Reload: parentittoman ketjun yksi projektio muodostuu uudelleen, ja CW:n Entity/Link-sisältö pysyy muuttumattomana.",
+          "critical_constraints": "Normaali CW-editointi kirjoittaa hyväksytyt muutokset heti. Vain sitoutumattomat keskeneräiset eleet voivat vaatia ehdollisen varoituksen; niiden vanhentuneita intenttejä ei saa päästää uuden revision kirjoitukseksi. Sessionin projection-only Delete ei synnytä pysyvää piilomerkintää (Q52). Ei uutta kanonista Entityä eikä toista projektiota samalle ketjulle. Onnistunut Reload aloittaa uuden Undo/Redo-session jakson eikä vanhan revisioympäristön toimintoja voi hyväksyä uudelleen. Jos Reload epäonnistuu tai käyttäjä peruu sen, aktiivinen CW/projektiot/historia säilyvät muuttumattomina; ProjectionSpace-pysyvyys on oma erillinen vastuualueensa.",
+          "acceptance_observation": "Hyväksy CW-muutos → Reload: muutos säilyy. Poista projektio session-esityksestä → Reload: parentittoman ketjun yksi projektio muodostuu uudelleen, ja CW:n Entity/Link-sisältö pysyy muuttumattomana. Reloadin jälkeen Undo/Redo on tyhjä; Reloadin epäonnistuessa vanha hyväksytty lähderevisio ja historia pysyvät aktiivisina.",
           "functional_owner": "CWModelStore + PackageIO + SourceUI",
           "ui_location": "File / Source / työtilan ylätaso",
           "ui_location_status": "proposed_from_prior_W08",
@@ -335,7 +335,19 @@
           "contract_decision_reconciliation": {
             "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
             "review_basis": "FI-004, FI-007, RS-011, PR-001, PR-022; Q50/Q52 and 15.11 autocommit.",
-            "original_record_retained_in_DOC": true
+            "original_record_retained_in_DOC": true,
+            "current_release_2026_11_20": {
+              "task": "C-07",
+              "status": "ENGINEERING_CONTRACT_RESOLUTION_FOR_CURRENT_RELEASE",
+              "decision_basis": "Source-grounded in existing current-scope CTRCT requirements; no new Ruleset, identity or Link",
+              "summary": "Reload is an atomic source snapshot re-entry and a history epoch boundary",
+              "approved_edits": "Always remain in canonical CW, never discarded or replayed from editor command history by Reload.",
+              "projection_only_remove": "Session-only removal is not persisted; reconstruct one projection per distinct parentless root.",
+              "stale_draft": "Discard or conditionally warn about unaccepted intentions per FI-007; no stale post-Reload commit.",
+              "error_path": "Failed reload changes nothing to the active accepted source, projection membership or valid history.",
+              "historical_requirement_evidence_preserved_in_DOC": true,
+              "runtime_acceptance": "NOT_RUN"
+            }
           }
         },
         "properties": {}
@@ -580,8 +592,8 @@
           "specification_status": "mixed_locked_and_planned",
           "trigger_or_input": "Source-valikossa vaihdetaan aktiivisesta CW A:sta CW B:hen",
           "behavior_or_output": "Onnistuneessa lähteen vaihdossa aktiivinen lähde ja johdetut projektiot vaihtuvat B:hen, A:n kesken jääneet intentit eivät ole enää kelvollisia, ja Structuren omistama A:n kirjoitusvaraus vapautetaan heti. B avautuu muokattavaksi vain, jos sen kirjoitusvaraus saadaan; muuten sen luku ja navigointi on sallittu read-only-tilassa.",
-          "critical_constraints": "Ei vahvistettujen CW-muutosten menettämistä: hyväksytyt muutokset on jo kirjoitettu. Vain Structuren omistama A:n varaus vapautetaan; toisten käyttäjien varauksia ei vapauteta. Epäonnistuneen lähteen vaihdon tarkka palautumiskäytäntö ei ole tämän käyttäjäpäätöksen määrittämä, eikä sitä saa olettaa onnistuneen vaihdon kuvauksesta.",
-          "acceptance_observation": "Onnistunut A → B: vanhan A:n muokkausvaraus vapautuu eikä A:n vanha valinta/ele voi kirjoittaa B:hen; toinen istunto saa edelleen lukea varattua B:tä read-only-tilassa.",
+          "critical_constraints": "Ei vahvistettujen CW-muutosten menettämistä: hyväksytyt muutokset on jo kirjoitettu. Vain Structuren omistama A:n varaus vapautetaan; toisten käyttäjien varauksia ei vapauteta. Epäonnistuneen lähteen vaihdon tarkka palautumiskäytäntö ei ole tämän käyttäjäpäätöksen määrittämä, eikä sitä saa olettaa onnistuneen vaihdon kuvauksesta. Täsmennetty failure/terminal-rajalla: jos B-lähteen avaus epäonnistuu, A:n aktiivinen lähde ja siihen omistettu kirjoitusvaraus eivät vaihdu eivätkä A:n hyväksytyt revisiot katoa; B:n tilapäiset resurssit ja omat varaukset siivotaan. Toisen varaama, mutta muuten luettava B avautuu sen sijaan onnistuneesti read-only-tilaan. Vanhojen A-intenttien invalidointi tapahtuu vasta onnistuneessa lähteen vaihdossa.",
+          "acceptance_observation": "Onnistunut A → B: vanhan A:n muokkausvaraus vapautuu eikä A:n vanha valinta/ele voi kirjoittaa B:hen; toinen istunto saa edelleen lukea varattua B:tä read-only-tilassa. Virheellinen B-paketti: A ja sen editointivaraus säilyvät; B:n aiempi writer ei voi muuttua meidän omistamaksi. B:n ollessa vain toisen kirjoittajan lukitsema B avautuu read-onlyksi ja onnistunut vaihto vapauttaa oman A-varauksen.",
           "functional_owner": "CWModelStore + PackageIO + SourceUI",
           "ui_location": "File / Source / työtilan ylätaso",
           "ui_location_status": "proposed_from_prior_W08",
@@ -619,7 +631,24 @@
           "contract_decision_reconciliation": {
             "status": "DRAFT_ALIGNED_TO_EXISTING_REQUIREMENTS",
             "review_basis": "FI-001/004, BD-012/013/014, RS-003/011, 15.11 question 12.",
-            "original_record_retained_in_DOC": true
+            "original_record_retained_in_DOC": true,
+            "current_release_2026_11_20": {
+              "task": "C-06",
+              "status": "ENGINEERING_CONTRACT_RESOLUTION_FOR_CURRENT_RELEASE",
+              "decision_basis": "Source-grounded in existing current-scope CTRCT requirements; no new Ruleset, identity or Link",
+              "summary": "Rollback on failed switch while preserving established successful-switch semantics",
+              "exception": "Failed parse/resolve/required source access must not leave a half-switched application.",
+              "preserves": [
+                "A source identity",
+                "A committed CW revision",
+                "A owned writer reservation",
+                "A view and valid source-scoped commands"
+              ],
+              "new_source_readonly": "A read-capable B with exclusive writer elsewhere constitutes a successful read-only open, not an error.",
+              "boundary": "Crash-safe physical reservation scheme remains an implementation detail under BD-014.",
+              "historical_requirement_evidence_preserved_in_DOC": true,
+              "runtime_acceptance": "NOT_RUN"
+            }
           }
         },
         "properties": {}

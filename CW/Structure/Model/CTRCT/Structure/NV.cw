@@ -692,8 +692,8 @@
           "specification_status": "mixed_locked_and_planned",
           "trigger_or_input": "Sama kanoninen Entity näkyy vähintään kahdessa hierarkiareitissä ja käyttäjä navigoi jompaakumpaa",
           "behavior_or_output": "Säilytä käyttäjän aktivoima esiintymä-/reittikonteksti erillään kanonisesta Entity-identiteetistä, jotta Parent/up ja muut suhteelliset navigointitoimet kohdistuvat siihen kulkureittiin, jota käyttäjä käytti.",
-          "critical_constraints": "Multi-parent-konteksti on näkymä- ja navigointitilaa, ei uusi Entity tai Link. Reittiä ei rekonstruoida sattumanvaraisesta renderijärjestyksestä; yhden projektion useat topologia-occurrencet eivät luo rinnakkaista projektiota.",
-          "acceptance_observation": "Navigoi reittiä A→C→D ja sitten B→C→D: sama D:n kanoninen Entity-ID säilyy; Parent/up palauttaa kumpaankin reittiin kuuluvan oikean predecessor-kohteen.",
+          "critical_constraints": "Multi-parent-konteksti on näkymä- ja navigointitilaa, ei uusi Entity tai Link. Reittiä ei rekonstruoida sattumanvaraisesta renderijärjestyksestä; yhden projektion useat topologia-occurrencet eivät luo rinnakkaista projektiota. Aktivoidun occurrence-esityksen reittikonteksti tallentaa eksplisiittisen projektion juuren ja sitä kautta kuljetun järjestetyn kanonisten Linkien reitin. Parent/up käyttää reitin viimeistä eksplisiittistä edeltäjää. Jos kanoniseen valintaan liittyy useita sallittuja parent-polkuja eikä aktiivista reittiä ole, mitään niistä ei valita satunnaisesti: tarvitaan käyttäjän eksplisiittinen reittivalinta.",
+          "acceptance_observation": "Navigoi reittiä A→C→D ja sitten B→C→D: sama D:n kanoninen Entity-ID säilyy; Parent/up palauttaa kumpaankin reittiin kuuluvan oikean predecessor-kohteen. Polulla A→C→D: D→Parent palauttaa C:n ja seuraava Parent A:n; polulla B→C→D vastaavasti C:n ja sitten B:n. Kanoninen D ei monistu.",
           "functional_owner": "InteractionController + CameraState + NavigationState",
           "ui_location": "Yhteinen canvas + Navigation / Projection -ohjaimet",
           "ui_location_status": "proposed_from_prior_W08",
@@ -730,7 +730,24 @@
           "contract_decision_reconciliation": {
             "status": "DRAFT_NAVIGATION_VIEW_ROOT_RECONCILIATION",
             "basis": "Q50/Q54; NV-008–013/016; TO-006; PR-010/017",
-            "historical_wording_retained_in_DOC": true
+            "historical_wording_retained_in_DOC": true,
+            "current_release_2026_11_20": {
+              "task": "C-04",
+              "status": "ENGINEERING_CONTRACT_RESOLUTION_FOR_CURRENT_RELEASE",
+              "decision_basis": "Source-grounded in existing current-scope CTRCT requirements; no new Ruleset, identity or Link",
+              "summary": "Explicit route context is necessary and sufficient for multi-parent navigation",
+              "route_context": [
+                "projection_root_entity_ref",
+                "ordered_explicit_hierarchy_link_refs_from_root_to_selection",
+                "selected_canonical_entity_ref"
+              ],
+              "parent_action": "Consume last edge of active route; no inference from visual location or arbitrary parent search.",
+              "child_action": "Follow an explicit eligible child edge in current route context; if ambiguous and no selected route, require explicit user target.",
+              "contextless_ambiguous_selection": "No invented parent choice. Keep canonical selection but ask for explicit route activation before relative traversal.",
+              "no_persistent_CW_state": true,
+              "historical_requirement_evidence_preserved_in_DOC": true,
+              "runtime_acceptance": "NOT_RUN"
+            }
           }
         },
         "properties": {}

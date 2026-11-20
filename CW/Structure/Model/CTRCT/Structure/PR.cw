@@ -30,8 +30,8 @@
           "specification_status": "user_confirmed_q50",
           "trigger_or_input": "Avaa CW / muodosta hierarkiaketju / irrota parent-Link / projektiolistasta valinta",
           "behavior_or_output": "Jokaisella erillisellä hierarkiaketjulla on yksi projektio. Parentittoman ketjun ylin olemassa oleva node toimii projektiojuurena ja merkitään projektiolistaan. Parent-Linkin poisto voi muodostaa uusia ketjuja, mutta ne säilyvät samalla canvaksella ja alkuperäisillä paikoillaan; mitään rinnakkaista ketjukopiota ei piirretä. Uusi parent-Link yhdistää ketjun kohdeparentin projektioon ja poistaa vanhan ketjun projektiomerkinnän.",
-          "critical_constraints": "Instanssin ID ei ole uusi Entity-ID. Projektiojuuri ei tee Entitystä kanonista #-rootia, muuta tunnistetta tai lisää Entity/Link-sisältöä. Q48: valmiiksi näkyviä ketjuja ei sijoitella uudelleen, kopioida eikä luoda toisena visuaalisena toteutuksena. Invariantti: yhdelläkään näkyvällä nodelle ei saa jäädä hierarkiaa ilman projektion lähtöpistettä. Relink ei kopioi nodeja eikä nimeä automaattisesti #-alkuisiksi. Q50: yksi projektio per hierarkiaketju. Erillisiä saman ketjun projisointikopioita ei luoda. Projektion näyttötavan tai juurinavigoinnin vaihtaminen ei tarkoita uuden projektion luomista. Q52: CW:n Open ja Reload palauttavat näkyvän projektiokattavuuden muodostamalla yhden projektion kutakin parentitonta hierarkiaketjua varten; ei pysyvää piilotettua ketjua.",
-          "acceptance_observation": "Irrota B:n parent-Link: B saa projektiojuuren roolin ja projektiolistamerkinnän, sen alihierarkia pysyy canvaksella; ketjulla on yksi projektio. Linkitä B uudelle parentille C: B:n entinen projektiomerkintä poistuu ja B:n ketju kuuluu C:n projektioon, ilman Entity-kopioita.",
+          "critical_constraints": "Instanssin ID ei ole uusi Entity-ID. Projektiojuuri ei tee Entitystä kanonista #-rootia, muuta tunnistetta tai lisää Entity/Link-sisältöä. Q48: valmiiksi näkyviä ketjuja ei sijoitella uudelleen, kopioida eikä luoda toisena visuaalisena toteutuksena. Invariantti: yhdelläkään näkyvällä nodelle ei saa jäädä hierarkiaa ilman projektion lähtöpistettä. Relink ei kopioi nodeja eikä nimeä automaattisesti #-alkuisiksi. Q50: yksi projektio per hierarkiaketju. Erillisiä saman ketjun projisointikopioita ei luoda. Projektion näyttötavan tai juurinavigoinnin vaihtaminen ei tarkoita uuden projektion luomista. Q52: CW:n Open ja Reload palauttavat näkyvän projektiokattavuuden muodostamalla yhden projektion kutakin parentitonta hierarkiaketjua varten; ei pysyvää piilotettua ketjua. Tarkennus DAG-overlapiin: projektiorekisterin yksilöllinen juuriviite on eksplisiittinen parentiton kanoninen Entity. Saman jaetun lapsen kuuluminen kahteen juuresta johdettuun projektioon on kahden reitin esityskattavuutta, ei uusi kanoninen Entity eikä ylimääräinen saman rootin projektio. Projektion jäsenyys perustuu vain eksplisiittisiin hierarkia-Linksuhteisiin. Visuaalisia ketjukopioita ei tehdä.",
+          "acceptance_observation": "Irrota B:n parent-Link: B saa projektiojuuren roolin ja projektiolistamerkinnän, sen alihierarkia pysyy canvaksella; ketjulla on yksi projektio. Linkitä B uudelle parentille C: B:n entinen projektiomerkintä poistuu ja B:n ketju kuuluu C:n projektioon, ilman Entity-kopioita. Päällekkäiset A→C→D ja B→C→D: projektiojuuret ovat A ja B (kumpikin kerran), C ja D pysyvät yksittäisinä kanonisina Entityinä ja molemmista juurista on eksplisiittinen reittikattavuus; ei erillistä kokoketjun projektiota jokaisesta reittivalinnasta.",
           "functional_owner": "ProjectionRegistry + ProjectionState",
           "ui_location": "Projection / View -valinnat ja projektioinstanssin omat asetukset",
           "ui_location_status": "proposed_from_prior_W08",
@@ -60,7 +60,27 @@
             "doc_entity_ref": "#DOC:Structure:PR",
             "clause_id": "PR-001"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "current_release_2026_11_20": {
+              "task": "C-04",
+              "status": "ENGINEERING_CONTRACT_RESOLUTION_FOR_CURRENT_RELEASE",
+              "decision_basis": "Source-grounded in existing current-scope CTRCT requirements; no new Ruleset, identity or Link",
+              "summary": "Derived root coverage in an overlapping multi-parent DAG",
+              "topology_definition": "Use only applicable explicitly typed parent/hierarchy Links in accepted CW; never derive parentage from screen geometry, labels or layout.",
+              "projection_registry": "Exactly one projection descriptor per distinct parentless canonical root identity; an Entity reachable from multiple roots may be a member of multiple projection coverage sets, without being copied in CW.",
+              "routing": "Enumerate reachable edges/path contexts without discarding shared descendants; display occurrences are derived views that reference the same exact canonical ID.",
+              "constraints": [
+                "No duplicate root projection per path",
+                "No canonical Entity/Link duplication",
+                "No automatic reparenting or forced layout owner",
+                "No implicit canonical ordering from sort/render order"
+              ],
+              "boundary": "Geometric layout-owner choice remains a presentation-only concern under LY-017. Rootless/cyclic invalid hierarchy has no inferred synthetic root: surface as unresolved diagnostic and preserve canonical Links.",
+              "historical_requirement_evidence_preserved_in_DOC": true,
+              "runtime_acceptance": "NOT_RUN"
+            }
+          }
         },
         "properties": {}
       }
