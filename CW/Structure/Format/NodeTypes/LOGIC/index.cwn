@@ -1,11 +1,11 @@
 {
-  "id": "CWN::FILE",
-  "name": "FILE",
+  "id": "CWN::LOGIC",
+  "name": "LOGIC",
   "entity_type_ref": "CW_NODE_TEMPLATE",
   "status": "unlocked",
   "properties": [
     {
-      "id": "CWN::FILE::READS",
+      "id": "CWN::LOGIC::READS",
       "property_type_ref": "data",
       "ruleset_ref": "RULESET_NODETYPE_READS",
       "status": "unlocked",

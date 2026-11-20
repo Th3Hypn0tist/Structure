@@ -27,11 +27,11 @@ rather than from inherited assumptions or the old `dc-temp` implementation.
 | `#LOGIC` | Model actual program operations, data dependencies, events, effects, control/causal relations using the applicable **existing CW Rulesets**. | **Not** a separate `Function.logic` phase. Do not invent an independent LOGIC Ruleset or semantic mechanism. |
 | `Code` | Implement the new Structure from the above model. | Code is the last stage in this release sequence. |
 
-`#LOGIC` is the clarified name for the formerly discussed `#FILE`
-*planning stage*; this decision must not be used to silently rewrite the
-pinned Format/NodeTypes registry or invent a new schema. Any required
-format/family compatibility adjustment must be explicit and supported by the
-applicable CW specifications.
+`#LOGIC` is the current CW Constitution's existing master logic family, not a
+new semantic mechanism. In this alignment change, the package's unused legacy
+`Format/NodeTypes/FILE/index.cwn` template is replaced by the existing CW
+`LOGIC/index.cwn` template with the same READS property types. No new Ruleset,
+canonical implementation Entity or source importer is introduced.
 
 ## Current release includes
 
@@ -130,11 +130,11 @@ preserved in the package are not automatically active implementation scope.
 2. Use the **package-pinned** `CW/Structure/Format/` closure to interpret
    canonical semantics. Do **not** substitute older attached CCF/DR versions
    or a mutable current/latest Ruleset.
-3. Treat older development sequences in `CW/Structure/README.md`,
-   `CW/Structure/Model/model.cw` gaps, and `docs/reviews/` as potentially
-   **historical or stale for release planning** where they mention CIC,
-   self-validation or an approval gate. This file supersedes those *release
-   planning statements*, **not the canonical semantic contract itself**.
+3. `README.md`, `CW/Structure/README.md` and the active CW model release notes
+   are aligned with this file. `docs/reviews/` is preserved historical audit
+   evidence; old release-gate recommendations there are superseded and are
+   **not** instructions to reintroduce excluded phases. This file governs
+   release scope, not canonical Property/Link value semantics.
 4. Do not silently mutate, remove, renumber, lock or approve existing CW
    requirements or rewrite historical review evidence merely to match this
    roadmap. Reconcile normative model text separately, explicitly, and only

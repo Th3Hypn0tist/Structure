@@ -11,7 +11,7 @@
   },
   "specification_ref": "LOCAL_FORMAT:Format",
   "status": "unlocked",
-  "purpose": "Canonical architecture, documentation and CTRCT requirements for the clean Structure rebuild; #LOGIC program semantics, dependencies and causalities are to be authored under the pinned CW Rulesets, not as a separate Function.logic phase.",
+  "purpose": "Canonical design for the current Structure release: #DOC → #CTRCT → #LOGIC → Code. Contract dependencies are structural prerequisites; #LOGIC models program behavior through the pinned existing CW Rulesets. Flowchart is wholly deferred to the next release.",
   "entities": [],
   "shards": [
     {
@@ -280,23 +280,26 @@
       {
         "id": "LOGIC_AUTHORITY",
         "rule": "#LOGIC is the CW Ruleset-governed program-semantic stage: model operative semantics, dependencies and causalities explicitly using the existing pinned CW Rulesets. Requirement-prerequisite dependency Links in #CTRCT are non-executable and cannot replace #LOGIC. No separate Function.logic phase, invented LOGIC NodeType or ad hoc Ruleset."
+      },
+      {
+        "id": "CURRENT_RELEASE_PIPELINE",
+        "rule": "The current Structure release work sequence is exactly #DOC → #CTRCT → #LOGIC → Code. CIC, Structure self-validation and a separate approval gate are outside this release; ordinary development diagnostics do not add stages."
+      },
+      {
+        "id": "CURRENT_RELEASE_FLOWCHART_SCOPE",
+        "rule": "Flowchart, including all 20 FL requirements and AN-012, AN-013, LK-016, ST-005, TO-014, NF-005, is deferred in full to the next release. Existing canonical identities and prerequisite Links remain preserved for traceability and do not activate current implementation."
       }
     ]
   },
   "references": [],
   "gaps": [
     {
-      "id": "GAP_FORMAL_VALIDATION",
-      "status": "pending",
-      "description": "During the build, run preflight validators and targeted acceptance tests as diagnostics. Final CW acceptance/approved is intentionally deferred until the new Structure implementation is complete, functional, and can load, interpret, project and validate this exact source CW using Structure itself. Self-validation plus explicit final review is required; preliminary package-validator success alone is not approval."
-    },
-    {
       "id": "GAP_LOGIC_STAGE",
       "status": "intentional_incomplete",
-      "description": "#LOGIC has not yet been modeled for the Structure rebuild. After #CTRCT, model actual program semantics, dependencies and causalities using the pinned CW Rulesets. Never infer runtime from CTRCT requirement prose or its structural prerequisite Links. Final acceptance remains after working Structure self-validates its source CW."
+      "description": "#LOGIC is not yet authored. After #CTRCT, model program semantics, dependencies and causalities through the pinned existing CW Rulesets, then implement Code. Do not infer runtime behavior from CTRCT prose or prerequisite Links. No CIC, Structure self-validation or approval stage is required by this release plan."
     }
   ],
   "prose": {
-    "summary": "21 ABS, 21 CTRCT and 21 DOC Entities and 351 once-owned structured requirements. The existing 43 CTRCT dependency Links describe requirement prerequisites, not program execution. #LOGIC is the next CW Ruleset-governed program-semantic stage and is not yet authored."
+    "summary": "Current Structure release: #DOC → #CTRCT → #LOGIC → Code only. Canonical design currently holds 21 ABS, 21 CTRCT and 21 DOC Entities, 351 unique requirements and 160 structural prerequisite Links. Flowchart 26 requirements are deferred (27 deferred in total). #LOGIC remains to be authored under the pinned CW Rulesets; no extra self-validation/approval stage."
   }
 }

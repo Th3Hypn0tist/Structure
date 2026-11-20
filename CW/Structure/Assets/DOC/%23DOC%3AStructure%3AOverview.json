@@ -1,7 +1,8 @@
 {
   "document_type": "StructureArchitectureDocumentation",
   "role": "Architecture index, not a second normative source",
-  "overview": "CW-first clean Structure rebuild. 351 catalogued operation requirements are owned exactly once in 20 subsystem CTRCT Entities. Behavior-level logic uses canonical Function.logic where known.",
+  "overview": "CW-first Structure rebuild. Exactly 351 requirements are owned by 20 subsystem #CTRCT Entities; 160 typed prerequisite Links are non-executable. Current release stages: #DOC → #CTRCT → #LOGIC → Code. #LOGIC carries Ruleset-governed actual program semantics, dependencies and causalities; Function.logic is not an independent phase. The full specialized Flowchart feature is deferred to the next version.",
   "source": "Structure_dc-temp_Session_Handover_2026-11-16_v1.0.0",
-  "note": "Implementation has not been approved by a validated CW release gate."
+  "note": "Current release excludes CIC, self-hosted Structure CW self-validation and a separate approval/approved phase. Development diagnostics remain permitted. Current scope follows root goals.md; this DOC overview is explanatory and nonnormative.",
+  "release_scope_ref": "goals.md"
 }
