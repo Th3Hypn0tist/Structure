@@ -697,7 +697,21 @@
             "doc_entity_ref": "#DOC:Structure:HG",
             "clause_id": "HG-014"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "SOURCE_GROUNDED_CURRENT_RELEASE_RECONCILIATION",
+            "date": "2026-11-20",
+            "topic": "NAME_ONLY_DRAFT_VS_COMMITTED_NODETYPE",
+            "evidence": [
+              "HG-014 historical constraint: entity_type_ref may initially be null",
+              "Package Format/CCF.json contract_shape.entities.item_required includes entity_type_ref",
+              "Package Format/CW.json registry resolves NodeTypes from Format/NodeTypes",
+              "CW package linter requires committed Entity entity_type_ref to resolve a registered NodeType"
+            ],
+            "rule": "Name-only creation can begin in a transient uncommitted editor draft with entity_type_ref=null. Before a canonical CW Entity commit, select an explicit valid entity_type_ref registered in the selected package. Do not invent a default NodeType or persist an unresolved Entity as a valid committed shard.",
+            "scope_boundary": "This reconciles HG-014 with the existing canonical package requirement without changing the historical requirement wording. A draft is not a canonical Entity and does not receive a CW revision until accepted.",
+            "implementation_evidence_pending": true
+          }
         },
         "properties": {}
       }
@@ -1105,7 +1119,24 @@
             "doc_entity_ref": "#DOC:Structure:HG",
             "clause_id": "HG-021"
           },
-          "contract_review_state": "CTRCT_DERIVATION_DRAFT"
+          "contract_review_state": "CTRCT_DERIVATION_DRAFT",
+          "contract_decision_reconciliation": {
+            "status": "SOURCE_GROUNDED_CURRENT_RELEASE_RECONCILIATION",
+            "date": "2026-11-20",
+            "topic": "PHYSICAL_KEY_BINDING_VS_ABSTRACT_ACTION_NAMES",
+            "authority": "HG-021 is the only explicit in-scope physical Up/Down key mapping; NV-009 and NV-010 name abstract hierarchy traversal operations, not physical key bindings.",
+            "physical_key_to_action": {
+              "ArrowUp": "NV-010 (Child/down abstract traversal)",
+              "ArrowDown": "NV-009 (Parent/up abstract traversal)"
+            },
+            "context": "Apply only when the canvas navigation context is active; NV-015 preserves editing-field arrow keys. Route selection follows NV-013; no canonical CW mutation.",
+            "not_claimed": [
+              "No claim that historical implementation code is authoritative",
+              "No change to the wording or source references of HG-021/NV-009/NV-010",
+              "No geometric inference of the parent/child relation"
+            ],
+            "implementation_evidence_pending": true
+          }
         },
         "properties": {}
       }

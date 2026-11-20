@@ -329,7 +329,14 @@
           "contract_decision_reconciliation": {
             "status": "DRAFT_TOPOLOGY_PRESENTATION_RECONCILIATION",
             "review_basis": "TO-006 mixed planned; TO-005/007, NV-009/010/011/013.",
-            "prior_source_wording_preserved_in_DOC": true
+            "prior_source_wording_preserved_in_DOC": true,
+            "release_interpretation_2026_11_20": {
+              "status": "CONDITIONAL_CONTROL_NOT_MANDATORY",
+              "evidence": "TO-006 is expressly conditional (if Working Topology selection is implemented), and its historical control has not been adopted as an unconditional release requirement.",
+              "rule": "Retain separation between Primary Layout, the selected explicit Working Traversal context and Rendered Link Layers. Do not require or invent a separate Working Topology UI selector for the current release solely from TO-006 scope=in_scope. If a selector is later explicitly chosen, it may change the traversal context but neither canonical Link semantics nor current projection root ownership.",
+              "requirement_identity_unchanged": true,
+              "implementation_evidence_pending": true
+            }
           }
         },
         "properties": {}

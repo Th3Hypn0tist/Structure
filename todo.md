@@ -24,11 +24,11 @@
 
 ## Current priority — finish only necessary #CTRCT decisions
 
-- [ ] **C-01** — Triage the earlier non-normative audit findings **S-01…S-08** against the *current* 321 in-scope requirements. Classify each as `contract decision required`, `implementation acceptance evidence`, `conditional/not required` or `deferred`. Do not reopen S-02 Flowchart for this release. Source: `docs/reviews/structure-cw-ctrct-semantic-audit-pass1-2026-11-19.md`.
-- [ ] **C-02** — Resolve **physical key binding vs abstract navigation** only if keyboard bindings ship: historical HG-021 Up→child / Down→parent vs NV-009 Parent/up and NV-010 Child/down. Preserve active multi-parent route and NV-015 text-input focus; do not silently reverse old source text. (S-01)
-- [ ] **C-03** — Clarify **draft vs committed Entity typing** for `HG-014` under the pinned CCF/NodeTypes: whether a `null` `entity_type_ref` may exist only in an uncommitted draft or in committed CW. No fabricated NodeType. (S-03)
+- [x] **C-01** — Triage S-01…S-08 against the current in-scope requirements, separating genuine contract questions from conditional scope, deferred features and implementation evidence. Evidence: `docs/reviews/structure-cw-ctrct-current-scope-triage-2026-11-20.md`.
+- [x] **C-02** — Reconcile physical keys to separate abstract navigation operations using the only explicit current contract: **ArrowUp → NV-010 Child/down; ArrowDown → NV-009 Parent/up**. Canvas focus NV-015 and active path NV-013 remain mandatory. Evidence: `HG.cw` HG-021 `contract_decision_reconciliation` and the current-scope triage. Runtime keyboard testing remains in K-06/K-08.
+- [x] **C-03** — Clarify **name-only draft vs canonical Entity**: `entity_type_ref=null` is a transient uncommitted draft; canonical commit requires a package-registered explicit NodeType and never guesses one. Evidence: `HG.cw` HG-014 `contract_decision_reconciliation`, pinned CCF/CW Format and package linter. Implementation proof remains in K-02/K-05.
 - [ ] **C-04** — Specify or explicitly delimit **overlapping hierarchy projection routes** for A→C→D / B→C→D under PR-001/005/022, NV-013 and SC-011/012. One canonical C and D, correct root projections, deterministic active path; no invented ownership. (S-04)
-- [ ] **C-05** — Confirm `TO-006` **Working Topology selector** is conditional, and state whether its actual control is included this release; distinguish Primary Layout, Working Traversal and rendered Link layers. No new scope inferred from `in_scope` alone. (S-05)
+- [x] **C-05** — Classify `TO-006` as **conditional**: no separate Working Topology selector is mandatory or approved solely by `in_scope`. Primary Layout, Working Traversal and rendered Link layers stay distinct. Evidence: `TO.cw` TO-006 `contract_decision_reconciliation` and the current-scope triage.
 - [ ] **C-06** — Decide only genuinely required **writer lock terminal lifecycle** behavior beyond the already-defined open/read-only/successful source-switch cases: close/shutdown/crash and failed switch (BD-012/013/014, FI-011). Record explicit decisions rather than silently implementing a policy. (S-06)
 - [ ] **C-07** — Set the necessary **Undo/Redo ownership and Reload boundary** for RS-008/009/010 and FI-006. Distinguish canonical CW revisions from projection-only session history; do not invent persistence behavior without a decision. (S-07)
 - [ ] **C-08** — Recheck changed current-scope CTRCT addresses, dependencies, source traceability and Flowchart exclusion after reconciliation; keep all canonical IDs and historical evidence intact. Diagnostics only, not a new approval stage.
@@ -62,5 +62,6 @@
 | 2026-11-19 | Scope | Whole Flowchart deferred; 321 active / 27 deferred / 2 ingress / 1 historical. | `519ab37d` |
 | 2026-11-20 | G-01 | Root `goals.md` established. | `5fba1153` |
 | 2026-11-20 | G-02, G-03 | README/model/overview alignment and LOGIC family template. | `4795824e` |
+| 2026-11-20 | C-01, C-02, C-03, C-05 | Scoped S-01…S-08; source-grounded key binding, draft/commit typing, conditional Working Topology. | See `docs/reviews/structure-cw-ctrct-current-scope-triage-2026-11-20.md` and this change. |
 
-**Next task: C-01.** Its output determines which of C-02…C-07 need a design decision now and which can remain conditional or be verified during Code.
+**Next task: C-04.** Resolve the remaining overlapping-root / active-route projection behavior, then C-06 writer-lock terminal lifecycle and C-07 Undo/Redo Reload boundary. C-08 and C-09 close the #CTRCT handoff; S-08 runtime proofs belong to Code.
