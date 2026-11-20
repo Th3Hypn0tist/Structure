@@ -34,6 +34,8 @@
 - [x] **C-08** — Rechecked all 20 CTRCT shards and matching 20 DOC mirrors, 351 unique requirements, 160 canonical prerequisite Links, all endpoints, acyclic graph and deferred isolation; no unsupported Flowchart activation. Evidence: `docs/reviews/structure-cw-ctrct-handoff-2026-11-20.md` (diagnostic, not package validator).
 - [x] **C-09** — Recorded #CTRCT → #LOGIC handoff, current-release decisions, remaining implementation policy boundaries and tracked runtime acceptance. Evidence: `docs/reviews/structure-cw-ctrct-handoff-2026-11-20.md`; CW remains unlocked, with no extra approval phase.
 
+- [x] **C-10 · #CTRCT diagnostic** — Extra pre-#LOGIC audit of manifest closure, NodeType families, all 20 CTRCT groups, 20 DOC mirrors, 351 requirements, 160 prerequisite Links, rule compatibility, scope isolation and root CCF contract-shape discrepancy; normalized manifest scope/gap/prose shape. Evidence: `docs/reviews/structure-cw-extra-pre-logic-audit-2026-11-20.md` (not an official CW package validator run).
+
 ## Next — #LOGIC (not started)
 
 - [ ] **L-01** — Create canonical `#LOGIC` model shards/identities using the **existing pinned CW NodeTypes and Rulesets**; register them in the model manifest. No ad hoc semantic Ruleset or invented separate `Function.logic` stage.
@@ -64,6 +66,7 @@
 | 2026-11-20 | G-02, G-03 | README/model/overview alignment and LOGIC family template. | `4795824e` |
 | 2026-11-20 | C-01, C-02, C-03, C-05 | Scoped S-01…S-08; source-grounded key binding, draft/commit typing, conditional Working Topology. | `433b9a4b` |
 | 2026-11-20 | C-04, C-06, C-07 | Explicit overlapping route membership; lock failure/recovery; Reload Undo/Redo boundary. | `1b94667f` |
-| 2026-11-20 | C-08, C-09 | Completed targeted structural checks and issued #CTRCT → #LOGIC handoff. | See `docs/reviews/structure-cw-ctrct-handoff-2026-11-20.md` and this change. |
+| 2026-11-20 | C-08, C-09 | Completed targeted structural checks and issued #CTRCT → #LOGIC handoff. | `d82f5467` |
+| 2026-11-20 | C-10 | Extra audit, CCF root manifest shape reconciliation, limitations recorded. | See `docs/reviews/structure-cw-extra-pre-logic-audit-2026-11-20.md` and this change. |
 
-**Next task: L-01.** Create the first #LOGIC canonical Entity shards using the package-pinned NodeTypes and Rulesets. Do not derive functionality from CTRCT dependency Links; Code-stage runtime evidence stays open.
+**Next task: L-01.** Start #LOGIC canonical modeling from the pinned existing NodeTypes and Rulesets. The extra audit was recorded in C-10; the upstream CCF format-version/example inconsistency and legacy model identity are documented as non-silent follow-ups, not extra release stages.

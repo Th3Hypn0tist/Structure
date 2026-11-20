@@ -294,12 +294,31 @@
   "references": [],
   "gaps": [
     {
-      "id": "GAP_LOGIC_STAGE",
-      "status": "intentional_incomplete",
-      "description": "#LOGIC is not yet authored. After #CTRCT, model program semantics, dependencies and causalities through the pinned existing CW Rulesets, then implement Code. Do not infer runtime behavior from CTRCT prose or prerequisite Links. No CIC, Structure self-validation or approval stage is required by this release plan."
+      "gap_id": "GAP_LOGIC_STAGE",
+      "type": "stage_content_not_yet_authored",
+      "status": "open",
+      "description": "#LOGIC is not yet authored. After #CTRCT, model program semantics, dependencies and causalities through the pinned existing CW Rulesets, then implement Code. Do not infer runtime behavior from CTRCT prose or prerequisite Links. No CIC, Structure self-validation or approval stage is required by this release plan.",
+      "metadata": {
+        "previous_descriptive_status": "intentional_incomplete",
+        "note": "This gap tracks pending #LOGIC authoring within the four-stage release; it does not create an approval gate."
+      }
     }
   ],
   "prose": {
-    "summary": "Current Structure release: #DOC → #CTRCT → #LOGIC → Code only. Canonical design currently holds 21 ABS, 21 CTRCT and 21 DOC Entities, 351 unique requirements and 160 structural prerequisite Links. Flowchart 26 requirements are deferred (27 deferred in total). #LOGIC remains to be authored under the pinned CW Rulesets; no extra self-validation/approval stage."
+    "summary": "Current Structure release: #DOC → #CTRCT → #LOGIC → Code only. Canonical design currently holds 21 ABS, 21 CTRCT and 21 DOC Entities, 351 unique requirements and 160 structural prerequisite Links. Flowchart 26 requirements are deferred (27 deferred in total). #LOGIC remains to be authored under the pinned CW Rulesets; no extra self-validation/approval stage.",
+    "notes": "Current-release scope and excluded work are defined by root goals.md; actionable progress is in todo.md. 351 owner-local requirement identities and 160 non-executable prerequisite Links remain present. #LOGIC is not yet authored. Scope excluded Flowchart remains preserved for traceability. Generic CCF contract-shape alignment here does not imply formal validator readiness or model approval."
+  },
+  "scope": {
+    "owns": [
+      "Canonical Structure CW architecture for the current four-stage development sequence #DOC → #CTRCT → #LOGIC → Code",
+      "Canonical Entity, Property, Link and requirement-prerequisite definitions in this Structure design package",
+      "Generic Structure authoring, projection and application behavior defined in active current-release CTRCT requirements"
+    ],
+    "does_not_own": [
+      "CIC, CodeParser, semantic solver or source-code import implementations external to Structure",
+      "Flowchart-specific Ruleset integration and its 26 deferred current-package requirements",
+      "An additional self-validation, approved or final approval release stage",
+      "Implementation-specific artifacts not yet authored in #LOGIC and Code"
+    ]
   }
 }
