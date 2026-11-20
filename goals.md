@@ -4,6 +4,8 @@
 **Working branch:** `structure-cw-ctrct-v1`  
 **Status:** Current release direction. This file records *what we are building now*, not a new canonical semantic Ruleset.
 
+**Work tracking:** [todo.md](todo.md) — current tasks, completed tasks and next actions. Update the checklist in the same commit whenever a task is finished or its scope changes.
+
 > **CURRENT IMPLEMENTATION SEQUENCE — ONLY FOUR STAGES**
 >
 > **`#DOC → #CTRCT → #LOGIC → Code`**
@@ -145,6 +147,9 @@ preserved in the package are not automatically active implementation scope.
 6. If a future user decision changes this release scope, **update this root
    file in the same change** so the next session does not resurrect
    superseded plans.
+7. Use **[todo.md](todo.md)** as the operational checklist. Mark tasks `[x]`
+   only when completed and record a concrete commit or evidence reference;
+   do not claim completion from an old audit note or from a plan alone.
 
 **Next engineering focus:** reconcile only material current-release
 `#CTRCT` ambiguities, then author `#LOGIC` with the pinned existing CW
