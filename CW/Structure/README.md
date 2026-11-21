@@ -1,46 +1,42 @@
-# Structure CW — v0.1.0 (CW-first)
+# Structure CW — v0.1.0 (official CW Core alignment)
 
-**Current release decision (2026-11-19): [root goals.md](../../goals.md).**
+**Current release decisions:** [goals.md](../../goals.md) · **tasks:** [todo.md](../../todo.md)  
+**Official source:** [Th3Hypn0tist/CW](https://github.com/Th3Hypn0tist/CW)
 
-## Release development sequence — exactly four stages
+## Selected canonical interpretation authority
+
+**Immutable specification set:** [CW Core v1.4.0](https://github.com/Th3Hypn0tist/CW/blob/a932bb947d47f90a5f6d87ad0221f9382adcdf5b/spec_sets/CW_CORE_v1.4.0.json), at Git commit `a932bb947d47f90a5f6d87ad0221f9382adcdf5b`.
+
+| Role | Official version | Git blob SHA |
+| --- | --- | --- |
+| CCF | 2.6.0 | `e6bc90a1d06542862296ff46ec3c8dc4dacb6fa0` |
+| NodeTypes | 1.19.0 | `773db9e7bb1cfb2a9cadfe02741d077b18817e38` |
+| Rulesets | 4.2.0 | `e0b077f4b6c3197b65e7a0ceef9115feff5732ff` |
+
+`Model/model.cw.specification_ref` selects this immutable **official** source. The official CCF model serialization `format.format_version` is `2.1`, distinct from the official CCF release `2.6.0`.
+
+**Do not use `Format/` as authority.** The old `Format/` directory is an outdated, Structure-vendored **Ultralight_CMS example Format** retained as migration evidence only. It is not the official CW Core specification, and its NodeType registry and Rulesets must never override this selection.
+
+## Compatibility state: migration required
+
+The existing Structure Model has 63 shards, 351 requirement records and 160 prerequisite Links (321 active, 27 deferred, 2 ingress compatibility only, 1 historical reference only). Its old representation has not yet been converted or validated under official Core 1.4.0, and `Model/model.cw` remains `unlocked`.
+
+Known explicit differences:
+
+- **NodeTypes:** existing shard values `ABS`, `CTRCT`, `DOC` must be interpreted/converted under official `abs`, `contract`, `doc`; future `#LOGIC` uses official **`code`**, not legacy template `LOGIC`.
+- **Contract membership:** official `contract.members` is an Entity-level field. The legacy `MEMBERS` Property + `RULESET_MEMBERS` is **not** that field. ABS/DOC membership semantics must be reconciled instead of being silently dropped or recast as normative contract membership.
+- **DOC representation:** official `RULESET_FILE` and `property_type_ref: file` govern file representations; the legacy `RULESET_ASSET` and `RULESET_REPRESENTATION` are not official Core 1.4.0 Rulesets. Preserve source documents and references.
+- **Prerequisite Links:** official `RULESET_LINK_DEPENDENCY` exists and provides provider→dependent semantics, but every stored Link must still be evaluated under the official Ruleset and selected spec.
+- **Specification refs:** no `LOCAL_FORMAT:Format` or mutable `latest/main` interpretation fallback.
+
+Details and observed counts: [official source realignment](../../docs/reviews/structure-cw-official-source-alignment-2026-11-21.md).
+
+## Four-stage implementation sequence
 
 `#DOC → #CTRCT → #LOGIC → Code`
 
-- **#DOC** documents/explains; it does not define duplicate semantic authority.
-- **#CTRCT** contains 351 unique requirements and 160 canonical structural `dependency` Links. These Links are requirement prerequisites, **not runtime call/causal flow**.
-- **#LOGIC** models actual program semantics, dependencies and causalities through the package-pinned **existing CW Rulesets**. It is not a separate `Function.logic` stage; no new LOGIC Ruleset is invented.
-- **Code** implements the new Structure from the above source model and ends this release sequence.
+Converting existing DOC/CTRCT/ABS model content against the official specification is **part of #CTRCT work**, **not a new stage**. Do not begin `#LOGIC` Entities until C-12/C-13 are addressed.
 
-**Not in this release sequence:** CIC, CodeParser, a separate Validate stage, Structure self-validation of its own CW, and a separate final approval/`approved` stage. Normal linters, local preflights and tests are development diagnostics, not added stages or gates.
+Full specialized Flowchart is deferred (26 Flowchart requirements plus predeferred UI-020). CIC, CodeParser, Structure self-validation of its own CW and a separate final approval/`approved` phase are not part of this release sequence.
 
-## Current package state
-
-- **63 canonical Entities:** 21 `#ABS`, 21 `#CTRCT`, 21 `#DOC`.
-- **351 once-owned requirements:** 321 in scope; 27 deferred; 2 ingress-compatibility only; 1 historical reference only.
-- **160 canonical requirement prerequisite Links** (reviewed partial dependency closure; not executable semantics).
-- The `#LOGIC` authoring stage is next, after necessary `#CTRCT` decisions are settled. No actual `#LOGIC` implementation Entities are invented in advance.
-- Current model lifecycle status remains `unlocked`. This is a description of canonical data status, not a release self-validation gate.
-
-## Flowchart deferred in full
-
-Flowchart is specialized and has its own Ruleset; its exact immutable artifact/version and binding were not verified for this package. All **20 FL** requirements and **AN-012, AN-013, LK-016, ST-005, TO-014, NF-005** (26 total) are deferred together to the next Structure version. The complete feature—including Flowchart-specialized Input, Mutation, Math, Action, Decision, General, Start and historical Output nodes, ports, branches, managed flow/state_bind and routing—is **not** built in this version.
-
-The 26 requirements and their existing prerequisite Links remain in canonical storage for historical traceability and do not activate work in this release. Generic Schema/VALUE, Link editing, Anchor features and 2D/3D projection outside Flowchart remain in scope.
-
-## Canonical authority and Format
-
-- **One truth; many topologies.** `#ABS` provides *clarifying abstractions*, not simply folders. Projections and scene occurrences never duplicate canonical Entities.
-- `Format/` is the local self-contained package interpretation closure: **CCF 2.5.0 / DR 4.4.0-reference / CW 2.1.0-reference**, `specification_ref: LOCAL_FORMAT:Format`.
-- The `#LOGIC` NodeType template is the CW Constitution/Ultralight_CMS standard template (same declared READS as the former unused FILE template). No custom semantic Ruleset was introduced.
-- Unknown or undecided requirements remain explicit; do not infer semantics from visual arrangement, filenames or historical documentation.
-- `docs/reviews/` records **historical nonnormative audit evidence**. Superseded recommendations about CIC/self-validation/approval are not current release requirements.
-
-For local engineering diagnostics with the CW repository:
-
-```bash
-python /path/to/CW/linter/cw_package_validate.py CW/Structure --json
-```
-
-This command is not an additional release stage.
-
-**Before continuing development, read the root [goals.md](../../goals.md).**
+**Diagnostics:** use official `linter/cw_spec_lint.py`, `cw_compose.py` and `cw_validate.py` with the explicitly selected official Core v1.4.0 specification set, as applicable. The old `cw_package_validate.py CW/Structure` command selects the local example package Format and is **not official Core-conformance evidence**. Ordinary validation/testing stays inside the four stages.

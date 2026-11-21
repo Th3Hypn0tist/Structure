@@ -1,7 +1,7 @@
 {
   "format": {
     "contract_format": "CANONICAL_CONTRACT",
-    "format_version": "2.5.0"
+    "format_version": "2.1"
   },
   "identity": {
     "id": "STRUCTURE_DC_TEMP_CW",
@@ -9,9 +9,9 @@
     "type": "system_architecture",
     "version": "0.1.0"
   },
-  "specification_ref": "LOCAL_FORMAT:Format",
+  "specification_ref": "git+https://github.com/Th3Hypn0tist/CW.git@a932bb947d47f90a5f6d87ad0221f9382adcdf5b:spec_sets/CW_CORE_v1.4.0.json",
   "status": "unlocked",
-  "purpose": "Canonical design for the current Structure release: #DOC → #CTRCT → #LOGIC → Code. Contract dependencies are structural prerequisites; #LOGIC models program behavior through the pinned existing CW Rulesets. Flowchart is wholly deferred to the next release.",
+  "purpose": "Canonical design for the current Structure release: #DOC → #CTRCT → #LOGIC → Code. Contract dependencies are structural prerequisites; #LOGIC models program behavior through the pinned existing CW Rulesets. Flowchart is wholly deferred to the next release. The official immutable CW Core v1.4.0 specification is selected; existing shards require explicit compatibility migration prior to LOGIC authoring.",
   "entities": [],
   "shards": [
     {
@@ -288,6 +288,10 @@
       {
         "id": "CURRENT_RELEASE_FLOWCHART_SCOPE",
         "rule": "Flowchart, including all 20 FL requirements and AN-012, AN-013, LK-016, ST-005, TO-014, NF-005, is deferred in full to the next release. Existing canonical identities and prerequisite Links remain preserved for traceability and do not activate current implementation."
+      },
+      {
+        "id": "CW_SPECIFICATION_AUTHORITY_OFFICIAL",
+        "rule": "Only the immutable official CW Core v1.4.0 bundle from Th3Hypn0tist/CW at a932bb947d47f90a5f6d87ad0221f9382adcdf5b governs semantic interpretation and conformance; Structure-local Format is legacy evidence, not an alternate authority. No fallback to the old local Format or guessing."
       }
     ]
   },
@@ -302,11 +306,22 @@
         "previous_descriptive_status": "intentional_incomplete",
         "note": "This gap tracks pending #LOGIC authoring within the four-stage release; it does not create an approval gate."
       }
+    },
+    {
+      "gap_id": "GAP_OFFICIAL_CW_CORE_MIGRATION",
+      "type": "canonical_specification_migration_incomplete",
+      "status": "open",
+      "description": "Legacy Structure Model shards still use example-local Entity NodeTypes ABS/CTRCT/DOC and example-only MEMBERS/ASSET/REPRESENTATION Property Rulesets. Selected official CW Core v1.4.0 declares NodeTypes abs/contract/doc/code, Contract.members as an Entity-level field, and FILE representation Properties. Explicit conversion plus official-spec evaluation is required before #LOGIC authoring. Do not infer semantic equivalence, duplicate identities, or fall back to CW/Structure/Format.",
+      "metadata": {
+        "official_spec_set": "CW_CORE_v1.4.0",
+        "official_repo_commit": "a932bb947d47f90a5f6d87ad0221f9382adcdf5b",
+        "legacy_format_only_historical": true
+      }
     }
   ],
   "prose": {
     "summary": "Current Structure release: #DOC → #CTRCT → #LOGIC → Code only. Canonical design currently holds 21 ABS, 21 CTRCT and 21 DOC Entities, 351 unique requirements and 160 structural prerequisite Links. Flowchart 26 requirements are deferred (27 deferred in total). #LOGIC remains to be authored under the pinned CW Rulesets; no extra self-validation/approval stage.",
-    "notes": "Current-release scope and excluded work are defined by root goals.md; actionable progress is in todo.md. 351 owner-local requirement identities and 160 non-executable prerequisite Links remain present. #LOGIC is not yet authored. Scope excluded Flowchart remains preserved for traceability. Generic CCF contract-shape alignment here does not imply formal validator readiness or model approval."
+    "notes": "Current source of CW semantics is the immutable official Th3Hypn0tist/CW Core v1.4.0 bundle referenced by specification_ref (CCF 2.6.0, NodeTypes 1.19.0, Rulesets 4.2.0). This root uses CCF model serialization format_version 2.1 per the official canonical template; 2.1 is not the official CCF artifact release version. Existing 63 Structure shards still contain example-local NodeType and Property Ruleset constructs and are not yet officially conformant. Their 351 requirements, 160 Links, source IDs and DOC evidence must be preserved through explicit migration. Structure-local Format directory is historical evidence only and MUST NOT be used for interpretation."
   },
   "scope": {
     "owns": [

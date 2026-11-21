@@ -20,6 +20,21 @@ The CW model is the semantic source of truth. The delivered application is
 implemented from the explicitly modeled documentation, contracts, and logic
 rather than from inherited assumptions or the old `dc-temp` implementation.
 
+## Official CW specification authority (mandatory)
+
+**Canonical CW standards are sourced exclusively from [Th3Hypn0tist/CW](https://github.com/Th3Hypn0tist/CW), not from Structure's former local `CW/Structure/Format/` example copy.**
+
+The explicitly selected **immutable** official set is **CW Core v1.4.0** at CW repository commit `a932bb947d47f90a5f6d87ad0221f9382adcdf5b`:
+
+- [Official specification-set manifest](https://github.com/Th3Hypn0tist/CW/blob/a932bb947d47f90a5f6d87ad0221f9382adcdf5b/spec_sets/CW_CORE_v1.4.0.json)
+- **CCF 2.6.0** — `Canonical_Contract_Format_v2.6.0.json`; blob `e6bc90a1d06542862296ff46ec3c8dc4dacb6fa0`
+- **NodeTypes 1.19.0** — `CanonicalWireframe_NodeTypes_v1.19.0.json`; blob `773db9e7bb1cfb2a9cadfe02741d077b18817e38`
+- **Rulesets 4.2.0** — `CanonicalWireframe_Dependency_Rules_v4.2.0.json`; blob `e0b077f4b6c3197b65e7a0ceef9115feff5732ff`
+
+All three blob SHAs have been checked against the official manifest. Interpret and validate the model **only under this official selected set**; an upgraded official bundle requires an explicit, separately documented selection. Do not choose a mutable latest/main ref as semantic authority.
+
+**Current compatibility state:** the Structure model still contains legacy local-example schema constructs. It is `unlocked` and **not yet proven conformant** to the selected official set. The official specification reference is selected in `CW/Structure/Model/model.cw`; reconcile its Model shards against the official NodeTypes/Rulesets **before authoring #LOGIC**. The former `CW/Structure/Format/` directory is retained only as historical migration input; it is not the selected specification, an allowable fallback, or normative authority. See [official CW alignment findings](docs/reviews/structure-cw-official-source-alignment-2026-11-21.md) and [todo.md](todo.md).
+
 ## The four stages
 
 | Stage | Responsibility | Boundary |
@@ -30,10 +45,12 @@ rather than from inherited assumptions or the old `dc-temp` implementation.
 | `Code` | Implement the new Structure from the above model. | Code is the last stage in this release sequence. |
 
 `#LOGIC` is the current CW Constitution's existing master logic family, not a
-new semantic mechanism. In this alignment change, the package's unused legacy
-`Format/NodeTypes/FILE/index.cwn` template is replaced by the existing CW
-`LOGIC/index.cwn` template with the same READS property types. No new Ruleset,
-canonical implementation Entity or source importer is introduced.
+new semantic mechanism. Under **official NodeTypes 1.19.0**, the `#LOGIC` identity family resolves
+through the NodeType id **`code`**, not the local-example `LOGIC` template.
+Likewise `#ABS → abs`, `#DOC → doc`, and `#CTRCT → contract`.
+The old `Format/NodeTypes/*` templates do not establish official NodeType
+semantics. Preserve canonical identities during explicit conversion; do not
+invent a new Ruleset, file identity or importer.
 
 ## Current release includes
 
@@ -129,9 +146,11 @@ preserved in the package are not automatically active implementation scope.
 1. **Read this file before proposing a roadmap, branch task or release gate.**
    Treat the four-stage sequence and the explicit exclusions above as the
    current release decisions.
-2. Use the **package-pinned** `CW/Structure/Format/` closure to interpret
-   canonical semantics. Do **not** substitute older attached CCF/DR versions
-   or a mutable current/latest Ruleset.
+2. Interpret CW exclusively through the **immutable official CW Core v1.4.0**
+   bundle specified above, using its complete official CCF/NodeTypes/Rulesets.
+   The former Structure-local `Format/` copy is **not** a normative
+   authority or fallback. Do not replace the pinned set with mutable
+   `main`/`latest` discovery.
 3. `README.md`, `CW/Structure/README.md` and the active CW model release notes
    are aligned with this file. `docs/reviews/` is preserved historical audit
    evidence; old release-gate recommendations there are superseded and are
@@ -151,6 +170,7 @@ preserved in the package are not automatically active implementation scope.
    only when completed and record a concrete commit or evidence reference;
    do not claim completion from an old audit note or from a plan alone.
 
-**Next engineering focus:** reconcile only material current-release
-`#CTRCT` ambiguities, then author `#LOGIC` with the pinned existing CW
-Rulesets, then implement `Code`.
+**Next engineering focus:** finish the **official CW Core migration** of
+existing `#DOC/#CTRCT/#ABS` data (tasks C-12/C-13) and gather corresponding
+official-spec diagnostic evidence. Then author `#LOGIC` and implement
+`Code`. This remains work **within #CTRCT**, not a fifth stage.
