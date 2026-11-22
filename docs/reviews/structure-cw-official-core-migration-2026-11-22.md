@@ -48,3 +48,15 @@ The old DOC Asset content remains opaque; file representation properties link to
 2. **L-01**: After the official checks, author `#LOGIC` using the official `code` NodeType and pinned Rulesets. No extra validation/approval release stage is created.
 
 The Model remains `unlocked` while semantics are completed. This migration changes canonical representation intentionally; it is not a claim that legacy ABS membership and new topology semantics are universally interchangeable beyond this explicitly modeled Structure use case.
+
+
+## C-13 first execution attempt (2026-11-22)
+
+- **Workflow:** [Structure CW — official Core 1.4.0, run 45005622412](https://github.com/Th3Hypn0tist/Structure/actions/runs/45005622412)
+- **Commit:** `e9cd8e2c24b7d8bab0fe6f30355579e8131750a4`.
+- **GitHub-reported result:** `status=completed`, `conclusion=failure`; job `cw-official` (ID `137156451191`) ended in failure.
+- **Execution evidence:** job's `steps` list was `null`/empty and downloading its log returned HTTP 404. This does **not** establish that `cw_spec_lint.py`, migration script or `cw_validate.py` actually ran.
+- **Interpretation:** execution infrastructure/setup failure **or other pre-step failure not diagnosable from available GitHub response**. No identified `INVALID_SPECIFICATION` or `INVALID_MODEL` finding and **no passing conformance result**.
+- **Action:** C-13 remains pending. The workflow commands can be run with Python standard library in any environment with a checkout of Structure and immutable CW at `a932bb947d47f90a5f6d87ad0221f9382adcdf5b`.
+
+No self-validation or approval release stage was introduced; this is a normal engineering diagnostic within #CTRCT.
