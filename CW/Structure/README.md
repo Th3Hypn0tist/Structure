@@ -17,26 +17,28 @@
 
 **Do not use `Format/` as authority.** The old `Format/` directory is an outdated, Structure-vendored **Ultralight_CMS example Format** retained as migration evidence only. It is not the official CW Core specification, and its NodeType registry and Rulesets must never override this selection.
 
-## Compatibility state: migration required
+## Compatibility state: converted model awaiting official validation
 
-The existing Structure Model has 63 shards, 351 requirement records and 160 prerequisite Links (321 active, 27 deferred, 2 ingress compatibility only, 1 historical reference only). Its old representation has not yet been converted or validated under official Core 1.4.0, and `Model/model.cw` remains `unlocked`.
+The existing Structure Model has 63 shards, 351 requirement records and 160 prerequisite Links (321 active, 27 deferred, 2 ingress compatibility only, 1 historical reference only). Its **63 canonical Entity shards are now converted to the official Core 1.4.0 model vocabulary**, but **the official tools have not yet provided a conformance verdict**; `Model/model.cw` remains `unlocked`.
 
-Known explicit differences:
+Migration map:
 
-- **NodeTypes:** existing shard values `ABS`, `CTRCT`, `DOC` must be interpreted/converted under official `abs`, `contract`, `doc`; future `#LOGIC` uses official **`code`**, not legacy template `LOGIC`.
-- **Contract membership:** official `contract.members` is an Entity-level field. The legacy `MEMBERS` Property + `RULESET_MEMBERS` is **not** that field. ABS/DOC membership semantics must be reconciled instead of being silently dropped or recast as normative contract membership.
-- **DOC representation:** official `RULESET_FILE` and `property_type_ref: file` govern file representations; the legacy `RULESET_ASSET` and `RULESET_REPRESENTATION` are not official Core 1.4.0 Rulesets. Preserve source documents and references.
-- **Prerequisite Links:** official `RULESET_LINK_DEPENDENCY` exists and provides provider→dependent semantics, but every stored Link must still be evaluated under the official Ruleset and selected spec.
-- **Specification refs:** no `LOCAL_FORMAT:Format` or mutable `latest/main` interpretation fallback.
+- **NodeTypes:** `#ABS → abs`, `#CTRCT → contract`, `#DOC → doc`; future `#LOGIC → code` (not yet authored).
+- **Contract membership:** 21 Entity-level `contract.members` arrays preserve the existing explicit Contract reference sets.
+- **ABS membership:** represented as 62 canonical generic Links with topology selector equal to the owning ABS Entity ID; the official Rule interprets these as hierarchy only inside the selected ABS topology, never as dependency, containment or code execution.
+- **DOC associations:** represented as 42 canonical generic `documentation_reference` Links. This literal relation preserves reference/navigation; it does not invent implicit semantic authority.
+- **DOC representations:** 21 FILE Properties use official `RULESET_FILE`, with paths pointing to the unchanged DOC Assets. Original example presentation-type hints remain as nonauthoritative migration metadata.
+- **Prerequisite Links:** 160 original canonical `dependency` Links retain exact owner, Property ID and endpoint refs, under official `RULESET_LINK_DEPENDENCY`.
+- **Official results:** GitHub Actions runs the official Core v1.4.0 linter and validator using the pinned Git commit. The local migration diagnostic alone is **not** conformance evidence.
 
-Details and observed counts: [official source realignment](../../docs/reviews/structure-cw-official-source-alignment-2026-11-21.md).
+Details: [initial mismatch report](../../docs/reviews/structure-cw-official-source-alignment-2026-11-21.md) and [migration record](../../docs/reviews/structure-cw-official-core-migration-2026-11-22.md).
 
 ## Four-stage implementation sequence
 
 `#DOC → #CTRCT → #LOGIC → Code`
 
-Converting existing DOC/CTRCT/ABS model content against the official specification is **part of #CTRCT work**, **not a new stage**. Do not begin `#LOGIC` Entities until C-12/C-13 are addressed.
+Converting DOC/CTRCT/ABS model content under official Core v1.4.0 belongs to **#CTRCT**, **not a new stage**. C-12 conversion is committed; complete C-13 official tool checks before beginning `#LOGIC` Entities.
 
 Full specialized Flowchart is deferred (26 Flowchart requirements plus predeferred UI-020). CIC, CodeParser, Structure self-validation of its own CW and a separate final approval/`approved` phase are not part of this release sequence.
 
-**Diagnostics:** use official `linter/cw_spec_lint.py`, `cw_compose.py` and `cw_validate.py` with the explicitly selected official Core v1.4.0 specification set, as applicable. The old `cw_package_validate.py CW/Structure` command selects the local example package Format and is **not official Core-conformance evidence**. Ordinary validation/testing stays inside the four stages.
+**Diagnostics:** `.github/workflows/structure-cw-official.yml` checks out immutable official CW commit `a932bb947d47f90a5f6d87ad0221f9382adcdf5b`, checks its three manifest blob hashes and runs official `cw_spec_lint.py` and `cw_validate.py` (using official `cw_compose.py` internally) against the Model. `scripts/check_structure_cw_migration.py` adds independent snapshot invariants. The old `cw_package_validate.py CW/Structure` command selects the local example package Format and is **not official Core-conformance evidence**. Ordinary validation/testing stays inside the four stages.

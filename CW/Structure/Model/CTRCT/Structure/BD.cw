@@ -1,21 +1,9 @@
 {
   "id": "#CTRCT:Structure:BD",
   "name": "Rakenne ja auktoriteettirajat — Requirements contract",
-  "entity_type_ref": "CTRCT",
+  "entity_type_ref": "contract",
   "status": "unlocked",
   "properties": [
-    {
-      "id": "MEMBERS",
-      "property_type_ref": "members",
-      "ruleset_ref": "RULESET_MEMBERS",
-      "status": "unlocked",
-      "value": {
-        "member_refs": [
-          "#ABS:Structure:BD"
-        ],
-        "properties": {}
-      }
-    },
     {
       "id": "REQ_BD_001",
       "property_type_ref": "data",
@@ -684,5 +672,8 @@
         "properties": {}
       }
     }
+  ],
+  "members": [
+    "#ABS:Structure:BD"
   ]
 }

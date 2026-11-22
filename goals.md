@@ -33,7 +33,7 @@ The explicitly selected **immutable** official set is **CW Core v1.4.0** at CW r
 
 All three blob SHAs have been checked against the official manifest. Interpret and validate the model **only under this official selected set**; an upgraded official bundle requires an explicit, separately documented selection. Do not choose a mutable latest/main ref as semantic authority.
 
-**Current compatibility state:** the Structure model still contains legacy local-example schema constructs. It is `unlocked` and **not yet proven conformant** to the selected official set. The official specification reference is selected in `CW/Structure/Model/model.cw`; reconcile its Model shards against the official NodeTypes/Rulesets **before authoring #LOGIC**. The former `CW/Structure/Format/` directory is retained only as historical migration input; it is not the selected specification, an allowable fallback, or normative authority. See [official CW alignment findings](docs/reviews/structure-cw-official-source-alignment-2026-11-21.md) and [todo.md](todo.md).
+**Current compatibility state:** the **63 existing Model shards have been migrated to official CW Core v1.4.0 vocabulary** (C-12), preserving canonical Entity IDs, requirements, and the original 160 prerequisite Links. Explicit ABS hierarchy Links, DOC reference Links and official DOC file representations replace the former example-only Property Rulesets. **C-13 official tool execution remains pending**, so the Model stays `unlocked` and full conformance is **not claimed**. The immutable specification reference is in `CW/Structure/Model/model.cw`; the former `CW/Structure/Format/` remains historical input only. See [migration record](docs/reviews/structure-cw-official-core-migration-2026-11-22.md) and [todo.md](todo.md).
 
 ## The four stages
 
@@ -170,7 +170,4 @@ preserved in the package are not automatically active implementation scope.
    only when completed and record a concrete commit or evidence reference;
    do not claim completion from an old audit note or from a plan alone.
 
-**Next engineering focus:** finish the **official CW Core migration** of
-existing `#DOC/#CTRCT/#ABS` data (tasks C-12/C-13) and gather corresponding
-official-spec diagnostic evidence. Then author `#LOGIC` and implement
-`Code`. This remains work **within #CTRCT**, not a fifth stage.
+**Next engineering focus:** execute the **official CW Core validator and specification linter** for the converted Model (C-13), resolve any material findings, then author `#LOGIC` (L-01) and implement `Code`. These remain activities **within #CTRCT**, not additional stages.

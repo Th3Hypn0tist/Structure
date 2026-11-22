@@ -1,21 +1,9 @@
 {
   "id": "#CTRCT:Structure:FL",
   "name": "Flowchartin visualisointi ja authoring — Requirements contract",
-  "entity_type_ref": "CTRCT",
+  "entity_type_ref": "contract",
   "status": "unlocked",
   "properties": [
-    {
-      "id": "MEMBERS",
-      "property_type_ref": "members",
-      "ruleset_ref": "RULESET_MEMBERS",
-      "status": "unlocked",
-      "value": {
-        "member_refs": [
-          "#ABS:Structure:FL"
-        ],
-        "properties": {}
-      }
-    },
     {
       "id": "REQ_FL_001",
       "property_type_ref": "data",
@@ -1520,5 +1508,8 @@
         "properties": {}
       }
     }
+  ],
+  "members": [
+    "#ABS:Structure:FL"
   ]
 }

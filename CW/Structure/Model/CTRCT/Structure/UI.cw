@@ -1,21 +1,9 @@
 {
   "id": "#CTRCT:Structure:UI",
   "name": "Käyttöliittymä, kontekstit ja asetukset — Requirements contract",
-  "entity_type_ref": "CTRCT",
+  "entity_type_ref": "contract",
   "status": "unlocked",
   "properties": [
-    {
-      "id": "MEMBERS",
-      "property_type_ref": "members",
-      "ruleset_ref": "RULESET_MEMBERS",
-      "status": "unlocked",
-      "value": {
-        "member_refs": [
-          "#ABS:Structure:UI"
-        ],
-        "properties": {}
-      }
-    },
     {
       "id": "REQ_UI_001",
       "property_type_ref": "data",
@@ -1400,5 +1388,8 @@
         "properties": {}
       }
     }
+  ],
+  "members": [
+    "#ABS:Structure:UI"
   ]
 }

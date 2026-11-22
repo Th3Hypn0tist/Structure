@@ -1,21 +1,9 @@
 {
   "id": "#CTRCT:Structure:SE",
   "name": "Osumatestaus, Selection, Focus ja Inspector-linkitys — Requirements contract",
-  "entity_type_ref": "CTRCT",
+  "entity_type_ref": "contract",
   "status": "unlocked",
   "properties": [
-    {
-      "id": "MEMBERS",
-      "property_type_ref": "members",
-      "ruleset_ref": "RULESET_MEMBERS",
-      "status": "unlocked",
-      "value": {
-        "member_refs": [
-          "#ABS:Structure:SE"
-        ],
-        "properties": {}
-      }
-    },
     {
       "id": "REQ_SE_001",
       "property_type_ref": "data",
@@ -982,5 +970,8 @@
         "properties": {}
       }
     }
+  ],
+  "members": [
+    "#ABS:Structure:SE"
   ]
 }

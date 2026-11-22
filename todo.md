@@ -36,8 +36,8 @@
 
 - [x] **C-10 · legacy diagnostic only** — Extra historical audit of the **former local-example** interpretation and root CCF shape. This is **not** evidence of conformance to official CW Core 1.4.0. See `docs/reviews/structure-cw-extra-pre-logic-audit-2026-11-20.md` and official alignment report.
 - [x] **C-11 · official source selection** — Verify immutable official `Th3Hypn0tist/CW` Core 1.4.0 (CCF 2.6.0, NodeTypes 1.19.0, Rulesets 4.2.0), confirm all three manifest blob hashes, select that immutable reference for `Model/model.cw`, and document legacy incompatibilities. Evidence: `docs/reviews/structure-cw-official-source-alignment-2026-11-21.md`.
-- [ ] **C-12 · official CW migration** — Convert existing 63 Entity shards and supporting representations into the **official** CW Core 1.4.0 model, including official `entity_type_ref` values and Entity-level contract `members`. Preserve exact canonical Entity/requirement/Link identities, original DOC evidence and explicit Link meaning. Do not mechanically equate old ABS/DOC `MEMBERS`, `ASSET` or `REPRESENTATION` Properties with official Node semantics without an explicit equivalent.
-- [ ] **C-13 · official specification checks** — Run the **official** `cw_spec_lint.py` against the pinned Core 1.4.0 set and `cw_compose.py` / `cw_validate.py` for the converted sharded Model as appropriate. Record exact results and resolve any INVALID/UNREADY findings that materially block current-release #LOGIC modeling. Do not substitute the old local-package `cw_package_validate.py` as official conformance evidence.
+- [x] **C-12 · official CW migration** — Migrated all 63 Model Entity shards to official Core v1.4.0 NodeTypes; 21 Contract Entity-level `members`, 62 ABS hierarchy Links via official generic Link Ruleset, 42 DOC reference Links, 21 DOC FILE representations; preserved 351 requirements, 160 prerequisite Links, 63 original Entity IDs and all 21 DOC Assets. Evidence: `docs/reviews/structure-cw-official-core-migration-2026-11-22.md` and `scripts/check_structure_cw_migration.py`; **official tool verdict pending C-13**.
+- [ ] **C-13 · official specification checks** — Official GitHub Actions workflow `.github/workflows/structure-cw-official.yml` added, pinned to immutable CW commit, invoking `cw_spec_lint.py` + `cw_validate.py` (which composes the sharded Model). **Inspect actual CI results; fix any INVALID_MODEL/INVALID_SPECIFICATION and record readiness** before L-01. The migration script is an additional source-level diagnostic, not a substitute.
 
 ## Next — #LOGIC (not started)
 
@@ -71,6 +71,7 @@
 | 2026-11-20 | C-04, C-06, C-07 | Explicit overlapping route membership; lock failure/recovery; Reload Undo/Redo boundary. | `1b94667f` |
 | 2026-11-20 | C-08, C-09 | Completed targeted structural checks and issued #CTRCT → #LOGIC handoff. | `d82f5467` |
 | 2026-11-20 | C-10 | Historical diagnostic of former local-example format (not official CW conformance). | `7d9da32d` |
-| 2026-11-21 | C-11 | Pinned the actual official CW Core 1.4.0 authority; identified incompatible legacy model constructs and recorded migration work. | See `docs/reviews/structure-cw-official-source-alignment-2026-11-21.md` and this change. |
+| 2026-11-21 | C-11 | Pinned the official CW Core 1.4.0 authority and recorded incompatibilities. | `f49bc800` |
+| 2026-11-22 | C-12 | Migrated the 63 Model Entities to official CW Core NodeTypes/Rulesets, preserving canonical requirements and dependency Links; added official CI diagnostics. | `docs/reviews/structure-cw-official-core-migration-2026-11-22.md` and this change. |
 
-**Next task: C-12.** Complete the official-spec conversion before L-01. The earlier local-example package audit is historical evidence only. No extra release stage is added.
+**Next task: C-13.** Inspect the official CW Core v1.4.0 GitHub Actions run, resolve observed findings and record the result. Do not mark official conformance before the official tools actually execute.

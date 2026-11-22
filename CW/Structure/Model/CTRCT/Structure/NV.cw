@@ -1,21 +1,9 @@
 {
   "id": "#CTRCT:Structure:NV",
   "name": "Kamera, navigointi ja hierarkiaselailu — Requirements contract",
-  "entity_type_ref": "CTRCT",
+  "entity_type_ref": "contract",
   "status": "unlocked",
   "properties": [
-    {
-      "id": "MEMBERS",
-      "property_type_ref": "members",
-      "ruleset_ref": "RULESET_MEMBERS",
-      "status": "unlocked",
-      "value": {
-        "member_refs": [
-          "#ABS:Structure:NV"
-        ],
-        "properties": {}
-      }
-    },
     {
       "id": "REQ_NV_001",
       "property_type_ref": "data",
@@ -1061,5 +1049,8 @@
         "properties": {}
       }
     }
+  ],
+  "members": [
+    "#ABS:Structure:NV"
   ]
 }

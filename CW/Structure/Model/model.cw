@@ -311,17 +311,19 @@
       "gap_id": "GAP_OFFICIAL_CW_CORE_MIGRATION",
       "type": "canonical_specification_migration_incomplete",
       "status": "open",
-      "description": "Legacy Structure Model shards still use example-local Entity NodeTypes ABS/CTRCT/DOC and example-only MEMBERS/ASSET/REPRESENTATION Property Rulesets. Selected official CW Core v1.4.0 declares NodeTypes abs/contract/doc/code, Contract.members as an Entity-level field, and FILE representation Properties. Explicit conversion plus official-spec evaluation is required before #LOGIC authoring. Do not infer semantic equivalence, duplicate identities, or fall back to CW/Structure/Format.",
+      "description": "Converted the 63 existing Structure Model shards to official Core 1.4.0 NodeTypes and Rulesets, preserving canonical Entity IDs, requirement IDs, prerequisite Link IDs, and original DOC Assets. Official cw_spec_lint and cw_validate execution/diagnostic outcome is still pending (C-13), so the full model's official-spec readiness remains open. No fallback to local Format.",
       "metadata": {
         "official_spec_set": "CW_CORE_v1.4.0",
         "official_repo_commit": "a932bb947d47f90a5f6d87ad0221f9382adcdf5b",
-        "legacy_format_only_historical": true
+        "legacy_format_only_historical": true,
+        "conversion_applied_on": "2026-11-22",
+        "official_validation_pending": true
       }
     }
   ],
   "prose": {
     "summary": "Current Structure release: #DOC → #CTRCT → #LOGIC → Code only. Canonical design currently holds 21 ABS, 21 CTRCT and 21 DOC Entities, 351 unique requirements and 160 structural prerequisite Links. Flowchart 26 requirements are deferred (27 deferred in total). #LOGIC remains to be authored under the pinned CW Rulesets; no extra self-validation/approval stage.",
-    "notes": "Current source of CW semantics is the immutable official Th3Hypn0tist/CW Core v1.4.0 bundle referenced by specification_ref (CCF 2.6.0, NodeTypes 1.19.0, Rulesets 4.2.0). This root uses CCF model serialization format_version 2.1 per the official canonical template; 2.1 is not the official CCF artifact release version. Existing 63 Structure shards still contain example-local NodeType and Property Ruleset constructs and are not yet officially conformant. Their 351 requirements, 160 Links, source IDs and DOC evidence must be preserved through explicit migration. Structure-local Format directory is historical evidence only and MUST NOT be used for interpretation."
+    "notes": "CW interpretation authority: immutable official CW Core v1.4.0 (CCF 2.6.0, NodeTypes 1.19.0, Rulesets 4.2.0); the old Structure-local Format is historical only. All 63 existing Entity shards have been migrated to official model vocabulary. Exact original Entity IDs, 351 requirement IDs, 160 prerequisite Link IDs and 21 DOC Asset files were preserved. Derived ABS topology and DOC reference Links replace the old example-only MEMBERS Properties; FILE Properties reference unchanged DOC assets. Official full-spec tool checks are outstanding under todo C-13; model remains unlocked."
   },
   "scope": {
     "owns": [

@@ -1,21 +1,9 @@
 {
   "id": "#CTRCT:Structure:LY",
   "name": "Node-asettelu, Auto Align ja Layout handle — Requirements contract",
-  "entity_type_ref": "CTRCT",
+  "entity_type_ref": "contract",
   "status": "unlocked",
   "properties": [
-    {
-      "id": "MEMBERS",
-      "property_type_ref": "members",
-      "ruleset_ref": "RULESET_MEMBERS",
-      "status": "unlocked",
-      "value": {
-        "member_refs": [
-          "#ABS:Structure:LY"
-        ],
-        "properties": {}
-      }
-    },
     {
       "id": "REQ_LY_001",
       "property_type_ref": "data",
@@ -1355,5 +1343,8 @@
         "properties": {}
       }
     }
+  ],
+  "members": [
+    "#ABS:Structure:LY"
   ]
 }

@@ -1,40 +1,45 @@
 {
   "id": "#DOC:Structure:FI",
   "name": "CW-lähde, paketti ja työtila — Documentation",
-  "entity_type_ref": "DOC",
+  "entity_type_ref": "doc",
   "status": "unlocked",
   "properties": [
     {
-      "id": "MEMBERS",
-      "property_type_ref": "members",
-      "ruleset_ref": "RULESET_MEMBERS",
-      "status": "unlocked",
-      "value": {
-        "member_refs": [
-          "#ABS:Structure:FI",
-          "#CTRCT:Structure:FI"
-        ],
-        "properties": {}
-      }
-    },
-    {
       "id": "ASSET",
-      "property_type_ref": "asset",
-      "ruleset_ref": "RULESET_ASSET",
+      "property_type_ref": "file",
+      "ruleset_ref": "RULESET_FILE",
       "status": "unlocked",
       "value": {
-        "asset_ref": "Assets/DOC/%23DOC%3AStructure%3AFI.json",
-        "file_type_ref": "json",
+        "filename": "Assets/DOC/%23DOC%3AStructure%3AFI.json",
+        "properties": {}
+      },
+      "metadata": {
+        "migration_from_legacy": "RULESET_ASSET",
+        "representation_type_ref": "comment",
+        "previous_property_ref": "REPRESENTATION"
+      }
+    },
+    {
+      "id": "LINK_DOC_REFERENCE_001",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK",
+      "status": "unlocked",
+      "value": {
+        "link_type_ref": "documentation_reference",
+        "parent_ref": "#DOC:Structure:FI",
+        "child_ref": "#ABS:Structure:FI",
         "properties": {}
       }
     },
     {
-      "id": "REPRESENTATION",
-      "property_type_ref": "representation",
-      "ruleset_ref": "RULESET_REPRESENTATION",
+      "id": "LINK_DOC_REFERENCE_002",
+      "property_type_ref": "link",
+      "ruleset_ref": "RULESET_LINK",
       "status": "unlocked",
       "value": {
-        "representation_type_ref": "comment",
+        "link_type_ref": "documentation_reference",
+        "parent_ref": "#DOC:Structure:FI",
+        "child_ref": "#CTRCT:Structure:FI",
         "properties": {}
       }
     }

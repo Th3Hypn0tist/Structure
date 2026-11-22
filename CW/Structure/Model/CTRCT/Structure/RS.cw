@@ -1,21 +1,9 @@
 {
   "id": "#CTRCT:Structure:RS",
   "name": "Editointitilat, revisiot ja toipuminen — Requirements contract",
-  "entity_type_ref": "CTRCT",
+  "entity_type_ref": "contract",
   "status": "unlocked",
   "properties": [
-    {
-      "id": "MEMBERS",
-      "property_type_ref": "members",
-      "ruleset_ref": "RULESET_MEMBERS",
-      "status": "unlocked",
-      "value": {
-        "member_refs": [
-          "#ABS:Structure:RS"
-        ],
-        "properties": {}
-      }
-    },
     {
       "id": "REQ_RS_001",
       "property_type_ref": "data",
@@ -1184,5 +1172,8 @@
         "properties": {}
       }
     }
+  ],
+  "members": [
+    "#ABS:Structure:RS"
   ]
 }
