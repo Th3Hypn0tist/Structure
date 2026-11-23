@@ -6,6 +6,8 @@
 
 **Work tracking:** [todo.md](todo.md) — current tasks, completed tasks and next actions. Update the checklist in the same commit whenever a task is finished or its scope changes.
 
+**Tooling policy:** Do **not** use GitHub Actions in this project. CW checks use the official, immutable specification set through an explicit local or independently executed Python command: [`scripts/validate_structure_cw.py`](scripts/validate_structure_cw.py). GitHub stores source and review evidence; GitHub Actions is not the execution or release gate.
+
 > **CURRENT IMPLEMENTATION SEQUENCE — ONLY FOUR STAGES**
 >
 > **`#DOC → #CTRCT → #LOGIC → Code`**

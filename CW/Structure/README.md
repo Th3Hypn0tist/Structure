@@ -29,7 +29,7 @@ Migration map:
 - **DOC associations:** represented as 42 canonical generic `documentation_reference` Links. This literal relation preserves reference/navigation; it does not invent implicit semantic authority.
 - **DOC representations:** 21 FILE Properties use official `RULESET_FILE`, with paths pointing to the unchanged DOC Assets. Original example presentation-type hints remain as nonauthoritative migration metadata.
 - **Prerequisite Links:** 160 original canonical `dependency` Links retain exact owner, Property ID and endpoint refs, under official `RULESET_LINK_DEPENDENCY`.
-- **Official results:** GitHub Actions runs the official Core v1.4.0 linter and validator using the pinned Git commit. The local migration diagnostic alone is **not** conformance evidence.
+- **Official results:** The official CW Core v1.4.0 specification linter and canonical artifact validator are invoked directly with `scripts/validate_structure_cw.py`, using an immutable checkout of the official CW repository. The migration diagnostic alone is **not** conformance evidence. **Do not use GitHub Actions.**
 
 Details: [initial mismatch report](../../docs/reviews/structure-cw-official-source-alignment-2026-11-21.md) and [migration record](../../docs/reviews/structure-cw-official-core-migration-2026-11-22.md).
 
@@ -41,4 +41,10 @@ Converting DOC/CTRCT/ABS model content under official Core v1.4.0 belongs to **#
 
 Full specialized Flowchart is deferred (26 Flowchart requirements plus predeferred UI-020). CIC, CodeParser, Structure self-validation of its own CW and a separate final approval/`approved` phase are not part of this release sequence.
 
-**Diagnostics:** `.github/workflows/structure-cw-official.yml` checks out immutable official CW commit `a932bb947d47f90a5f6d87ad0221f9382adcdf5b`, checks its three manifest blob hashes and runs official `cw_spec_lint.py` and `cw_validate.py` (using official `cw_compose.py` internally) against the Model. `scripts/check_structure_cw_migration.py` adds independent snapshot invariants. The old `cw_package_validate.py CW/Structure` command selects the local example package Format and is **not official Core-conformance evidence**. Ordinary validation/testing stays inside the four stages.
+**Diagnostics (no GitHub Actions):** from the Structure repository root, using a separate official CW checkout pinned at `a932bb947d47f90a5f6d87ad0221f9382adcdf5b`:
+
+```bash
+python scripts/validate_structure_cw.py --cw-root ../CW --report cw-check.json
+```
+
+The runner verifies all three official Git blob SHAs, executes `scripts/check_structure_cw_migration.py`, official `cw_spec_lint.py` and official `cw_validate.py` (which internally uses `cw_compose.py`). A validator result of `UNREADY` is **not** `READY`. It does not change the Model or add a release approval phase. `CW/Structure/Format/` is historical and never authoritative. See [no-Actions tooling record](../../docs/reviews/structure-cw-no-actions-validation-2026-11-23.md).
