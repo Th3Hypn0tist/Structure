@@ -4,7 +4,9 @@
 **Working branch:** `structure-cw-ctrct-v1`  
 **Status:** Current release direction. This file records *what we are building now*, not a new canonical semantic Ruleset.
 
-**Work tracking:** [todo.md](todo.md) — current tasks, completed tasks and next actions. Update the checklist in the same commit whenever a task is finished or its scope changes.
+**Work tracking:** [developement/todo.md](developement/todo.md) — current tasks, completed tasks and next actions. Update the checklist in the same commit whenever a task is finished or its scope changes.
+
+**Iteration log:** [developement/status.md](developement/status.md) records each work cycle and its commit/status. The `developement/` directory is the sole living task-and-status workspace.
 
 **Tooling policy:** Do **not** use GitHub Actions in this project. CW checks use the official, immutable specification set through an explicit local or independently executed Python command: [`scripts/validate_structure_cw.py`](scripts/validate_structure_cw.py). GitHub stores source and review evidence; GitHub Actions is not the execution or release gate.
 
@@ -35,7 +37,7 @@ The explicitly selected **immutable** official set is **CW Core v1.4.0** at CW r
 
 All three blob SHAs have been checked against the official manifest. Interpret and validate the model **only under this official selected set**; an upgraded official bundle requires an explicit, separately documented selection. Do not choose a mutable latest/main ref as semantic authority.
 
-**Current compatibility state:** the **63 existing Model shards have been migrated to official CW Core v1.4.0 vocabulary** (C-12), preserving canonical Entity IDs, requirements, and the original 160 prerequisite Links. Explicit ABS hierarchy Links, DOC reference Links and official DOC file representations replace the former example-only Property Rulesets. **C-13 official tool execution remains pending**, so the Model stays `unlocked` and full conformance is **not claimed**. The immutable specification reference is in `CW/Structure/Model/model.cw`; the former `CW/Structure/Format/` remains historical input only. See [migration record](docs/reviews/structure-cw-official-core-migration-2026-11-22.md) and [todo.md](todo.md).
+**Current compatibility state:** the **63 existing Model shards have been migrated to official CW Core v1.4.0 vocabulary** (C-12), preserving canonical Entity IDs, requirements, and the original 160 prerequisite Links. Explicit ABS hierarchy Links, DOC reference Links and official DOC file representations replace the former example-only Property Rulesets. **C-13 official tool execution remains pending**, so the Model stays `unlocked` and full conformance is **not claimed**. The immutable specification reference is in `CW/Structure/Model/model.cw`; the former `CW/Structure/Format/` remains historical input only. See [migration record](docs/reviews/structure-cw-official-core-migration-2026-11-22.md) and [developement/todo.md](developement/todo.md).
 
 ## The four stages
 
@@ -168,7 +170,7 @@ preserved in the package are not automatically active implementation scope.
 6. If a future user decision changes this release scope, **update this root
    file in the same change** so the next session does not resurrect
    superseded plans.
-7. Use **[todo.md](todo.md)** as the operational checklist. Mark tasks `[x]`
+7. Use **[developement/todo.md](developement/todo.md)** as the operational checklist. Mark tasks `[x]`
    only when completed and record a concrete commit or evidence reference;
    do not claim completion from an old audit note or from a plan alone.
 

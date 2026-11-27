@@ -1,6 +1,6 @@
 # Structure CW — v0.1.0 (official CW Core alignment)
 
-**Current release decisions:** [goals.md](../../goals.md) · **tasks:** [todo.md](../../todo.md)  
+**Current release decisions:** [goals.md](../../goals.md) · **tasks:** [todo.md](../../developement/todo.md)  
 **Official source:** [Th3Hypn0tist/CW](https://github.com/Th3Hypn0tist/CW)
 
 ## Selected canonical interpretation authority
@@ -48,3 +48,5 @@ python scripts/validate_structure_cw.py --cw-root ../CW --report cw-check.json
 ```
 
 The runner verifies all three official Git blob SHAs, executes `scripts/check_structure_cw_migration.py`, official `cw_spec_lint.py` and official `cw_validate.py` (which internally uses `cw_compose.py`). A validator result of `UNREADY` is **not** `READY`. It does not change the Model or add a release approval phase. `CW/Structure/Format/` is historical and never authoritative. See [no-Actions tooling record](../../docs/reviews/structure-cw-no-actions-validation-2026-11-23.md).
+
+**Per-iteration development status:** [developement/status.md](../../developement/status.md).
