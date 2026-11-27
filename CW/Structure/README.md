@@ -47,6 +47,6 @@ Full specialized Flowchart is deferred (26 Flowchart requirements plus predeferr
 python scripts/validate_structure_cw.py --cw-root ../CW --report cw-check.json
 ```
 
-The runner verifies all three official Git blob SHAs, executes `scripts/check_structure_cw_migration.py`, official `cw_spec_lint.py` and official `cw_validate.py` (which internally uses `cw_compose.py`). A validator result of `UNREADY` is **not** `READY`. It does not change the Model or add a release approval phase. `CW/Structure/Format/` is historical and never authoritative. See [no-Actions tooling record](../../docs/reviews/structure-cw-no-actions-validation-2026-11-23.md).
+The runner verifies all three official Git blob SHAs, executes `scripts/check_structure_cw_migration.py`, official `cw_spec_lint.py` and official `cw_validate.py` (which internally uses `cw_compose.py`). The runner exits **0 for READY, 3 for UNREADY, 1 for tool failure and 2 for invalid/unavailable input**. A validator result of `UNREADY` is **not** `READY`. It does not change the Model or add a release approval phase. `CW/Structure/Format/` is historical and never authoritative. See [no-Actions tooling record](../../docs/reviews/structure-cw-no-actions-validation-2026-11-23.md).
 
 **Per-iteration development status:** [developement/status.md](../../developement/status.md).

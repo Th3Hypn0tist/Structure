@@ -33,3 +33,11 @@
 **Limits:** This was a JavaScript diagnostic over official source definitions and GitHub blobs, **not execution of `cw_spec_lint.py` or `cw_validate.py`**. It does not establish official model `READY`, complete reference or semantic validity.  
 **Next:** C-13 direct official Python execution and fixes if required. GitHub Actions remains forbidden.
 
+### Iteration 003 — 2026-11-27 — Official validator runner hardening
+
+**Status:** COMPLETED (C-13b); **C-13 remains OPEN**.  
+**Input:** Structure HEAD `28cd149612485ec3ee1bbeafa9dde9b52953c8a7`.  
+**Changes:** Hardened `scripts/validate_structure_cw.py` to reject a dirty official linter/spec-set checkout even if Git HEAD is pinned; require machine-confirmed `VALID_SPECIFICATION` and migration inventory `PASS`; return **0 for READY, 3 for UNREADY, 1 for a failing stage, 2 for unavailable/malformed execution**; record `runner_exit_code` with evidence. The process cannot imply official model READY just from a zero exit of upstream `cw_validate.py` (which returns zero for both READY and UNREADY).
+**Verification:** applied source-level patch with exact expected markers and inspected all changes. Official Python tools not executed in this environment: complete checkouts are unavailable to the container because its direct GitHub network access fails. No claim of official validator output.  
+**Next:** C-13: execute pinned official Python validators and fix concrete findings before L-01.
+

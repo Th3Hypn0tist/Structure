@@ -47,6 +47,12 @@ def main() -> int:
         rev = run(["git", "-C", str(cw), "rev-parse", "HEAD"], structure)
         if rev.returncode != 0 or rev.stdout.strip() != PIN:
             raise ValueError(f"Official CW checkout must be at {PIN}; got {rev.stdout.strip() or rev.stderr.strip()}")
+        # A correct HEAD alone does not guarantee that the validator code
+        # is unmodified in the checked-out working tree.
+        dirty = run(["git", "-C", str(cw), "status", "--porcelain",
+                     "--untracked-files=no", "--", "linter", "spec_sets"], structure)
+        if dirty.returncode != 0 or dirty.stdout.strip():
+            raise ValueError("Official CW linter/spec-set checkout has tracked modifications; refuse unverified validators")
         if not (model / "model.cw").is_file() or not specification.is_file():
             raise ValueError("Structure Model or official CW Core specification-set manifest missing")
         manifest = json.loads(specification.read_text(encoding="utf-8"))
@@ -94,17 +100,24 @@ def main() -> int:
                 print(f"{name} failed: exit {process.returncode}", file=sys.stderr)
                 exit_code = 1
                 break
+            if name == "official_spec_lint" and parsed.get("result") != "VALID_SPECIFICATION":
+                raise ValueError(f"Official specification linter did not confirm validity: {parsed.get('result')!r}")
+            if name == "migration_inventory" and parsed.get("result") != "PASS":
+                raise ValueError(f"Source inventory did not report PASS: {parsed.get('result')!r}")
         else:
             verdict = result["stages"]["official_model_validate"]["output"].get("result")
             result["official_verdict"] = verdict
             if verdict not in ("READY", "UNREADY"):
                 raise ValueError(f"Unexpected validator verdict: {verdict!r}")
             print(f"OFFICIAL MODEL VERDICT: {verdict} (UNREADY is not READY)")
-            exit_code = 0
+            # Explicit nonzero for UNREADY: callers cannot mistake incomplete
+            # semantic readiness for a passing release check.
+            exit_code = 0 if verdict == "READY" else 3
     except (OSError, ValueError, KeyError) as exc:
         result["error"] = str(exc)
         print(f"Official CW check unavailable: {exc}", file=sys.stderr)
     finally:
+        result["runner_exit_code"] = exit_code
         if a.report:
             path = a.report.resolve()
             path.parent.mkdir(parents=True, exist_ok=True)
